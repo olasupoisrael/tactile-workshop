@@ -19,20 +19,6 @@ const rel = (p) => path.relative(ROOT, p).split(path.sep).join("/");
 const HEX_ALLOWED = new Set(["src/config/palette.ts", "src/config/palette.test.ts"]);
 const PALETTE_FILE = "src/config/palette.ts";
 
-/**
- * Retired Tactile Workshop code. Skipped until the approved retire step deletes it
- * (it is preserved in git on branch legacy/tactile-workshop). Remove this list then.
- */
-const LEGACY_PREFIXES = [
-  "src/config/design-harness.config.ts",
-  "src/components/tokens/WorkshopTokenStyle.tsx",
-  "src/components/shell/",
-  "src/components/instruments/",
-  "src/components/modules/mathematics/market-quadratics/",
-  "src/app/deconstructor/",
-];
-const LEGACY_CSS_MARKER = "/* ---- LEGACY (Tactile Workshop, retired).";
-
 /** Character art lives here; stricter rules apply (CAST.md section 3). */
 const AVATAR_PREFIX = "src/components/avatar/";
 
@@ -99,14 +85,9 @@ let scanned = 0;
 
 for (const file of walk(SRC_DIR)) {
   const r = rel(file);
-  if (LEGACY_PREFIXES.some((p) => r.startsWith(p))) continue;
   scanned++;
 
-  let source = fs.readFileSync(file, "utf8");
-  if (r.endsWith(".css")) {
-    const cut = source.indexOf(LEGACY_CSS_MARKER);
-    if (cut !== -1) source = source.slice(0, cut);
-  }
+  const source = fs.readFileSync(file, "utf8");
   const lines = stripComments(source).split(/\r?\n/);
   const rules = r.startsWith(AVATAR_PREFIX) ? [...RULES, ...AVATAR_RULES] : RULES;
 
@@ -130,7 +111,5 @@ if (violations.length > 0) {
   for (const v of violations) console.error(`  - ${v}`);
   process.exit(1);
 } else {
-  console.log(
-    `[Cast token audit] PASSED (${scanned} files scanned, ${LEGACY_PREFIXES.length} legacy paths skipped).`,
-  );
+  console.log(`[Cast token audit] PASSED (${scanned} files scanned).`);
 }
