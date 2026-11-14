@@ -4,10 +4,12 @@
 
 import Link from "next/link";
 import { Avatar } from "@/components/avatar/Avatar";
+import { useLanguage } from "@/lib/language-prefs";
 import { usePupilPerson } from "@/lib/pupil-storage";
 
 export function HomePupilStrip() {
   const pupil = usePupilPerson();
+  const lang = useLanguage();
 
   return (
     <section className="border-2 border-ink bg-chalk p-5 flex flex-col items-start gap-4">
@@ -16,10 +18,14 @@ export function HomePupilStrip() {
           <Avatar person={pupil} pose="idle" mood="happy" height={120} />
         </div>
         <div className="flex flex-col gap-1 min-w-0">
-          <span className="font-mono text-xs font-bold uppercase">Your character</span>
+          <span className="font-mono text-xs font-bold uppercase">
+            {lang === "pcm" ? "Your person" : "Your character"}
+          </span>
           <h2 className="font-display text-xl truncate">{pupil.name}</h2>
           {/* TODO(voice): home pupil note */}
-          <p className="text-xs">Saved on this phone only.</p>
+          <p className="text-xs">
+            {lang === "pcm" ? "E save for dis phone only." : "Saved on this device only."}
+          </p>
         </div>
       </div>
 
@@ -27,7 +33,7 @@ export function HomePupilStrip() {
         href="/pupil"
         className="border-2 border-ink bg-chalk text-ink px-4 py-2 font-display text-sm hover:bg-danfo"
       >
-        Edit pupil
+        {lang === "pcm" ? "Change pupil" : "Edit pupil"}
       </Link>
     </section>
   );

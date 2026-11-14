@@ -232,31 +232,66 @@ export function OutfitBottomPart({
   }
 
   if (spec.outfit === "school-uniform") {
-    // Tailored school shorts in uniform colour + high white socks on shins.
+    // Pleated knee-length skirt (girl) or tailored shorts (boy) + high white socks on shins.
     const shortEnd = kneeL.y - 4;
     const sockTop = kneeL.y + 18;
+    const skirtTopY = geo.torsoBottomY - 11;
+    const skirtBotY = kneeL.y - 1;
+    const skirtHw = geo.torsoWidth / 2 + 2.5;
+    const skirtBw = skirtHw + 11.5;
+    const skirtPath = `M ${100 - skirtHw} ${skirtTopY} L ${100 + skirtHw} ${skirtTopY} L ${100 + skirtBw} ${skirtBotY} L ${100 - skirtBw} ${skirtBotY} Z`;
+    const pleatInk = colorToken === "ink" ? v("chalk") : v("ink");
+
     return (
       <g id={id}>
-        <PoseGroup transform={transforms.legLUpper}>
-          <rect
-            x={hipL.x - legW / 2}
-            y={hipL.y - 10}
-            width={legW}
-            height={shortEnd - hipL.y + 10}
-            rx={4}
-            {...outfitStyle(color, stickerPass)}
-          />
-        </PoseGroup>
-        <PoseGroup transform={transforms.legRUpper}>
-          <rect
-            x={hipR.x - legW / 2}
-            y={hipR.y - 10}
-            width={legW}
-            height={shortEnd - hipR.y + 10}
-            rx={4}
-            {...outfitStyle(color, stickerPass)}
-          />
-        </PoseGroup>
+        {spec.gender === "girl" ? (
+          <PoseGroup transform={transforms.torsoSquash}>
+            <path d={skirtPath} {...outfitStyle(color, stickerPass)} />
+            {!stickerPass && (
+              <g>
+                <rect
+                  x={100 - skirtHw + 1.5}
+                  y={skirtTopY + 1.5}
+                  width={skirtHw * 2 - 3}
+                  height={8}
+                  fill={color}
+                  stroke={pleatInk}
+                  strokeWidth={2.2}
+                />
+                <path
+                  d={`M ${100 - 11} ${skirtTopY + 10} L ${100 - 15} ${skirtBotY - 2} M 100 ${skirtTopY + 10} L 100 ${skirtBotY - 2} M ${100 + 11} ${skirtTopY + 10} L ${100 + 15} ${skirtBotY - 2}`}
+                  fill="none"
+                  stroke={pleatInk}
+                  strokeWidth={2.2}
+                  strokeLinecap="round"
+                />
+              </g>
+            )}
+          </PoseGroup>
+        ) : (
+          <>
+            <PoseGroup transform={transforms.legLUpper}>
+              <rect
+                x={hipL.x - legW / 2}
+                y={hipL.y - 10}
+                width={legW}
+                height={shortEnd - hipL.y + 10}
+                rx={4}
+                {...outfitStyle(color, stickerPass)}
+              />
+            </PoseGroup>
+            <PoseGroup transform={transforms.legRUpper}>
+              <rect
+                x={hipR.x - legW / 2}
+                y={hipR.y - 10}
+                width={legW}
+                height={shortEnd - hipR.y + 10}
+                rx={4}
+                {...outfitStyle(color, stickerPass)}
+              />
+            </PoseGroup>
+          </>
+        )}
         {!stickerPass && (
           <>
             <PoseGroup transform={transforms.legLShin}>

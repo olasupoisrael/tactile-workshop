@@ -68,7 +68,7 @@ describe("CAST.md section 3-4 skeleton & options", () => {
       "braids",
       "bald",
     ]);
-    expect(HEADWEARS).toEqual(["cap", "headtie", "hijab"]);
+    expect(HEADWEARS).toEqual(["cap", "headtie", "hijab", "hard-hat"]);
     expect(FACES).toEqual(["glasses"]);
     expect(OUTFITS).toEqual([
       "school-uniform",
@@ -83,6 +83,8 @@ describe("CAST.md section 3-4 skeleton & options", () => {
       "whistle",
       "pen",
       "school-bag",
+      "set-square",
+      "tablet",
     ]);
     expect(POSES).toEqual(["idle", "run", "jump", "cheer", "oops", "think"]);
     expect(MOODS).toEqual([
@@ -97,7 +99,7 @@ describe("CAST.md section 3-4 skeleton & options", () => {
 });
 
 describe("CAST.md section 5 named people", () => {
-  it("matches Conductor Seyi, Mama Ngozi, Coach Musa and Mr. Bello", () => {
+  it("matches Conductor Seyi, Mama Ngozi, Coach Musa, Mr. Bello, Engr. Ada and Tech Amina", () => {
     expect(PEOPLE["conductor-seyi"]).toEqual({
       id: "conductor-seyi",
       name: "Conductor Seyi",
@@ -144,6 +146,31 @@ describe("CAST.md section 5 named people", () => {
       outfit: "kaftan",
       outfitColor: "adire",
       prop: "pen",
+    });
+    expect(PEOPLE["engr-ada"]).toEqual({
+      id: "engr-ada",
+      name: "Engr. Ada",
+      size: "adult",
+      skin: 5,
+      hair: "braids",
+      headwear: "hard-hat",
+      headwearColor: "danfo",
+      outfit: "tee-and-jeans",
+      outfitColor: "ankara",
+      prop: "set-square",
+    });
+    expect(PEOPLE["tech-amina"]).toEqual({
+      id: "tech-amina",
+      name: "Tech Amina",
+      size: "adult",
+      skin: 3,
+      hair: "short-natural",
+      headwear: "hijab",
+      headwearColor: "leaf",
+      face: "glasses",
+      outfit: "kaftan",
+      outfitColor: "adire",
+      prop: "tablet",
     });
   });
 

@@ -21,6 +21,7 @@ describe("pupil-storage sanitization and persistence", () => {
 
     expect(
       sanitizePupilDraft({
+        gender: "unknown",
         skin: 99,
         hair: "mohawk",
         headwear: "headtie",
@@ -31,6 +32,7 @@ describe("pupil-storage sanitization and persistence", () => {
         email: "should-never-persist@example.com",
       }),
     ).toEqual({
+      gender: "boy",
       skin: DEFAULT_PUPIL_DRAFT.skin,
       hair: DEFAULT_PUPIL_DRAFT.hair,
       outfitColor: DEFAULT_PUPIL_DRAFT.outfitColor,
@@ -46,6 +48,7 @@ describe("pupil-storage sanitization and persistence", () => {
 
   it("preserves valid pupil options and omits headwearColor when headwear is unset", () => {
     const withHeadwear = sanitizePupilDraft({
+      gender: "girl",
       skin: 6,
       hair: "braids",
       headwear: "hijab",
@@ -56,6 +59,7 @@ describe("pupil-storage sanitization and persistence", () => {
       age: 99,
     });
     expect(withHeadwear).toEqual({
+      gender: "girl",
       skin: 6,
       hair: "braids",
       headwear: "hijab",
@@ -67,6 +71,7 @@ describe("pupil-storage sanitization and persistence", () => {
     expect("age" in withHeadwear).toBe(false);
 
     const withoutHeadwear = sanitizePupilDraft({
+      gender: "boy",
       skin: 2,
       hair: "afro",
       headwearColor: "danfo",
@@ -74,6 +79,7 @@ describe("pupil-storage sanitization and persistence", () => {
       nickname: "Chidi",
     });
     expect(withoutHeadwear).toEqual({
+      gender: "boy",
       skin: 2,
       hair: "afro",
       outfitColor: "ink",
@@ -83,6 +89,7 @@ describe("pupil-storage sanitization and persistence", () => {
 
   it("builds a child school-uniform PersonSpec using the pupil's nickname or fallback name", () => {
     const spec = buildPersonSpec({
+      gender: "girl",
       skin: 1,
       hair: "cornrows",
       headwear: "cap",
@@ -95,6 +102,7 @@ describe("pupil-storage sanitization and persistence", () => {
       id: "pupil",
       name: "Tunde",
       size: "child",
+      gender: "girl",
       skin: 1,
       hair: "cornrows",
       headwear: "cap",
@@ -107,6 +115,7 @@ describe("pupil-storage sanitization and persistence", () => {
 
     const fallback = buildPersonSpec(DEFAULT_PUPIL_DRAFT);
     expect(fallback.name).toBe("Pupil");
+    expect(fallback.gender).toBe("boy");
   });
 });
 
@@ -134,6 +143,7 @@ describe("pupil-storage localStorage roundtrip", () => {
 
   it("saves sanitized JSON locally, reloads it, and resets cleanly", () => {
     savePupilDraft({
+      gender: "girl",
       skin: 5,
       hair: "braids",
       headwear: "hijab",
@@ -145,6 +155,7 @@ describe("pupil-storage localStorage roundtrip", () => {
     const raw = window.localStorage.getItem(PUPIL_STORAGE_KEY);
     expect(raw).not.toBeNull();
     expect(JSON.parse(raw!)).toEqual({
+      gender: "girl",
       skin: 5,
       hair: "braids",
       headwear: "hijab",

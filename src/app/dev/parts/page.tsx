@@ -152,6 +152,8 @@ export default function DevPartsPage() {
     PEOPLE["mama-ngozi"],
     PEOPLE["coach-musa"],
     PEOPLE["mr-bello"],
+    PEOPLE["engr-ada"],
+    PEOPLE["tech-amina"],
     DEFAULT_PUPIL,
   ];
 
@@ -429,7 +431,11 @@ export default function DevPartsPage() {
                 ...BASE_ADULT,
                 headwear,
                 headwearColor:
-                  headwear === "cap" ? "danfo" : headwear === "headtie" ? "ankara" : "leaf",
+                  headwear === "cap" || headwear === "hard-hat"
+                    ? "danfo"
+                    : headwear === "headtie"
+                      ? "ankara"
+                      : "leaf",
               }}
             />
           ))}

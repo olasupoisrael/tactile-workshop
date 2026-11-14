@@ -1,0 +1,512 @@
+// src/lib/progress-storage.ts
+// Device-only learning state: class track, daily streak, mastery per NERDC
+// topic/band, weak-topic queue for Exam Hall review, and earned stamps/gear.
+
+import { useSyncExternalStore } from "react";
+import type { Size } from "@/components/avatar/pivots";
+import type { Language } from "@/lib/language-prefs";
+
+export type ClassBand = "p1_3" | "p4_6" | "jss" | "sss";
+export const CLASS_BANDS: readonly ClassBand[] = ["p1_3", "p4_6", "jss", "sss"];
+
+export type WorldId =
+  | "motor-park"
+  | "market"
+  | "football"
+  | "workshop"
+  | "solar-lab"
+  | "exam-hall";
+
+export const WORLD_IDS: readonly WorldId[] = [
+  "motor-park",
+  "market",
+  "football",
+  "workshop",
+  "solar-lab",
+  "exam-hall",
+];
+
+export type ClassBandMeta = {
+  id: ClassBand;
+  short: string;
+  label: Record<Language, string>;
+  track: Record<Language, string>;
+  avatarSize: Size;
+  maxWords: number;
+};
+
+export const CLASS_BAND_META: Record<ClassBand, ClassBandMeta> = {
+  p1_3: {
+    id: "p1_3",
+    short: "P1-3",
+    label: { en: "Primary 1-3", pcm: "Primary 1-3" },
+    track: { en: "Foundations · Ages 6-8", pcm: "Foundations · Ages 6-8" },
+    avatarSize: "child",
+    maxWords: 12,
+  },
+  p4_6: {
+    id: "p4_6",
+    short: "P4-6",
+    label: { en: "Primary 4-6", pcm: "Primary 4-6" },
+    track: { en: "Common Entrance · Ages 9-11", pcm: "Common Entrance · Ages 9-11" },
+    avatarSize: "child",
+    maxWords: 18,
+  },
+  jss: {
+    id: "jss",
+    short: "JSS 1-3",
+    label: { en: "JSS 1-3", pcm: "JSS 1-3" },
+    track: { en: "BECE Track · Ages 12-14", pcm: "BECE Track · Ages 12-14" },
+    avatarSize: "adult",
+    maxWords: 25,
+  },
+  sss: {
+    id: "sss",
+    short: "SSS 1-3",
+    label: { en: "SSS 1-3", pcm: "SSS 1-3" },
+    track: { en: "WAEC Track · Ages 15-17", pcm: "WAEC Track · Ages 15-17" },
+    avatarSize: "adult",
+    maxWords: 25,
+  },
+};
+
+export type TopicMastery = {
+  topicId: string;
+  worldId: WorldId;
+  band: ClassBand;
+  attempts: number;
+  firstTryWins: number;
+  mastered: boolean;
+  masteryPct: number;
+  lastPracticedDate: string;
+};
+
+export type WeakTopicEntry = {
+  topicId: string;
+  worldId: WorldId;
+  band: ClassBand;
+  missedCount: number;
+  lastMissedAt: string;
+};
+
+export type ProgressState = {
+  classBand: ClassBand;
+  streakDays: number;
+  lastActiveDate: string | null;
+  totalSolved: number;
+  totalSessions: number;
+  lastWorld: WorldId;
+  topicMastery: Record<string, TopicMastery>;
+  weakTopics: WeakTopicEntry[];
+  unlockedStamps: string[];
+};
+
+export const PROGRESS_STORAGE_KEY = "cast.progress.v1";
+const PROGRESS_CHANGE_EVENT = "cast:progress-change";
+
+export const DEFAULT_PROGRESS_STATE: ProgressState = {
+  classBand: "p4_6",
+  streakDays: 0,
+  lastActiveDate: null,
+  totalSolved: 0,
+  totalSessions: 0,
+  lastWorld: "motor-park",
+  topicMastery: {},
+  weakTopics: [],
+  unlockedStamps: [],
+};
+
+let cachedRaw: string | null | undefined;
+let cachedProgress: ProgressState = DEFAULT_PROGRESS_STATE;
+
+function isClassBand(val: unknown): val is ClassBand {
+  return (CLASS_BANDS as readonly unknown[]).includes(val);
+}
+
+function isWorldId(val: unknown): val is WorldId {
+  return (WORLD_IDS as readonly unknown[]).includes(val);
+}
+
+export function masteryKey(band: ClassBand, topicId: string): string {
+  return `${band}:${topicId}`;
+}
+
+export function getTodayIsoDate(now: Date = new Date()): string {
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function dayDiff(earlierIso: string, laterIso: string): number | null {
+  const a = Date.parse(`${earlierIso}T00:00:00Z`);
+  const b = Date.parse(`${laterIso}T00:00:00Z`);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
+  return Math.round((b - a) / 86_400_000);
+}
+
+export function computeNextStreak(
+  prevStreak: number,
+  prevDate: string | null,
+  todayDate: string,
+): number {
+  if (!prevDate) return 1;
+  if (prevDate === todayDate) return Math.max(1, prevStreak);
+  const diff = dayDiff(prevDate, todayDate);
+  if (diff === 1) return Math.max(1, prevStreak) + 1;
+  if (diff !== null && diff < 0) return Math.max(1, prevStreak);
+  return 1;
+}
+
+function sanitizeTopicMastery(raw: unknown): Record<string, TopicMastery> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const result: Record<string, TopicMastery> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (!v || typeof v !== "object" || Array.isArray(v)) continue;
+    const item = v as Record<string, unknown>;
+    if (
+      typeof item.topicId !== "string" ||
+      !isWorldId(item.worldId) ||
+      !isClassBand(item.band)
+    ) {
+      continue;
+    }
+    const attempts =
+      typeof item.attempts === "number" && item.attempts >= 0 ? Math.floor(item.attempts) : 0;
+    const firstTryWins =
+      typeof item.firstTryWins === "number" && item.firstTryWins >= 0
+        ? Math.min(attempts, Math.floor(item.firstTryWins))
+        : 0;
+    const masteryPct =
+      typeof item.masteryPct === "number"
+        ? Math.max(0, Math.min(100, Math.round(item.masteryPct)))
+        : 0;
+    result[k] = {
+      topicId: item.topicId,
+      worldId: item.worldId,
+      band: item.band,
+      attempts,
+      firstTryWins,
+      mastered: Boolean(item.mastered),
+      masteryPct,
+      lastPracticedDate: typeof item.lastPracticedDate === "string" ? item.lastPracticedDate : "",
+    };
+  }
+  return result;
+}
+
+function sanitizeWeakTopics(raw: unknown): WeakTopicEntry[] {
+  if (!Array.isArray(raw)) return [];
+  const clean: WeakTopicEntry[] = [];
+  for (const entry of raw) {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+    const item = entry as Record<string, unknown>;
+    if (
+      typeof item.topicId !== "string" ||
+      !isWorldId(item.worldId) ||
+      !isClassBand(item.band)
+    ) {
+      continue;
+    }
+    clean.push({
+      topicId: item.topicId,
+      worldId: item.worldId,
+      band: item.band,
+      missedCount:
+        typeof item.missedCount === "number" && item.missedCount > 0
+          ? Math.floor(item.missedCount)
+          : 1,
+      lastMissedAt: typeof item.lastMissedAt === "string" ? item.lastMissedAt : "",
+    });
+  }
+  return clean.slice(0, 16);
+}
+
+export function sanitizeProgressState(raw: unknown): ProgressState {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return DEFAULT_PROGRESS_STATE;
+  }
+  const obj = raw as Record<string, unknown>;
+  const classBand = isClassBand(obj.classBand) ? obj.classBand : DEFAULT_PROGRESS_STATE.classBand;
+  const streakDays =
+    typeof obj.streakDays === "number" && obj.streakDays >= 0 ? Math.floor(obj.streakDays) : 0;
+  const lastActiveDate =
+    typeof obj.lastActiveDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(obj.lastActiveDate)
+      ? obj.lastActiveDate
+      : null;
+  const totalSolved =
+    typeof obj.totalSolved === "number" && obj.totalSolved >= 0 ? Math.floor(obj.totalSolved) : 0;
+  const totalSessions =
+    typeof obj.totalSessions === "number" && obj.totalSessions >= 0
+      ? Math.floor(obj.totalSessions)
+      : 0;
+  const lastWorld = isWorldId(obj.lastWorld) ? obj.lastWorld : DEFAULT_PROGRESS_STATE.lastWorld;
+  const unlockedStamps = Array.isArray(obj.unlockedStamps)
+    ? Array.from(new Set(obj.unlockedStamps.filter((s): s is string => typeof s === "string"))).slice(
+        0,
+        48,
+      )
+    : [];
+
+  return {
+    classBand,
+    streakDays,
+    lastActiveDate,
+    totalSolved,
+    totalSessions,
+    lastWorld,
+    topicMastery: sanitizeTopicMastery(obj.topicMastery),
+    weakTopics: sanitizeWeakTopics(obj.weakTopics),
+    unlockedStamps,
+  };
+}
+
+export function parseProgressJson(json: string | null): ProgressState {
+  if (!json) return DEFAULT_PROGRESS_STATE;
+  try {
+    return sanitizeProgressState(JSON.parse(json));
+  } catch {
+    return DEFAULT_PROGRESS_STATE;
+  }
+}
+
+export function loadProgress(): ProgressState {
+  if (typeof window === "undefined") {
+    return DEFAULT_PROGRESS_STATE;
+  }
+  try {
+    const raw = window.localStorage.getItem(PROGRESS_STORAGE_KEY);
+    if (raw === cachedRaw) {
+      return cachedProgress;
+    }
+    cachedRaw = raw;
+    cachedProgress = parseProgressJson(raw);
+    return cachedProgress;
+  } catch {
+    return DEFAULT_PROGRESS_STATE;
+  }
+}
+
+export function saveProgress(next: ProgressState): ProgressState {
+  const clean = sanitizeProgressState(next);
+  const serialized = JSON.stringify(clean);
+  cachedRaw = serialized;
+  cachedProgress = clean;
+
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.setItem(PROGRESS_STORAGE_KEY, serialized);
+    } catch {
+      // Ignore quota errors on restricted devices.
+    }
+    window.dispatchEvent(new Event(PROGRESS_CHANGE_EVENT));
+  }
+  return clean;
+}
+
+export function clearProgress(): ProgressState {
+  cachedRaw = null;
+  cachedProgress = DEFAULT_PROGRESS_STATE;
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.removeItem(PROGRESS_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors.
+    }
+    window.dispatchEvent(new Event(PROGRESS_CHANGE_EVENT));
+  }
+  return DEFAULT_PROGRESS_STATE;
+}
+
+export function setClassBand(band: ClassBand): ProgressState {
+  const current = loadProgress();
+  return saveProgress({ ...current, classBand: band });
+}
+
+export function recordAttemptOutcome(params: {
+  worldId: WorldId;
+  band: ClassBand;
+  topicId: string;
+  solvedFirstTry: boolean;
+  solvedEventually: boolean;
+  date?: string;
+}): ProgressState {
+  const current = loadProgress();
+  const today = params.date ?? getTodayIsoDate();
+  const key = masteryKey(params.band, params.topicId);
+  const prev = current.topicMastery[key];
+
+  const attempts = (prev?.attempts ?? 0) + 1;
+  const firstTryWins = (prev?.firstTryWins ?? 0) + (params.solvedFirstTry ? 1 : 0);
+  const prevPct = prev?.masteryPct ?? 0;
+  const delta = params.solvedFirstTry ? 34 : params.solvedEventually ? 18 : -10;
+  const masteryPct = Math.max(0, Math.min(100, prevPct + delta));
+  const mastered = masteryPct >= 75 || firstTryWins >= 2;
+
+  const nextMastery: Record<string, TopicMastery> = {
+    ...current.topicMastery,
+    [key]: {
+      topicId: params.topicId,
+      worldId: params.worldId,
+      band: params.band,
+      attempts,
+      firstTryWins,
+      mastered,
+      masteryPct,
+      lastPracticedDate: today,
+    },
+  };
+
+  let nextWeak = [...current.weakTopics];
+  const existingIdx = nextWeak.findIndex(
+    (w) => w.topicId === params.topicId && w.band === params.band,
+  );
+
+  if (!params.solvedFirstTry) {
+    const prevCount = existingIdx >= 0 ? nextWeak[existingIdx].missedCount : 0;
+    const updated: WeakTopicEntry = {
+      topicId: params.topicId,
+      worldId: params.worldId,
+      band: params.band,
+      missedCount: prevCount + 1,
+      lastMissedAt: today,
+    };
+    if (existingIdx >= 0) {
+      nextWeak[existingIdx] = updated;
+    } else {
+      nextWeak.unshift(updated);
+    }
+  } else if (existingIdx >= 0) {
+    const remaining = nextWeak[existingIdx].missedCount - 1;
+    if (remaining <= 0) {
+      nextWeak.splice(existingIdx, 1);
+    } else {
+      nextWeak[existingIdx] = { ...nextWeak[existingIdx], missedCount: remaining };
+    }
+  }
+
+  nextWeak = nextWeak
+    .sort((a, b) => b.missedCount - a.missedCount)
+    .slice(0, 12);
+
+  return saveProgress({
+    ...current,
+    streakDays: computeNextStreak(current.streakDays, current.lastActiveDate, today),
+    lastActiveDate: today,
+    totalSolved: current.totalSolved + (params.solvedEventually ? 1 : 0),
+    lastWorld: params.worldId,
+    topicMastery: nextMastery,
+    weakTopics: nextWeak,
+  });
+}
+
+export function completeSession(params: {
+  worldId: WorldId;
+  band: ClassBand;
+  firstTryCount: number;
+  totalQuestions: number;
+  date?: string;
+}): ProgressState {
+  const current = loadProgress();
+  const today = params.date ?? getTodayIsoDate();
+  const stamps = new Set(current.unlockedStamps);
+
+  if (params.totalQuestions > 0 && params.firstTryCount / params.totalQuestions >= 0.6) {
+    stamps.add(`stamp:${params.worldId}:${params.band}`);
+  }
+  if (params.worldId === "workshop") {
+    stamps.add("gear:hard-hat");
+  }
+  if (params.worldId === "solar-lab") {
+    stamps.add("gear:tablet-badge");
+  }
+
+  return saveProgress({
+    ...current,
+    streakDays: computeNextStreak(current.streakDays, current.lastActiveDate, today),
+    lastActiveDate: today,
+    totalSessions: current.totalSessions + 1,
+    lastWorld: params.worldId,
+    unlockedStamps: Array.from(stamps),
+  });
+}
+
+export function getWorldMasteryPct(
+  progress: ProgressState,
+  worldId: WorldId,
+  band: ClassBand,
+  topicIds: readonly string[],
+): number {
+  if (topicIds.length === 0) {
+    const entries = Object.values(progress.topicMastery).filter(
+      (e) => e.worldId === worldId && e.band === band,
+    );
+    if (entries.length === 0) return 0;
+    const sum = entries.reduce((acc, e) => acc + e.masteryPct, 0);
+    return Math.round(sum / entries.length);
+  }
+  const sum = topicIds.reduce((acc, tid) => {
+    return acc + (progress.topicMastery[masteryKey(band, tid)]?.masteryPct ?? 0);
+  }, 0);
+  return Math.round(sum / topicIds.length);
+}
+
+export function getWeakTopicsForBand(
+  progress: ProgressState,
+  band: ClassBand,
+): WeakTopicEntry[] {
+  return progress.weakTopics.filter((w) => w.band === band);
+}
+
+export function getRecommendedNextWorld(
+  progress: ProgressState,
+): { worldId: WorldId; reason: "weak-review" | "next-stop" | "continue" } {
+  const bandWeak = getWeakTopicsForBand(progress, progress.classBand);
+  if (bandWeak.length >= 2) {
+    return { worldId: "exam-hall", reason: "weak-review" };
+  }
+  const ordered: readonly WorldId[] = [
+    "motor-park",
+    "market",
+    "football",
+    "workshop",
+    "solar-lab",
+    "exam-hall",
+  ];
+  for (const w of ordered) {
+    if (!progress.unlockedStamps.includes(`stamp:${w}:${progress.classBand}`)) {
+      return {
+        worldId: w,
+        reason: w === progress.lastWorld ? "continue" : "next-stop",
+      };
+    }
+  }
+  return { worldId: "exam-hall", reason: "continue" };
+}
+
+function subscribe(onStoreChange: () => void): () => void {
+  if (typeof window === "undefined") {
+    return () => {};
+  }
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key === PROGRESS_STORAGE_KEY) {
+      cachedRaw = undefined;
+      onStoreChange();
+    }
+  };
+  const onLocal = () => onStoreChange();
+  window.addEventListener("storage", onStorage);
+  window.addEventListener(PROGRESS_CHANGE_EVENT, onLocal);
+  return () => {
+    window.removeEventListener("storage", onStorage);
+    window.removeEventListener(PROGRESS_CHANGE_EVENT, onLocal);
+  };
+}
+
+function getServerSnapshot(): ProgressState {
+  return DEFAULT_PROGRESS_STATE;
+}
+
+export function useProgress(): ProgressState {
+  return useSyncExternalStore(subscribe, loadProgress, getServerSnapshot);
+}

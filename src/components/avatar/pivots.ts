@@ -5,6 +5,7 @@
 import type { Skin, Token } from "@/config/palette";
 
 export type Size = "child" | "adult";
+export type PupilGender = "boy" | "girl";
 export type Hair =
   | "low-cut"
   | "short-natural"
@@ -12,7 +13,7 @@ export type Hair =
   | "cornrows"
   | "braids"
   | "bald";
-export type Headwear = "cap" | "headtie" | "hijab";
+export type Headwear = "cap" | "headtie" | "hijab" | "hard-hat";
 export type Face = "glasses";
 export type Outfit =
   | "school-uniform"
@@ -20,7 +21,14 @@ export type Outfit =
   | "ankara-wrap"
   | "kaftan"
   | "tee-and-jeans";
-export type Prop = "naira-notes" | "ladle" | "whistle" | "pen" | "school-bag";
+export type Prop =
+  | "naira-notes"
+  | "ladle"
+  | "whistle"
+  | "pen"
+  | "school-bag"
+  | "set-square"
+  | "tablet";
 export type Pose = "idle" | "run" | "jump" | "cheer" | "oops" | "think";
 export type Mood = "neutral" | "happy" | "surprised" | "worried" | "determined";
 
@@ -28,6 +36,7 @@ export type PersonSpec = {
   id: string;
   name: string;
   size: Size;
+  gender?: PupilGender;
   skin: Skin;
   hair: Hair;
   headwear?: Headwear;
@@ -39,6 +48,7 @@ export type PersonSpec = {
 };
 
 export const SIZES: readonly Size[] = ["child", "adult"];
+export const PUPIL_GENDERS: readonly PupilGender[] = ["boy", "girl"];
 export const HAIRS: readonly Hair[] = [
   "low-cut",
   "short-natural",
@@ -47,7 +57,12 @@ export const HAIRS: readonly Hair[] = [
   "braids",
   "bald",
 ];
-export const HEADWEARS: readonly Headwear[] = ["cap", "headtie", "hijab"];
+export const HEADWEARS: readonly Headwear[] = [
+  "cap",
+  "headtie",
+  "hijab",
+  "hard-hat",
+];
 export const FACES: readonly Face[] = ["glasses"];
 export const OUTFITS: readonly Outfit[] = [
   "school-uniform",
@@ -62,6 +77,8 @@ export const PROPS: readonly Prop[] = [
   "whistle",
   "pen",
   "school-bag",
+  "set-square",
+  "tablet",
 ];
 export const POSES: readonly Pose[] = [
   "idle",

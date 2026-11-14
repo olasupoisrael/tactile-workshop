@@ -1,8 +1,6 @@
 // src/app/motor-park/page.tsx
-// Gate 3 route: "Motor Park: guess the distance".
-
-import { MotorParkScene } from "@/components/motor-park/MotorParkScene";
+import { AdaptiveWorldSession } from "@/components/session/AdaptiveWorldSession";
 
 export default function MotorParkPage() {
-  return <MotorParkScene isDev={process.env.NODE_ENV === "development"} />;
+  return <AdaptiveWorldSession worldId="motor-park" />;
 }

@@ -120,6 +120,53 @@ export function PropPart({
     );
   }
 
+  if (spec.prop === "set-square") {
+    const outer = `M ${hx - 6} ${hy + 4} L ${hx + 34} ${hy + 4} L ${hx - 6} ${hy - 44} Z`;
+    const inner = `M ${hx + 1} ${hy - 3} L ${hx + 18} ${hy - 3} L ${hx + 1} ${hy - 24} Z`;
+    return (
+      <PoseGroup id={id} transform={transforms.armRFore}>
+        <g transform={`rotate(-14, ${hx}, ${hy})`}>
+          <path d={`${outer} ${inner}`} fillRule="evenodd" {...propStyle(v("chalk"), stickerPass)} />
+          {!stickerPass && (
+            <g stroke={v("ink")} strokeWidth={2} strokeLinecap="round">
+              <line x1={hx - 6} y1={hy - 12} x2={hx - 1} y2={hy - 12} />
+              <line x1={hx - 6} y1={hy - 22} x2={hx - 1} y2={hy - 22} />
+              <line x1={hx - 6} y1={hy - 32} x2={hx - 1} y2={hy - 32} />
+              <line x1={hx + 6} y1={hy + 4} x2={hx + 6} y2={hy - 1} />
+              <line x1={hx + 16} y1={hy + 4} x2={hx + 16} y2={hy - 1} />
+            </g>
+          )}
+        </g>
+      </PoseGroup>
+    );
+  }
+
+  if (spec.prop === "tablet") {
+    return (
+      <PoseGroup id={id} transform={transforms.armRFore}>
+        <g transform={`rotate(-12, ${hx}, ${hy})`}>
+          <rect
+            x={hx - 8}
+            y={hy - 40}
+            width={26}
+            height={36}
+            rx={3}
+            {...propStyle(v("chalk"), stickerPass)}
+          />
+          {!stickerPass && (
+            <>
+              <rect x={hx - 5} y={hy - 36} width={20} height={26} rx={1.5} fill={v("adire")} />
+              <rect x={hx - 2} y={hy - 31} width={14} height={4} fill={v("danfo")} />
+              <rect x={hx - 2} y={hy - 24} width={9} height={4} fill={v("leaf")} />
+              <rect x={hx - 2} y={hy - 17} width={12} height={3} fill={v("chalk")} />
+              <circle cx={hx + 5} cy={hy - 7} r={1.7} fill={v("ink")} />
+            </>
+          )}
+        </g>
+      </PoseGroup>
+    );
+  }
+
   // school-bag: natural curved backpack shoulder straps (hugging shoulder edges) + pack peeking cleanly on left side.
   const hw = geo.torsoWidth / 2;
   const top = geo.torsoTopY;

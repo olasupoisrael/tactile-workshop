@@ -7,20 +7,29 @@ import { DEFAULT_PUPIL } from "@/components/avatar/people";
 import {
   FACES,
   HAIRS,
+  PUPIL_GENDERS,
   type Face,
   type Hair,
   type Headwear,
   type PersonSpec,
+  type PupilGender,
+  type Size,
 } from "@/components/avatar/pivots";
 import { SKINS, TOKENS, type Skin, type Token } from "@/config/palette";
+import { CLASS_BAND_META, useProgress } from "@/lib/progress-storage";
 
 export const PUPIL_STORAGE_KEY = "cast.pupil.v0";
 export const MAX_NICKNAME_LENGTH = 16;
-export const PUPIL_HEADWEARS = ["cap", "hijab"] as const satisfies readonly Headwear[];
+export const PUPIL_HEADWEARS = [
+  "cap",
+  "hijab",
+  "hard-hat",
+] as const satisfies readonly Headwear[];
 
 export type PupilHeadwear = (typeof PUPIL_HEADWEARS)[number];
 
 export type PupilDraft = {
+  gender: PupilGender;
   skin: Skin;
   hair: Hair;
   headwear?: PupilHeadwear;
@@ -31,6 +40,7 @@ export type PupilDraft = {
 };
 
 export const DEFAULT_PUPIL_DRAFT: PupilDraft = {
+  gender: "boy",
   skin: DEFAULT_PUPIL.skin,
   hair: DEFAULT_PUPIL.hair,
   headwear: undefined,
@@ -60,6 +70,9 @@ export function sanitizePupilDraft(raw: unknown): PupilDraft {
   }
 
   const obj = raw as Record<string, unknown>;
+  const gender = isInList(PUPIL_GENDERS, obj.gender)
+    ? obj.gender
+    : DEFAULT_PUPIL_DRAFT.gender;
   const skin = isInList(SKINS, obj.skin) ? obj.skin : DEFAULT_PUPIL_DRAFT.skin;
   const hair = isInList(HAIRS, obj.hair) ? obj.hair : DEFAULT_PUPIL_DRAFT.hair;
   const headwear = isInList(PUPIL_HEADWEARS, obj.headwear) ? obj.headwear : undefined;
@@ -75,6 +88,7 @@ export function sanitizePupilDraft(raw: unknown): PupilDraft {
   const nickname = sanitizeNickname(obj.nickname);
 
   return {
+    gender,
     skin,
     hair,
     ...(headwear ? { headwear, headwearColor } : {}),
@@ -93,12 +107,16 @@ export function parsePupilDraftJson(json: string | null): PupilDraft {
   }
 }
 
-export function buildPersonSpec(draft: PupilDraft): PersonSpec {
+export function buildPersonSpec(
+  draft: PupilDraft,
+  size: Size = "child",
+): PersonSpec {
   const clean = sanitizePupilDraft(draft);
   return {
     id: DEFAULT_PUPIL.id,
     name: clean.nickname || DEFAULT_PUPIL.name,
-    size: "child",
+    size,
+    gender: clean.gender,
     skin: clean.skin,
     hair: clean.hair,
     ...(clean.headwear
@@ -190,5 +208,7 @@ export function usePupilDraft(): PupilDraft {
 
 export function usePupilPerson(): PersonSpec {
   const draft = usePupilDraft();
-  return useMemo(() => buildPersonSpec(draft), [draft]);
+  const progress = useProgress();
+  const size = CLASS_BAND_META[progress.classBand].avatarSize;
+  return useMemo(() => buildPersonSpec(draft, size), [draft, size]);
 }

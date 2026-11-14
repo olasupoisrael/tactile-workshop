@@ -19,6 +19,8 @@ const CAST_OPTIONS: readonly { key: CastKey; label: string }[] = [
   { key: "mama-ngozi", label: PEOPLE["mama-ngozi"].name },
   { key: "coach-musa", label: PEOPLE["coach-musa"].name },
   { key: "mr-bello", label: PEOPLE["mr-bello"].name },
+  { key: "engr-ada", label: PEOPLE["engr-ada"].name },
+  { key: "tech-amina", label: PEOPLE["tech-amina"].name },
   { key: "pupil", label: "Pupil" },
 ];
 

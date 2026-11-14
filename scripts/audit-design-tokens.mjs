@@ -39,8 +39,14 @@ const RULES = [
   },
   {
     re: /\brounded(?:-[a-zA-Z0-9]+|-\[[^\]]+\])*\b/g,
-    allow: new Set(["rounded-none"]),
-    msg: (m) => `Radius utility "${m}" (no UI radii defined in CAST.md yet; ask)`,
+    allow: new Set([
+      "rounded-none",
+      "rounded-lg",
+      "rounded-xl",
+      "rounded-2xl",
+      "rounded-full",
+    ]),
+    msg: (m) => `Radius utility "${m}" (use CAST.md UI radii: rounded-none, rounded-lg, rounded-xl, rounded-2xl, rounded-full)`,
   },
   {
     re: /\b(?:bg-gradient-to-\w+|bg-linear-\w+|bg-radial\b|bg-conic\b|backdrop-blur(?:-\w+)?|backdrop-filter)\b/g,

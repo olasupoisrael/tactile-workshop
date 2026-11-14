@@ -254,18 +254,24 @@ function AnimatedAvatar({
   // Subtle ambient breathing on `idle` when in-app motion is enabled.
   const breath = useMotionValue(0);
   useEffect(() => {
-    if (reduced || pose !== "idle") {
+    if (reduced) {
+      breath.jump(0);
+      return;
+    }
+    if (pose !== "idle") {
       const ctrl = animate(breath, 0, SPRINGS.pose);
       return () => ctrl.stop();
     }
-    const duration = spec.size === "child" ? 1.15 : 1.35;
-    const ctrl = animate(breath, 1, {
-      duration,
-      repeat: Infinity,
-      repeatType: "mirror",
-      ease: "easeInOut",
-    });
-    return () => ctrl.stop();
+    const halfCycleSec = spec.size === "child" ? 1.15 : 1.35;
+    let rafId = 0;
+    const t0 = performance.now();
+    const tick = (now: number) => {
+      const elapsedSec = (now - t0) / 1000;
+      breath.set(0.5 - 0.5 * Math.cos((elapsedSec * Math.PI) / halfCycleSec));
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
   }, [breath, pose, reduced, spec.size]);
 
   const hipY = (geo.hipL.y + geo.hipR.y) / 2;

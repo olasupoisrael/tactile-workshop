@@ -1,13 +1,18 @@
 @import "tailwindcss";
 
 /*
- * Palette tokens come from src/config/palette.ts via <PaletteStyle /> (--p-*).
- * Tailwind's default colours and radii are cleared, so only these exist.
- * UI radii are intentionally undefined until CAST.md specifies them.
+ * Palette and radius tokens follow design/CAST.md and scripts/audit-design-tokens.mjs.
+ * Tailwind's default colours and arbitrary radii are cleared, so only CAST tokens exist.
  */
 @theme inline {
   --color-*: initial;
   --radius-*: initial;
+
+  --radius-none: 0px;
+  --radius-lg: 12px;
+  --radius-xl: 18px;
+  --radius-2xl: 24px;
+  --radius-full: 9999px;
 
   --color-ink: var(--p-ink);
   --color-chalk: var(--p-chalk);

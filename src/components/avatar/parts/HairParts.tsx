@@ -412,6 +412,35 @@ export function HeadwearPart({
     );
   }
 
+  if (spec.headwear === "hard-hat") {
+    // Safety engineer helmet: domed shell, central ridge & stiff curved brim.
+    const ridgeStroke = spec.headwearColor === "ink" ? v("chalk") : v("ink");
+    return (
+      <PoseGroup id={id} transform={transforms.head}>
+        {/* Safety shell */}
+        <path
+          d={`M ${cx - rx - 4} ${top + 20} C ${cx - rx - 5} ${top - 14}, ${cx + rx + 5} ${top - 14}, ${cx + rx + 4} ${top + 20} Z`}
+          {...hw}
+        />
+        {!stickerPass && (
+          <path
+            d={`M ${cx - 6} ${top + 16} L ${cx - 4} ${top - 10} Q ${cx} ${top - 14} ${cx + 4} ${top - 10} L ${cx + 6} ${top + 16}`}
+            fill="none"
+            stroke={ridgeStroke}
+            strokeWidth={2.4}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        )}
+        {/* Stiff protective front/side brim */}
+        <path
+          d={`M ${cx - rx - 8} ${top + 20} Q ${cx + 6} ${top + 12} ${cx + rx + 18} ${top + 21} Q ${cx + 6} ${top + 27} ${cx - rx - 8} ${top + 20} Z`}
+          {...hw}
+        />
+      </PoseGroup>
+    );
+  }
+
   // hijab: authentic draped headscarf fitting snugly under the chin & flowing over shoulders/chest.
   const chinY = cy + ry * 0.91;
   const jawY = cy + ry * 0.64;

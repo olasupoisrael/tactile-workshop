@@ -66,6 +66,17 @@ Layer ids, back to front: `shadow` · `hair-back` · `leg-L` · `leg-R` · `shoe
 
 Poses move joints (neck, shoulders, hips) with springs. Moods swap eyes, brows and mouth. Energy comes from motion: quick squash-and-stretch, big expressions, speed lines. That is the anime feel from the reel, without its character.
 
+## 4b. UI geometry & tactile surfaces
+
+- **Radii:** Characters remain pure sharp-joined flat vector SVG (`3` above). UI surfaces use structured tactile radii synced in `globals.css` and `scripts/audit-design-tokens.mjs`:
+  - `rounded-2xl` (`24px`): primary lesson stage cards, school portal cards, path stop tiles, modals.
+  - `rounded-xl` (`18px`): buttons, input keys, nested manipulative trays, diagrams.
+  - `rounded-lg` (`12px`): compact stat tiles and badges.
+  - `rounded-full`: pills, track filters, progress fills, circular path markers.
+  - `rounded-none`: graph axes and ruler scales only.
+- **Tactile depth:** Pushable controls use flat solid offset bottom lips (`border-2 border-b-4`) with spring press (`active:translate-y-[2px]`), never soft blurry drop-shadows, gradients, or glassmorphism.
+- **Portals:** Primary Mode (`P1–3`, `P4–6`) renders a warm-chalk Duolingo-style winding stop trail; Secondary Studio (`JSS 1–3`, `SSS 1–3` Core + Further Maths) renders a focused `adire`/`ink` STEM domain workspace. Switching between Primary and Secondary uses an explicit portal confirmation/modal so mid-quiz difficulty never shifts accidentally.
+
 ## 5. The cast (defaults) ✎
 
 Build order: Seyi, Ngozi, Musa, Bello. The pupil's own avatar exists from day one.
