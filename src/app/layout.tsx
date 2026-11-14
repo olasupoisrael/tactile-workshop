@@ -1,12 +1,19 @@
 import type { Metadata } from "next";
-import { Archivo, JetBrains_Mono } from "next/font/google";
-import { WorkshopTokenStyle } from "@/components/tokens/WorkshopTokenStyle";
+import { Andika, Bungee, JetBrains_Mono } from "next/font/google";
+import { PaletteStyle } from "@/components/tokens/PaletteStyle";
 import "./globals.css";
 
-const archivo = Archivo({
-  variable: "--font-archivo",
+const bungee = Bungee({
+  variable: "--font-bungee",
   subsets: ["latin"],
-  weight: ["500", "600", "700", "800"],
+  weight: "400",
+  display: "swap",
+});
+
+const andika = Andika({
+  variable: "--font-andika",
+  subsets: ["latin"],
+  weight: ["400", "700"],
   display: "swap",
 });
 
@@ -18,9 +25,10 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Tactile Workshop — Everyday Science & Applied Mathematics",
+  // TODO(name): the game has no name yet. Description is CAST.md section 1.
+  title: "Maths game (working title)",
   description:
-    "Interactive mechanical and mathematical deconstructor modules bridging local workshop and market processes with secondary school STEM curricula.",
+    "A Nigerian maths game where the people you meet look and sound like home.",
 };
 
 export default function RootLayout({
@@ -31,10 +39,10 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${archivo.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${bungee.variable} ${andika.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-paper text-cast-iron font-sans">
-        <WorkshopTokenStyle />
+      <body className="min-h-full flex flex-col bg-chalk text-ink font-sans">
+        <PaletteStyle />
         {children}
       </body>
     </html>

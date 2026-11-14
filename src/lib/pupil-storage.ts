@@ -1,0 +1,194 @@
+// src/lib/pupil-storage.ts
+// Device-only storage for the learner's avatar choices. Never sends anything
+// off the device and strips unknown fields so no personal data is stored.
+
+import { useMemo, useSyncExternalStore } from "react";
+import { DEFAULT_PUPIL } from "@/components/avatar/people";
+import {
+  FACES,
+  HAIRS,
+  type Face,
+  type Hair,
+  type Headwear,
+  type PersonSpec,
+} from "@/components/avatar/pivots";
+import { SKINS, TOKENS, type Skin, type Token } from "@/config/palette";
+
+export const PUPIL_STORAGE_KEY = "cast.pupil.v0";
+export const MAX_NICKNAME_LENGTH = 16;
+export const PUPIL_HEADWEARS = ["cap", "hijab"] as const satisfies readonly Headwear[];
+
+export type PupilHeadwear = (typeof PUPIL_HEADWEARS)[number];
+
+export type PupilDraft = {
+  skin: Skin;
+  hair: Hair;
+  headwear?: PupilHeadwear;
+  headwearColor?: Token;
+  face?: Face;
+  outfitColor: Token;
+  nickname: string;
+};
+
+export const DEFAULT_PUPIL_DRAFT: PupilDraft = {
+  skin: DEFAULT_PUPIL.skin,
+  hair: DEFAULT_PUPIL.hair,
+  headwear: undefined,
+  headwearColor: "danfo",
+  face: undefined,
+  outfitColor: DEFAULT_PUPIL.outfitColor ?? "adire",
+  nickname: "",
+};
+
+const PUPIL_CHANGE_EVENT = "cast:pupil-change";
+
+let cachedRaw: string | null | undefined;
+let cachedDraft: PupilDraft = DEFAULT_PUPIL_DRAFT;
+
+function isInList<T>(list: readonly T[], value: unknown): value is T {
+  return (list as readonly unknown[]).includes(value);
+}
+
+export function sanitizeNickname(value: unknown): string {
+  if (typeof value !== "string") return "";
+  return value.replace(/[\r\n\t]+/g, " ").trim().slice(0, MAX_NICKNAME_LENGTH);
+}
+
+export function sanitizePupilDraft(raw: unknown): PupilDraft {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return DEFAULT_PUPIL_DRAFT;
+  }
+
+  const obj = raw as Record<string, unknown>;
+  const skin = isInList(SKINS, obj.skin) ? obj.skin : DEFAULT_PUPIL_DRAFT.skin;
+  const hair = isInList(HAIRS, obj.hair) ? obj.hair : DEFAULT_PUPIL_DRAFT.hair;
+  const headwear = isInList(PUPIL_HEADWEARS, obj.headwear) ? obj.headwear : undefined;
+  const headwearColor = headwear
+    ? isInList(TOKENS, obj.headwearColor)
+      ? obj.headwearColor
+      : "danfo"
+    : undefined;
+  const face = isInList(FACES, obj.face) ? obj.face : undefined;
+  const outfitColor = isInList(TOKENS, obj.outfitColor)
+    ? obj.outfitColor
+    : DEFAULT_PUPIL_DRAFT.outfitColor;
+  const nickname = sanitizeNickname(obj.nickname);
+
+  return {
+    skin,
+    hair,
+    ...(headwear ? { headwear, headwearColor } : {}),
+    ...(face ? { face } : {}),
+    outfitColor,
+    nickname,
+  };
+}
+
+export function parsePupilDraftJson(json: string | null): PupilDraft {
+  if (!json) return DEFAULT_PUPIL_DRAFT;
+  try {
+    return sanitizePupilDraft(JSON.parse(json));
+  } catch {
+    return DEFAULT_PUPIL_DRAFT;
+  }
+}
+
+export function buildPersonSpec(draft: PupilDraft): PersonSpec {
+  const clean = sanitizePupilDraft(draft);
+  return {
+    id: DEFAULT_PUPIL.id,
+    name: clean.nickname || DEFAULT_PUPIL.name,
+    size: "child",
+    skin: clean.skin,
+    hair: clean.hair,
+    ...(clean.headwear
+      ? { headwear: clean.headwear, headwearColor: clean.headwearColor ?? "danfo" }
+      : {}),
+    ...(clean.face ? { face: clean.face } : {}),
+    outfit: "school-uniform",
+    outfitColor: clean.outfitColor,
+    prop: DEFAULT_PUPIL.prop,
+  };
+}
+
+export function loadPupilDraft(): PupilDraft {
+  if (typeof window === "undefined") {
+    return DEFAULT_PUPIL_DRAFT;
+  }
+  try {
+    const raw = window.localStorage.getItem(PUPIL_STORAGE_KEY);
+    if (raw === cachedRaw) {
+      return cachedDraft;
+    }
+    cachedRaw = raw;
+    cachedDraft = parsePupilDraftJson(raw);
+    return cachedDraft;
+  } catch {
+    return DEFAULT_PUPIL_DRAFT;
+  }
+}
+
+export function savePupilDraft(draft: PupilDraft): PupilDraft {
+  const clean = sanitizePupilDraft(draft);
+  const serialized = JSON.stringify(clean);
+  cachedRaw = serialized;
+  cachedDraft = clean;
+
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.setItem(PUPIL_STORAGE_KEY, serialized);
+    } catch {
+      // Keep in-memory state if device storage is unavailable.
+    }
+    window.dispatchEvent(new Event(PUPIL_CHANGE_EVENT));
+  }
+  return clean;
+}
+
+export function clearPupilDraft(): PupilDraft {
+  cachedRaw = null;
+  cachedDraft = DEFAULT_PUPIL_DRAFT;
+
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.removeItem(PUPIL_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors when clearing.
+    }
+    window.dispatchEvent(new Event(PUPIL_CHANGE_EVENT));
+  }
+  return DEFAULT_PUPIL_DRAFT;
+}
+
+function subscribe(onStoreChange: () => void): () => void {
+  if (typeof window === "undefined") {
+    return () => {};
+  }
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key === PUPIL_STORAGE_KEY) {
+      cachedRaw = undefined;
+      onStoreChange();
+    }
+  };
+  const onLocalChange = () => onStoreChange();
+
+  window.addEventListener("storage", onStorage);
+  window.addEventListener(PUPIL_CHANGE_EVENT, onLocalChange);
+  return () => {
+    window.removeEventListener("storage", onStorage);
+    window.removeEventListener(PUPIL_CHANGE_EVENT, onLocalChange);
+  };
+}
+
+function getServerSnapshot(): PupilDraft {
+  return DEFAULT_PUPIL_DRAFT;
+}
+
+export function usePupilDraft(): PupilDraft {
+  return useSyncExternalStore(subscribe, loadPupilDraft, getServerSnapshot);
+}
+
+export function usePupilPerson(): PersonSpec {
+  const draft = usePupilDraft();
+  return useMemo(() => buildPersonSpec(draft), [draft]);
+}

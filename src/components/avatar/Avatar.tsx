@@ -1,0 +1,415 @@
+// src/components/avatar/Avatar.tsx
+// Flat vector SVG character renderer matching the CAST.md section 6 contract.
+// Defaults to Motion spring transitions between poses and moods; pass `still`
+// for static SVG rendering on dense sheets like /dev/parts.
+"use client";
+
+import { useEffect, type CSSProperties } from "react";
+import {
+  MotionConfig,
+  animate,
+  useMotionValue,
+  useReducedMotion,
+  useTransform,
+  type MotionValue,
+} from "motion/react";
+import { SPRINGS } from "@/config/motion";
+import { browKey, lipKey, skinKey, v } from "@/config/palette";
+import {
+  ArmPart,
+  BrowsPart,
+  EarsPart,
+  EyesPart,
+  FacePart,
+  HairBackPart,
+  HairFrontPart,
+  HandPart,
+  HeadPart,
+  HeadwearPart,
+  LegPart,
+  MouthPart,
+  NeckPart,
+  OutfitBottomPart,
+  OutfitTopPart,
+  PropPart,
+  ShadowPart,
+  ShoePart,
+  TorsoPart,
+  type AvatarTransforms,
+  type PartContext,
+} from "./parts";
+import { resolveAvatarSpec, type NamedPersonId } from "./people";
+import {
+  GEOMETRY,
+  VIEWBOX,
+  VIEWBOX_HEIGHT,
+  VIEWBOX_WIDTH,
+  type Mood,
+  type PersonSpec,
+  type Pose,
+  type SizeGeometry,
+} from "./pivots";
+import { POSES_TABLE, type PoseTransform } from "./poses";
+import {
+  matToCss,
+  mulMat,
+  rotateAround,
+  scaleAround,
+  computePoseMatrices,
+} from "./transforms";
+
+export type AvatarProps = (
+  | { who: NamedPersonId | (string & {}); person?: never }
+  | { person: PersonSpec; who?: never }
+) & {
+  pose?: Pose;
+  mood?: Mood;
+  height?: number;
+  /** Disables Motion animations (used on /dev/parts for 400+ static swatches). */
+  still?: boolean;
+  className?: string;
+};
+
+export function computeAvatarTransforms(
+  geo: SizeGeometry,
+  pose: PoseTransform,
+): Record<keyof AvatarTransforms, string> {
+  const m = computePoseMatrices(geo, pose);
+  return {
+    upperBody: matToCss(m.upperBody),
+    torsoSquash: matToCss(m.torsoSquash),
+    head: matToCss(m.head),
+    armLUpper: matToCss(m.armLUpper),
+    armLFore: matToCss(m.armLFore),
+    armRUpper: matToCss(m.armRUpper),
+    armRFore: matToCss(m.armRFore),
+    legLUpper: matToCss(m.legLUpper),
+    legLShin: matToCss(m.legLShin),
+    legRUpper: matToCss(m.legRUpper),
+    legRShin: matToCss(m.legRShin),
+  };
+}
+
+function CharacterLayers({
+  ctx,
+  transforms,
+}: {
+  ctx: PartContext;
+  transforms: AvatarTransforms;
+}) {
+  const handsOver = Boolean(ctx.pose.handsAboveHead);
+  return (
+    <>
+      <HairBackPart ctx={ctx} transforms={transforms} />
+      <LegPart side="L" ctx={ctx} transforms={transforms} />
+      <LegPart side="R" ctx={ctx} transforms={transforms} />
+      <ShoePart side="L" ctx={ctx} transforms={transforms} />
+      <ShoePart side="R" ctx={ctx} transforms={transforms} />
+      <TorsoPart ctx={ctx} transforms={transforms} />
+      <OutfitBottomPart ctx={ctx} transforms={transforms} />
+      <OutfitTopPart ctx={ctx} transforms={transforms} />
+      <ArmPart side="L" ctx={ctx} transforms={transforms} />
+      {!handsOver && <ArmPart side="R" ctx={ctx} transforms={transforms} />}
+      <HandPart side="L" ctx={ctx} transforms={transforms} />
+      {!handsOver && <HandPart side="R" ctx={ctx} transforms={transforms} />}
+      <NeckPart ctx={ctx} transforms={transforms} />
+      <HeadPart ctx={ctx} transforms={transforms} />
+      <EarsPart ctx={ctx} transforms={transforms} />
+      <EyesPart ctx={ctx} transforms={transforms} />
+      <BrowsPart ctx={ctx} transforms={transforms} />
+      <MouthPart ctx={ctx} transforms={transforms} />
+      <HairFrontPart ctx={ctx} transforms={transforms} />
+      <HeadwearPart ctx={ctx} transforms={transforms} />
+      <FacePart ctx={ctx} transforms={transforms} />
+      {handsOver && <ArmPart side="R" ctx={ctx} transforms={transforms} />}
+      {handsOver && <HandPart side="R" ctx={ctx} transforms={transforms} />}
+      <PropPart ctx={ctx} transforms={transforms} />
+    </>
+  );
+}
+
+function useSprungScalar(target: number, reduced: boolean): MotionValue<number> {
+  const mv = useMotionValue(target);
+  useEffect(() => {
+    if (reduced) {
+      mv.jump(target);
+      return;
+    }
+    const ctrl = animate(mv, target, SPRINGS.pose);
+    return () => ctrl.stop();
+  }, [mv, target, reduced]);
+  return mv;
+}
+
+function AvatarSvgShell({
+  spec,
+  pose,
+  mood,
+  height,
+  className,
+  baseCtx,
+  transforms,
+}: {
+  spec: PersonSpec;
+  pose: Pose;
+  mood: Mood;
+  height: number;
+  className?: string;
+  baseCtx: PartContext;
+  transforms: AvatarTransforms;
+}) {
+  const width = Math.round((height * VIEWBOX_WIDTH) / VIEWBOX_HEIGHT);
+  const vars = {
+    "--avatar-skin": v(skinKey(spec.skin)),
+    "--avatar-brow": v(browKey(spec.skin)),
+    "--avatar-lip": v(lipKey(spec.skin)),
+  } as CSSProperties;
+  const stickerCtx: PartContext = { ...baseCtx, stickerPass: true };
+
+  return (
+    <svg
+      viewBox={VIEWBOX}
+      width={width}
+      height={height}
+      role="img"
+      aria-label={`${spec.name} (${pose}, ${mood})`}
+      data-pose={pose}
+      data-mood={mood}
+      className={className}
+      style={vars}
+    >
+      <ShadowPart ctx={baseCtx} />
+      <g data-layer="sticker-outline" aria-hidden="true">
+        <CharacterLayers ctx={stickerCtx} transforms={transforms} />
+      </g>
+      <CharacterLayers ctx={baseCtx} transforms={transforms} />
+    </svg>
+  );
+}
+
+function StaticAvatar({
+  spec,
+  geo,
+  pose,
+  poseTransform,
+  mood,
+  height,
+  className,
+}: {
+  spec: PersonSpec;
+  geo: SizeGeometry;
+  pose: Pose;
+  poseTransform: PoseTransform;
+  mood: Mood;
+  height: number;
+  className?: string;
+}) {
+  const transforms = computeAvatarTransforms(geo, poseTransform);
+  const baseCtx: PartContext = { spec, geo, pose: poseTransform, mood, animated: false };
+  return (
+    <AvatarSvgShell
+      spec={spec}
+      pose={pose}
+      mood={mood}
+      height={height}
+      className={className}
+      baseCtx={baseCtx}
+      transforms={transforms}
+    />
+  );
+}
+
+function AnimatedAvatar({
+  spec,
+  geo,
+  pose,
+  poseTransform,
+  mood,
+  height,
+  className,
+}: {
+  spec: PersonSpec;
+  geo: SizeGeometry;
+  pose: Pose;
+  poseTransform: PoseTransform;
+  mood: Mood;
+  height: number;
+  className?: string;
+}) {
+  const reduced = Boolean(useReducedMotion());
+  const neckDeg = useSprungScalar(poseTransform.neckDeg, reduced);
+  const headY = useSprungScalar(poseTransform.headY, reduced);
+  const torsoDeg = useSprungScalar(poseTransform.torsoDeg, reduced);
+  const torsoY = useSprungScalar(poseTransform.torsoY, reduced);
+  const torsoScaleX = useSprungScalar(poseTransform.torsoScaleX, reduced);
+  const torsoScaleY = useSprungScalar(poseTransform.torsoScaleY, reduced);
+  const armLDeg = useSprungScalar(poseTransform.armLDeg, reduced);
+  const elbowLDeg = useSprungScalar(poseTransform.elbowLDeg, reduced);
+  const armRDeg = useSprungScalar(poseTransform.armRDeg, reduced);
+  const elbowRDeg = useSprungScalar(poseTransform.elbowRDeg, reduced);
+  const legLDeg = useSprungScalar(poseTransform.legLDeg, reduced);
+  const kneeLDeg = useSprungScalar(poseTransform.kneeLDeg, reduced);
+  const legRDeg = useSprungScalar(poseTransform.legRDeg, reduced);
+  const kneeRDeg = useSprungScalar(poseTransform.kneeRDeg, reduced);
+
+  const hipY = (geo.hipL.y + geo.hipR.y) / 2;
+
+  const upperBody = useTransform([torsoY, torsoDeg], () =>
+    matToCss(
+      mulMat([1, 0, 0, 1, 0, torsoY.get()], rotateAround(torsoDeg.get(), 100, hipY)),
+    ),
+  );
+  const torsoSquash = useTransform(
+    [torsoY, torsoDeg, torsoScaleX, torsoScaleY],
+    () => {
+      const ub = mulMat(
+        [1, 0, 0, 1, 0, torsoY.get()],
+        rotateAround(torsoDeg.get(), 100, hipY),
+      );
+      return matToCss(mulMat(ub, scaleAround(torsoScaleX.get(), torsoScaleY.get(), 100, hipY)));
+    },
+  );
+  const head = useTransform([torsoY, torsoDeg, headY, neckDeg], () => {
+    const ub = mulMat(
+      [1, 0, 0, 1, 0, torsoY.get()],
+      rotateAround(torsoDeg.get(), 100, hipY),
+    );
+    return matToCss(
+      mulMat(
+        mulMat(ub, [1, 0, 0, 1, 0, headY.get()]),
+        rotateAround(neckDeg.get(), geo.neck.x, geo.neck.y),
+      ),
+    );
+  });
+  const armLUpper = useTransform([torsoY, torsoDeg, armLDeg], () => {
+    const ub = mulMat(
+      [1, 0, 0, 1, 0, torsoY.get()],
+      rotateAround(torsoDeg.get(), 100, hipY),
+    );
+    return matToCss(mulMat(ub, rotateAround(armLDeg.get(), geo.shoulderL.x, geo.shoulderL.y)));
+  });
+  const armLFore = useTransform([torsoY, torsoDeg, armLDeg, elbowLDeg], () => {
+    const ub = mulMat(
+      [1, 0, 0, 1, 0, torsoY.get()],
+      rotateAround(torsoDeg.get(), 100, hipY),
+    );
+    const au = mulMat(ub, rotateAround(armLDeg.get(), geo.shoulderL.x, geo.shoulderL.y));
+    return matToCss(mulMat(au, rotateAround(elbowLDeg.get(), geo.elbowL.x, geo.elbowL.y)));
+  });
+  const armRUpper = useTransform([torsoY, torsoDeg, armRDeg], () => {
+    const ub = mulMat(
+      [1, 0, 0, 1, 0, torsoY.get()],
+      rotateAround(torsoDeg.get(), 100, hipY),
+    );
+    return matToCss(mulMat(ub, rotateAround(armRDeg.get(), geo.shoulderR.x, geo.shoulderR.y)));
+  });
+  const armRFore = useTransform([torsoY, torsoDeg, armRDeg, elbowRDeg], () => {
+    const ub = mulMat(
+      [1, 0, 0, 1, 0, torsoY.get()],
+      rotateAround(torsoDeg.get(), 100, hipY),
+    );
+    const au = mulMat(ub, rotateAround(armRDeg.get(), geo.shoulderR.x, geo.shoulderR.y));
+    return matToCss(mulMat(au, rotateAround(elbowRDeg.get(), geo.elbowR.x, geo.elbowR.y)));
+  });
+  const legLUpper = useTransform([torsoY, legLDeg], () =>
+    matToCss(
+      mulMat(
+        [1, 0, 0, 1, 0, torsoY.get()],
+        rotateAround(legLDeg.get(), geo.hipL.x, geo.hipL.y),
+      ),
+    ),
+  );
+  const legLShin = useTransform([torsoY, legLDeg, kneeLDeg], () => {
+    const lu = mulMat(
+      [1, 0, 0, 1, 0, torsoY.get()],
+      rotateAround(legLDeg.get(), geo.hipL.x, geo.hipL.y),
+    );
+    return matToCss(mulMat(lu, rotateAround(kneeLDeg.get(), geo.kneeL.x, geo.kneeL.y)));
+  });
+  const legRUpper = useTransform([torsoY, legRDeg], () =>
+    matToCss(
+      mulMat(
+        [1, 0, 0, 1, 0, torsoY.get()],
+        rotateAround(legRDeg.get(), geo.hipR.x, geo.hipR.y),
+      ),
+    ),
+  );
+  const legRShin = useTransform([torsoY, legRDeg, kneeRDeg], () => {
+    const lu = mulMat(
+      [1, 0, 0, 1, 0, torsoY.get()],
+      rotateAround(legRDeg.get(), geo.hipR.x, geo.hipR.y),
+    );
+    return matToCss(mulMat(lu, rotateAround(kneeRDeg.get(), geo.kneeR.x, geo.kneeR.y)));
+  });
+
+  const transforms: AvatarTransforms = {
+    upperBody,
+    torsoSquash,
+    head,
+    armLUpper,
+    armLFore,
+    armRUpper,
+    armRFore,
+    legLUpper,
+    legLShin,
+    legRUpper,
+    legRShin,
+  };
+
+  const baseCtx: PartContext = { spec, geo, pose: poseTransform, mood, animated: true };
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <AvatarSvgShell
+        spec={spec}
+        pose={pose}
+        mood={mood}
+        height={height}
+        className={className}
+        baseCtx={baseCtx}
+        transforms={transforms}
+      />
+    </MotionConfig>
+  );
+}
+
+export function Avatar({
+  who,
+  person,
+  pose = "idle",
+  mood = "neutral",
+  height = 240,
+  still = false,
+  className,
+}: AvatarProps) {
+  const spec = resolveAvatarSpec(who, person);
+
+  const geo = GEOMETRY[spec.size];
+  const poseTransform = POSES_TABLE[pose];
+
+  if (still) {
+    return (
+      <StaticAvatar
+        spec={spec}
+        geo={geo}
+        pose={pose}
+        poseTransform={poseTransform}
+        mood={mood}
+        height={height}
+        className={className}
+      />
+    );
+  }
+
+  return (
+    <AnimatedAvatar
+      spec={spec}
+      geo={geo}
+      pose={pose}
+      poseTransform={poseTransform}
+      mood={mood}
+      height={height}
+      className={className}
+    />
+  );
+}

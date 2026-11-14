@@ -1,20 +1,33 @@
 @import "tailwindcss";
 
+/*
+ * Palette tokens come from src/config/palette.ts via <PaletteStyle /> (--p-*).
+ * Tailwind's default colours and radii are cleared, so only these exist.
+ * UI radii are intentionally undefined until CAST.md specifies them.
+ */
 @theme inline {
   --color-*: initial;
   --radius-*: initial;
 
-  --color-paper: var(--wk-paper);
-  --color-blueprint: var(--wk-blueprint);
-  --color-cast-iron: var(--wk-cast-iron);
-  --color-laterite: var(--wk-laterite);
-  --color-brass: var(--wk-brass);
-  --color-patina: var(--wk-patina);
+  --color-ink: var(--p-ink);
+  --color-chalk: var(--p-chalk);
+  --color-danfo: var(--p-danfo);
+  --color-adire: var(--p-adire);
+  --color-ankara: var(--p-ankara);
+  --color-laterite: var(--p-laterite);
+  --color-leaf: var(--p-leaf);
+  --color-hair-rim: var(--p-hairRim);
+  --color-lip-dark: var(--p-lipDark);
+  --color-lip-light: var(--p-lipLight);
+  --color-skin1: var(--p-skin1);
+  --color-skin2: var(--p-skin2);
+  --color-skin3: var(--p-skin3);
+  --color-skin4: var(--p-skin4);
+  --color-skin5: var(--p-skin5);
+  --color-skin6: var(--p-skin6);
 
-  --radius-panel: var(--wk-radius-panel);
-  --radius-control: var(--wk-radius-control);
-
-  --font-sans: var(--font-archivo), sans-serif;
+  --font-display: var(--font-bungee), sans-serif;
+  --font-sans: var(--font-andika), sans-serif;
   --font-mono: var(--font-jetbrains-mono), monospace;
 }
 
@@ -24,12 +37,14 @@
 
 html,
 body {
-  background-color: var(--wk-paper);
-  color: var(--wk-cast-iron);
-  font-family: var(--font-archivo), sans-serif;
+  background-color: var(--p-chalk);
+  color: var(--p-ink);
+  font-family: var(--font-andika), sans-serif;
   margin: 0;
   padding: 0;
 }
+
+/* ---- LEGACY (Tactile Workshop, retired). Delete at the retire step. ---- */
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
