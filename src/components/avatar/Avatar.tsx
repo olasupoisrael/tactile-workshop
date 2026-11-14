@@ -6,15 +6,14 @@
 
 import { useEffect, type CSSProperties } from "react";
 import {
-  MotionConfig,
   animate,
   useMotionValue,
-  useReducedMotion,
   useTransform,
   type MotionValue,
 } from "motion/react";
 import { SPRINGS } from "@/config/motion";
 import { browKey, lipKey, skinKey, v } from "@/config/palette";
+import { useMotionEnabled } from "@/lib/motion-prefs";
 import {
   ArmPart,
   BrowsPart,
@@ -236,7 +235,7 @@ function AnimatedAvatar({
   height: number;
   className?: string;
 }) {
-  const reduced = Boolean(useReducedMotion());
+  const reduced = !useMotionEnabled();
   const neckDeg = useSprungScalar(poseTransform.neckDeg, reduced);
   const headY = useSprungScalar(poseTransform.headY, reduced);
   const torsoDeg = useSprungScalar(poseTransform.torsoDeg, reduced);
@@ -252,63 +251,110 @@ function AnimatedAvatar({
   const legRDeg = useSprungScalar(poseTransform.legRDeg, reduced);
   const kneeRDeg = useSprungScalar(poseTransform.kneeRDeg, reduced);
 
+  // Subtle ambient breathing on `idle` when in-app motion is enabled.
+  const breath = useMotionValue(0);
+  useEffect(() => {
+    if (reduced || pose !== "idle") {
+      const ctrl = animate(breath, 0, SPRINGS.pose);
+      return () => ctrl.stop();
+    }
+    const duration = spec.size === "child" ? 1.15 : 1.35;
+    const ctrl = animate(breath, 1, {
+      duration,
+      repeat: Infinity,
+      repeatType: "mirror",
+      ease: "easeInOut",
+    });
+    return () => ctrl.stop();
+  }, [breath, pose, reduced, spec.size]);
+
   const hipY = (geo.hipL.y + geo.hipR.y) / 2;
 
-  const upperBody = useTransform([torsoY, torsoDeg], () =>
-    matToCss(
-      mulMat([1, 0, 0, 1, 0, torsoY.get()], rotateAround(torsoDeg.get(), 100, hipY)),
-    ),
-  );
+  const upperBody = useTransform([torsoY, torsoDeg, breath], () => {
+    const b = breath.get();
+    return matToCss(
+      mulMat(
+        [1, 0, 0, 1, 0, torsoY.get() - 2.2 * b],
+        rotateAround(torsoDeg.get(), 100, hipY),
+      ),
+    );
+  });
   const torsoSquash = useTransform(
-    [torsoY, torsoDeg, torsoScaleX, torsoScaleY],
+    [torsoY, torsoDeg, torsoScaleX, torsoScaleY, breath],
     () => {
+      const b = breath.get();
       const ub = mulMat(
-        [1, 0, 0, 1, 0, torsoY.get()],
+        [1, 0, 0, 1, 0, torsoY.get() - 2.2 * b],
         rotateAround(torsoDeg.get(), 100, hipY),
       );
-      return matToCss(mulMat(ub, scaleAround(torsoScaleX.get(), torsoScaleY.get(), 100, hipY)));
+      return matToCss(
+        mulMat(
+          ub,
+          scaleAround(
+            torsoScaleX.get() + 0.015 * b,
+            torsoScaleY.get() + 0.016 * b,
+            100,
+            hipY,
+          ),
+        ),
+      );
     },
   );
-  const head = useTransform([torsoY, torsoDeg, headY, neckDeg], () => {
+  const head = useTransform([torsoY, torsoDeg, headY, neckDeg, breath], () => {
+    const b = breath.get();
     const ub = mulMat(
-      [1, 0, 0, 1, 0, torsoY.get()],
+      [1, 0, 0, 1, 0, torsoY.get() - 2.2 * b],
       rotateAround(torsoDeg.get(), 100, hipY),
     );
     return matToCss(
       mulMat(
-        mulMat(ub, [1, 0, 0, 1, 0, headY.get()]),
-        rotateAround(neckDeg.get(), geo.neck.x, geo.neck.y),
+        mulMat(ub, [1, 0, 0, 1, 0, headY.get() - 0.8 * b]),
+        rotateAround(neckDeg.get() - 1.2 * b, geo.neck.x, geo.neck.y),
       ),
     );
   });
-  const armLUpper = useTransform([torsoY, torsoDeg, armLDeg], () => {
+  const armLUpper = useTransform([torsoY, torsoDeg, armLDeg, breath], () => {
+    const b = breath.get();
     const ub = mulMat(
-      [1, 0, 0, 1, 0, torsoY.get()],
+      [1, 0, 0, 1, 0, torsoY.get() - 2.2 * b],
       rotateAround(torsoDeg.get(), 100, hipY),
     );
-    return matToCss(mulMat(ub, rotateAround(armLDeg.get(), geo.shoulderL.x, geo.shoulderL.y)));
+    return matToCss(
+      mulMat(ub, rotateAround(armLDeg.get() + 1.8 * b, geo.shoulderL.x, geo.shoulderL.y)),
+    );
   });
-  const armLFore = useTransform([torsoY, torsoDeg, armLDeg, elbowLDeg], () => {
+  const armLFore = useTransform([torsoY, torsoDeg, armLDeg, elbowLDeg, breath], () => {
+    const b = breath.get();
     const ub = mulMat(
-      [1, 0, 0, 1, 0, torsoY.get()],
+      [1, 0, 0, 1, 0, torsoY.get() - 2.2 * b],
       rotateAround(torsoDeg.get(), 100, hipY),
     );
-    const au = mulMat(ub, rotateAround(armLDeg.get(), geo.shoulderL.x, geo.shoulderL.y));
+    const au = mulMat(
+      ub,
+      rotateAround(armLDeg.get() + 1.8 * b, geo.shoulderL.x, geo.shoulderL.y),
+    );
     return matToCss(mulMat(au, rotateAround(elbowLDeg.get(), geo.elbowL.x, geo.elbowL.y)));
   });
-  const armRUpper = useTransform([torsoY, torsoDeg, armRDeg], () => {
+  const armRUpper = useTransform([torsoY, torsoDeg, armRDeg, breath], () => {
+    const b = breath.get();
     const ub = mulMat(
-      [1, 0, 0, 1, 0, torsoY.get()],
+      [1, 0, 0, 1, 0, torsoY.get() - 2.2 * b],
       rotateAround(torsoDeg.get(), 100, hipY),
     );
-    return matToCss(mulMat(ub, rotateAround(armRDeg.get(), geo.shoulderR.x, geo.shoulderR.y)));
+    return matToCss(
+      mulMat(ub, rotateAround(armRDeg.get() - 1.8 * b, geo.shoulderR.x, geo.shoulderR.y)),
+    );
   });
-  const armRFore = useTransform([torsoY, torsoDeg, armRDeg, elbowRDeg], () => {
+  const armRFore = useTransform([torsoY, torsoDeg, armRDeg, elbowRDeg, breath], () => {
+    const b = breath.get();
     const ub = mulMat(
-      [1, 0, 0, 1, 0, torsoY.get()],
+      [1, 0, 0, 1, 0, torsoY.get() - 2.2 * b],
       rotateAround(torsoDeg.get(), 100, hipY),
     );
-    const au = mulMat(ub, rotateAround(armRDeg.get(), geo.shoulderR.x, geo.shoulderR.y));
+    const au = mulMat(
+      ub,
+      rotateAround(armRDeg.get() - 1.8 * b, geo.shoulderR.x, geo.shoulderR.y),
+    );
     return matToCss(mulMat(au, rotateAround(elbowRDeg.get(), geo.elbowR.x, geo.elbowR.y)));
   });
   const legLUpper = useTransform([torsoY, legLDeg], () =>
@@ -359,17 +405,15 @@ function AnimatedAvatar({
   const baseCtx: PartContext = { spec, geo, pose: poseTransform, mood, animated: true };
 
   return (
-    <MotionConfig reducedMotion="user">
-      <AvatarSvgShell
-        spec={spec}
-        pose={pose}
-        mood={mood}
-        height={height}
-        className={className}
-        baseCtx={baseCtx}
-        transforms={transforms}
-      />
-    </MotionConfig>
+    <AvatarSvgShell
+      spec={spec}
+      pose={pose}
+      mood={mood}
+      height={height}
+      className={className}
+      baseCtx={baseCtx}
+      transforms={transforms}
+    />
   );
 }
 

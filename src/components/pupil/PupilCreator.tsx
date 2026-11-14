@@ -10,6 +10,7 @@ import * as ToggleGroup from "@radix-ui/react-toggle-group";
 import { motion } from "motion/react";
 import { Avatar } from "@/components/avatar/Avatar";
 import { HAIRS, LAYER_IDS, type Hair, type Mood, type Pose } from "@/components/avatar/pivots";
+import { MotionToggle } from "@/components/motion/MotionControls";
 import { SPRINGS } from "@/config/motion";
 import { SKINS, TOKENS, skinKey, v, type Skin, type Token } from "@/config/palette";
 import {
@@ -129,14 +130,17 @@ export function PupilCreator({ showDevLink = false }: { showDevLink?: boolean })
               Pick your look for the road. Stays on this phone only.
             </p>
           </div>
-          {showDevLink && (
-            <Link
-              href="/dev/parts"
-              className="border-2 border-ink bg-chalk text-ink px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wide hover:bg-ink hover:text-danfo"
-            >
-              /dev/parts
-            </Link>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <MotionToggle compact />
+            {showDevLink && (
+              <Link
+                href="/dev/parts"
+                className="border-2 border-ink bg-chalk text-ink px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wide hover:bg-ink hover:text-danfo"
+              >
+                /dev/parts
+              </Link>
+            )}
+          </div>
         </div>
         <div className="h-2 bg-ink" />
         <div className="h-1 bg-danfo" />

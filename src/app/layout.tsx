@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Andika, Bungee, JetBrains_Mono } from "next/font/google";
+import { MotionPrefRoot } from "@/components/motion/MotionControls";
 import { PaletteStyle } from "@/components/tokens/PaletteStyle";
 import "./globals.css";
 
@@ -43,7 +44,7 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col bg-chalk text-ink font-sans">
         <PaletteStyle />
-        {children}
+        <MotionPrefRoot>{children}</MotionPrefRoot>
       </body>
     </html>
   );

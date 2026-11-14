@@ -8,6 +8,7 @@ import * as ToggleGroup from "@radix-ui/react-toggle-group";
 import { Avatar } from "@/components/avatar/Avatar";
 import { PEOPLE, type NamedPersonId } from "@/components/avatar/people";
 import { MOODS, POSES, type Mood, type Pose } from "@/components/avatar/pivots";
+import { MotionToggle } from "@/components/motion/MotionControls";
 import { type Token } from "@/config/palette";
 import { usePupilPerson } from "@/lib/pupil-storage";
 
@@ -51,12 +52,15 @@ export function DevPartsSandbox() {
         <h2 className="font-display text-lg sm:text-2xl">
           0. Live Spring Stage (&lt;Avatar /&gt;)
         </h2>
-        <Link
-          href="/pupil"
-          className="border-2 border-ink bg-danfo text-ink px-2.5 py-0.5 font-mono text-xs font-bold uppercase hover:bg-ink hover:text-danfo"
-        >
-          Open /pupil creator
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <MotionToggle compact />
+          <Link
+            href="/pupil"
+            className="border-2 border-ink bg-danfo text-ink px-2.5 py-1 font-mono text-xs font-bold uppercase hover:bg-ink hover:text-danfo"
+          >
+            Open /pupil creator
+          </Link>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[0.85fr_1.15fr] border-2 border-ink bg-chalk">

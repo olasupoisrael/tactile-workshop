@@ -6,9 +6,9 @@ import {
   animate,
   motion,
   useMotionValue,
-  useReducedMotion,
 } from "motion/react";
 import { SPRINGS } from "@/config/motion";
+import { useMotionEnabled } from "@/lib/motion-prefs";
 import type { Mood } from "../pivots";
 import type { SlotTransform } from "./types";
 
@@ -115,7 +115,7 @@ function AnimatedMoodSnap({
   mood: Mood;
   children: ReactNode;
 }) {
-  const prefersReduced = Boolean(useReducedMotion());
+  const prefersReduced = !useMotionEnabled();
   const scaleX = useMotionValue(1);
   const scaleY = useMotionValue(1);
   const prevMoodRef = useRef(mood);
