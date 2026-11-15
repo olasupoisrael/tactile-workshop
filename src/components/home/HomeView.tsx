@@ -470,7 +470,11 @@ export function HomeView({ isDev = false }: { isDev?: boolean }) {
   }
 
   return (
-    <main className="min-h-screen bg-chalk text-ink flex flex-col overflow-x-hidden">
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="min-h-screen bg-chalk text-ink flex flex-col overflow-x-hidden focus:outline-none"
+    >
       {isPrimary ? (
         <PrimaryPortalView
           lang={lang}
@@ -598,6 +602,7 @@ function PrimaryPortalView({
                   <motion.button
                     key={bandId}
                     type="button"
+                    aria-pressed={selected}
                     data-testid={`home-band-${bandId}`}
                     onClick={() => setClassBand(bandId)}
                     whileTap={motionEnabled ? { scale: 0.96 } : undefined}
@@ -736,7 +741,7 @@ function PrimaryPortalView({
               <Link
                 href={recMeta.route}
                 data-testid="home-continue-cta"
-                className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-5 py-2.5 font-display text-base sm:text-lg inline-flex items-center gap-2 hover:bg-ankara hover:text-chalk"
+                className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-5 py-2.5 font-display text-base sm:text-lg inline-flex items-center gap-2 hover:bg-ankara hover:text-ink"
               >
                 <span>
                   {lang === "pcm"
@@ -846,7 +851,7 @@ function PrimaryPortalView({
                     onClick={() => onQuickPickPortal("primary", "p4_6")}
                     whileTap={motionEnabled ? { y: 2 } : undefined}
                     transition={SPRINGS.snap}
-                    className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-3.5 py-2 font-mono text-xs font-bold cursor-pointer hover:bg-ankara hover:text-chalk"
+                    className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-3.5 py-2 font-mono text-xs font-bold cursor-pointer hover:bg-ankara hover:text-ink"
                   >
                     Start P4-6
                   </motion.button>
@@ -887,7 +892,7 @@ function PrimaryPortalView({
                     onClick={() => onQuickPickPortal("secondary", "sss", "all")}
                     whileTap={motionEnabled ? { y: 2 } : undefined}
                     transition={SPRINGS.snap}
-                    className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-3.5 py-2 font-mono text-xs font-bold cursor-pointer hover:bg-ankara hover:text-chalk"
+                    className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-3.5 py-2 font-mono text-xs font-bold cursor-pointer hover:bg-ankara hover:text-ink"
                   >
                     Enter SSS 1-3
                   </motion.button>
@@ -1011,7 +1016,7 @@ function PrimaryPortalView({
                               : status === "completed"
                                 ? "bg-leaf text-chalk"
                                 : status === "current"
-                                  ? "bg-ankara text-chalk"
+                                  ? "bg-ankara text-ink"
                                   : "bg-ink text-chalk"
                           }`}
                         >
@@ -1025,7 +1030,7 @@ function PrimaryPortalView({
                           <div className="min-w-0">
                             <div
                               className={`font-mono text-xs font-bold uppercase ${
-                                isExamHall ? "text-danfo" : "text-ink/70"
+                                isExamHall ? "text-danfo" : "text-ink/75"
                               }`}
                             >
                               {host.name}
@@ -1039,14 +1044,14 @@ function PrimaryPortalView({
                               status === "completed"
                                 ? "bg-leaf text-chalk"
                                 : status === "current"
-                                  ? "bg-ankara text-chalk"
+                                  ? "bg-ankara text-ink"
                                   : isExamHall
                                     ? "bg-chalk text-ink"
-                                    : "bg-chalk text-ink/75"
+                                    : "bg-chalk text-ink/80"
                             }`}
                           >
                             {status === "completed"
-                              ? "COMPLETED"
+                              ? "✓ COMPLETED"
                               : status === "current"
                                 ? "UP NEXT"
                                 : `${mastery}%`}
@@ -1098,9 +1103,9 @@ function PrimaryPortalView({
                             data-testid={`enter-${world.id}`}
                             className={`min-h-[44px] rounded-xl border-2 border-ink border-b-4 px-4 py-2 font-display text-xs sm:text-sm uppercase inline-flex items-center gap-1.5 whitespace-nowrap ${
                               isExamHall
-                                ? "bg-danfo text-ink hover:bg-ankara hover:text-chalk"
+                                ? "bg-danfo text-ink hover:bg-ankara hover:text-ink"
                                 : status === "current"
-                                  ? "bg-danfo text-ink hover:bg-ankara hover:text-chalk"
+                                  ? "bg-danfo text-ink hover:bg-ankara hover:text-ink"
                                   : status === "completed"
                                     ? "bg-leaf text-chalk hover:bg-ink hover:text-danfo"
                                     : "bg-ink text-danfo hover:bg-danfo hover:text-ink"
@@ -1237,6 +1242,7 @@ function SecondaryStudioView({
                   <motion.button
                     key={item.id}
                     type="button"
+                    aria-pressed={selected}
                     data-testid={`home-band-${item.id}`}
                     onClick={() => {
                       setClassBand(item.id);
@@ -1405,6 +1411,7 @@ function SecondaryStudioView({
                     <motion.button
                       key={opt.id}
                       type="button"
+                      aria-pressed={active}
                       data-testid={`home-focus-${opt.id}`}
                       onClick={() => setSecondaryFocus(opt.id)}
                       whileTap={motionEnabled ? { scale: 0.97 } : undefined}
@@ -1537,72 +1544,72 @@ function SecondaryStudioView({
                       <button
                         type="button"
                         aria-expanded={isExpanded}
+                        aria-controls={`unit-topics-${world.id}`}
                         onClick={() => toggleUnit(world.id)}
-                        className="flex-1 min-w-0 text-left flex flex-col gap-1 py-0.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire"
+                        className="flex-1 min-w-0 text-left flex items-center justify-between gap-2 py-0.5 cursor-pointer rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire"
                       >
-                        <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-                          <span
-                            className={`font-bold uppercase ${
-                              isExamHall ? "text-danfo" : "text-ink/60"
-                            }`}
-                          >
-                            {isExamHall
-                              ? `Checkpoint · ${band === "sss" ? "WAEC" : "BECE"}`
-                              : `Unit ${idx + 1} · ${host.name}`}
-                          </span>
-                          <span
-                            className={`font-bold ${
-                              isExamHall
-                                ? "text-chalk/80"
-                                : status === "completed"
-                                  ? "text-leaf"
-                                  : "text-ink/65"
-                            }`}
-                          >
-                            {status === "completed" ? "Done" : `${mastery}%`}
-                          </span>
-                        </div>
-
-                        <div className="text-sm font-bold leading-snug">
-                          {world.title[lang]}
-                        </div>
-
-                        {/* Per-topic Mastery Dots Preview */}
-                        {!isExamHall && (
-                          <div className="flex items-center gap-1.5 pt-1" aria-hidden="true">
-                            {activeTopics.map((t) => {
-                              const entry = progress.topicMastery[masteryKey(band, t.id)];
-                              const dotClass = entry?.mastered
-                                ? "bg-leaf border-leaf"
-                                : entry && entry.attempts > 0
-                                  ? "bg-danfo border-ink"
-                                  : "bg-chalk border-ink/35";
-                              return (
-                                <span
-                                  key={t.id}
-                                  className={`w-2 h-2 rounded-full border ${dotClass}`}
-                                />
-                              );
-                            })}
+                        <div className="flex-1 min-w-0 flex flex-col gap-1">
+                          <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
+                            <span
+                              className={`font-bold uppercase ${
+                                isExamHall ? "text-danfo" : "text-ink/75"
+                              }`}
+                            >
+                              {isExamHall
+                                ? `Checkpoint · ${band === "sss" ? "WAEC" : "BECE"}`
+                                : `Unit ${idx + 1} · ${host.name}`}
+                            </span>
+                            <span
+                              className={`font-bold ${
+                                isExamHall
+                                  ? "text-chalk/90"
+                                  : status === "completed"
+                                    ? "text-leaf"
+                                    : "text-ink/75"
+                              }`}
+                            >
+                              {status === "completed" ? "✓ Done" : `${mastery}%`}
+                            </span>
                           </div>
-                        )}
-                      </button>
 
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          aria-label={isExpanded ? `Collapse ${world.title[lang]}` : `Expand ${world.title[lang]}`}
-                          aria-expanded={isExpanded}
-                          onClick={() => toggleUnit(world.id)}
-                          className={`min-w-[44px] min-h-[44px] rounded-xl inline-flex items-center justify-center cursor-pointer ${
+                          <div className="text-sm font-bold leading-snug">
+                            {world.title[lang]}
+                          </div>
+
+                          {/* Per-topic Mastery Dots Preview */}
+                          {!isExamHall && (
+                            <div className="flex items-center gap-1.5 pt-1" aria-hidden="true">
+                              {activeTopics.map((t) => {
+                                const entry = progress.topicMastery[masteryKey(band, t.id)];
+                                const dotClass = entry?.mastered
+                                  ? "bg-leaf border-leaf"
+                                  : entry && entry.attempts > 0
+                                    ? "bg-danfo border-ink border-dashed"
+                                    : "bg-chalk border-ink/50";
+                                return (
+                                  <span
+                                    key={t.id}
+                                    className={`w-2.5 h-2.5 rounded-full border ${dotClass}`}
+                                  />
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+
+                        <span
+                          aria-hidden="true"
+                          className={`min-w-[36px] min-h-[36px] rounded-xl inline-flex items-center justify-center shrink-0 ${
                             isExamHall
-                              ? "text-chalk hover:bg-ink/35"
-                              : "text-ink/70 hover:bg-ink/10"
+                              ? "text-chalk"
+                              : "text-ink/80"
                           }`}
                         >
                           <ChevronIcon expanded={isExpanded} />
-                        </button>
+                        </span>
+                      </button>
 
+                      <div className="flex items-center gap-1.5 shrink-0">
                         <Link
                           href={world.route}
                           data-testid={`enter-${world.id}`}
@@ -1625,6 +1632,7 @@ function SecondaryStudioView({
                       {isExpanded && (
                         <motion.div
                           key="unit-topics"
+                          id={`unit-topics-${world.id}`}
                           initial={still ? false : { opacity: 0, height: 0 }}
                           animate={{ opacity: 1, height: "auto" }}
                           exit={still ? undefined : { opacity: 0, height: 0 }}
@@ -1638,7 +1646,7 @@ function SecondaryStudioView({
                           >
                             <p
                               className={`text-xs ${
-                                isExamHall ? "text-chalk/85" : "text-ink/75"
+                                isExamHall ? "text-chalk/85" : "text-ink/80"
                               }`}
                             >
                               {isExamHall
@@ -1656,13 +1664,18 @@ function SecondaryStudioView({
                                   progress.topicMastery[masteryKey(band, t.id)];
                                 const isFurther =
                                   band === "sss" && t.track === "further";
-                                const dotClass = entry?.mastered
-                                  ? "bg-leaf border-leaf"
+                                const topicStateLabel = entry?.mastered
+                                  ? "Mastered"
                                   : entry && entry.attempts > 0
-                                    ? "bg-danfo border-ink"
+                                    ? "Practiced"
+                                    : "Not started";
+                                const dotClass = entry?.mastered
+                                  ? "bg-leaf text-chalk border-ink"
+                                  : entry && entry.attempts > 0
+                                    ? "bg-danfo text-ink border-ink border-dashed"
                                     : isExamHall
-                                      ? "border-chalk/60"
-                                      : "border-ink/35";
+                                      ? "border-chalk/60 text-chalk"
+                                      : "border-ink/45 text-ink";
 
                                 return (
                                   <li
@@ -1672,8 +1685,11 @@ function SecondaryStudioView({
                                     <div className="flex items-center gap-2.5 min-w-0">
                                       <span
                                         aria-hidden="true"
-                                        className={`w-2.5 h-2.5 rounded-full border shrink-0 ${dotClass}`}
-                                      />
+                                        className={`w-4 h-4 rounded-full border shrink-0 flex items-center justify-center font-mono text-[10px] font-bold leading-none ${dotClass}`}
+                                      >
+                                        {entry?.mastered ? "✓" : entry && entry.attempts > 0 ? "·" : ""}
+                                      </span>
+                                      <span className="sr-only">{topicStateLabel}: </span>
                                       <span className="truncate">{t.label[lang]}</span>
                                     </div>
 
@@ -1682,7 +1698,7 @@ function SecondaryStudioView({
                                         className={`rounded-full border px-2 py-0.5 font-mono text-xs font-bold shrink-0 ${
                                           isFurther
                                             ? "border-ankara bg-ankara/15 text-ink"
-                                            : "border-ink/25 text-ink/70"
+                                            : "border-ink/30 text-ink/80"
                                         }`}
                                       >
                                         {isFurther ? "Further" : "Core"}
@@ -1707,7 +1723,7 @@ function SecondaryStudioView({
           <div className="pt-2 flex justify-end">
             <Link
               href="/dev/parts"
-              className="font-mono text-xs font-bold uppercase text-ink/60 hover:text-ink"
+              className="font-mono text-xs font-bold uppercase text-ink/75 hover:text-ink"
             >
               /dev/parts
             </Link>

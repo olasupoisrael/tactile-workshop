@@ -373,7 +373,7 @@ export function RoundScorecard({
         <Link
           href={nextWorldRoute}
           data-testid="next-up-cta"
-          className="min-h-[48px] flex-1 sm:flex-none rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-5 py-2.5 font-display text-base inline-flex items-center justify-center gap-2 hover:bg-ankara hover:text-chalk"
+          className="min-h-[48px] flex-1 sm:flex-none rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-5 py-2.5 font-display text-base inline-flex items-center justify-center gap-2 hover:bg-ankara hover:text-ink"
         >
           <span>
             {nextReason === "weak-review"

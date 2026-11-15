@@ -121,9 +121,16 @@ export function FeedbackSheet({
           exit={still ? undefined : { opacity: 0, y: 72 }}
           transition={still ? { duration: 0 } : SPRINGS.panel}
           className={`fixed inset-x-0 bottom-0 z-40 w-full rounded-none border-t-4 border-ink px-3.5 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] lg:static lg:z-auto lg:rounded-2xl lg:border-2 lg:border-b-4 lg:p-4 flex flex-col gap-3 ${
-            isCorrect ? "bg-leaf text-chalk" : "bg-laterite text-chalk"
+            isCorrect ? "bg-leaf text-chalk border-solid" : "bg-laterite text-chalk border-dashed"
           }`}
         >
+          <span className="sr-only">
+            {isCorrect
+              ? "Correct answer."
+              : isShowingWorking
+                ? "Worked solution shown below."
+                : "Not yet, try again."}
+          </span>
           {/* Cast reaction row: animated guide & pupil AvatarBadges + cast line + 3+ combo */}
           <div className="flex items-center gap-3 min-w-0">
             <div className="flex items-end shrink-0">
@@ -225,8 +232,16 @@ export function FeedbackSheet({
                 )}
 
                 {!isCorrect && !isShowingWorking && (
-                  <span className="rounded-full border-2 border-ink bg-ankara text-ink px-2 py-0.5 font-mono text-[10px] font-bold uppercase">
-                    Not yet
+                  <span className="inline-flex items-center gap-1 rounded-full border-2 border-ink bg-ankara text-ink px-2 py-0.5 font-mono text-[10px] font-bold uppercase">
+                    <span aria-hidden="true">✕</span>
+                    <span>Not yet</span>
+                  </span>
+                )}
+
+                {isShowingWorking && (
+                  <span className="inline-flex items-center gap-1 rounded-full border-2 border-ink bg-danfo text-ink px-2 py-0.5 font-mono text-[10px] font-bold uppercase">
+                    <span aria-hidden="true">≡</span>
+                    <span>Solution</span>
                   </span>
                 )}
               </div>

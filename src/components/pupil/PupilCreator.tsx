@@ -317,7 +317,11 @@ export function PupilCreator() {
   ];
 
   return (
-    <main className="min-h-screen bg-chalk text-ink overflow-x-hidden">
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="min-h-screen bg-chalk text-ink overflow-x-hidden focus:outline-none"
+    >
       {/* Adaptive Header Chrome: Primary (Warm Danfo) vs Secondary (Adire STEM) */}
       <header
         className={`border-b-4 border-ink ${
@@ -346,7 +350,7 @@ export function PupilCreator() {
           >
             <Link
               href={activeWorldMeta.route}
-              className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-ink text-danfo px-3 py-2 font-mono text-xs font-bold uppercase inline-flex items-center hover:bg-ankara hover:text-chalk"
+              className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-ink text-danfo px-3 py-2 font-mono text-xs font-bold uppercase inline-flex items-center hover:bg-ankara hover:text-ink"
             >
               {activeWorldMeta.title[lang]}
             </Link>
@@ -427,7 +431,7 @@ export function PupilCreator() {
             <span
               className={`rounded-full border border-ink px-2.5 py-0.5 text-[10px] font-bold uppercase ${
                 hasUnsavedChanges
-                  ? "bg-ankara text-chalk"
+                  ? "bg-ankara text-ink"
                   : savedDraft.nickname || draft.skin !== DEFAULT_PUPIL_DRAFT.skin
                     ? "bg-leaf text-chalk"
                     : "bg-chalk text-ink"
@@ -464,6 +468,7 @@ export function PupilCreator() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <motion.button
                 type="button"
+                aria-pressed={isPrimary}
                 data-testid="portal-primary"
                 onClick={() => {
                   switchSchoolPortal("primary");
@@ -486,6 +491,7 @@ export function PupilCreator() {
 
               <motion.button
                 type="button"
+                aria-pressed={!isPrimary}
                 data-testid="portal-secondary"
                 onClick={() => {
                   switchSchoolPortal("secondary");
@@ -558,12 +564,13 @@ export function PupilCreator() {
                     const active = progress.secondaryFocus === opt.id;
                     const activeClass =
                       opt.id === "further"
-                        ? "bg-ankara text-chalk"
+                        ? "bg-ankara text-ink"
                         : "bg-adire text-chalk";
                     return (
                       <button
                         key={opt.id}
                         type="button"
+                        aria-pressed={active}
                         onClick={() => setSecondaryFocus(opt.id)}
                         className={`min-h-[44px] flex-1 rounded-xl border-2 border-ink border-b-4 px-2.5 py-1.5 font-mono text-xs font-bold cursor-pointer ${
                           active ? activeClass : "bg-chalk text-ink hover:bg-danfo/30"
@@ -903,6 +910,7 @@ export function PupilCreator() {
             </div>
             <input
               id="pupil-nickname"
+              name="pupil-nickname"
               type="text"
               value={draft.nickname}
               maxLength={MAX_NICKNAME_LENGTH}
@@ -916,7 +924,7 @@ export function PupilCreator() {
                     .slice(0, MAX_NICKNAME_LENGTH),
                 })
               }
-              className="w-full rounded-xl border-2 border-ink bg-chalk px-3.5 py-2.5 text-base font-bold text-ink placeholder:text-ink/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire"
+              className="w-full rounded-xl border-2 border-ink bg-chalk px-3.5 py-2.5 text-base font-bold text-ink placeholder:text-ink/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire"
             />
             {/* TODO(voice): privacy reminder */}
             <p className="text-xs text-ink/80">{copy.nicknameHint}</p>
@@ -928,7 +936,7 @@ export function PupilCreator() {
               type="submit"
               whileTap={motionEnabled ? { y: 2 } : undefined}
               transition={SPRINGS.snap}
-              className="rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-5 py-2.5 font-display text-base cursor-pointer hover:bg-ankara hover:text-chalk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire"
+              className="rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-5 py-2.5 font-display text-base cursor-pointer hover:bg-ankara hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire"
             >
               {copy.save}
             </motion.button>

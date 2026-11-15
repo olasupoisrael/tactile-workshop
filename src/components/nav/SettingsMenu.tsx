@@ -166,6 +166,7 @@ export function SettingsMenu({
               <motion.button
                 type="button"
                 aria-pressed={animationsOn}
+                aria-label={`Motion animations: ${animationsOn ? "On" : "Off"}`}
                 data-testid="motion-toggle"
                 onClick={() =>
                   setMotionPreference(animationsOn ? "reduced" : "on")

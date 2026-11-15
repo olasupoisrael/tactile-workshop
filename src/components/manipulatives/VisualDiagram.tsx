@@ -3,6 +3,7 @@
 "use client";
 
 import { v } from "@/config/palette";
+import { describeVisualDiagram } from "@/lib/diagram-a11y";
 import type { VisualDiagramSpec } from "@/lib/curriculum/types";
 import type { Language } from "@/lib/language-prefs";
 
@@ -59,13 +60,16 @@ export function VisualDiagram({
   diagram: VisualDiagramSpec;
   lang: Language;
 }) {
+  const description = describeVisualDiagram(diagram, lang);
+
   switch (diagram.kind) {
     case "route-strip": {
       return (
-        <div
-          className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-2.5 sm:p-3.5 flex flex-col gap-3"
+        <figure
+          className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-2.5 sm:p-3.5 flex flex-col gap-3 m-0"
           data-testid="diagram-route-strip"
         >
+          <figcaption className="sr-only">{description}</figcaption>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="rounded-lg bg-ink text-danfo px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase">
               {lang === "pcm" ? "Bus Route" : "Route Map"}
@@ -91,22 +95,20 @@ export function VisualDiagram({
               return (
                 <div
                   key={`${stop}-${idx}`}
-                  className={`rounded-xl border-2 border-ink border-b-4 px-1.5 sm:px-2 py-2 text-center flex flex-col items-center gap-1 font-mono text-xs font-bold min-w-0 ${
-                    active
-                      ? "bg-danfo text-ink"
-                      : passed
-                        ? "bg-leaf text-chalk"
-                        : "bg-chalk text-ink"
-                  }`}
+                  className={`rounded-xl border-2 border-ink border-b-4 px-1.5 sm:px-2 py-2 text-center flex flex-col items-center gap-1 font-mono text-xs font-bold min-w-0 ${active
+                    ? "bg-danfo text-ink"
+                    : passed
+                      ? "bg-leaf text-chalk"
+                      : "bg-chalk text-ink"
+                    }`}
                 >
                   <span
-                    className={`rounded-full w-5 h-5 flex items-center justify-center text-[10px] border border-ink ${
-                      active
-                        ? "bg-ink text-danfo"
-                        : passed
-                          ? "bg-chalk text-ink"
-                          : "bg-ink/10 text-ink"
-                    }`}
+                    className={`rounded-full w-5 h-5 flex items-center justify-center text-[10px] border border-ink ${active
+                      ? "bg-ink text-danfo"
+                      : passed
+                        ? "bg-chalk text-ink"
+                        : "bg-ink/10 text-ink"
+                      }`}
                   >
                     {idx + 1}
                   </span>
@@ -115,7 +117,7 @@ export function VisualDiagram({
               );
             })}
           </div>
-        </div>
+        </figure>
       );
     }
 
@@ -171,8 +173,9 @@ export function VisualDiagram({
             viewBox="0 0 280 165"
             className="w-full max-w-sm mx-auto h-40"
             role="img"
-            aria-label="Coordinate plot"
+            aria-label={description}
           >
+            <title>{description}</title>
             {gridX.map((gx) => (
               <line
                 key={`gx-${gx}`}
@@ -262,35 +265,39 @@ export function VisualDiagram({
       const bgMap = {
         danfo: "bg-danfo text-ink",
         leaf: "bg-leaf text-chalk",
-        ankara: "bg-ankara text-chalk",
+        ankara: "bg-ankara text-ink",
         laterite: "bg-laterite text-chalk",
         adire: "bg-adire text-chalk",
       } as const;
       return (
-        <div
-          className="grid grid-cols-1 sm:grid-cols-2 gap-2.5"
+        <figure
+          className="m-0 flex flex-col gap-2"
           data-testid="diagram-market-crate"
         >
-          {diagram.items.map((item, idx) => (
-            <div
-              key={idx}
-              className={`rounded-xl border-2 border-ink border-b-4 px-3.5 py-2.5 flex items-baseline justify-between gap-2 ${bgMap[item.accent]}`}
-            >
-              <span className="font-mono text-xs font-bold uppercase">{item.label[lang]}</span>
-              <span className="font-mono text-base font-bold">{item.value}</span>
-            </div>
-          ))}
-        </div>
+          <figcaption className="sr-only">{description}</figcaption>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {diagram.items.map((item, idx) => (
+              <div
+                key={idx}
+                className={`rounded-xl border-2 border-ink border-b-4 px-3.5 py-2.5 flex items-baseline justify-between gap-2 ${bgMap[item.accent]}`}
+              >
+                <span className="font-mono text-xs font-bold uppercase">{item.label[lang]}</span>
+                <span className="font-mono text-base font-bold">{item.value}</span>
+              </div>
+            ))}
+          </div>
+        </figure>
       );
     }
 
     case "bar-chart": {
       const maxVal = Math.max(1, ...diagram.bars.map((b) => b.value));
       return (
-        <div
-          className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-3 sm:p-3.5 flex flex-col gap-2.5"
+        <figure
+          className="m-0 rounded-2xl border-2 border-ink border-b-4 bg-chalk p-3 sm:p-3.5 flex flex-col gap-2.5"
           data-testid="diagram-bar-chart"
         >
+          <figcaption className="sr-only">{description}</figcaption>
           {diagram.bars.map((bar, idx) => {
             const pct = Math.max(8, Math.round((bar.value / maxVal) * 100));
             const barBg =
@@ -313,7 +320,7 @@ export function VisualDiagram({
               </div>
             );
           })}
-        </div>
+        </figure>
       );
     }
 
@@ -327,8 +334,9 @@ export function VisualDiagram({
             viewBox="0 0 280 148"
             className="w-full max-w-sm mx-auto h-36"
             role="img"
-            aria-label={`Geometry diagram: ${diagram.shape}`}
+            aria-label={description}
           >
+            <title>{description}</title>
             {diagram.shape === "rectangle" && (
               <>
                 <rect
@@ -374,8 +382,9 @@ export function VisualDiagram({
                       fill="none"
                       stroke={v("ankara")}
                       strokeWidth={2.5}
+                      strokeDasharray="4 2"
                     />
-                    <text x="176" y="108" textAnchor="end" fontSize="11" fontFamily="monospace" fontWeight="bold" fill={v("ankara")}>
+                    <text x="176" y="108" textAnchor="end" fontSize="11" fontFamily="monospace" fontWeight="bold" fill={v("laterite")}>
                       {diagram.angleArc}
                     </text>
                   </>
@@ -388,7 +397,7 @@ export function VisualDiagram({
                 <text x="138" y="135" textAnchor="middle" fontSize="12" fontFamily="monospace" fontWeight="bold" fill={v("ink")}>
                   {diagram.labels[1]}
                 </text>
-                <text x="150" y="62" fontSize="12" fontFamily="monospace" fontWeight="bold" fill={v("ankara")}>
+                <text x="150" y="62" fontSize="12" fontFamily="monospace" fontWeight="bold" fill={v("laterite")}>
                   {diagram.labels[2]}
                 </text>
               </>
@@ -400,11 +409,11 @@ export function VisualDiagram({
                 <line x1="140" y1="108" x2="204" y2="30" stroke={v("ankara")} strokeWidth={3} strokeLinecap="round" />
                 <circle cx="140" cy="108" r={4} fill={v("ink")} />
                 <path d="M 106 108 A 34 34 0 0 1 162 82" fill="none" stroke={v("adire")} strokeWidth={2.5} />
-                <path d="M 162 82 A 34 34 0 0 1 174 108" fill="none" stroke={v("ankara")} strokeWidth={2.5} />
+                <path d="M 162 82 A 34 34 0 0 1 174 108" fill="none" stroke={v("ankara")} strokeWidth={3} strokeDasharray="5 3" />
                 <text x="96" y="84" textAnchor="end" fontSize="12" fontFamily="monospace" fontWeight="bold" fill={v("adire")}>
                   {diagram.labels[0]}
                 </text>
-                <text x="184" y="92" fontSize="12" fontFamily="monospace" fontWeight="bold" fill={v("ankara")}>
+                <text x="184" y="92" fontSize="12" fontFamily="monospace" fontWeight="bold" fill={v("laterite")}>
                   {diagram.labels[1]}
                 </text>
                 {diagram.angleArc && (
@@ -420,11 +429,11 @@ export function VisualDiagram({
                 <circle cx="140" cy="74" r="54" fill={v("danfo")} fillOpacity={0.18} stroke={v("ink")} strokeWidth={3} />
                 <circle cx="140" cy="74" r="3.5" fill={v("ink")} />
                 <polyline points="94,104 140,20 186,104" fill="none" stroke={v("adire")} strokeWidth={2.5} strokeLinejoin="round" />
-                <polyline points="94,104 140,74 186,104" fill="none" stroke={v("ankara")} strokeWidth={2.5} strokeLinejoin="round" />
+                <polyline points="94,104 140,74 186,104" fill="none" stroke={v("ankara")} strokeWidth={2.5} strokeDasharray="6 3" strokeLinejoin="round" />
                 <text x="140" y="50" textAnchor="middle" fontSize="11.5" fontFamily="monospace" fontWeight="bold" fill={v("adire")}>
                   {diagram.labels[0]}
                 </text>
-                <text x="140" y="98" textAnchor="middle" fontSize="11.5" fontFamily="monospace" fontWeight="bold" fill={v("ankara")}>
+                <text x="140" y="98" textAnchor="middle" fontSize="11.5" fontFamily="monospace" fontWeight="bold" fill={v("laterite")}>
                   {diagram.labels[1]}
                 </text>
               </>
@@ -466,6 +475,7 @@ export function VisualDiagram({
                     fill="none"
                     stroke={v("adire")}
                     strokeWidth={2.5}
+                    strokeDasharray="4 2"
                   />
                   <line
                     x1={cx}
@@ -473,9 +483,9 @@ export function VisualDiagram({
                     x2={rayArrow.shaftEndX}
                     y2={rayArrow.shaftEndY}
                     stroke={v("ankara")}
-                    strokeWidth={3}
+                    strokeWidth={3.5}
                   />
-                  <polygon points={rayArrow.points} fill={v("ankara")} />
+                  <polygon points={rayArrow.points} fill={v("ankara")} stroke={v("ink")} strokeWidth={0.8} />
                   <circle cx={cx} cy={cy} r={4} fill={v("ink")} />
 
                   <text
@@ -491,18 +501,18 @@ export function VisualDiagram({
                   </text>
                   {diagram.labels[1] &&
                     diagram.labels[1] !== (diagram.angleArc ?? diagram.labels[0]) && (
-                    <text
-                      x={labelSideX}
-                      y={ty + 4}
-                      textAnchor={labelAnchor}
-                      fontSize="11"
-                      fontFamily="monospace"
-                      fontWeight="bold"
-                      fill={v("ankara")}
-                    >
-                      {diagram.labels[1]}
-                    </text>
-                  )}
+                      <text
+                        x={labelSideX}
+                        y={ty + 4}
+                        textAnchor={labelAnchor}
+                        fontSize="11"
+                        fontFamily="monospace"
+                        fontWeight="bold"
+                        fill={v("laterite")}
+                      >
+                        {diagram.labels[1]}
+                      </text>
+                    )}
                 </>
               );
             })()}
@@ -535,8 +545,8 @@ export function VisualDiagram({
                   strokeWidth={3}
                 />
                 <circle cx="122" cy="34" r="3" fill={v("ink")} />
-                <line x1="122" y1="34" x2="170" y2="34" stroke={v("ankara")} strokeWidth={2.5} />
-                <text x="146" y="16" textAnchor="middle" fontSize="11.5" fontFamily="monospace" fontWeight="bold" fill={v("ankara")}>
+                <line x1="122" y1="34" x2="170" y2="34" stroke={v("ankara")} strokeWidth={2.5} strokeDasharray="5 3" />
+                <text x="146" y="16" textAnchor="middle" fontSize="11.5" fontFamily="monospace" fontWeight="bold" fill={v("laterite")}>
                   {diagram.labels[0]}
                 </text>
 
@@ -599,6 +609,7 @@ export function VisualDiagram({
                     fill="none"
                     stroke={v("ankara")}
                     strokeWidth={2.5}
+                    strokeDasharray="4 2"
                   />
                   <circle cx={cx} cy={cy} r={3.5} fill={v("ink")} />
                   <text
@@ -619,7 +630,7 @@ export function VisualDiagram({
                     fontSize="11"
                     fontFamily="monospace"
                     fontWeight="bold"
-                    fill={v("ankara")}
+                    fill={v("laterite")}
                   >
                     {diagram.angleArc ?? diagram.labels[1]}
                   </text>
@@ -645,10 +656,11 @@ export function VisualDiagram({
 
     case "place-blocks": {
       return (
-        <div
-          className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-3 sm:p-3.5 flex flex-wrap gap-2.5 sm:gap-3 items-stretch justify-center font-mono text-xs font-bold"
+        <figure
+          className="m-0 rounded-2xl border-2 border-ink border-b-4 bg-chalk p-3 sm:p-3.5 flex flex-wrap gap-2.5 sm:gap-3 items-stretch justify-center font-mono text-xs font-bold"
           data-testid="diagram-place-blocks"
         >
+          <figcaption className="sr-only">{description}</figcaption>
           {diagram.hundreds !== undefined && (
             <div className="rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-3.5 py-2.5 text-center min-w-[84px] sm:min-w-[96px] flex flex-col justify-between gap-1">
               <div className="text-2xl leading-none">{diagram.hundreds}</div>
@@ -663,7 +675,7 @@ export function VisualDiagram({
             <div className="text-2xl leading-none">{diagram.ones}</div>
             <div className="text-[10px] uppercase tracking-wide">UNITS (×1)</div>
           </div>
-        </div>
+        </figure>
       );
     }
 
@@ -677,8 +689,9 @@ export function VisualDiagram({
             viewBox="0 0 280 144"
             className="w-full max-w-sm mx-auto h-36"
             role="img"
-            aria-label="2-circle Venn diagram"
+            aria-label={description}
           >
+            <title>{description}</title>
             <rect
               x="8"
               y="6"
@@ -704,7 +717,8 @@ export function VisualDiagram({
               r="46"
               fill={v("adire")}
               fillOpacity={0.26}
-              stroke={v("ink")}
+              stroke={v("adire")}
+              strokeDasharray="6 3"
               strokeWidth={2.5}
             />
             <text x="72" y="24" textAnchor="middle" fontSize="10.5" fontFamily="monospace" fontWeight="bold" fill={v("ink")}>
@@ -716,7 +730,7 @@ export function VisualDiagram({
             <text x="82" y="80" textAnchor="middle" fontSize="13" fontFamily="monospace" fontWeight="bold" fill={v("ink")}>
               {diagram.onlyA}
             </text>
-            <text x="140" y="80" textAnchor="middle" fontSize="13.5" fontFamily="monospace" fontWeight="bold" fill={v("ankara")}>
+            <text x="140" y="80" textAnchor="middle" fontSize="13.5" fontFamily="monospace" fontWeight="bold" fill={v("laterite")}>
               {diagram.both}
             </text>
             <text x="198" y="80" textAnchor="middle" fontSize="13" fontFamily="monospace" fontWeight="bold" fill={v("ink")}>
@@ -734,10 +748,11 @@ export function VisualDiagram({
 
     case "matrix-2x2": {
       return (
-        <div
-          className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-3 sm:p-4 flex items-center justify-center gap-2 sm:gap-3 font-mono text-base sm:text-lg font-bold max-w-full overflow-x-auto"
+        <figure
+          className="m-0 rounded-2xl border-2 border-ink border-b-4 bg-chalk p-3 sm:p-4 flex items-center justify-center gap-2 sm:gap-3 font-mono text-base sm:text-lg font-bold max-w-full overflow-x-auto"
           data-testid="diagram-matrix-2x2"
         >
+          <figcaption className="sr-only">{description}</figcaption>
           <span className="rounded-lg bg-ink text-danfo px-2.5 py-1 text-sm shrink-0">M =</span>
           <div className="border-l-4 border-r-4 border-ink rounded-lg px-2.5 sm:px-4 py-2 grid grid-cols-2 gap-2 sm:gap-3 text-center">
             <span className="rounded-lg bg-danfo/30 border border-ink/30 px-2.5 sm:px-3 py-1">{diagram.a}</span>
@@ -745,31 +760,31 @@ export function VisualDiagram({
             <span className="rounded-lg bg-adire/10 border border-ink/20 px-2.5 sm:px-3 py-1">{diagram.c}</span>
             <span className="rounded-lg bg-danfo/30 border border-ink/30 px-2.5 sm:px-3 py-1">{diagram.d}</span>
           </div>
-        </div>
+        </figure>
       );
     }
 
     case "sequence-tiles": {
       return (
-        <div
-          className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-3.5 flex flex-wrap items-center justify-center gap-2"
+        <figure
+          className="m-0 rounded-2xl border-2 border-ink border-b-4 bg-chalk p-3.5 flex flex-wrap items-center justify-center gap-2"
           data-testid="diagram-sequence-tiles"
         >
+          <figcaption className="sr-only">{description}</figcaption>
           {diagram.terms.map((t, i) => (
             <span
               key={i}
-              className={`rounded-xl border-2 border-ink border-b-4 px-3.5 py-2 font-mono text-sm sm:text-base font-bold ${
-                t === "?"
-                  ? "bg-danfo text-ink"
-                  : t === "..."
-                    ? "bg-chalk text-ink/70 border-dashed"
-                    : "bg-chalk text-ink"
-              }`}
+              className={`rounded-xl border-2 border-ink border-b-4 px-3.5 py-2 font-mono text-sm sm:text-base font-bold ${t === "?"
+                ? "bg-danfo text-ink"
+                : t === "..."
+                  ? "bg-chalk text-ink/75 border-dashed"
+                  : "bg-chalk text-ink"
+                }`}
             >
               {t}
             </span>
           ))}
-        </div>
+        </figure>
       );
     }
 
@@ -805,11 +820,12 @@ export function VisualDiagram({
       }
 
       const pillClass = {
-        danfo: "bg-danfo text-ink",
-        ankara: "bg-ankara text-chalk",
-        leaf: "bg-leaf text-chalk",
-        adire: "bg-adire text-chalk",
+        danfo: "bg-danfo text-ink border-solid",
+        ankara: "bg-ankara text-ink border-dashed",
+        leaf: "bg-leaf text-chalk border-solid",
+        adire: "bg-adire text-chalk border-dotted",
       } as const;
+      const vectorDash = [undefined, "7 3", "3 3", "10 3 2 3"] as const;
 
       return (
         <div
@@ -821,8 +837,9 @@ export function VisualDiagram({
               viewBox="0 0 280 168"
               className="w-full max-w-sm mx-auto h-40"
               role="img"
-              aria-label="2D vector coordinate grid"
+              aria-label={description}
             >
+              <title>{description}</title>
               {gridX.map((gx) => (
                 <line
                   key={`vgx-${gx}`}
@@ -886,6 +903,7 @@ export function VisualDiagram({
                       y2={arrow.shaftEndY}
                       stroke={arrowColor}
                       strokeWidth={3.5}
+                      strokeDasharray={vectorDash[idx % vectorDash.length]}
                       strokeLinecap="round"
                     />
                     <polygon
@@ -916,8 +934,9 @@ export function VisualDiagram({
             {diagram.vectors.map((vec, idx) => (
               <span
                 key={`${vec.label}-pill-${idx}`}
-                className={`rounded-lg border-2 border-ink px-2.5 py-1 font-mono text-xs font-bold ${pillClass[vec.accent]}`}
+                className={`inline-flex items-center gap-1.5 rounded-lg border-2 border-ink px-2.5 py-1 font-mono text-xs font-bold ${pillClass[vec.accent]}`}
               >
+                <span aria-hidden="true">{["—", "--", "··", "—·"][idx % 4]}</span>
                 {vec.label} = ({vec.dx}, {vec.dy})
               </span>
             ))}
@@ -931,7 +950,7 @@ export function VisualDiagram({
         diagram.mode === "tangent"
           ? { label: "TANGENT SLOPE", cls: "bg-danfo text-ink" }
           : diagram.mode === "turning-point"
-            ? { label: "TURNING POINT", cls: "bg-ankara text-chalk" }
+            ? { label: "TURNING POINT", cls: "bg-ankara text-ink" }
             : { label: "DEFINITE AREA", cls: "bg-leaf text-chalk" };
 
       const inverted = /-\s*\d*\s*x/i.test(diagram.fnLabel) && !/x\^?2\s*-/.test(diagram.fnLabel);
@@ -1022,8 +1041,9 @@ export function VisualDiagram({
               viewBox="0 0 280 156"
               className="w-full max-w-sm mx-auto h-40"
               role="img"
-              aria-label={`Calculus curve for ${diagram.fnLabel}`}
+              aria-label={description}
             >
+              <title>{description}</title>
               {/* Axes */}
               <line x1="22" y1={axisY} x2="262" y2={axisY} stroke={v("ink")} strokeWidth={2} />
               <line x1="42" y1="14" x2="42" y2="142" stroke={v("ink")} strokeWidth={2} />
@@ -1089,6 +1109,7 @@ export function VisualDiagram({
                     y2={ty2}
                     stroke={v("ankara")}
                     strokeWidth={2.75}
+                    strokeDasharray="6 3"
                     strokeLinecap="round"
                   />
                   <circle
@@ -1118,7 +1139,7 @@ export function VisualDiagram({
                       fontSize="10"
                       fontFamily="monospace"
                       fontWeight="bold"
-                      fill={v("ankara")}
+                      fill={v("laterite")}
                     >
                       dy/dx = 0
                     </text>
@@ -1150,8 +1171,9 @@ export function VisualDiagram({
             viewBox="0 0 300 126"
             className="w-full max-w-sm mx-auto h-32"
             role="img"
-            aria-label={`Force diagram for ${diagram.bodyLabel}`}
+            aria-label={description}
           >
+            <title>{description}</title>
             {/* Surface line & ground hatch */}
             <line x1="20" y1="104" x2="280" y2="104" stroke={v("ink")} strokeWidth={2.5} strokeLinecap="round" />
             {[40, 75, 110, 145, 180, 215, 250].map((hx) => (
@@ -1211,11 +1233,12 @@ export function VisualDiagram({
                   y2={leftArrow.shaftEndY}
                   stroke={v("ankara")}
                   strokeWidth={3.5}
+                  strokeDasharray="6 3"
                   strokeLinecap="round"
                 />
                 <polygon points={leftArrow.points} fill={v("ankara")} stroke={v("ink")} strokeWidth={1} />
-                <text x="58" y="58" textAnchor="middle" fontSize="11" fontFamily="monospace" fontWeight="bold" fill={v("ankara")}>
-                  {diagram.leftForce}
+                <text x="58" y="58" textAnchor="middle" fontSize="11" fontFamily="monospace" fontWeight="bold" fill={v("laterite")}>
+                  ← {diagram.leftForce}
                 </text>
               </>
             )}
@@ -1234,7 +1257,7 @@ export function VisualDiagram({
                 />
                 <polygon points={rightArrow.points} fill={v("leaf")} stroke={v("ink")} strokeWidth={1} />
                 <text x="242" y="58" textAnchor="middle" fontSize="11" fontFamily="monospace" fontWeight="bold" fill={v("leaf")}>
-                  {diagram.rightForce}
+                  {diagram.rightForce} →
                 </text>
               </>
             )}

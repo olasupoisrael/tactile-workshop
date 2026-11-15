@@ -45,6 +45,7 @@ export function SessionProgressBar({
   still: boolean;
 }) {
   const isDark = tone === "dark";
+  const doneCount = segments.filter((s) => s.done).length;
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -88,17 +89,27 @@ export function SessionProgressBar({
       </div>
 
       <div
+        role="progressbar"
+        aria-label="Lesson round progress"
+        aria-valuemin={0}
+        aria-valuemax={Math.max(1, segments.length)}
+        aria-valuenow={doneCount}
+        aria-valuetext={
+          sessionDone
+            ? "Round complete"
+            : `Question ${stepIdx + 1} of ${segments.length}${isFixItRound ? ", Fix-it review round" : ""}`
+        }
         className="grid gap-1.5"
         style={{ gridTemplateColumns: `repeat(${Math.max(1, segments.length)}, minmax(0, 1fr))` }}
       >
         {segments.map((seg) => {
           const trackBg = seg.isReview
             ? isDark
-              ? "bg-ankara/30"
-              : "bg-ankara/20"
+              ? "bg-ankara/30 border-dashed"
+              : "bg-ankara/20 border-dashed"
             : isDark
-              ? "bg-chalk/20"
-              : "bg-chalk";
+              ? "bg-chalk/20 border-solid"
+              : "bg-chalk border-solid";
 
           const fillColor = seg.done
             ? "bg-leaf"

@@ -89,14 +89,12 @@ export function BinarySwitchInput({
                 whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
                 transition={SPRINGS.snap}
                 data-testid={`bin-bit-${weight}`}
-                className={`min-w-[44px] min-h-[64px] rounded-xl border-2 border-ink border-b-4 py-2.5 px-1 flex flex-col items-center justify-center gap-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${
-                  isOn ? "bg-leaf text-chalk" : "bg-chalk text-ink hover:bg-danfo/30"
-                }`}
+                className={`min-w-[44px] min-h-[64px] rounded-xl border-2 border-ink border-b-4 py-2.5 px-1 flex flex-col items-center justify-center gap-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${isOn ? "bg-leaf text-chalk" : "bg-chalk text-ink hover:bg-danfo/30"
+                  }`}
               >
                 <span
-                  className={`w-4 h-1.5 rounded-full border border-ink ${
-                    isOn ? "bg-danfo" : "bg-ink/20"
-                  }`}
+                  className={`w-4 h-1.5 rounded-full border border-ink ${isOn ? "bg-danfo" : "bg-ink/20"
+                    }`}
                   aria-hidden="true"
                 />
                 <span className="font-mono text-xl font-bold leading-none">

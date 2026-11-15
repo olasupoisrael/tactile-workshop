@@ -91,13 +91,12 @@ export function FractionTrayInput({
               whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
               transition={SPRINGS.snap}
               data-testid={`frac-cell-${idx}`}
-              className={`min-w-[44px] min-h-[52px] rounded-xl border-2 border-ink border-b-4 font-mono text-xs font-bold cursor-pointer flex flex-col items-center justify-center gap-0.5 ${
-                on
-                  ? status === "correct"
-                    ? "bg-leaf text-chalk"
-                    : "bg-danfo text-ink"
-                  : "bg-chalk text-ink hover:bg-danfo/30"
-              }`}
+              className={`min-w-[44px] min-h-[52px] rounded-xl border-2 border-ink border-b-4 font-mono text-xs font-bold cursor-pointer flex flex-col items-center justify-center gap-0.5 ${on
+                ? status === "correct"
+                  ? "bg-leaf text-chalk"
+                  : "bg-danfo text-ink"
+                : "bg-chalk text-ink hover:bg-danfo/30"
+                }`}
             >
               {on ? (
                 <svg

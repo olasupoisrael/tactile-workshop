@@ -6,7 +6,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion, useAnimate } from "motion/react";
+import { AnimatePresence, animate, motion } from "motion/react";
 import { Avatar } from "@/components/avatar/Avatar";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
 import { PEOPLE } from "@/components/avatar/people";
@@ -69,7 +69,7 @@ const STAGE_BG: Record<WorldId, string> = {
   "motor-park": "bg-danfo text-ink",
   market: "bg-laterite text-chalk",
   football: "bg-leaf text-chalk",
-  workshop: "bg-ankara text-chalk",
+  workshop: "bg-ankara text-ink",
   "solar-lab": "bg-adire text-chalk",
   "exam-hall": "bg-ink text-chalk",
 };
@@ -194,7 +194,7 @@ function ChoiceOptionButton({
   wasTriedWrong: boolean;
   onSelect: (id: string) => void;
 }) {
-  const [scope, animate] = useAnimate<HTMLButtonElement>();
+  const scope = useRef<HTMLButtonElement | null>(null);
   const isSelectedCorrect = isLastSelected && feedback.status === "correct";
 
   useEffect(() => {
@@ -218,19 +218,26 @@ function ChoiceOptionButton({
       );
       return () => controls.stop();
     }
-  }, [animate, feedback.nonce, feedback.status, isLastSelected, scope, still]);
+  }, [feedback.nonce, feedback.status, isLastSelected, still]);
 
   const cardClass = isSelectedCorrect
-    ? "border-leaf bg-leaf/15 text-ink"
+    ? "border-leaf border-solid bg-leaf/15 text-ink"
     : wasTriedWrong
-      ? "border-laterite bg-laterite/10 text-ink disabled:opacity-75"
-      : "border-ink bg-chalk text-ink hover:bg-danfo disabled:opacity-50";
+      ? "border-laterite border-dashed bg-laterite/10 text-ink disabled:opacity-75"
+      : "border-ink border-solid bg-chalk text-ink hover:bg-danfo disabled:opacity-50";
+
+  const optionLetter = String.fromCharCode(65 + index);
+  const optionAriaLabel = `Option ${optionLetter}: ${text}${
+    isSelectedCorrect ? " — Correct" : wasTriedWrong ? " — Wrong try" : ""
+  }`;
 
   return (
     <motion.button
       ref={scope}
       type="button"
       disabled={disabled}
+      aria-label={optionAriaLabel}
+      aria-pressed={isSelectedCorrect || isLastSelected}
       onClick={() => onSelect(optionId)}
       whileTap={still || disabled ? undefined : { scale: 0.97, y: 1 }}
       transition={SPRINGS.snap}
@@ -238,7 +245,7 @@ function ChoiceOptionButton({
       data-feedback-state={
         isSelectedCorrect ? "correct" : wasTriedWrong ? "wrong" : "idle"
       }
-      className={`min-h-[54px] rounded-xl border-2 border-b-4 px-4 py-3 text-left font-bold text-base flex items-center justify-between gap-3 cursor-pointer ${cardClass}`}
+      className={`min-h-[54px] rounded-xl border-2 border-b-4 px-4 py-3 text-left font-bold text-base flex items-center justify-between gap-3 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${cardClass}`}
     >
       <span className="flex items-center gap-3 min-w-0">
         <span
@@ -355,6 +362,13 @@ function WorldSessionRunner({
   const [wrongChoiceIds, setWrongChoiceIds] = useState<string[]>([]);
   const [sessionDone, setSessionDone] = useState(false);
   const completedSessionRef = useRef<number>(-1);
+  const promptHeadingRef = useRef<HTMLHeadingElement | null>(null);
+
+  useEffect(() => {
+    if (!sessionDone && stepIdx > 0) {
+      promptHeadingRef.current?.focus();
+    }
+  }, [sessionDone, stepIdx]);
 
   const currentItem = queue[stepIdx];
   const currentProblem = currentItem?.problem;
@@ -615,7 +629,9 @@ function WorldSessionRunner({
 
   return (
     <main
-      className={`min-h-screen bg-chalk text-ink flex flex-col overflow-x-hidden ${
+      id="main-content"
+      tabIndex={-1}
+      className={`min-h-screen bg-chalk text-ink flex flex-col overflow-x-hidden focus:outline-none ${
         sheetOpen && !sessionDone ? "pb-48 lg:pb-0" : ""
       }`}
     >
@@ -662,6 +678,7 @@ function WorldSessionRunner({
                       <motion.button
                         key={b}
                         type="button"
+                        aria-pressed={active}
                         data-testid={`session-band-${b}`}
                         onClick={() => {
                           if (b !== band) setClassBand(b);
@@ -757,6 +774,7 @@ function WorldSessionRunner({
                         <motion.button
                           key={b}
                           type="button"
+                          aria-pressed={active}
                           data-testid={`session-band-${b}`}
                           onClick={() => {
                             if (b !== band) setClassBand(b);
@@ -791,6 +809,7 @@ function WorldSessionRunner({
                           <motion.button
                             key={opt.id}
                             type="button"
+                            aria-pressed={active}
                             data-testid={`session-track-${opt.id}`}
                             onClick={() => {
                               if (opt.id !== secondaryFocus) {
@@ -915,7 +934,9 @@ function WorldSessionRunner({
                   </div>
 
                   <h2
-                    className="font-display text-xl sm:text-2xl leading-snug text-ink"
+                    ref={promptHeadingRef}
+                    tabIndex={-1}
+                    className="font-display text-xl sm:text-2xl leading-snug text-ink focus:outline-none"
                     data-testid="problem-prompt"
                   >
                     {currentProblem.prompt[lang]}
@@ -1001,6 +1022,8 @@ function WorldSessionRunner({
 
                     {currentProblem.interaction.kind === "choice" && (
                       <div
+                        role="group"
+                        aria-label="Choose an answer option"
                         className="grid grid-cols-1 sm:grid-cols-2 gap-2.5"
                         data-testid="manip-choice"
                       >
@@ -1029,6 +1052,8 @@ function WorldSessionRunner({
                       <motion.button
                         type="button"
                         data-testid="hint-toggle-btn"
+                        aria-expanded={showHint}
+                        aria-controls="session-hint-box"
                         onClick={() => setShowHint((prev) => !prev)}
                         whileTap={still ? undefined : { scale: 0.96, y: 1 }}
                         transition={SPRINGS.snap}
@@ -1067,6 +1092,7 @@ function WorldSessionRunner({
                     {showHint && qState !== "showing-working" && qState !== "solved" && (
                       <motion.div
                         key="hint-drawer"
+                        id="session-hint-box"
                         initial={still ? false : { opacity: 0, y: -6 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={still ? undefined : { opacity: 0, y: -6 }}

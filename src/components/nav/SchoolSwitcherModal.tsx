@@ -3,7 +3,7 @@
 // slip across age tracks or syllabus tiers accidentally.
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
 import { SPRINGS } from "@/config/motion";
@@ -152,13 +152,39 @@ function SchoolSwitcherContent({
     isSecondaryBand(currentBand) ? currentBand : "sss",
   );
   const [focus, setFocus] = useState<SecondaryFocus>(currentFocus);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    const prevFocus =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    dialogRef.current?.focus();
+
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        onClose();
+        return;
+      }
+      if (e.key === "Tab" && dialogRef.current) {
+        const focusables = dialogRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0]!;
+        const last = focusables[focusables.length - 1]!;
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      prevFocus?.focus();
+    };
   }, [onClose]);
 
   const primaryOptions: readonly ClassBand[] = ["p1_3", "p4_6"];
@@ -179,6 +205,8 @@ function SchoolSwitcherContent({
       className="fixed inset-0 z-50 flex items-center justify-center bg-ink/75 p-3 sm:p-6 overflow-y-auto"
     >
       <motion.div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="school-switcher-title"
@@ -188,7 +216,7 @@ function SchoolSwitcherContent({
         exit={still ? undefined : { opacity: 0, y: 12, scale: 0.98 }}
         transition={SPRINGS.panel}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-3xl rounded-2xl border-2 border-ink border-b-4 bg-chalk text-ink p-4 sm:p-6 my-auto"
+        className="w-full max-w-3xl rounded-2xl border-2 border-ink border-b-4 bg-chalk text-ink p-4 sm:p-6 my-auto focus:outline-none"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b-2 border-ink pb-3.5">
@@ -260,6 +288,7 @@ function SchoolSwitcherContent({
                       <motion.button
                         key={bandId}
                         type="button"
+                        aria-pressed={selected}
                         data-testid={`switcher-band-${bandId}`}
                         onClick={() => setPrimaryBand(bandId)}
                         whileTap={motionEnabled ? { y: 2 } : undefined}
@@ -290,7 +319,7 @@ function SchoolSwitcherContent({
               }}
               whileTap={motionEnabled ? { y: 2 } : undefined}
               transition={SPRINGS.snap}
-              className="w-full rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-4 py-2.5 font-display text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer hover:bg-ankara hover:text-chalk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire"
+              className="w-full rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-4 py-2.5 font-display text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer hover:bg-ankara hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire"
             >
               <span>
                 {copy.primaryCta} ({CLASS_BAND_META[primaryBand].short})
@@ -347,6 +376,7 @@ function SchoolSwitcherContent({
                       <motion.button
                         key={bandId}
                         type="button"
+                        aria-pressed={selected}
                         data-testid={`switcher-band-${bandId}`}
                         onClick={() => setSecondaryBand(bandId)}
                         whileTap={motionEnabled ? { y: 2 } : undefined}
@@ -377,12 +407,13 @@ function SchoolSwitcherContent({
                       const selected = focus === opt.id;
                       const activeClass =
                         opt.id === "further"
-                          ? "border-chalk bg-ankara text-chalk"
+                          ? "border-chalk bg-ankara text-ink"
                           : "border-ink bg-chalk text-ink";
                       return (
                         <motion.button
                           key={opt.id}
                           type="button"
+                          aria-pressed={selected}
                           data-testid={`switcher-focus-${opt.id}`}
                           onClick={() => setFocus(opt.id)}
                           whileTap={motionEnabled ? { y: 2 } : undefined}
@@ -415,7 +446,7 @@ function SchoolSwitcherContent({
               }}
               whileTap={motionEnabled ? { y: 2 } : undefined}
               transition={SPRINGS.snap}
-              className="w-full rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-4 py-2.5 font-display text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer hover:bg-ankara hover:text-chalk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chalk"
+              className="w-full rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-4 py-2.5 font-display text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer hover:bg-ankara hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chalk"
             >
               <span>
                 {copy.secondaryCta} ({CLASS_BAND_META[secondaryBand].short})
