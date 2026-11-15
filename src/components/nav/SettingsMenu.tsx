@@ -18,6 +18,9 @@ import {
   useMotionEnabled,
   useMotionPreference,
 } from "@/lib/motion-prefs";
+import { useOnlineStatus } from "@/lib/online-status";
+import { setAudioPreference, useAudioEnabled } from "@/lib/speech-prefs";
+import { UI_COPY } from "@/lib/ui-copy";
 
 export type SettingsMenuProps = {
   tone: "light" | "dark";
@@ -50,9 +53,12 @@ export function SettingsMenu({
   const rootRef = useRef<HTMLDivElement | null>(null);
 
   const uiLang = useUiLanguage();
+  const copy = UI_COPY[uiLang];
   const motionPref = useMotionPreference();
   const motionEnabled = useMotionEnabled();
   const animationsOn = motionPref === "on";
+  const audioOn = useAudioEnabled();
+  const isOnline = useOnlineStatus();
 
   useEffect(() => {
     if (!open) return;
@@ -153,6 +159,34 @@ export function SettingsMenu({
               </ToggleGroup.Root>
             </div>
 
+            {/* Sound & Speech Toggle */}
+            <div className="border-t-2 border-ink/15 pt-3 flex items-center justify-between gap-3">
+              <div className="flex flex-col min-w-0">
+                <span className="font-mono text-xs font-bold uppercase text-ink">
+                  {copy.soundLabel}
+                </span>
+                <span className="text-xs text-ink/70 truncate">
+                  {audioOn ? copy.soundOn : copy.soundOff}
+                </span>
+              </div>
+              <motion.button
+                type="button"
+                aria-pressed={audioOn}
+                aria-label={`Sound and speech: ${audioOn ? "On" : "Off"}`}
+                data-testid="audio-toggle"
+                onClick={() => setAudioPreference(audioOn ? "off" : "on")}
+                whileTap={motionEnabled ? { y: 2 } : undefined}
+                transition={SPRINGS.snap}
+                className={`min-h-[44px] min-w-[76px] rounded-xl border-2 border-ink border-b-4 px-3.5 py-2 font-mono text-xs font-bold uppercase cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${
+                  audioOn
+                    ? "bg-leaf text-chalk hover:bg-ink hover:text-danfo"
+                    : "bg-chalk text-ink hover:bg-danfo"
+                }`}
+              >
+                {audioOn ? "On" : "Off"}
+              </motion.button>
+            </div>
+
             {/* Motion On/Off Toggle */}
             <div className="border-t-2 border-ink/15 pt-3 flex items-center justify-between gap-3">
               <div className="flex flex-col">
@@ -181,6 +215,21 @@ export function SettingsMenu({
               >
                 {animationsOn ? "On" : "Off"}
               </motion.button>
+            </div>
+
+            {/* Device & Offline Availability Pill */}
+            <div className="border-t-2 border-ink/15 pt-2.5 flex items-center justify-between gap-2">
+              <span
+                className={`rounded-full border-2 border-ink px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase ${
+                  isOnline ? "bg-danfo/35 text-ink" : "bg-ink text-danfo"
+                }`}
+                data-testid="network-status-pill"
+              >
+                {isOnline ? copy.offlineReady : copy.offlineNow}
+              </span>
+              <span className="font-mono text-[10px] font-bold uppercase text-ink/65">
+                Device saved
+              </span>
             </div>
           </motion.div>
         )}

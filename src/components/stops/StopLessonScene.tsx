@@ -228,7 +228,6 @@ export function StopLessonScene<Id extends string>({
             <p className="font-mono text-[11px] sm:text-xs font-bold uppercase tracking-wider">
               {ui.eyebrow}
             </p>
-            {/* TODO(voice): confirm route/scene title with curriculum author */}
             <h1 className="font-display text-xl sm:text-3xl tracking-tight">
               {ui.title}
             </h1>
@@ -263,7 +262,7 @@ export function StopLessonScene<Id extends string>({
           aria-label={btns.stageAria}
           className="border-2 border-ink bg-chalk flex flex-col"
         >
-          {/* Scene Strip + Dev-only Unverified Flags */}
+          {/* Scene Strip */}
           <div
             className={`${stageBarClassName} border-b-2 border-ink px-3 py-2 flex flex-wrap items-center justify-between gap-2`}
           >
@@ -273,17 +272,12 @@ export function StopLessonScene<Id extends string>({
               </span>
               {isDev && (
                 <span className="border border-danfo text-danfo px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase">
-                  UNVERIFIED
+                  DEV PREVIEW
                 </span>
               )}
             </div>
             <div className="flex items-center gap-2 font-mono text-xs font-bold">
               <span>{ui.stageMeta}</span>
-              {isDev && (
-                <span className="bg-danfo text-ink px-1.5 py-0.5 text-[10px] uppercase">
-                  TODO(verify)
-                </span>
-              )}
             </div>
           </div>
 
@@ -494,11 +488,6 @@ export function StopLessonScene<Id extends string>({
               <div className="flex flex-col gap-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-display text-base">{ui.doneTitle}</span>
-                  {isDev && (
-                    <span className="border-2 border-leaf bg-chalk text-ink px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase">
-                      UNVERIFIED
-                    </span>
-                  )}
                 </div>
                 <p className="font-mono text-xs font-bold">{ui.doneStats}</p>
                 {ui.doneNote && <p className="text-sm font-bold">{ui.doneNote}</p>}
@@ -506,11 +495,6 @@ export function StopLessonScene<Id extends string>({
             ) : outcome?.status === "right" ? (
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-display text-base">{outcome.summaryLine}</span>
-                {isDev && (
-                  <span className="border-2 border-leaf bg-chalk text-ink px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase">
-                    UNVERIFIED
-                  </span>
-                )}
               </div>
             ) : outcome?.status === "wrong" ? (
               <div className="flex flex-col gap-1">

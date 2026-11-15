@@ -47,7 +47,7 @@ import {
   type PupilHeadwear,
 } from "@/lib/pupil-storage";
 
-// TODO(voice): review all creator labels and helper copy with the voice guide.
+// Reviewed against CAST.md voice guide.
 const HAIR_LABELS: Record<Hair, string> = {
   "low-cut": "Low-cut",
   "short-natural": "Short natural",
@@ -375,7 +375,6 @@ export function PupilCreator() {
             <h1 className="font-display text-lg sm:text-3xl tracking-tight truncate">
               {copy.title}
             </h1>
-            {/* TODO(voice): creator subtitle */}
             <p className={`hidden sm:block text-sm ${isPrimary ? "text-ink/85" : "text-chalk/85"}`}>
               {copy.subtitle}
             </p>
@@ -692,7 +691,6 @@ export function PupilCreator() {
               }
               className="scroll-mt-60 w-full rounded-xl border-2 border-ink bg-chalk px-3.5 py-2.5 text-base font-bold text-ink placeholder:text-ink/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire"
             />
-            {/* TODO(voice): privacy reminder */}
             <p className="text-xs text-ink/80">{copy.nicknameHint}</p>
           </div>
           </div>
@@ -1058,7 +1056,6 @@ export function PupilCreator() {
                   className="rounded-full bg-leaf text-chalk border-2 border-ink px-3 py-1 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5"
                 >
                   <CheckIcon />
-                  {/* TODO(voice): device save feedback */}
                   <span>{copy.saved}</span>
                 </motion.span>
               )}

@@ -3,6 +3,7 @@
 // unlocked stamps/gear, best combo streak, and a clear "Next up" CTA.
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
@@ -13,6 +14,8 @@ import { v, type Token } from "@/config/palette";
 import { getCastLine } from "@/lib/cast-voice";
 import type { Language, UiLanguage } from "@/lib/language-prefs";
 import type { WorldId } from "@/lib/progress-storage";
+import { speakText, stopSpeech } from "@/lib/speech-prefs";
+import { UI_COPY } from "@/lib/ui-copy";
 import { StreakBoltIcon } from "./SessionProgressBar";
 
 export type RoundTopicSummary = {
@@ -37,6 +40,25 @@ function CheckCircleIcon({ className = "w-4 h-4" }: { className?: string }) {
     >
       <circle cx="12" cy="12" r="9" />
       <path d="M8.5 12.5l2.5 2.5 5-5.5" />
+    </svg>
+  );
+}
+
+function SpeakerIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M11 5L6 9H3v6h3l5 4V5z" />
+      <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+      <path d="M18.5 5.5a9 9 0 0 1 0 13" />
     </svg>
   );
 }
@@ -185,6 +207,28 @@ export function RoundScorecard({
   onPlayFreshRound: () => void;
 }) {
   const sessionDoneLine = getCastLine(hostId, "sessionDone", uiLang, roundNumber);
+  const copy = UI_COPY[uiLang];
+  const [speakingSummary, setSpeakingSummary] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      stopSpeech();
+    };
+  }, []);
+
+  function handleSpeakScorecard() {
+    if (speakingSummary) {
+      stopSpeech();
+      setSpeakingSummary(false);
+      return;
+    }
+    const summaryText = `${worldTitle} ${bandShort} round complete. Accuracy ${accuracyPct} percent, ${firstTryWins} of ${initialCount} first try. ${hostName}: ${sessionDoneLine}. World mastery ${worldMastery} percent. Next up: ${nextWorldTitle}.`;
+    setSpeakingSummary(true);
+    speakText(summaryText, {
+      uiLang,
+      onEnd: () => setSpeakingSummary(false),
+    });
+  }
 
   return (
     <motion.div
@@ -199,8 +243,31 @@ export function RoundScorecard({
         <div className="flex flex-col gap-2 min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full border-2 border-ink bg-leaf text-chalk px-3 py-0.5 font-mono text-xs font-bold uppercase">
-              {contentLang === "pcm" ? "ROUND DON COMPLETE" : "ROUND COMPLETE"}
+              {contentLang === "pcm"
+                ? "ROUND DON COMPLETE"
+                : uiLang === "ha"
+                  ? "ZANGO YA KAMMALA"
+                  : uiLang === "yo"
+                    ? "ÌPELE TI PARÍ"
+                    : uiLang === "ig"
+                      ? "AGBA EMECHIELE"
+                      : "ROUND COMPLETE"}
             </span>
+            <button
+              type="button"
+              onClick={handleSpeakScorecard}
+              aria-pressed={speakingSummary}
+              aria-label={speakingSummary ? "Stop reading summary" : "Read round summary aloud"}
+              data-testid="scorecard-listen-btn"
+              className={`min-h-[44px] min-w-[44px] rounded-full border-2 border-ink px-3 py-1 font-mono text-[11px] font-bold uppercase inline-flex items-center gap-1 cursor-pointer ${
+                speakingSummary
+                  ? "bg-adire text-chalk"
+                  : "bg-chalk text-ink hover:bg-danfo"
+              }`}
+            >
+              <SpeakerIcon className="w-3.5 h-3.5" />
+              <span>{speakingSummary ? copy.stopListeningLabel : copy.listenLabel}</span>
+            </button>
             {bestCombo >= 2 && (
               <span className="rounded-full border-2 border-ink bg-danfo text-ink px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase inline-flex items-center gap-1">
                 <StreakBoltIcon className="w-3 h-3 text-ankara" />
@@ -398,7 +465,7 @@ export function RoundScorecard({
           href="/"
           className="min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink px-4 py-2.5 font-mono text-xs font-bold uppercase inline-flex items-center justify-center hover:bg-ink hover:text-chalk"
         >
-          Back to Map
+          {copy.backToMap}
         </Link>
       </div>
     </motion.div>

@@ -1,36 +1,46 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SabiMaths
 
-## Getting Started
+**A Nigerian maths game where the people you meet look and sound like home — from Primary road stops to WAEC Core & Further Maths.**
 
-First, run the development server:
+Built with Next.js App Router, TypeScript, Tailwind CSS, and `motion/react`, adhering strictly to the CAST visual system (`design/CAST.md`).
+
+## Core Features
+
+- **Dual School Portals**:
+  - **Primary School (`P1–3`, `P4–6`)**: Tactile winding stop-by-stop road map across Nigerian street worlds.
+  - **Secondary Studio (`JSS 1–3`, `SSS 1–3`)**: Structured course path covering BECE, WAEC Core Maths, and **Further Maths** (`SUVAT`, 2D vectors, indices/logs, surds, G.P. series, calculus, cosine rule, statics, matrices, Boolean logic).
+- **6 Cast Worlds & Procedural Curriculum**:
+  - **Motor Park** (Conductor Seyi) — distances, fares, speed, bearings, coordinates, kinematics, vectors
+  - **Market** (Mama Ngozi) — Naira change, fractions, profit/loss %, VAT, indices, surds
+  - **Football Field** (Coach Musa) — tallies, bar charts, balance equations, quadratics, series, calculus
+  - **Construction Site** (Engr. Ada) — perimeters, areas, volumes, Pythagoras, circle theorems, trig, statics
+  - **Solar & Digital Lab** (Tech Amina) — place value, binary/bases, Venn diagrams, matrices, sequences, logic
+  - **Exam Hall** (Mr. Bello) — mixed revision & mistake Fix-It queue
+- **Interactive Manipulatives**: Naira note tray, puff-puff fraction tray, balance scale, binary bit switches, custom keypad, and multi-choice cards with full keyboard, ARIA, and color-blindness safety.
+- **Custom Pupil Avatar Studio (`/pupil`)**: Device-local avatar builder with 6 skin tones, 6 hairstyles, headwear (including earnable hard hat), uniform colours, glasses, and nickname stored in `localStorage`.
+- **Multi-Language Support**: UI & cast reactions in English, Nigerian Pidgin, Hausa, Yorùbá, and Igbo.
+- **Read-Aloud Audio & Offline PWA**: Optional speech read-aloud (`speechSynthesis`), Web Audio feedback chimes toggleable in Settings, `manifest.webmanifest`, and offline Service Worker (`/sw.js`).
+
+## Scripts
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run dev           # Start development server at http://localhost:3000
+npm run lint          # Run CAST design token audit + ESLint
+npm run audit:tokens  # Check palette/radii/motion token compliance
+npm test              # Run Vitest unit & brute-force curriculum audit suite
+npm run build         # Build optimized production app
+npm start             # Run production build locally
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Project Layout
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- `src/config/palette.ts` — Canonical CAST palette tokens and WCAG contrast helpers
+- `src/config/brand.ts` — App name (`SabiMaths`) and metadata constants
+- `src/components/avatar/` — Composable SVG `<Avatar />` & `<AvatarBadge />` system
+- `src/lib/curriculum/` — Procedural NERDC & Further Maths generators across all 6 worlds × 4 bands
+- `src/components/session/` — `AdaptiveWorldSession`, `FeedbackSheet`, `RoundScorecard`
+- `src/app/dev/parts/` — Development-only Cast visual parts & contrast matrix (`notFound()` in production)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Deploying
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+This app requires no database or backend environment variables — all progress and avatar profiles live locally on the learner's device (`localStorage`) with offline Service Worker caching in production. Deploy directly to Vercel or any Node/Next.js host from the `tactile-workshop` directory (`npm run build`).

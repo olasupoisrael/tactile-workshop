@@ -3,6 +3,7 @@
 // docked directly below the active problem card on desktop (lg:).
 "use client";
 
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
 import type { NamedPersonId } from "@/components/avatar/people";
@@ -10,6 +11,8 @@ import type { PersonSpec } from "@/components/avatar/pivots";
 import { SPRINGS } from "@/config/motion";
 import { getCastLine } from "@/lib/cast-voice";
 import type { Language, UiLanguage } from "@/lib/language-prefs";
+import { speakText, stopSpeech } from "@/lib/speech-prefs";
+import { UI_COPY } from "@/lib/ui-copy";
 import { StreakBoltIcon } from "./SessionProgressBar";
 
 export type FeedbackSheetStatus = "correct" | "missed-once" | "showing-working";
@@ -27,6 +30,25 @@ function ArrowRightIcon({ className = "w-4 h-4" }: { className?: string }) {
       aria-hidden="true"
     >
       <path d="M5 12h14M13 6l6 6-6 6" />
+    </svg>
+  );
+}
+
+function SpeakerIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M11 5L6 9H3v6h3l5 4V5z" />
+      <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+      <path d="M18.5 5.5a9 9 0 0 1 0 13" />
     </svg>
   );
 }
@@ -56,7 +78,6 @@ export function FeedbackSheet({
   hostName,
   pupilPerson,
   uiLang,
-  contentLang,
   seed,
   comboStreak,
   displayAnswer,
@@ -91,6 +112,8 @@ export function FeedbackSheet({
   onTryAgain: () => void;
   onContinue: () => void;
 }) {
+  const [spokenKey, setSpokenKey] = useState<string | null>(null);
+  const speakingFeedback = open && spokenKey === feedbackKey;
   const isCorrect = status === "correct";
   const isShowingWorking = status === "showing-working";
   const lineKind = isCorrect
@@ -100,12 +123,39 @@ export function FeedbackSheet({
     : "wrong";
   const castLine = getCastLine(hostId, lineKind, uiLang, seed);
   const workingOpen = isShowingWorking || (isCorrect && showWorking);
+  const copy = UI_COPY[uiLang];
+
+  useEffect(() => {
+    return () => {
+      stopSpeech();
+    };
+  }, [feedbackKey, open]);
 
   const continueLabel = isLastStep
-    ? "Finish Round"
-    : isShowingWorking && contentLang === "pcm"
-      ? "I don understand"
-      : "Continue";
+    ? copy.finishRound
+    : isShowingWorking
+      ? copy.understood
+      : copy.continueNext;
+
+  function handleSpeakFeedback() {
+    if (speakingFeedback) {
+      stopSpeech();
+      setSpokenKey(null);
+      return;
+    }
+    const parts: string[] = [`${hostName}: ${castLine}`];
+    if (status === "missed-once" && problemHint) {
+      parts.push(`${copy.hintPrefix}: ${problemHint}`);
+    }
+    if (workingOpen && workingSteps.length > 0) {
+      parts.push(`${copy.answerPrefix}: ${displayAnswer}. ${workingSteps.join(". ")}`);
+    }
+    setSpokenKey(feedbackKey);
+    speakText(parts.join(" "), {
+      uiLang,
+      onEnd: () => setSpokenKey((cur) => (cur === feedbackKey ? null : cur)),
+    });
+  }
 
   return (
     <AnimatePresence>
@@ -234,16 +284,32 @@ export function FeedbackSheet({
                 {!isCorrect && !isShowingWorking && (
                   <span className="inline-flex items-center gap-1 rounded-full border-2 border-ink bg-ankara text-ink px-2 py-0.5 font-mono text-[10px] font-bold uppercase">
                     <span aria-hidden="true">✕</span>
-                    <span>Not yet</span>
+                    <span>{copy.notYet}</span>
                   </span>
                 )}
 
                 {isShowingWorking && (
                   <span className="inline-flex items-center gap-1 rounded-full border-2 border-ink bg-danfo text-ink px-2 py-0.5 font-mono text-[10px] font-bold uppercase">
                     <span aria-hidden="true">≡</span>
-                    <span>Solution</span>
+                    <span>{copy.solution}</span>
                   </span>
                 )}
+
+                <button
+                  type="button"
+                  onClick={handleSpeakFeedback}
+                  aria-pressed={speakingFeedback}
+                  aria-label={speakingFeedback ? "Stop reading feedback" : "Read feedback aloud"}
+                  data-testid="feedback-listen-btn"
+                  className={`ml-auto min-h-[44px] min-w-[44px] rounded-full border-2 border-ink px-2.5 py-1 font-mono text-[11px] font-bold uppercase inline-flex items-center justify-center gap-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chalk ${
+                    speakingFeedback
+                      ? "bg-danfo text-ink"
+                      : "bg-chalk/90 text-ink hover:bg-danfo"
+                  }`}
+                >
+                  <SpeakerIcon className="w-3.5 h-3.5" />
+                  <span>{speakingFeedback ? copy.stopListeningLabel : copy.listenLabel}</span>
+                </button>
               </div>
 
               <p
@@ -255,7 +321,7 @@ export function FeedbackSheet({
 
               {status === "missed-once" && problemHint && (
                 <p className="font-sans text-xs font-bold text-chalk/90 leading-snug">
-                  Hint: {problemHint}
+                  {copy.hintPrefix}: {problemHint}
                 </p>
               )}
             </div>
@@ -275,10 +341,10 @@ export function FeedbackSheet({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink pb-1.5">
                   <span className="rounded-lg bg-ankara text-ink px-2 py-0.5 font-mono text-[11px] font-bold uppercase">
-                    STEP-BY-STEP WORKING
+                    {copy.stepWorkingTitle}
                   </span>
                   <span className="rounded-lg border border-ink bg-danfo text-ink px-2 py-0.5 font-mono text-[11px] font-bold">
-                    Answer: {displayAnswer}
+                    {copy.answerPrefix}: {displayAnswer}
                   </span>
                 </div>
                 <ol className="flex flex-col gap-1.5 text-xs sm:text-sm font-bold">
@@ -306,7 +372,7 @@ export function FeedbackSheet({
                 data-testid="toggle-working-btn"
                 className="min-h-[44px] min-w-[44px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink px-3.5 py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-danfo"
               >
-                {showWorking ? "Hide working" : "Show working"}
+                {showWorking ? copy.hideWorking : copy.showWorking}
               </motion.button>
             )}
 
@@ -319,7 +385,7 @@ export function FeedbackSheet({
                 data-testid="show-working-btn"
                 className="min-h-[44px] min-w-[44px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink px-3.5 py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-danfo"
               >
-                Show working
+                {copy.showWorking}
               </motion.button>
             )}
 
@@ -332,7 +398,7 @@ export function FeedbackSheet({
                 data-testid="try-again-btn"
                 className="flex-1 sm:flex-none min-h-[48px] min-w-[132px] rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-5 py-2.5 font-display text-base inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-chalk"
               >
-                <span>Try again</span>
+                <span>{copy.tryAgain}</span>
               </motion.button>
             ) : (
               <motion.button

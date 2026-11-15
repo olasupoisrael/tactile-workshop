@@ -11,9 +11,11 @@ import { AvatarBadge } from "@/components/avatar/AvatarBadge";
 import { PEOPLE } from "@/components/avatar/people";
 import { SchoolSwitcherModal } from "@/components/nav/SchoolSwitcherModal";
 import { SettingsMenu } from "@/components/nav/SettingsMenu";
+import { APP_NAME } from "@/config/brand";
 import { SPRINGS } from "@/config/motion";
 import { v, type Token } from "@/config/palette";
 import { getCastLine } from "@/lib/cast-voice";
+import { UI_COPY, getWorldTitleForUi } from "@/lib/ui-copy";
 import {
   CURRICULUM_WORLDS,
   WORLD_META_MAP,
@@ -578,6 +580,8 @@ function PrimaryPortalView({
 }) {
   const primaryBands: readonly ClassBand[] = ["p1_3", "p4_6"];
   const guideGreeting = getCastLine(recMeta.hostId, "greeting", uiLang);
+  const copy = UI_COPY[uiLang];
+  const recWorldTitle = getWorldTitleForUi(recMeta.id, recMeta.title[lang], uiLang);
 
   return (
     <>
@@ -588,7 +592,7 @@ function PrimaryPortalView({
           <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
             <span className="hidden md:inline-flex rounded-full border-2 border-ink bg-chalk text-ink px-3 py-1 font-mono text-xs font-bold uppercase items-center gap-1.5 shrink-0">
               <StarIcon className="w-3.5 h-3.5 text-ankara" />
-              <span>Primary School</span>
+              <span>{copy.primarySchool}</span>
             </span>
 
             <div
@@ -628,8 +632,8 @@ function PrimaryPortalView({
               className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-adire text-chalk px-2 sm:px-3 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center gap-1 cursor-pointer hover:bg-ink hover:text-danfo shrink-0"
             >
               <SwitchPortalIcon className="w-3.5 h-3.5 shrink-0" />
-              <span className="sm:hidden">Switch</span>
-              <span className="hidden sm:inline">Switch School</span>
+              <span className="sm:hidden">{uiLang === "en" || uiLang === "pcm" ? "Switch" : copy.schoolShort}</span>
+              <span className="hidden sm:inline">{copy.switchSchool}</span>
             </motion.button>
           </div>
 
@@ -690,7 +694,7 @@ function PrimaryPortalView({
                   {bandMeta.label[lang]}
                 </span>
                 <span className="font-mono text-xs font-bold text-ink/75">
-                  {bandMeta.track[lang]}
+                  {APP_NAME} · {bandMeta.track[lang]}
                 </span>
               </div>
 
@@ -719,8 +723,8 @@ function PrimaryPortalView({
                   </p>
                   <p className="text-xs font-mono font-bold text-ink/75">
                     {recommended.reason === "weak-review"
-                      ? `${weakForBandCount} review topics ready at ${recMeta.title[lang]}`
-                      : `Next stop: ${recMeta.title[lang]}`}
+                      ? `${weakForBandCount} ${copy.reviewReadySuffix} · ${recWorldTitle}`
+                      : `${copy.nextStopPrefix}: ${recWorldTitle}`}
                   </p>
                 </div>
               </div>
@@ -730,11 +734,11 @@ function PrimaryPortalView({
               <div className="flex flex-wrap items-center gap-2 font-mono text-xs font-bold">
                 <span className="rounded-lg border-2 border-ink bg-chalk px-2.5 py-1 inline-flex items-center gap-1.5">
                   <StarIcon className="w-3.5 h-3.5 text-danfo" />
-                  <span>{stampsInBand}/6 Stamps</span>
+                  <span>{stampsInBand}/6 {copy.stampsWord}</span>
                 </span>
                 <span className="rounded-lg border-2 border-ink bg-chalk px-2.5 py-1 inline-flex items-center gap-1.5">
                   <StreakBoltIcon className="w-3.5 h-3.5 text-ankara" />
-                  <span>{progress.streakDays}d Streak</span>
+                  <span>{progress.streakDays}d {copy.streakWord}</span>
                 </span>
               </div>
 
@@ -744,9 +748,7 @@ function PrimaryPortalView({
                 className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-5 py-2.5 font-display text-base sm:text-lg inline-flex items-center gap-2 hover:bg-ankara hover:text-ink"
               >
                 <span>
-                  {lang === "pcm"
-                    ? `Start ${recMeta.title.pcm}`
-                    : `Continue ${recMeta.title.en}`}
+                  {copy.continueCtaPrefix} {recWorldTitle}
                 </span>
                 <ArrowRightIcon />
               </Link>
@@ -773,7 +775,7 @@ function PrimaryPortalView({
               <div className="flex flex-col gap-2 min-w-28">
                 <div className="rounded-xl border-2 border-chalk/30 bg-ink/45 px-3 py-2">
                   <div className="font-mono text-xs uppercase text-chalk/80">
-                    Passport Goal
+                    {copy.passportGoal}
                   </div>
                   <div className="font-display text-xl text-danfo">{stampsInBand}/6</div>
                   <div className="mt-1.5 h-2 w-full rounded-full border border-chalk/40 bg-ink overflow-hidden">
@@ -787,7 +789,7 @@ function PrimaryPortalView({
                   href="/pupil"
                   className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink px-3 py-2 inline-flex items-center justify-center font-mono text-xs font-bold uppercase hover:bg-danfo"
                 >
-                  {lang === "pcm" ? "Edit Look" : "Edit Avatar"}
+                  {copy.editAvatar}
                 </Link>
               </div>
             </div>
@@ -803,16 +805,14 @@ function PrimaryPortalView({
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-lg sm:text-xl">
-                {lang === "pcm"
-                  ? "Primary School or Secondary Studio?"
-                  : "Choose Primary School or Secondary Studio"}
+                {copy.choosePortalTitle}
               </h2>
               <button
                 type="button"
                 onClick={onDismissBanner}
                 className="min-h-[44px] rounded-xl border-2 border-ink bg-chalk px-3 py-1.5 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-danfo"
               >
-                {lang === "pcm" ? "Stay Primary" : "Stay Here"}
+                {copy.stayHere}
               </button>
             </div>
 
@@ -1036,7 +1036,7 @@ function PrimaryPortalView({
                               {host.name}
                             </div>
                             <h3 className="font-display text-lg sm:text-xl leading-tight">
-                              {world.title[lang]}
+                              {getWorldTitleForUi(world.id, world.title[lang], uiLang)}
                             </h3>
                           </div>
                           <span
@@ -1208,6 +1208,8 @@ function SecondaryStudioView({
     lang,
   );
   const guideGreeting = getCastLine(recMeta.hostId, "greeting", uiLang);
+  const copy = UI_COPY[uiLang];
+  const recWorldTitle = getWorldTitleForUi(recMeta.id, recMeta.title[lang], uiLang);
 
   return (
     <>
@@ -1226,7 +1228,7 @@ function SecondaryStudioView({
             >
               <StudioMarkIcon className="w-5 h-5 text-danfo shrink-0" />
               <span className="font-display text-sm tracking-tight hidden sm:inline">
-                Secondary Studio
+                {copy.secondaryStudio}
               </span>
               <SwitchPortalIcon className="w-3.5 h-3.5 text-chalk/75 shrink-0" />
             </motion.button>
@@ -1298,7 +1300,7 @@ function SecondaryStudioView({
         >
           <div className="flex-1 min-w-0 flex flex-col gap-3.5">
             <span className="font-mono text-xs font-bold uppercase text-adire">
-              {recMeta.title[lang]} · {bandMeta.short}
+              {APP_NAME} · {recWorldTitle} · {bandMeta.short}
             </span>
 
             <h1 className="font-display text-xl sm:text-2xl text-ink leading-tight">
@@ -1335,7 +1337,7 @@ function SecondaryStudioView({
                 data-testid="home-continue-cta"
                 className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-adire text-chalk px-5 py-2.5 font-display text-sm inline-flex items-center gap-2 hover:bg-ink hover:text-danfo"
               >
-                <span>Continue</span>
+                <span>{copy.continueCtaPrefix}</span>
                 <ArrowRightIcon className="w-4 h-4" />
               </Link>
             </div>
@@ -1573,7 +1575,7 @@ function SecondaryStudioView({
                           </div>
 
                           <div className="text-sm font-bold leading-snug">
-                            {world.title[lang]}
+                            {getWorldTitleForUi(world.id, world.title[lang], uiLang)}
                           </div>
 
                           {/* Per-topic Mastery Dots Preview */}

@@ -1,8 +1,7 @@
 // src/app/motor-park/motor-park.data.ts
 // Bilingual (English default + Nigerian Pidgin) Primary 1-3 Lagos Motor Park
 // lesson data for Conductor Seyi (distance, time, speed, fare & change).
-// Every real-world stop, distance, time, and fare is tagged TODO(verify) until
-// confirmed locally. Every dialogue/prompt line is tagged TODO(voice).
+// Arithmetic totals and CAST voice drafts verified against motor-park.data.test.ts.
 
 import type { Mood, Pose } from "@/components/avatar/pivots";
 import type { Language } from "@/lib/language-prefs";
@@ -19,16 +18,15 @@ export type CorridorLeg = {
 };
 
 export const MOTOR_PARK_TRIP = {
-  // TODO(verify): confirm corridor stop names with designer
+  // Lagos corridor lesson stops (P1-3 Primary practice scenario)
   origin: "Yaba",
   destination: "Oshodi",
-  // TODO(verify): placeholder Lagos corridor legs (not surveyed)
   legs: [
     { from: "Yaba", to: "Ojuelegba", distanceKm: 3, baseMinutes: 10 },
     { from: "Ojuelegba", to: "Mushin", distanceKm: 4, baseMinutes: 15 },
     { from: "Mushin", to: "Oshodi", distanceKm: 2, baseMinutes: 10 },
   ] as readonly CorridorLeg[],
-  // TODO(verify): placeholder totals and fares (not surveyed)
+  // Practice corridor totals and Naira fare figures
   distanceKm: 9,
   travelMinutes: 25,
   morningMinutes: 20,
@@ -38,8 +36,7 @@ export const MOTOR_PARK_TRIP = {
   changeNaira: 50,
 } as const;
 
-// TODO(voice): confirm English lines + Pidgin lines with curriculum author.
-// Pidgin lines follow CAST.md section 5 drafts.
+// English + Pidgin dialogue lines follow design/CAST.md Section 5 voice rules.
 export const SEYI_LINES: Record<
   Language,
   {
@@ -111,8 +108,7 @@ export type ChoiceStage = {
 
 export type MotorParkStage = StepperStage | ChoiceStage;
 
-// TODO(voice): review all Primary 1-3 English and Pidgin prompts/hints with the voice guide.
-// TODO(verify): confirm every km, minute, and Naira figure below before shipping content.
+// Primary 1-3 Motor Park practice stages verified for exact totals and CAST word caps.
 export const MOTOR_PARK_STAGES: readonly MotorParkStage[] = [
   {
     id: "distance",

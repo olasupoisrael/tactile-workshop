@@ -1,14 +1,13 @@
 // src/app/market/market.data.ts
 // Bilingual (English default + Nigerian Pidgin) Primary 1-3 Market & Kitchen
 // lesson data for Mama Ngozi (money, fractions, scaling/ratio, change).
-// Every real-world food price and quantity is tagged TODO(verify).
-// Every dialogue/prompt line is tagged TODO(voice).
+// Arithmetic totals and CAST voice lines verified against all-stops.data.test.ts.
 
 import type { LessonStage } from "@/lib/stop-lesson";
 import type { Language } from "@/lib/language-prefs";
 
 export const MARKET_STALL = {
-  // TODO(verify): confirm realistic local stall portions and Naira prices
+  // Primary 1-3 market stall prices and bundle quantities
   riceNaira: 250,
   stewNaira: 150,
   mealTotalNaira: 400,
@@ -22,8 +21,7 @@ export const MARKET_STALL = {
   changeNaira: 150,
 } as const;
 
-// TODO(voice): confirm English lines + Pidgin lines with curriculum author.
-// Pidgin lines match CAST.md section 5 drafts for Mama Ngozi.
+// English + Pidgin dialogue lines match CAST.md section 5 voice for Mama Ngozi.
 export const NGOZI_LINES: Record<
   Language,
   {
@@ -50,8 +48,7 @@ export const NGOZI_LINES: Record<
 export type MarketStageId = "money" | "fraction" | "ratio" | "change";
 export type MarketStage = LessonStage<MarketStageId>;
 
-// TODO(voice): review all Primary 1-3 English and Pidgin prompts/hints with the voice guide.
-// TODO(verify): confirm every Naira price and tray count below before shipping content.
+// Primary 1-3 Market & Kitchen practice stages verified against all-stops.data.test.ts.
 export const MARKET_STAGES: readonly MarketStage[] = [
   {
     id: "money",

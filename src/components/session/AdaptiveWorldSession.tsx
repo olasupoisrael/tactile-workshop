@@ -33,6 +33,18 @@ import {
 import { useLanguage, useUiLanguage } from "@/lib/language-prefs";
 import { useMotionEnabled } from "@/lib/motion-prefs";
 import {
+  buildProblemSpeechScript,
+  playFeedbackChime,
+  speakText,
+  stopSpeech,
+  useAudioEnabled,
+} from "@/lib/speech-prefs";
+import {
+  UI_COPY,
+  getWorldMathCue,
+  getWorldTitleForUi,
+} from "@/lib/ui-copy";
+import {
   CLASS_BAND_META,
   completeSession,
   getRecommendedNextWorld,
@@ -133,6 +145,25 @@ function HintBulbIcon({ className = "w-4 h-4" }: { className?: string }) {
       aria-hidden="true"
     >
       <path d="M9 18h6M10 21h4M8.5 14.5C7 13.3 6 11.5 6 9.5a6 6 0 1 1 12 0c0 2-1 3.8-2.5 5-.5.4-.8 1-.8 1.5v.5H9.3V16c0-.5-.3-1.1-.8-1.5z" />
+    </svg>
+  );
+}
+
+function SpeakerIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M11 5L6 9H3v6h3l5 4V5z" />
+      <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+      <path d="M18.5 5.5a9 9 0 0 1 0 13" />
     </svg>
   );
 }
@@ -324,7 +355,9 @@ function WorldSessionRunner({
 }) {
   const lang = useLanguage();
   const uiLang = useUiLanguage();
+  const copy = UI_COPY[uiLang];
   const motionEnabled = useMotionEnabled();
+  const audioEnabled = useAudioEnabled();
   const pupilPerson = usePupilPerson();
 
   const meta = WORLD_META_MAP[worldId];
@@ -358,11 +391,18 @@ function WorldSessionRunner({
   });
   const [sheetOpen, setSheetOpen] = useState(false);
   const [attemptSeed, setAttemptSeed] = useState(0);
+  const [spokenProblemId, setSpokenProblemId] = useState<string | null>(null);
   const [lastSubmittedChoiceId, setLastSubmittedChoiceId] = useState<string | null>(null);
   const [wrongChoiceIds, setWrongChoiceIds] = useState<string[]>([]);
   const [sessionDone, setSessionDone] = useState(false);
   const completedSessionRef = useRef<number>(-1);
   const promptHeadingRef = useRef<HTMLHeadingElement | null>(null);
+
+  useEffect(() => {
+    return () => {
+      stopSpeech();
+    };
+  }, [stepIdx, roundNumber, sessionDone]);
 
   useEffect(() => {
     if (!sessionDone && stepIdx > 0) {
@@ -410,6 +450,8 @@ function WorldSessionRunner({
   }
 
   function finishRound() {
+    stopSpeech();
+    setSpokenProblemId(null);
     setSheetOpen(false);
     setSessionDone(true);
     if (completedSessionRef.current !== roundNumber) {
@@ -424,6 +466,8 @@ function WorldSessionRunner({
   }
 
   function advanceToNextStep() {
+    stopSpeech();
+    setSpokenProblemId(null);
     const next = stepIdx + 1;
     if (next >= queue.length) {
       finishRound();
@@ -469,9 +513,27 @@ function WorldSessionRunner({
     const correct = checkProblemAnswer(currentProblem, submission);
     const isChoice = currentProblem.interaction.kind === "choice";
     const submissionId = String(submission);
-    setAttemptSeed((prev) => prev + 1);
+    const nextAttemptSeed = attemptSeed + 1;
+    setAttemptSeed(nextAttemptSeed);
+    setSpokenProblemId(null);
     if (isChoice) {
       setLastSubmittedChoiceId(submissionId);
+    }
+
+    if (audioEnabled) {
+      playFeedbackChime(correct ? "correct" : "wrong");
+      const reactionKind = correct
+        ? missCountOnCurrent === 0 && comboStreak + 1 >= 3
+          ? "streak"
+          : "right"
+        : "wrong";
+      const reactionLine = getCastLine(
+        meta.hostId,
+        reactionKind,
+        uiLang,
+        WORLD_BASE_SEED[worldId] + roundNumber * 31 + stepIdx * 13 + nextAttemptSeed,
+      );
+      speakText(reactionLine, { uiLang });
     }
 
     if (correct) {
@@ -517,6 +579,8 @@ function WorldSessionRunner({
   }
 
   function triggerNewRound() {
+    stopSpeech();
+    setSpokenProblemId(null);
     const nextRound = roundNumber + 1;
     const seed =
       WORLD_BASE_SEED[worldId] +
@@ -627,6 +691,26 @@ function WorldSessionRunner({
         ? "showing-working"
         : "missed-once";
 
+  const displayWorldTitle = getWorldTitleForUi(worldId, meta.title[lang], uiLang);
+  const mathCue = getWorldMathCue(worldId, uiLang);
+  const speakingProblem =
+    Boolean(currentProblem) && spokenProblemId === currentProblem?.instanceId;
+
+  function handleToggleProblemSpeech() {
+    if (!currentProblem) return;
+    if (speakingProblem) {
+      stopSpeech();
+      setSpokenProblemId(null);
+      return;
+    }
+    const id = currentProblem.instanceId;
+    setSpokenProblemId(id);
+    speakText(buildProblemSpeechScript(currentProblem, lang, { includeHint: showHint }), {
+      uiLang,
+      onEnd: () => setSpokenProblemId((cur) => (cur === id ? null : cur)),
+    });
+  }
+
   return (
     <main
       id="main-content"
@@ -647,7 +731,7 @@ function WorldSessionRunner({
                   className="min-h-[44px] min-w-[44px] rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-3 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center justify-center gap-1.5 hover:bg-ankara hover:text-ink"
                 >
                   <ArrowLeftIcon className="w-3.5 h-3.5" />
-                  <span>Map</span>
+                  <span>{copy.backToMap}</span>
                 </Link>
                 <div className="flex items-center gap-2 min-w-0">
                   <AvatarBadge
@@ -660,7 +744,7 @@ function WorldSessionRunner({
                     className="hidden sm:inline-flex"
                   />
                   <h1 className="font-display text-lg sm:text-xl text-ink truncate">
-                    {meta.title[lang]}
+                    {displayWorldTitle}
                   </h1>
                 </div>
               </div>
@@ -706,8 +790,8 @@ function WorldSessionRunner({
                   className="min-h-[44px] rounded-full border-2 border-ink border-b-4 bg-adire text-chalk px-3 py-1 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer hover:bg-ink hover:text-danfo"
                 >
                   <SwitchPortalIcon />
-                  <span className="hidden sm:inline">Switch School</span>
-                  <span className="sm:hidden">School</span>
+                  <span className="hidden sm:inline">{copy.switchSchool}</span>
+                  <span className="sm:hidden">{copy.schoolShort}</span>
                 </motion.button>
 
                 <SettingsMenu tone="light" />
@@ -753,10 +837,10 @@ function WorldSessionRunner({
                   className="min-h-[44px] min-w-[44px] shrink-0 rounded-xl border-2 border-chalk bg-ink text-danfo px-3 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center justify-center gap-1.5 hover:bg-danfo hover:text-ink"
                 >
                   <ArrowLeftIcon className="w-3.5 h-3.5" />
-                  <span>Map</span>
+                  <span>{copy.backToMap}</span>
                 </Link>
                 <h1 className="font-display text-lg sm:text-xl text-danfo truncate">
-                  {meta.title[lang]}
+                  {displayWorldTitle}
                 </h1>
               </div>
 
@@ -860,7 +944,7 @@ function WorldSessionRunner({
           {sessionDone ? (
             <RoundScorecard
               worldId={worldId}
-              worldTitle={meta.title[lang]}
+              worldTitle={displayWorldTitle}
               accentToken={WORLD_ACCENT_TOKEN[worldId]}
               bandShort={bandMeta.short}
               hostId={meta.hostId}
@@ -882,7 +966,7 @@ function WorldSessionRunner({
               worldStampUnlocked={worldStampUnlocked}
               hardHatUnlocked={hardHatUnlocked}
               tabletBadgeUnlocked={tabletBadgeUnlocked}
-              nextWorldTitle={nextWorldMeta.title[lang]}
+              nextWorldTitle={getWorldTitleForUi(nextWorldMeta.id, nextWorldMeta.title[lang], uiLang)}
               nextWorldRoute={nextWorldMeta.route}
               nextReason={nextRec.reason}
               still={still}
@@ -924,7 +1008,7 @@ function WorldSessionRunner({
                           data-testid="fix-it-round-pill"
                           className="rounded-full border-2 border-ink bg-laterite text-chalk px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase"
                         >
-                          Fix-it round
+                          {copy.fixItRound}
                         </span>
                       )}
                     </div>
@@ -941,6 +1025,15 @@ function WorldSessionRunner({
                   >
                     {currentProblem.prompt[lang]}
                   </h2>
+
+                  {mathCue && (
+                    <p
+                      data-testid="problem-lang-cue"
+                      className="rounded-lg border border-ink/35 bg-danfo/20 text-ink px-2.5 py-1 font-mono text-xs font-bold"
+                    >
+                      {copy.mathCueLabel}: {mathCue}
+                    </p>
+                  )}
 
                   {currentProblem.diagram && (
                     <VisualDiagram diagram={currentProblem.diagram} lang={lang} />
@@ -1046,32 +1139,48 @@ function WorldSessionRunner({
                     )}
                   </div>
 
-                  {/* Hint & Inline Working Controls */}
+                  {/* Hint, Read-Aloud & Inline Working Controls */}
                   {qState !== "solved" && qState !== "showing-working" && (
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t-2 border-ink/15">
-                      <motion.button
-                        type="button"
-                        data-testid="hint-toggle-btn"
-                        aria-expanded={showHint}
-                        aria-controls="session-hint-box"
-                        onClick={() => setShowHint((prev) => !prev)}
-                        whileTap={still ? undefined : { scale: 0.96, y: 1 }}
-                        transition={SPRINGS.snap}
-                        className={`min-h-[44px] rounded-full border-2 border-ink border-b-4 px-4 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer ${
-                          showHint
-                            ? "bg-danfo text-ink"
-                            : "bg-chalk text-ink hover:bg-danfo/40"
-                        }`}
-                      >
-                        <HintBulbIcon className="w-3.5 h-3.5" />
-                        <span>
-                          {showHint
-                            ? "Hide Hint"
-                            : lang === "pcm"
-                              ? "Small Hint"
-                              : "Show Hint"}
-                        </span>
-                      </motion.button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <motion.button
+                          type="button"
+                          data-testid="hint-toggle-btn"
+                          aria-expanded={showHint}
+                          aria-controls="session-hint-box"
+                          onClick={() => setShowHint((prev) => !prev)}
+                          whileTap={still ? undefined : { scale: 0.96, y: 1 }}
+                          transition={SPRINGS.snap}
+                          className={`min-h-[44px] rounded-full border-2 border-ink border-b-4 px-4 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer ${
+                            showHint
+                              ? "bg-danfo text-ink"
+                              : "bg-chalk text-ink hover:bg-danfo/40"
+                          }`}
+                        >
+                          <HintBulbIcon className="w-3.5 h-3.5" />
+                          <span>{showHint ? copy.hideHint : copy.showHint}</span>
+                        </motion.button>
+
+                        <motion.button
+                          type="button"
+                          data-testid="listen-problem-btn"
+                          aria-pressed={speakingProblem}
+                          aria-label={speakingProblem ? "Stop reading question" : "Read question aloud"}
+                          onClick={handleToggleProblemSpeech}
+                          whileTap={still ? undefined : { scale: 0.96, y: 1 }}
+                          transition={SPRINGS.snap}
+                          className={`min-h-[44px] min-w-[44px] rounded-full border-2 border-ink border-b-4 px-3.5 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer ${
+                            speakingProblem
+                              ? "bg-adire text-chalk"
+                              : "bg-chalk text-ink hover:bg-danfo/40"
+                          }`}
+                        >
+                          <SpeakerIcon className="w-3.5 h-3.5" />
+                          <span>
+                            {speakingProblem ? copy.stopListeningLabel : copy.listenLabel}
+                          </span>
+                        </motion.button>
+                      </div>
 
                       {qState === "missed-once" && !sheetOpen && (
                         <motion.button
@@ -1082,7 +1191,7 @@ function WorldSessionRunner({
                           data-testid="show-working-btn"
                           className="min-h-[44px] rounded-full border-2 border-ink border-b-4 bg-ankara text-ink px-4 py-1.5 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-ink hover:text-danfo"
                         >
-                          Show working
+                          {copy.showWorking}
                         </motion.button>
                       )}
                     </div>

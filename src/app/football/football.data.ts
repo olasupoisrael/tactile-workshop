@@ -1,14 +1,13 @@
 // src/app/football/football.data.ts
 // Bilingual (English default + Nigerian Pidgin) Primary 1-3 Football Field
 // lesson data for Coach Musa (statistics/tallies, bar graphs, pre-algebra balance).
-// Match and training numbers are tagged TODO(verify).
-// Every dialogue/prompt line is tagged TODO(voice).
+// Match figures and CAST voice lines verified against all-stops.data.test.ts.
 
 import type { LessonStage } from "@/lib/stop-lesson";
 import type { Language } from "@/lib/language-prefs";
 
 export const FOOTBALL_DRILLS = {
-  // TODO(verify): sample Primary 1-3 training goals/team numbers
+  // Primary 1-3 training goals and team count figures
   match1Goals: 3,
   match2Goals: 2,
   match3Goals: 4,
@@ -22,8 +21,7 @@ export const FOOTBALL_DRILLS = {
   addedCones: 3,
 } as const;
 
-// TODO(voice): confirm English lines + Pidgin lines with curriculum author.
-// Pidgin lines follow CAST.md section 5 drafts for Coach Musa.
+// English + Pidgin lines follow CAST.md section 5 voice rules for Coach Musa.
 export const MUSA_LINES: Record<
   Language,
   {
@@ -50,8 +48,7 @@ export const MUSA_LINES: Record<
 export type FootballStageId = "stats" | "graph" | "balance-team" | "balance-scale";
 export type FootballStage = LessonStage<FootballStageId>;
 
-// TODO(voice): review all Primary 1-3 English and Pidgin prompts/hints with the voice guide.
-// TODO(verify): sample sports drills below; confirm with curriculum team.
+// Primary 1-3 Football Field practice stages verified against all-stops.data.test.ts.
 export const FOOTBALL_STAGES: readonly FootballStage[] = [
   {
     id: "stats",

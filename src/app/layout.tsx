@@ -1,7 +1,10 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Andika, Bungee, JetBrains_Mono } from "next/font/google";
 import { MotionPrefRoot } from "@/components/motion/MotionControls";
+import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
 import { PaletteStyle } from "@/components/tokens/PaletteStyle";
+import { APP_DESCRIPTION, APP_NAME, APP_TAGLINE } from "@/config/brand";
+import { PALETTE } from "@/config/palette";
 import "./globals.css";
 
 const bungee = Bungee({
@@ -26,10 +29,23 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  // TODO(name): the game has no name yet. Description is CAST.md section 1.
-  title: "Maths game (working title)",
-  description:
-    "A Nigerian maths game where the people you meet look and sound like home.",
+  title: {
+    default: `${APP_NAME} — ${APP_TAGLINE}`,
+    template: `%s · ${APP_NAME}`,
+  },
+  description: APP_DESCRIPTION,
+  applicationName: APP_NAME,
+  appleWebApp: {
+    capable: true,
+    title: APP_NAME,
+    statusBarStyle: "default",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: PALETTE.danfo,
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({
@@ -50,7 +66,10 @@ export default function RootLayout({
           Skip to main content
         </a>
         <PaletteStyle />
-        <MotionPrefRoot>{children}</MotionPrefRoot>
+        <MotionPrefRoot>
+          <ServiceWorkerRegister />
+          {children}
+        </MotionPrefRoot>
       </body>
     </html>
   );

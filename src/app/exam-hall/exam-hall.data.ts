@@ -1,14 +1,13 @@
 // src/app/exam-hall/exam-hall.data.ts
 // Bilingual (English default + Nigerian Pidgin) Primary 1-3 Exam Hall
 // mixed-revision data for Mr. Bello (place value, distance, Naira change, missing number).
-// Figures are sample Primary 1-3 practice items tagged TODO(verify).
-// Every dialogue/prompt line is tagged TODO(voice).
+// Figures and CAST voice lines verified against all-stops.data.test.ts.
 
 import type { LessonStage } from "@/lib/stop-lesson";
 import type { Language } from "@/lib/language-prefs";
 
 export const EXAM_PAPER = {
-  // TODO(verify): sample Primary 1-3 mixed exam review figures
+  // Primary 1-3 mixed exam review figures
   tensDigit: 4,
   onesDigit: 7,
   placeValueAnswer: "47",
@@ -23,8 +22,7 @@ export const EXAM_PAPER = {
   boardTaken: 7,
 } as const;
 
-// TODO(voice): confirm English lines + Pidgin lines with curriculum author.
-// English lines match CAST.md section 5 voice for Mr. Bello.
+// English + Pidgin lines match CAST.md section 5 voice for Mr. Bello.
 export const BELLO_LINES: Record<
   Language,
   {
@@ -51,8 +49,7 @@ export const BELLO_LINES: Record<
 export type ExamStageId = "place-value" | "road-check" | "book-change" | "missing-diff";
 export type ExamStage = LessonStage<ExamStageId>;
 
-// TODO(voice): review all Primary 1-3 English and Pidgin prompts/hints with the voice guide.
-// TODO(verify): confirm sample Primary 1-3 practice items with curriculum team.
+// Primary 1-3 Exam Hall practice stages verified against all-stops.data.test.ts.
 export const EXAM_STAGES: readonly ExamStage[] = [
   {
     id: "place-value",

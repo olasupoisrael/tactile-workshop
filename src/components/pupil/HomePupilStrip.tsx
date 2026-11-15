@@ -4,13 +4,15 @@
 
 import Link from "next/link";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
-import { useLanguage } from "@/lib/language-prefs";
+import { useUiLanguage } from "@/lib/language-prefs";
 import { useMotionEnabled } from "@/lib/motion-prefs";
 import { usePupilPerson } from "@/lib/pupil-storage";
+import { UI_COPY } from "@/lib/ui-copy";
 
 export function HomePupilStrip() {
   const pupil = usePupilPerson();
-  const lang = useLanguage();
+  const uiLang = useUiLanguage();
+  const copy = UI_COPY[uiLang];
   const motionEnabled = useMotionEnabled();
 
   return (
@@ -26,15 +28,10 @@ export function HomePupilStrip() {
         />
         <div className="flex flex-col gap-1 min-w-0">
           <span className="font-mono text-xs font-bold uppercase text-ink/75">
-            {lang === "pcm" ? "Your person" : "Your character"}
+            {copy.yourCharacter}
           </span>
           <h2 className="font-display text-xl truncate">{pupil.name}</h2>
-          {/* TODO(voice): home pupil note */}
-          <p className="text-xs text-ink/80">
-            {lang === "pcm"
-              ? "E save for dis phone only."
-              : "Saved on this device only."}
-          </p>
+          <p className="text-xs text-ink/80">{copy.savedOnDevice}</p>
         </div>
       </div>
 
@@ -42,7 +39,7 @@ export function HomePupilStrip() {
         href="/pupil"
         className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink px-4 py-2 font-display text-sm inline-flex items-center hover:bg-danfo"
       >
-        {lang === "pcm" ? "Change pupil" : "Edit pupil"}
+        {copy.editAvatar}
       </Link>
     </section>
   );
