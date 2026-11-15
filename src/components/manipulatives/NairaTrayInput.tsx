@@ -15,7 +15,7 @@ const NOTE_CLASS: Record<number, string> = {
   50: "bg-leaf text-chalk",
   100: "bg-laterite text-chalk",
   200: "bg-adire text-chalk",
-  500: "bg-ankara text-chalk",
+  500: "bg-ankara text-ink",
   1000: "bg-danfo text-ink",
 };
 
@@ -73,9 +73,13 @@ export function NairaTrayInput({
           </div>
         </div>
 
+        <p className="sr-only" aria-live="polite">
+          Naira tray total: {total} naira using {notes.length} notes
+        </p>
+
         <div className="min-h-[58px] rounded-xl border-2 border-dashed border-ink p-2.5 flex flex-wrap gap-2 items-center bg-chalk">
           {notes.length === 0 ? (
-            <span className="font-mono text-xs text-ink/70">
+            <span className="font-mono text-xs text-ink/75">
               {lang === "pcm"
                 ? "Tap notes below to drop dem here"
                 : "Tap notes below to add them here"}
@@ -87,7 +91,7 @@ export function NairaTrayInput({
                 type="button"
                 disabled={disabled}
                 onClick={() => removeNote(idx)}
-                aria-label={`Remove ₦${val}`}
+                aria-label={`Remove ₦${val} note from tray`}
                 initial={reduced ? false : { scale: 0.85, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 whileTap={reduced ? undefined : { scale: 0.94 }}
@@ -104,13 +108,18 @@ export function NairaTrayInput({
       </div>
 
       {/* Denomination buttons */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
+      <div
+        role="group"
+        aria-label="Add Nigerian Naira notes"
+        className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5"
+      >
         {denominations.map((val) => (
           <motion.button
             key={val}
             type="button"
             disabled={disabled || notes.length >= 12}
             onClick={() => addNote(val)}
+            aria-label={`Add ₦${val} note to tray`}
             whileTap={reduced ? undefined : { scale: 0.96, y: 1 }}
             transition={SPRINGS.snap}
             data-testid={`note-${val}`}

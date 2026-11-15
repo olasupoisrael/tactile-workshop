@@ -2,8 +2,10 @@
 // Global MotionConfig provider + header toggle button driven by cast.motion.v0.
 "use client";
 
-import type { ReactNode } from "react";
-import { MotionConfig } from "motion/react";
+import { useEffect, type ReactNode } from "react";
+import { MotionConfig, motion } from "motion/react";
+import { SPRINGS } from "@/config/motion";
+import { useUiLanguage } from "@/lib/language-prefs";
 import {
   setMotionPreference,
   useMotionPreference,
@@ -11,8 +13,14 @@ import {
 
 export function MotionPrefRoot({ children }: { children: ReactNode }) {
   const pref = useMotionPreference();
+  const uiLang = useUiLanguage();
+
+  useEffect(() => {
+    document.documentElement.lang = uiLang;
+  }, [uiLang]);
+
   return (
-    <MotionConfig reducedMotion={pref === "on" ? "never" : "always"}>
+    <MotionConfig reducedMotion="never" skipAnimations={pref !== "on"}>
       {children}
     </MotionConfig>
   );

@@ -65,7 +65,13 @@ export function BinarySwitchInput({
           </div>
         </div>
 
+        <p className="sr-only" aria-live="polite">
+          Binary switches set to {binaryString} base 2, equal to {decimalValue} watts
+        </p>
+
         <div
+          role="group"
+          aria-label="Binary power switches"
           className="grid gap-1.5 sm:gap-2"
           style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
         >
@@ -75,13 +81,15 @@ export function BinarySwitchInput({
               <motion.button
                 key={weight}
                 type="button"
+                role="switch"
                 disabled={disabled}
-                aria-pressed={isOn}
+                aria-checked={isOn}
+                aria-label={`${weight} watt switch`}
                 onClick={() => toggleBit(idx)}
                 whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
                 transition={SPRINGS.snap}
                 data-testid={`bin-bit-${weight}`}
-                className={`min-w-[44px] min-h-[64px] rounded-xl border-2 border-ink border-b-4 py-2.5 px-1 flex flex-col items-center justify-center gap-1 cursor-pointer ${
+                className={`min-w-[44px] min-h-[64px] rounded-xl border-2 border-ink border-b-4 py-2.5 px-1 flex flex-col items-center justify-center gap-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${
                   isOn ? "bg-leaf text-chalk" : "bg-chalk text-ink hover:bg-danfo/30"
                 }`}
               >

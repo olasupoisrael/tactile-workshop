@@ -630,7 +630,7 @@ function PrimaryPortalView({
 
           {/* Right: Streak + SettingsMenu + Pupil AvatarBadge */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <div className="min-h-[40px] rounded-xl border-2 border-ink bg-chalk px-2 sm:px-2.5 py-1 inline-flex items-center gap-1 font-mono text-xs font-bold">
+            <div className="min-h-[40px] rounded-xl border-2 border-ink bg-chalk px-1.5 sm:px-2.5 py-1 inline-flex items-center gap-1 font-mono text-xs font-bold">
               <StreakBoltIcon className="w-3.5 h-3.5 text-ankara" />
               <span>{progress.streakDays}d</span>
             </div>
@@ -1217,16 +1217,13 @@ function SecondaryStudioView({
               whileTap={motionEnabled ? { y: 1 } : undefined}
               transition={SPRINGS.snap}
               aria-label="Switch school level"
-              className="min-h-[44px] rounded-xl px-2 py-1.5 inline-flex items-center gap-2 text-chalk hover:bg-ink/35 cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chalk"
+              className="min-h-[44px] min-w-[44px] rounded-xl px-2.5 py-1.5 inline-flex items-center gap-1.5 sm:gap-2 text-chalk hover:bg-ink/35 cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chalk"
             >
               <StudioMarkIcon className="w-5 h-5 text-danfo shrink-0" />
-              <span className="font-display text-sm tracking-tight sm:hidden">
-                Studio
-              </span>
               <span className="font-display text-sm tracking-tight hidden sm:inline">
                 Secondary Studio
               </span>
-              <SwitchPortalIcon className="hidden sm:inline-block w-3.5 h-3.5 text-chalk/75 shrink-0" />
+              <SwitchPortalIcon className="w-3.5 h-3.5 text-chalk/75 shrink-0" />
             </motion.button>
 
             <div

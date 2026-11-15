@@ -53,10 +53,44 @@ export function BalanceScaleInput({
   const tiltDeg = diff === 0 ? 0 : Math.max(-13, Math.min(13, -diff * 1.6));
   const isLevel = diff === 0;
   const fixedStr = fixedLeft >= 0 ? `+ ${fixedLeft}` : `− ${Math.abs(fixedLeft)}`;
+  const balanceStatusLabel = isLevel
+    ? lang === "pcm"
+      ? "LEVEL!"
+      : "BALANCED"
+    : diff > 0
+      ? lang === "pcm"
+        ? "LEFT HEAVY"
+        : "LEFT TOO HEAVY"
+      : lang === "pcm"
+        ? "RIGHT HEAVY"
+        : "LEFT TOO LIGHT";
 
   function adjust(delta: number) {
     if (disabled) return;
     setGuess((prev) => Math.max(minGuess, Math.min(maxGuess, prev + delta)));
+  }
+
+  function handleSpinKeyDown(e: React.KeyboardEvent) {
+    if (disabled) return;
+    if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+      e.preventDefault();
+      adjust(-step);
+    } else if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+      e.preventDefault();
+      adjust(step);
+    } else if (e.key === "PageDown") {
+      e.preventDefault();
+      adjust(-step * 5);
+    } else if (e.key === "PageUp") {
+      e.preventDefault();
+      adjust(step * 5);
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      setGuess(minGuess);
+    } else if (e.key === "End") {
+      e.preventDefault();
+      setGuess(maxGuess);
+    }
   }
 
   return (
@@ -72,21 +106,12 @@ export function BalanceScaleInput({
             {guess} {fixedStr} = {leftWeight}
           </span>
           <span
-            className={`rounded-full border-2 border-ink px-2.5 py-0.5 text-[11px] uppercase ${
-              isLevel ? "bg-leaf text-chalk" : "bg-danfo text-ink"
+            className={`rounded-full border-2 border-ink px-2.5 py-0.5 text-[11px] uppercase inline-flex items-center gap-1 ${
+              isLevel ? "bg-leaf text-chalk" : "bg-danfo text-ink border-dashed"
             }`}
           >
-            {isLevel
-              ? lang === "pcm"
-                ? "LEVEL!"
-                : "BALANCED"
-              : diff > 0
-                ? lang === "pcm"
-                  ? "LEFT HEAVY"
-                  : "LEFT TOO HEAVY"
-                : lang === "pcm"
-                  ? "RIGHT HEAVY"
-                  : "LEFT TOO LIGHT"}
+            <span aria-hidden="true">{isLevel ? "✓" : diff > 0 ? "▼" : "▲"}</span>
+            <span>{balanceStatusLabel}</span>
           </span>
           <div className="flex items-center gap-1.5">
             <span className="rounded-lg border border-ink bg-adire text-chalk px-2 py-0.5">
@@ -95,6 +120,11 @@ export function BalanceScaleInput({
             <InputFeedbackBadge status={status} still={reduced} />
           </div>
         </div>
+
+        <p className="sr-only" aria-live="polite">
+          {variableLabel} = {guess}
+          {unit ? ` ${unit}` : ""}; left pan {leftWeight}, right pan {fixedRight}, {balanceStatusLabel}
+        </p>
 
         <svg
           viewBox="0 0 300 122"
@@ -179,7 +209,17 @@ export function BalanceScaleInput({
           >
             −
           </motion.button>
-          <div className="min-h-[48px] min-w-0 flex-1 max-w-[164px] rounded-xl border-2 border-ink border-b-4 bg-ink text-danfo px-3 py-2 font-mono text-base font-bold flex items-center justify-center text-center">
+          <div
+            role="spinbutton"
+            tabIndex={disabled ? -1 : 0}
+            aria-label={`Adjust ${variableLabel}${unit ? ` in ${unit}` : ""}`}
+            aria-valuenow={guess}
+            aria-valuemin={minGuess}
+            aria-valuemax={maxGuess}
+            aria-valuetext={`${variableLabel} = ${guess}${unit ? ` ${unit}` : ""}, left pan ${leftWeight}, right pan ${fixedRight}, ${balanceStatusLabel}`}
+            onKeyDown={handleSpinKeyDown}
+            className="min-h-[48px] min-w-0 flex-1 max-w-[164px] rounded-xl border-2 border-ink border-b-4 bg-ink text-danfo px-3 py-2 font-mono text-base font-bold flex items-center justify-center text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire"
+          >
             {variableLabel} = {guess}
             {unit ? ` ${unit}` : ""}
           </div>

@@ -43,6 +43,12 @@ export default function RootLayout({
       className={`${bungee.variable} ${andika.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-chalk text-ink font-sans">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:border-2 focus:border-ink focus:bg-danfo focus:text-ink focus:px-4 focus:py-2 focus:font-mono focus:text-xs font-bold focus:uppercase focus:outline-2 focus:outline-offset-2 focus:outline-adire"
+        >
+          Skip to main content
+        </a>
         <PaletteStyle />
         <MotionPrefRoot>{children}</MotionPrefRoot>
       </body>

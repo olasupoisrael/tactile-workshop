@@ -70,7 +70,13 @@ export function FractionTrayInput({
           </div>
         </div>
 
+        <p className="sr-only" aria-live="polite">
+          {shadedCount} of {totalCells} {itemLabel[lang]} pieces selected
+        </p>
+
         <div
+          role="group"
+          aria-label={`Select ${itemLabel[lang]} pieces (${shadedCount} of ${totalCells} selected)`}
           className="grid gap-1.5 sm:gap-2"
           style={{ gridTemplateColumns: `repeat(${gridCols}, minmax(0, 1fr))` }}
         >
@@ -80,7 +86,7 @@ export function FractionTrayInput({
               type="button"
               disabled={disabled}
               aria-pressed={on}
-              aria-label={`${itemLabel[lang]} slot ${idx + 1}`}
+              aria-label={`${itemLabel[lang]} piece ${idx + 1} of ${totalCells}`}
               onClick={() => toggleCell(idx)}
               whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
               transition={SPRINGS.snap}

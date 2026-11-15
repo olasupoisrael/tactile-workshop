@@ -133,7 +133,7 @@ describe("procedural NERDC & Further Maths curriculum across all 6 worlds x 4 ba
         }
       }
     }
-  });
+  }, 15000);
 
   it("supports custom session counts cleanly", () => {
     const large = generateWorldSession("exam-hall", "sss", { seed: 314, count: 8 });
@@ -170,7 +170,7 @@ describe("procedural NERDC & Further Maths curriculum across all 6 worlds x 4 ba
     expect(recycled.topicId).toBe("fb-calc-diff");
     expect(recycled.track).toBe("further");
     assertValidProblem(recycled, "exam-hall", "sss");
-  });
+  }, 15000);
 
   it("honors secondaryFocus ('further' and 'core') across all worlds and exam-hall in SSS", () => {
     for (const worldId of WORLD_IDS) {

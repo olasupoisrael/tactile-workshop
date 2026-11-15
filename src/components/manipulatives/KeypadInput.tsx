@@ -1,7 +1,7 @@
 // src/components/manipulatives/KeypadInput.tsx
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { motion } from "motion/react";
 import { SPRINGS } from "@/config/motion";
 import type { Language } from "@/lib/language-prefs";
@@ -32,6 +32,7 @@ export function KeypadInput({
   feedback?: InputFeedbackState;
   onSubmit: (value: string) => void;
 }) {
+  const inputId = useId();
   const [value, setValue] = useState("");
   const { scope, status, reduced, containerToneClass } = useManipulativeFeedback(
     feedback,
@@ -67,19 +68,26 @@ export function KeypadInput({
         ref={scope}
         className={`flex items-center gap-2 rounded-2xl border-2 p-1.5 ${containerToneClass}`}
       >
+        <label htmlFor={inputId} className="sr-only">
+          Enter your answer{unit ? `, measured in ${unit}` : ""}
+        </label>
         <input
+          id={inputId}
+          name="math-answer"
           type="text"
+          autoComplete="off"
           inputMode={allowDecimal || allowNegative ? "text" : "numeric"}
           value={value}
           disabled={disabled}
+          aria-invalid={status === "wrong"}
           onChange={(e) => {
             const raw = e.target.value.replace(/[^0-9./-]/g, "");
             setValue(raw.slice(0, 12));
           }}
           placeholder={lang === "pcm" ? "Type answer" : "Enter answer"}
-          aria-label="Answer input"
+          aria-label={unit ? `Answer input in ${unit}` : "Answer input"}
           data-testid="keypad-input"
-          className="flex-1 min-w-0 min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-chalk px-3 py-2 font-mono text-xl font-bold text-ink placeholder:text-ink/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire"
+          className="flex-1 min-w-0 min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-chalk px-3 py-2 font-mono text-xl font-bold text-ink placeholder:text-ink/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire"
         />
         {unit && (
           <span className="min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-3 flex items-center font-mono text-sm font-bold shrink-0">
@@ -110,6 +118,7 @@ export function KeypadInput({
             type="button"
             disabled={disabled}
             onClick={() => appendChar("-")}
+            aria-label="Toggle negative sign"
             whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
             transition={SPRINGS.snap}
             className="min-w-[44px] min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink py-2 font-mono text-base font-bold cursor-pointer hover:bg-danfo disabled:opacity-50"
@@ -121,6 +130,7 @@ export function KeypadInput({
             type="button"
             disabled={disabled}
             onClick={() => appendChar(".")}
+            aria-label="Decimal point"
             whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
             transition={SPRINGS.snap}
             className="min-w-[44px] min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink py-2 font-mono text-base font-bold cursor-pointer hover:bg-danfo disabled:opacity-50"
@@ -132,6 +142,7 @@ export function KeypadInput({
             type="button"
             disabled={disabled}
             onClick={() => appendChar("/")}
+            aria-label="Fraction slash"
             whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
             transition={SPRINGS.snap}
             className="min-w-[44px] min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink py-2 font-mono text-base font-bold cursor-pointer hover:bg-danfo disabled:opacity-50"
@@ -143,6 +154,7 @@ export function KeypadInput({
             type="button"
             disabled={disabled || value.length === 0}
             onClick={() => setValue("")}
+            aria-label="Clear answer"
             whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
             transition={SPRINGS.snap}
             className="min-w-[44px] min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-ink hover:text-chalk disabled:opacity-40"
@@ -166,6 +178,7 @@ export function KeypadInput({
           type="button"
           disabled={disabled || value.length === 0}
           onClick={() => setValue((prev) => prev.slice(0, -1))}
+          aria-label="Delete last character"
           whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
           transition={SPRINGS.snap}
           className="min-w-[44px] min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-ink hover:text-chalk disabled:opacity-40"

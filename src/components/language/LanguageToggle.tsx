@@ -4,6 +4,7 @@
 // wrapping tactile segmented group in expanded sheets.
 "use client";
 
+import { useId } from "react";
 import * as ToggleGroup from "@radix-ui/react-toggle-group";
 import {
   UI_LANGUAGES,
@@ -15,11 +16,17 @@ import {
 
 export function LanguageToggle({ compact = false }: { compact?: boolean }) {
   const uiLang = useUiLanguage();
+  const selectId = useId();
 
   if (compact) {
     return (
       <div className="relative inline-flex items-center">
+        <label htmlFor={selectId} className="sr-only">
+          Language
+        </label>
         <select
+          id={selectId}
+          name="cast-language"
           aria-label="Language"
           data-testid="language-toggle"
           value={uiLang}

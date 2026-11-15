@@ -3,8 +3,8 @@
 // horizontal shake on wrong, spring pop + SVG checkmark on right, respecting motion prefs.
 "use client";
 
-import { useEffect } from "react";
-import { motion, useAnimate } from "motion/react";
+import { useEffect, useRef } from "react";
+import { animate, motion } from "motion/react";
 import { SPRINGS } from "@/config/motion";
 import { useMotionEnabled } from "@/lib/motion-prefs";
 
@@ -21,7 +21,7 @@ export function useManipulativeFeedback(
 ) {
   const motionEnabled = useMotionEnabled();
   const reduced = Boolean(still) || !motionEnabled;
-  const [scope, animate] = useAnimate<HTMLDivElement>();
+  const scope = useRef<HTMLDivElement | null>(null);
 
   const status = feedback?.status ?? "idle";
   const nonce = feedback?.nonce ?? 0;
@@ -47,14 +47,14 @@ export function useManipulativeFeedback(
       );
       return () => controls.stop();
     }
-  }, [animate, nonce, reduced, scope, status]);
+  }, [nonce, reduced, status]);
 
   const containerToneClass =
     status === "correct"
-      ? "border-leaf bg-leaf/10"
+      ? "border-leaf border-solid bg-leaf/10"
       : status === "wrong"
-        ? "border-laterite bg-laterite/10"
-        : "border-ink bg-chalk";
+        ? "border-laterite border-dashed bg-laterite/10"
+        : "border-ink border-solid bg-chalk";
 
   return { scope, status, reduced, containerToneClass };
 }
