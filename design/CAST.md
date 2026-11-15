@@ -79,13 +79,15 @@ Poses move joints (neck, shoulders, hips) with springs. Moods swap eyes, brows a
 
 ## 5. The cast (defaults) ✎
 
-Build order: Seyi, Ngozi, Musa, Bello. The pupil's own avatar exists from day one.
+Build order: Seyi, Ngozi, Musa, Bello, Ada, Amina. The pupil's own avatar exists from day one.
 
 | person | lives in | teaches | look |
 |---|---|---|---|
 | **Conductor Seyi** | Motor Park | length, distance, time, speed, change | adult, skin 4, low-cut, `danfo` cap, `adire` tee-and-jeans, naira-notes |
 | **Mama Ngozi** | Market and Kitchen | money, percentages, fractions, ratio | adult, skin 5, `ankara` headtie, `laterite` ankara-wrap, ladle |
 | **Coach Musa** | Football Field | algebra, graphs, statistics | adult, skin 3, `chalk` cap, `leaf` football-jersey, whistle |
+| **Engr. Ada** | Construction Site | shapes, perimeter, area, volume, trig, statics | adult, skin 5, braids, `danfo` hard-hat, `ankara` tee-and-jeans, set-square |
+| **Tech Amina** | Solar & Digital Lab | place value, bases, Venn, matrices, logic | adult, skin 3, `leaf` hijab, glasses, `adire` kaftan, tablet |
 | **Mr. Bello** | Exam Hall (boss levels) | WAEC-style practice | adult, skin 6, short-natural, glasses, `adire` kaftan, pen |
 | **The pupil** | everywhere | | child, chosen by the pupil; reacts with poses, never speaks |
 
@@ -93,20 +95,29 @@ Who they are, in one line each (dignity first):
 - **Seyi** has the fastest mental maths on the bus and is proud of it. Cheeky with friends, respectful to passengers. Never rude, never a joke about being uneducated.
 - **Ngozi** runs the busiest stall on the street, knows every price and never short-changes anyone. She is the boss of her numbers.
 - **Musa** is an old player turned coach: tough love, always fair.
+- **Ada** builds bridges and roofs that hold; she checks every measurement twice.
+- **Amina** keeps the solar grid humming with clean logic and sharp pattern sense.
 - **Bello** is calm, dry and never rushes anyone.
 
-**Draft lines. ✎ REPLACE WITH YOURS.** Claude's Pidgin is a rough draft; you are the authority.
+**Draft lines. ✎ REPLACE WITH YOURS.** English is the default; Pidgin is seasoning any pupil can follow.
 
 | person | start | right | wrong | signature |
 |---|---|---|---|---|
-| Seyi | "Yaba, Yaba, Oshodi! Enter, enter!" | "You sabi am well!" | "No wahala. Try again, my guy." | "Distance no dey change. Na traffic dey change the time." |
+| Seyi | "Yaba, Yaba, Oshodi! Enter, enter!" | "You sabi am well!" | "No wahala. Try again, my guy." | "Count every stop, check the clock, balance your change." |
 | Ngozi | "Come, my pikin. Make we count am together." | "Ehen! Your head dey work!" | "Eh eh! Count am again, slowly." | "No short-change me, I no short-change you." |
 | Musa | "Line up! Today we balance the scale." | "Goal! You see am?" | "Offside! Check the rule again." | "Wetin you do this side, do am that side too." |
+| Ada | "Put hard hat! Make we measure this site." | "Level straight! That measure dey strong." | "E shift small. Measure that side again." | "Measure twice before you lay the block." |
+| Amina | "Solar check! Make we trace the number code." | "Light on! Your logic work clean." | "E miss small. Follow the pattern step-by-step." | "Check every digit; the circuit always tells the truth." |
 | Bello | "Read the question. Then read it again." | "Correct. Next." | "Not yet. Show your working." | "Time is moving. Read carefully." |
+
+**Hausa, Yorùbá, and Igbo voice lines (`src/lib/cast-voice.ts`) — draft — needs native-speaker review:**
+- `ha` (Hausa): short greetings and praise (*"Sannu! Mu hau mota mu fara lissafi."*, *"Daidai ne!"*, *"Madalla!"*, *"Ba komai, sake kirgawa a hankali."*) — draft — needs native-speaker review.
+- `yo` (Yorùbá): short greetings and praise with diacritics (*"Wọlé o! Ṣé a ṣetán láti kà?"*, *"Ó tọ́!"*, *"O ṣe é!"*, *"Ó fẹ́rẹ̀ tó. Tún kà á."*) — draft — needs native-speaker review.
+- `ig` (Igbo): short greetings and praise with diacritics (*"Bata n'ụgbọ! Ka anyị gụọ ọsọ."*, *"Ọ ziri ezi!"*, *"I mere nke ọma!"*, *"Ọ fọrọ ntakịrị. Gụọ ya ọzọ."*) — draft — needs native-speaker review.
 
 Voice rules for everyone:
 - Pidgin is seasoning, not the whole meal. A pupil who does not speak Pidgin at home must still understand every line.
-- Max 12 words per line in Primary 1–3, 18 in Primary 4–6, 25 above.
+- Max 12 words per line in Primary 1–3, 18 in Primary 4–6, 25 above (cast UI reactions in `cast-voice.ts` stay <= 12 words everywhere since they appear to Primary pupils too).
 - No "Welcome to…", no "Great job!", no emoji, no jokes about tribes, accents or poverty.
 - Lines are spoken to the pupil, not about them.
 
@@ -156,7 +167,7 @@ Parts-sheet checks, every time a part is added:
 
 ## 9. Later (not v0)
 
-Rive for walk cycles and bendy limbs. Regional skins and scenes (Kano grain market, Onitsha, Port Harcourt jetty, Jos farm). Hausa, Yoruba and Igbo intros. Voice-over. More people.
+Rive for walk cycles and bendy limbs. Regional skins and scenes (Kano grain market, Onitsha, Port Harcourt jetty, Jos farm). Full Hausa, Yorùbá and Igbo curriculum translation and voice-over (short cast greetings/praise are in draft in `cast-voice.ts`). More people.
 
 ## 10. Where things live
 

@@ -7,6 +7,7 @@ import type { Language } from "@/lib/language-prefs";
 import type { ClassBand, WorldId } from "@/lib/progress-storage";
 
 export type BilingualText = Record<Language, string>;
+export type MathTrack = "core" | "further";
 
 export type VisualDiagramSpec =
   | {
@@ -41,7 +42,9 @@ export type VisualDiagramSpec =
         | "right-triangle"
         | "angle-line"
         | "circle-chord"
-        | "bearing";
+        | "bearing"
+        | "cylinder"
+        | "sector";
       labels: readonly string[];
       angleArc?: string;
     }
@@ -70,6 +73,32 @@ export type VisualDiagramSpec =
   | {
       kind: "sequence-tiles";
       terms: readonly (string | number)[];
+    }
+  | {
+      kind: "vector-grid";
+      vectors: readonly {
+        label: string;
+        dx: number;
+        dy: number;
+        accent: "danfo" | "ankara" | "leaf" | "adire";
+      }[];
+    }
+  | {
+      kind: "calculus-curve";
+      fnLabel: string;
+      mode: "tangent" | "area" | "turning-point";
+      xStart: number;
+      xEnd: number;
+      highlightX?: number;
+      note?: string;
+    }
+  | {
+      kind: "force-diagram";
+      bodyLabel: string;
+      leftForce?: string;
+      rightForce?: string;
+      upLabel?: string;
+      accelLabel?: string;
     };
 
 export type ChoiceOption = {
@@ -127,6 +156,7 @@ export type GeneratedProblem = {
   worldId: WorldId;
   hostId: NamedPersonId;
   band: ClassBand;
+  track?: MathTrack;
   topicId: string;
   nerdcTag: string;
   topicLabel: BilingualText;
@@ -140,6 +170,12 @@ export type GeneratedProblem = {
   displayAnswer: string;
 };
 
+export type WorldTopicMeta = {
+  id: string;
+  label: BilingualText;
+  track?: MathTrack;
+};
+
 export type WorldMeta = {
   id: WorldId;
   route: `/${WorldId}`;
@@ -147,7 +183,7 @@ export type WorldMeta = {
   title: BilingualText;
   tagline: BilingualText;
   accentToken: "danfo" | "laterite" | "leaf" | "ankara" | "adire" | "ink";
-  bandTopics: Record<ClassBand, readonly { id: string; label: BilingualText }[]>;
+  bandTopics: Record<ClassBand, readonly WorldTopicMeta[]>;
 };
 
 export type Rng = {

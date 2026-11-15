@@ -2,7 +2,14 @@
 "use client";
 
 import { useState } from "react";
+import { motion } from "motion/react";
+import { SPRINGS } from "@/config/motion";
 import type { Language } from "@/lib/language-prefs";
+import {
+  InputFeedbackBadge,
+  useManipulativeFeedback,
+  type InputFeedbackState,
+} from "./useManipulativeFeedback";
 
 export function KeypadInput({
   unit,
@@ -11,6 +18,8 @@ export function KeypadInput({
   allowFraction,
   lang,
   disabled,
+  still,
+  feedback,
   onSubmit,
 }: {
   unit?: string;
@@ -19,9 +28,15 @@ export function KeypadInput({
   allowFraction?: boolean;
   lang: Language;
   disabled?: boolean;
+  still?: boolean;
+  feedback?: InputFeedbackState;
   onSubmit: (value: string) => void;
 }) {
   const [value, setValue] = useState("");
+  const { scope, status, reduced, containerToneClass } = useManipulativeFeedback(
+    feedback,
+    still,
+  );
 
   function appendChar(ch: string) {
     if (disabled || value.length >= 12) return;
@@ -48,7 +63,10 @@ export function KeypadInput({
       className="flex flex-col gap-3"
       data-testid="manip-keypad"
     >
-      <div className="flex items-stretch gap-2">
+      <div
+        ref={scope}
+        className={`flex items-center gap-2 rounded-2xl border-2 p-1.5 ${containerToneClass}`}
+      >
         <input
           type="text"
           inputMode={allowDecimal || allowNegative ? "text" : "numeric"}
@@ -61,95 +79,112 @@ export function KeypadInput({
           placeholder={lang === "pcm" ? "Type answer" : "Enter answer"}
           aria-label="Answer input"
           data-testid="keypad-input"
-          className="flex-1 min-w-0 border-2 border-ink bg-chalk px-3 py-2.5 font-mono text-xl font-bold text-ink placeholder:text-ink placeholder:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire"
+          className="flex-1 min-w-0 min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-chalk px-3 py-2 font-mono text-xl font-bold text-ink placeholder:text-ink/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire"
         />
         {unit && (
-          <span className="border-2 border-ink bg-danfo text-ink px-3 flex items-center font-mono text-sm font-bold">
+          <span className="min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-3 flex items-center font-mono text-sm font-bold shrink-0">
             {unit}
           </span>
         )}
+        <InputFeedbackBadge status={status} still={reduced} />
       </div>
 
       {/* Tactile on-screen keypad (quick tap on mobile, optional beside keyboard) */}
-      <div className="grid grid-cols-3 gap-1.5 max-w-xs">
+      <div className="grid grid-cols-3 gap-2 w-full max-w-xs mx-auto sm:mx-0">
         {keys.map((k) => (
-          <button
+          <motion.button
             key={k}
             type="button"
             disabled={disabled}
             onClick={() => appendChar(k)}
-            className="border-2 border-ink bg-chalk text-ink py-2 font-mono text-base font-bold cursor-pointer hover:bg-danfo disabled:opacity-50"
+            whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
+            transition={SPRINGS.snap}
+            className="min-w-[44px] min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink py-2 font-mono text-base font-bold cursor-pointer hover:bg-danfo disabled:opacity-50"
           >
             {k}
-          </button>
+          </motion.button>
         ))}
 
         {allowNegative ? (
-          <button
+          <motion.button
             type="button"
             disabled={disabled}
             onClick={() => appendChar("-")}
-            className="border-2 border-ink bg-chalk text-ink py-2 font-mono text-base font-bold cursor-pointer hover:bg-danfo disabled:opacity-50"
+            whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
+            transition={SPRINGS.snap}
+            className="min-w-[44px] min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink py-2 font-mono text-base font-bold cursor-pointer hover:bg-danfo disabled:opacity-50"
           >
             +/-
-          </button>
+          </motion.button>
         ) : allowDecimal ? (
-          <button
+          <motion.button
             type="button"
             disabled={disabled}
             onClick={() => appendChar(".")}
-            className="border-2 border-ink bg-chalk text-ink py-2 font-mono text-base font-bold cursor-pointer hover:bg-danfo disabled:opacity-50"
+            whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
+            transition={SPRINGS.snap}
+            className="min-w-[44px] min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink py-2 font-mono text-base font-bold cursor-pointer hover:bg-danfo disabled:opacity-50"
           >
             .
-          </button>
+          </motion.button>
         ) : allowFraction ? (
-          <button
+          <motion.button
             type="button"
             disabled={disabled}
             onClick={() => appendChar("/")}
-            className="border-2 border-ink bg-chalk text-ink py-2 font-mono text-base font-bold cursor-pointer hover:bg-danfo disabled:opacity-50"
+            whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
+            transition={SPRINGS.snap}
+            className="min-w-[44px] min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink py-2 font-mono text-base font-bold cursor-pointer hover:bg-danfo disabled:opacity-50"
           >
             /
-          </button>
+          </motion.button>
         ) : (
-          <button
+          <motion.button
             type="button"
             disabled={disabled || value.length === 0}
             onClick={() => setValue("")}
-            className="border-2 border-ink bg-chalk text-ink py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-ink hover:text-chalk disabled:opacity-40"
+            whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
+            transition={SPRINGS.snap}
+            className="min-w-[44px] min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-ink hover:text-chalk disabled:opacity-40"
           >
             CLR
-          </button>
+          </motion.button>
         )}
 
-        <button
+        <motion.button
           type="button"
           disabled={disabled}
           onClick={() => appendChar("0")}
-          className="border-2 border-ink bg-chalk text-ink py-2 font-mono text-base font-bold cursor-pointer hover:bg-danfo disabled:opacity-50"
+          whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
+          transition={SPRINGS.snap}
+          className="min-w-[44px] min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink py-2 font-mono text-base font-bold cursor-pointer hover:bg-danfo disabled:opacity-50"
         >
           0
-        </button>
+        </motion.button>
 
-        <button
+        <motion.button
           type="button"
           disabled={disabled || value.length === 0}
           onClick={() => setValue((prev) => prev.slice(0, -1))}
-          className="border-2 border-ink bg-chalk text-ink py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-ink hover:text-chalk disabled:opacity-40"
+          whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
+          transition={SPRINGS.snap}
+          className="min-w-[44px] min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-ink hover:text-chalk disabled:opacity-40"
         >
           DEL
-        </button>
+        </motion.button>
       </div>
 
-      <div className="flex justify-end">
-        <button
+      <div className="flex justify-end pt-1">
+        <motion.button
           type="submit"
           disabled={disabled || !value.trim()}
+          whileTap={reduced ? undefined : { scale: 0.96, y: 1 }}
+          transition={SPRINGS.snap}
           data-testid="submit-answer"
-          className="border-2 border-ink bg-ink text-danfo px-5 py-2 font-display text-base cursor-pointer disabled:opacity-40 hover:bg-adire hover:text-chalk"
+          className="w-full sm:w-auto min-w-[44px] min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-ink text-danfo px-5 py-2.5 font-display text-base cursor-pointer disabled:opacity-40 hover:bg-adire hover:text-chalk"
         >
           {lang === "pcm" ? "Check Am" : "Check Answer"}
-        </button>
+        </motion.button>
       </div>
     </form>
   );

@@ -1,0 +1,452 @@
+// src/components/nav/SchoolSwitcherModal.tsx
+// Deliberate Primary vs Secondary school portal switcher modal so learners never
+// slip across age tracks or syllabus tiers accidentally.
+"use client";
+
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { AvatarBadge } from "@/components/avatar/AvatarBadge";
+import { SPRINGS } from "@/config/motion";
+import { useLanguage, type Language } from "@/lib/language-prefs";
+import { useMotionEnabled } from "@/lib/motion-prefs";
+import {
+  CLASS_BAND_META,
+  getSchoolPortalForBand,
+  isPrimaryBand,
+  isSecondaryBand,
+  type ClassBand,
+  type SchoolPortal,
+  type SecondaryFocus,
+} from "@/lib/progress-storage";
+
+export type SchoolSwitcherModalProps = {
+  open: boolean;
+  currentBand: ClassBand;
+  currentFocus: SecondaryFocus;
+  onClose: () => void;
+  onSelect: (portal: SchoolPortal, band: ClassBand, focus?: SecondaryFocus) => void;
+};
+
+type SwitcherCopy = {
+  badge: string;
+  title: string;
+  subtitle: string;
+  closeLabel: string;
+  currentTag: string;
+  primaryTitle: string;
+  primaryAge: string;
+  primaryDesc: string;
+  primaryPick: string;
+  primaryCta: string;
+  secondaryTitle: string;
+  secondaryAge: string;
+  secondaryDesc: string;
+  secondaryPick: string;
+  focusLabel: string;
+  focusAll: string;
+  focusCore: string;
+  focusFurther: string;
+  secondaryCta: string;
+};
+
+const COPY: Record<Language, SwitcherCopy> = {
+  en: {
+    badge: "SCHOOL PORTALS",
+    title: "Switch School Space",
+    subtitle:
+      "Primary and Secondary run in separate spaces so your lessons stay matched to your class.",
+    closeLabel: "Close school switcher",
+    currentTag: "ACTIVE",
+    primaryTitle: "Primary School",
+    primaryAge: "Ages 6-11 · Winding Trail",
+    primaryDesc:
+      "Step-by-step guided stops with Conductor Seyi, Mama Ngozi, Coach Musa and team.",
+    primaryPick: "Choose Primary Class",
+    primaryCta: "Enter Primary",
+    secondaryTitle: "Secondary Studio",
+    secondaryAge: "Ages 12-17 · STEM & Further",
+    secondaryDesc:
+      "BECE, WAEC Core & Further Maths: vectors, calculus, matrices, trigonometry and logic.",
+    secondaryPick: "Choose Secondary Tier",
+    focusLabel: "SSS Syllabus Track",
+    focusAll: "All Mix",
+    focusCore: "Core Maths",
+    focusFurther: "Further Maths",
+    secondaryCta: "Enter Studio",
+  },
+  pcm: {
+    badge: "SCHOOL PORTALS",
+    title: "Change School Space",
+    subtitle:
+      "Primary and Secondary dey separate so your work go always fit your class level.",
+    closeLabel: "Close modal",
+    currentTag: "ACTIVE",
+    primaryTitle: "Primary School",
+    primaryAge: "Ages 6-11 · Winding Road",
+    primaryDesc:
+      "Step-by-step maths trail with Conductor Seyi, Mama Ngozi, Coach Musa and team.",
+    primaryPick: "Pick Primary Class",
+    primaryCta: "Enter Primary",
+    secondaryTitle: "Secondary Studio",
+    secondaryAge: "Ages 12-17 · STEM & Further",
+    secondaryDesc:
+      "BECE, WAEC Core & Further Maths: vectors, calculus, matrix, trig and logic.",
+    secondaryPick: "Pick Secondary Tier",
+    focusLabel: "SSS Maths Track",
+    focusAll: "All Mix",
+    focusCore: "Core Maths",
+    focusFurther: "Further Maths",
+    secondaryCta: "Enter Studio",
+  },
+};
+
+function CloseIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="w-5 h-5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.5}
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <path d="M6 6L18 18M18 6L6 18" />
+    </svg>
+  );
+}
+
+function ArrowRightIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="w-4 h-4 shrink-0"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </svg>
+  );
+}
+
+function SchoolSwitcherContent({
+  currentBand,
+  currentFocus,
+  onClose,
+  onSelect,
+}: Omit<SchoolSwitcherModalProps, "open">) {
+  const lang = useLanguage();
+  const motionEnabled = useMotionEnabled();
+  const copy = COPY[lang];
+  const still = !motionEnabled;
+  const activePortal = getSchoolPortalForBand(currentBand);
+
+  const [primaryBand, setPrimaryBand] = useState<ClassBand>(() =>
+    isPrimaryBand(currentBand) ? currentBand : "p4_6",
+  );
+  const [secondaryBand, setSecondaryBand] = useState<ClassBand>(() =>
+    isSecondaryBand(currentBand) ? currentBand : "sss",
+  );
+  const [focus, setFocus] = useState<SecondaryFocus>(currentFocus);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const primaryOptions: readonly ClassBand[] = ["p1_3", "p4_6"];
+  const secondaryOptions: readonly ClassBand[] = ["jss", "sss"];
+  const focusOptions: readonly { id: SecondaryFocus; label: string }[] = [
+    { id: "all", label: copy.focusAll },
+    { id: "core", label: copy.focusCore },
+    { id: "further", label: copy.focusFurther },
+  ];
+
+  return (
+    <motion.div
+      initial={still ? false : { opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={still ? undefined : { opacity: 0 }}
+      transition={SPRINGS.panel}
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/75 p-3 sm:p-6 overflow-y-auto"
+    >
+      <motion.div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="school-switcher-title"
+        data-testid="school-switcher-modal"
+        initial={still ? false : { opacity: 0, y: 18, scale: 0.97 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={still ? undefined : { opacity: 0, y: 12, scale: 0.98 }}
+        transition={SPRINGS.panel}
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-3xl rounded-2xl border-2 border-ink border-b-4 bg-chalk text-ink p-4 sm:p-6 my-auto"
+      >
+        {/* Header */}
+        <div className="flex items-start justify-between gap-3 border-b-2 border-ink pb-3.5">
+          <div className="flex flex-col gap-1">
+            <span className="w-fit rounded-full border-2 border-ink bg-danfo text-ink px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase">
+              {copy.badge}
+            </span>
+            <h2 id="school-switcher-title" className="font-display text-xl sm:text-2xl">
+              {copy.title}
+            </h2>
+            <p className="text-xs sm:text-sm text-ink/80">{copy.subtitle}</p>
+          </div>
+          <motion.button
+            type="button"
+            data-testid="switcher-close"
+            aria-label={copy.closeLabel}
+            onClick={onClose}
+            whileTap={motionEnabled ? { y: 2 } : undefined}
+            transition={SPRINGS.snap}
+            className="min-w-[44px] min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink p-2 inline-flex items-center justify-center cursor-pointer hover:bg-danfo shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire"
+          >
+            <CloseIcon />
+          </motion.button>
+        </div>
+
+        {/* Two Portal Choices */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+          {/* Primary School Card */}
+          <section
+            data-testid="switcher-portal-primary"
+            className={`rounded-2xl border-2 border-ink border-b-4 bg-chalk p-4 flex flex-col justify-between gap-4 ${
+              activePortal === "primary" ? "ring-2 ring-danfo ring-offset-2 ring-offset-chalk" : ""
+            }`}
+          >
+            <div className="flex flex-col gap-3">
+              <div className="rounded-xl border-2 border-ink bg-danfo text-ink p-3 flex items-center gap-3">
+                <AvatarBadge
+                  who="conductor-seyi"
+                  size={60}
+                  ring="ink"
+                  bg="chalk"
+                  mood="happy"
+                  still={still}
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <h3 className="font-display text-lg leading-tight">{copy.primaryTitle}</h3>
+                    {activePortal === "primary" && (
+                      <span className="rounded-full border border-ink bg-ink text-danfo px-2 py-0.5 font-mono text-[10px] font-bold uppercase">
+                        {copy.currentTag}
+                      </span>
+                    )}
+                  </div>
+                  <p className="font-mono text-[11px] font-bold mt-0.5">{copy.primaryAge}</p>
+                </div>
+              </div>
+
+              <p className="text-xs sm:text-sm text-ink/85">{copy.primaryDesc}</p>
+
+              <div className="flex flex-col gap-1.5">
+                <span className="font-mono text-[11px] font-bold uppercase text-ink/75">
+                  {copy.primaryPick}
+                </span>
+                <div className="grid grid-cols-2 gap-2">
+                  {primaryOptions.map((bandId) => {
+                    const selected = primaryBand === bandId;
+                    const meta = CLASS_BAND_META[bandId];
+                    return (
+                      <motion.button
+                        key={bandId}
+                        type="button"
+                        data-testid={`switcher-band-${bandId}`}
+                        onClick={() => setPrimaryBand(bandId)}
+                        whileTap={motionEnabled ? { y: 2 } : undefined}
+                        transition={SPRINGS.snap}
+                        className={`rounded-xl border-2 border-ink border-b-4 px-3 py-2 text-left cursor-pointer ${
+                          selected
+                            ? "bg-ink text-danfo"
+                            : "bg-chalk text-ink hover:bg-danfo/30"
+                        }`}
+                      >
+                        <div className="font-display text-sm">{meta.short}</div>
+                        <div className="font-mono text-[10px] font-bold opacity-85">
+                          {bandId === "p1_3" ? "Foundations" : "Common Ent."}
+                        </div>
+                      </motion.button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <motion.button
+              type="button"
+              data-testid="switcher-confirm-primary"
+              onClick={() => {
+                onSelect("primary", primaryBand);
+                onClose();
+              }}
+              whileTap={motionEnabled ? { y: 2 } : undefined}
+              transition={SPRINGS.snap}
+              className="w-full rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-4 py-2.5 font-display text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer hover:bg-ankara hover:text-chalk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire"
+            >
+              <span>
+                {copy.primaryCta} ({CLASS_BAND_META[primaryBand].short})
+              </span>
+              <ArrowRightIcon />
+            </motion.button>
+          </section>
+
+          {/* Secondary Study Studio Card */}
+          <section
+            data-testid="switcher-portal-secondary"
+            className={`rounded-2xl border-2 border-ink border-b-4 bg-adire text-chalk p-4 flex flex-col justify-between gap-4 ${
+              activePortal === "secondary"
+                ? "ring-2 ring-danfo ring-offset-2 ring-offset-chalk"
+                : ""
+            }`}
+          >
+            <div className="flex flex-col gap-3">
+              <div className="rounded-xl border-2 border-chalk/30 bg-ink/40 text-chalk p-3 flex items-center gap-3">
+                <AvatarBadge
+                  who="mr-bello"
+                  size={60}
+                  ring="chalk"
+                  bg="adire"
+                  mood="determined"
+                  still={still}
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <h3 className="font-display text-lg leading-tight">{copy.secondaryTitle}</h3>
+                    {activePortal === "secondary" && (
+                      <span className="rounded-full border border-ink bg-danfo text-ink px-2 py-0.5 font-mono text-[10px] font-bold uppercase">
+                        {copy.currentTag}
+                      </span>
+                    )}
+                  </div>
+                  <p className="font-mono text-[11px] font-bold text-chalk/85 mt-0.5">
+                    {copy.secondaryAge}
+                  </p>
+                </div>
+              </div>
+
+              <p className="text-xs sm:text-sm text-chalk/90">{copy.secondaryDesc}</p>
+
+              <div className="flex flex-col gap-1.5">
+                <span className="font-mono text-[11px] font-bold uppercase text-chalk/80">
+                  {copy.secondaryPick}
+                </span>
+                <div className="grid grid-cols-2 gap-2">
+                  {secondaryOptions.map((bandId) => {
+                    const selected = secondaryBand === bandId;
+                    const meta = CLASS_BAND_META[bandId];
+                    return (
+                      <motion.button
+                        key={bandId}
+                        type="button"
+                        data-testid={`switcher-band-${bandId}`}
+                        onClick={() => setSecondaryBand(bandId)}
+                        whileTap={motionEnabled ? { y: 2 } : undefined}
+                        transition={SPRINGS.snap}
+                        className={`rounded-xl border-2 border-b-4 px-3 py-2 text-left cursor-pointer ${
+                          selected
+                            ? "border-ink bg-danfo text-ink"
+                            : "border-chalk/40 bg-ink/30 text-chalk hover:bg-ink/55"
+                        }`}
+                      >
+                        <div className="font-display text-sm">{meta.short}</div>
+                        <div className="font-mono text-[10px] font-bold opacity-85">
+                          {bandId === "jss" ? "BECE Track" : "WAEC + Further"}
+                        </div>
+                      </motion.button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {secondaryBand === "sss" && (
+                <div className="flex flex-col gap-1.5">
+                  <span className="font-mono text-[11px] font-bold uppercase text-chalk/80">
+                    {copy.focusLabel}
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {focusOptions.map((opt) => {
+                      const selected = focus === opt.id;
+                      const activeClass =
+                        opt.id === "further"
+                          ? "border-chalk bg-ankara text-chalk"
+                          : "border-ink bg-chalk text-ink";
+                      return (
+                        <motion.button
+                          key={opt.id}
+                          type="button"
+                          data-testid={`switcher-focus-${opt.id}`}
+                          onClick={() => setFocus(opt.id)}
+                          whileTap={motionEnabled ? { y: 2 } : undefined}
+                          transition={SPRINGS.snap}
+                          className={`min-h-[44px] flex-1 rounded-lg border-2 px-2.5 py-1.5 font-mono text-[11px] font-bold cursor-pointer ${
+                            selected
+                              ? activeClass
+                              : "border-chalk/35 bg-ink/30 text-chalk hover:bg-ink/60"
+                          }`}
+                        >
+                          {opt.label}
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <motion.button
+              type="button"
+              data-testid="switcher-confirm-secondary"
+              onClick={() => {
+                onSelect(
+                  "secondary",
+                  secondaryBand,
+                  secondaryBand === "sss" ? focus : undefined,
+                );
+                onClose();
+              }}
+              whileTap={motionEnabled ? { y: 2 } : undefined}
+              transition={SPRINGS.snap}
+              className="w-full rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-4 py-2.5 font-display text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer hover:bg-ankara hover:text-chalk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chalk"
+            >
+              <span>
+                {copy.secondaryCta} ({CLASS_BAND_META[secondaryBand].short})
+              </span>
+              <ArrowRightIcon />
+            </motion.button>
+          </section>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
+
+export function SchoolSwitcherModal({
+  open,
+  currentBand,
+  currentFocus,
+  onClose,
+  onSelect,
+}: SchoolSwitcherModalProps) {
+  return (
+    <AnimatePresence>
+      {open && (
+        <SchoolSwitcherContent
+          key={`${currentBand}:${currentFocus}`}
+          currentBand={currentBand}
+          currentFocus={currentFocus}
+          onClose={onClose}
+          onSelect={onSelect}
+        />
+      )}
+    </AnimatePresence>
+  );
+}

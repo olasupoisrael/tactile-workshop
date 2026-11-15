@@ -1,47 +1,84 @@
 // src/components/language/LanguageToggle.tsx
-// Accessible English / Pidgin switcher backed by cast.language.v0.
+// Accessible language picker (English, Pidgin, Hausa, Yorùbá, Igbo) backed by
+// cast.language.v0. Renders a compact select menu in tight headers and a
+// wrapping tactile segmented group in expanded sheets.
 "use client";
 
 import * as ToggleGroup from "@radix-ui/react-toggle-group";
-import { setLanguage, useLanguage, type Language } from "@/lib/language-prefs";
-
-const LANG_OPTIONS: readonly { value: Language; label: string }[] = [
-  { value: "en", label: "English" },
-  { value: "pcm", label: "Pidgin" },
-];
+import {
+  UI_LANGUAGES,
+  UI_LANGUAGE_LABELS,
+  isUiLanguage,
+  setUiLanguage,
+  useUiLanguage,
+} from "@/lib/language-prefs";
 
 export function LanguageToggle({ compact = false }: { compact?: boolean }) {
-  const lang = useLanguage();
+  const uiLang = useUiLanguage();
+
+  if (compact) {
+    return (
+      <div className="relative inline-flex items-center">
+        <select
+          aria-label="Language"
+          data-testid="language-toggle"
+          value={uiLang}
+          onChange={(e) => {
+            if (isUiLanguage(e.target.value)) {
+              setUiLanguage(e.target.value);
+            }
+          }}
+          className="appearance-none rounded-xl border-2 border-b-4 border-ink bg-chalk text-ink pl-2.5 pr-7 py-1 min-h-[36px] font-mono text-xs font-bold cursor-pointer hover:bg-danfo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire"
+        >
+          {UI_LANGUAGES.map((code) => (
+            <option key={code} value={code}>
+              {UI_LANGUAGE_LABELS[code]}
+            </option>
+          ))}
+        </select>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 12 12"
+          className="pointer-events-none absolute right-2 h-3 w-3 text-ink"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M2.5 4.5 L6 8 L9.5 4.5" />
+        </svg>
+      </div>
+    );
+  }
 
   return (
     <ToggleGroup.Root
       type="single"
       aria-label="Language"
       data-testid="language-toggle"
-      value={lang}
+      value={uiLang}
       onValueChange={(val) => {
-        if (val === "en" || val === "pcm") {
-          setLanguage(val);
+        if (isUiLanguage(val)) {
+          setUiLanguage(val);
         }
       }}
-      className="inline-flex border-2 border-ink bg-chalk"
+      className="flex flex-wrap gap-1.5"
     >
-      {LANG_OPTIONS.map((opt, idx) => {
-        const active = lang === opt.value;
+      {UI_LANGUAGES.map((code) => {
+        const active = uiLang === code;
         return (
           <ToggleGroup.Item
-            key={opt.value}
-            value={opt.value}
-            data-testid={`language-toggle-${opt.value}`}
-            className={`font-mono text-xs font-bold uppercase cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${
-              idx > 0 ? "border-l-2 border-ink" : ""
-            } ${compact ? "px-2.5 py-1 sm:px-3 sm:py-1.5" : "px-3 py-1.5"} ${
+            key={code}
+            value={code}
+            data-testid={`language-toggle-${code}`}
+            className={`rounded-xl border-2 border-b-4 border-ink px-2.5 py-1.5 min-h-[36px] font-mono text-xs font-bold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${
               active
                 ? "bg-adire text-chalk"
                 : "bg-chalk text-ink hover:bg-danfo"
             }`}
           >
-            {opt.label}
+            {UI_LANGUAGE_LABELS[code]}
           </ToggleGroup.Item>
         );
       })}

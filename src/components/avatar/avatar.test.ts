@@ -2,7 +2,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { Avatar } from "./Avatar";
+import { Avatar, getAvatarViewBox } from "./Avatar";
+import { AvatarBadge } from "./AvatarBadge";
 import { DEFAULT_PUPIL, PEOPLE, resolveAvatarSpec, resolvePerson } from "./people";
 import {
   FACES,
@@ -267,5 +268,112 @@ describe("transform hierarchy joint continuity", () => {
         expect(dist(kneeLFromShin, ankleLT)).toBeCloseTo(shinLegL, 6);
       }
     }
+  });
+});
+
+describe("bust crop and AvatarBadge circular framing", () => {
+  it("keeps full viewBox 0 0 200 400 and switches bust viewBox by child vs adult size", () => {
+    expect(getAvatarViewBox("adult", "full").viewBox).toBe("0 0 200 400");
+    expect(getAvatarViewBox("child", "full").viewBox).toBe("0 0 200 400");
+
+    const adultBust = getAvatarViewBox("adult", "bust");
+    const childBust = getAvatarViewBox("child", "bust");
+
+    expect(adultBust.width).toBe(adultBust.height);
+    expect(childBust.width).toBe(childBust.height);
+    expect(adultBust.viewBox).not.toBe(VIEWBOX);
+    expect(childBust.viewBox).not.toBe(VIEWBOX);
+    expect(childBust.viewBox).not.toBe(adultBust.viewBox);
+
+    const adultHtml = renderToStaticMarkup(
+      createElement(Avatar, { who: "conductor-seyi", crop: "bust", still: true }),
+    );
+    expect(adultHtml).toContain(`viewBox="${adultBust.viewBox}"`);
+    expect(adultHtml).toContain('data-crop="bust"');
+
+    const childHtml = renderToStaticMarkup(
+      createElement(Avatar, { person: DEFAULT_PUPIL, crop: "bust", still: true }),
+    );
+    expect(childHtml).toContain(`viewBox="${childBust.viewBox}"`);
+    expect(childHtml).toContain('data-crop="bust"');
+
+    const fullHtml = renderToStaticMarkup(
+      createElement(Avatar, { who: "conductor-seyi", still: true }),
+    );
+    expect(fullHtml).toContain('viewBox="0 0 200 400"');
+    expect(fullHtml).toContain('data-crop="full"');
+  });
+
+  it("keeps afro, headtie, hard-hat, cap, and hijab points strictly inside the circle for child and adult", () => {
+    for (const size of SIZES) {
+      const geo = GEOMETRY[size];
+      const vb = getAvatarViewBox(size, "bust");
+      const [minX, minY, boxW, boxH] = vb.viewBox.split(" ").map(Number) as [
+        number,
+        number,
+        number,
+        number,
+      ];
+      expect(boxW).toBe(boxH);
+      const centerX = minX + boxW / 2;
+      const centerY = minY + boxH / 2;
+      const radius = boxW / 2;
+      const rx = geo.headWidth / 2;
+      const top = geo.headTopY;
+
+      const criticalPoints: readonly [string, number, number][] = [
+        ["afro-top-with-sticker", geo.headCenter.x, top - 26],
+        ["afro-side-left", geo.headCenter.x - 56, geo.headCenter.y - 4],
+        ["afro-side-right", geo.headCenter.x + 56, geo.headCenter.y - 4],
+        ["headtie-crown-left", geo.headCenter.x - rx - 10, top - 16],
+        ["headtie-knot-left", geo.headCenter.x - rx - 20, top + 10],
+        ["headtie-crown-right", geo.headCenter.x + rx + 12, top - 13],
+        ["hard-hat-brim-right", geo.headCenter.x + rx + 23, top + 21],
+        ["cap-visor-right", geo.headCenter.x + rx + 21, top + 23],
+        ["hijab-top", geo.headCenter.x, top - 16],
+      ];
+
+      for (const [label, px, py] of criticalPoints) {
+        const d = Math.hypot(px - centerX, py - centerY);
+        expect(d, `${size} ${label} distance ${d} >= radius ${radius}`).toBeLessThan(radius);
+      }
+    }
+  });
+
+  it("renders AvatarBadge for all named people and child/adult pupils without clipping raised arms", () => {
+    for (const [id, spec] of Object.entries(PEOPLE)) {
+      const vb = getAvatarViewBox(spec.size, "bust");
+      const html = renderToStaticMarkup(
+        createElement(AvatarBadge, { who: id, size: 48, still: true }),
+      );
+      expect(html).toContain("rounded-full overflow-hidden");
+      expect(html).toContain(`viewBox="${vb.viewBox}"`);
+      expect(html).toContain('data-mood="happy"');
+      expect(html).toContain('data-pose="idle"');
+    }
+
+    const childBadge = renderToStaticMarkup(
+      createElement(AvatarBadge, {
+        person: DEFAULT_PUPIL,
+        size: 64,
+        ring: "danfo",
+        bg: "adire",
+        still: true,
+      }),
+    );
+    expect(childBadge).toContain(`viewBox="${getAvatarViewBox("child", "bust").viewBox}"`);
+    expect(childBadge).toContain("border-danfo");
+    expect(childBadge).toContain("bg-adire");
+
+    const adultPupilBadge = renderToStaticMarkup(
+      createElement(AvatarBadge, {
+        person: { ...DEFAULT_PUPIL, id: "pupil-adult", size: "adult" },
+        size: 64,
+        pose: "cheer",
+        still: true,
+      }),
+    );
+    expect(adultPupilBadge).toContain(`viewBox="${getAvatarViewBox("adult", "bust").viewBox}"`);
+    expect(adultPupilBadge).toContain('data-pose="idle"');
   });
 });

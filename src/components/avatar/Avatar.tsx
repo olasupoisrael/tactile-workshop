@@ -46,6 +46,7 @@ import {
   type Mood,
   type PersonSpec,
   type Pose,
+  type Size,
   type SizeGeometry,
 } from "./pivots";
 import { POSES_TABLE, type PoseTransform } from "./poses";
@@ -57,6 +58,8 @@ import {
   computePoseMatrices,
 } from "./transforms";
 
+export type AvatarCrop = "full" | "bust";
+
 export type AvatarProps = (
   | { who: NamedPersonId | (string & {}); person?: never }
   | { person: PersonSpec; who?: never }
@@ -64,10 +67,38 @@ export type AvatarProps = (
   pose?: Pose;
   mood?: Mood;
   height?: number;
+  crop?: AvatarCrop;
   /** Disables Motion animations (used on /dev/parts for 400+ static swatches). */
   still?: boolean;
   className?: string;
 };
+
+/**
+ * Returns the SVG viewBox and intrinsic dimensions for either the full 200x400
+ * standing skeleton or a centred, square head-and-shoulders bust derived from
+ * GEOMETRY[size] so headwear and hair never clip inside circular badges.
+ */
+export function getAvatarViewBox(
+  size: Size,
+  crop: AvatarCrop = "full",
+): { viewBox: string; width: number; height: number } {
+  if (crop === "full") {
+    return {
+      viewBox: VIEWBOX,
+      width: VIEWBOX_WIDTH,
+      height: VIEWBOX_HEIGHT,
+    };
+  }
+  const geo = GEOMETRY[size];
+  const boxSize = Math.round(geo.headHeight + 84);
+  const minX = Math.round(geo.headCenter.x - boxSize / 2);
+  const minY = Math.round(geo.headTopY - 36);
+  return {
+    viewBox: `${minX} ${minY} ${boxSize} ${boxSize}`,
+    width: boxSize,
+    height: boxSize,
+  };
+}
 
 export function computeAvatarTransforms(
   geo: SizeGeometry,
@@ -92,11 +123,14 @@ export function computeAvatarTransforms(
 function CharacterLayers({
   ctx,
   transforms,
+  hideHandProp = false,
 }: {
   ctx: PartContext;
   transforms: AvatarTransforms;
+  hideHandProp?: boolean;
 }) {
   const handsOver = Boolean(ctx.pose.handsAboveHead);
+  const showProp = !hideHandProp || ctx.spec.prop === "school-bag";
   return (
     <>
       <HairBackPart ctx={ctx} transforms={transforms} />
@@ -122,7 +156,7 @@ function CharacterLayers({
       <FacePart ctx={ctx} transforms={transforms} />
       {handsOver && <ArmPart side="R" ctx={ctx} transforms={transforms} />}
       {handsOver && <HandPart side="R" ctx={ctx} transforms={transforms} />}
-      <PropPart ctx={ctx} transforms={transforms} />
+      {showProp && <PropPart ctx={ctx} transforms={transforms} />}
     </>
   );
 }
@@ -145,6 +179,7 @@ function AvatarSvgShell({
   pose,
   mood,
   height,
+  crop,
   className,
   baseCtx,
   transforms,
@@ -153,35 +188,39 @@ function AvatarSvgShell({
   pose: Pose;
   mood: Mood;
   height: number;
+  crop: AvatarCrop;
   className?: string;
   baseCtx: PartContext;
   transforms: AvatarTransforms;
 }) {
-  const width = Math.round((height * VIEWBOX_WIDTH) / VIEWBOX_HEIGHT);
+  const vb = getAvatarViewBox(spec.size, crop);
+  const width = Math.round((height * vb.width) / vb.height);
   const vars = {
     "--avatar-skin": v(skinKey(spec.skin)),
     "--avatar-brow": v(browKey(spec.skin)),
     "--avatar-lip": v(lipKey(spec.skin)),
   } as CSSProperties;
   const stickerCtx: PartContext = { ...baseCtx, stickerPass: true };
+  const hideHandProp = crop === "bust" && pose !== "idle";
 
   return (
     <svg
-      viewBox={VIEWBOX}
+      viewBox={vb.viewBox}
       width={width}
       height={height}
       role="img"
       aria-label={`${spec.name} (${pose}, ${mood})`}
       data-pose={pose}
       data-mood={mood}
+      data-crop={crop}
       className={className}
       style={vars}
     >
-      <ShadowPart ctx={baseCtx} />
+      {crop === "full" && <ShadowPart ctx={baseCtx} />}
       <g data-layer="sticker-outline" aria-hidden="true">
-        <CharacterLayers ctx={stickerCtx} transforms={transforms} />
+        <CharacterLayers ctx={stickerCtx} transforms={transforms} hideHandProp={hideHandProp} />
       </g>
-      <CharacterLayers ctx={baseCtx} transforms={transforms} />
+      <CharacterLayers ctx={baseCtx} transforms={transforms} hideHandProp={hideHandProp} />
     </svg>
   );
 }
@@ -193,6 +232,7 @@ function StaticAvatar({
   poseTransform,
   mood,
   height,
+  crop,
   className,
 }: {
   spec: PersonSpec;
@@ -201,6 +241,7 @@ function StaticAvatar({
   poseTransform: PoseTransform;
   mood: Mood;
   height: number;
+  crop: AvatarCrop;
   className?: string;
 }) {
   const transforms = computeAvatarTransforms(geo, poseTransform);
@@ -211,6 +252,7 @@ function StaticAvatar({
       pose={pose}
       mood={mood}
       height={height}
+      crop={crop}
       className={className}
       baseCtx={baseCtx}
       transforms={transforms}
@@ -225,6 +267,7 @@ function AnimatedAvatar({
   poseTransform,
   mood,
   height,
+  crop,
   className,
 }: {
   spec: PersonSpec;
@@ -233,6 +276,7 @@ function AnimatedAvatar({
   poseTransform: PoseTransform;
   mood: Mood;
   height: number;
+  crop: AvatarCrop;
   className?: string;
 }) {
   const reduced = !useMotionEnabled();
@@ -416,6 +460,7 @@ function AnimatedAvatar({
       pose={pose}
       mood={mood}
       height={height}
+      crop={crop}
       className={className}
       baseCtx={baseCtx}
       transforms={transforms}
@@ -429,6 +474,7 @@ export function Avatar({
   pose = "idle",
   mood = "neutral",
   height = 240,
+  crop = "full",
   still = false,
   className,
 }: AvatarProps) {
@@ -446,6 +492,7 @@ export function Avatar({
         poseTransform={poseTransform}
         mood={mood}
         height={height}
+        crop={crop}
         className={className}
       />
     );
@@ -459,6 +506,7 @@ export function Avatar({
       poseTransform={poseTransform}
       mood={mood}
       height={height}
+      crop={crop}
       className={className}
     />
   );

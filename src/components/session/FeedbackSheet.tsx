@@ -1,0 +1,340 @@
+// src/components/session/FeedbackSheet.tsx
+// Duolingo-style bottom feedback sheet: fixed full-width safe-area sheet on phones,
+// docked directly below the active problem card on desktop (lg:).
+"use client";
+
+import { AnimatePresence, motion } from "motion/react";
+import { AvatarBadge } from "@/components/avatar/AvatarBadge";
+import type { NamedPersonId } from "@/components/avatar/people";
+import type { PersonSpec } from "@/components/avatar/pivots";
+import { SPRINGS } from "@/config/motion";
+import { getCastLine } from "@/lib/cast-voice";
+import type { Language, UiLanguage } from "@/lib/language-prefs";
+import { StreakBoltIcon } from "./SessionProgressBar";
+
+export type FeedbackSheetStatus = "correct" | "missed-once" | "showing-working";
+
+function ArrowRightIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </svg>
+  );
+}
+
+function CheckIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={3}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M5 13l4 4L19 7" />
+    </svg>
+  );
+}
+
+export function FeedbackSheet({
+  open,
+  status,
+  feedbackKey,
+  hostId,
+  hostName,
+  pupilPerson,
+  uiLang,
+  contentLang,
+  seed,
+  comboStreak,
+  displayAnswer,
+  workingSteps,
+  problemHint,
+  showWorking,
+  isLastStep,
+  still,
+  onToggleWorking,
+  onShowWorking,
+  onTryAgain,
+  onContinue,
+}: {
+  open: boolean;
+  status: FeedbackSheetStatus;
+  feedbackKey: string;
+  hostId: NamedPersonId;
+  hostName: string;
+  pupilPerson: PersonSpec;
+  uiLang: UiLanguage;
+  contentLang: Language;
+  seed: number;
+  comboStreak: number;
+  displayAnswer: string;
+  workingSteps: readonly string[];
+  problemHint?: string;
+  showWorking: boolean;
+  isLastStep: boolean;
+  still: boolean;
+  onToggleWorking: () => void;
+  onShowWorking: () => void;
+  onTryAgain: () => void;
+  onContinue: () => void;
+}) {
+  const isCorrect = status === "correct";
+  const isShowingWorking = status === "showing-working";
+  const lineKind = isCorrect
+    ? comboStreak >= 3
+      ? "streak"
+      : "right"
+    : "wrong";
+  const castLine = getCastLine(hostId, lineKind, uiLang, seed);
+  const workingOpen = isShowingWorking || (isCorrect && showWorking);
+
+  const continueLabel = isLastStep
+    ? "Finish Round"
+    : isShowingWorking && contentLang === "pcm"
+      ? "I don understand"
+      : "Continue";
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.section
+          key={feedbackKey}
+          role="status"
+          aria-live="polite"
+          data-testid="feedback-sheet"
+          data-status={status}
+          initial={still ? false : { opacity: 0, y: 72 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={still ? undefined : { opacity: 0, y: 72 }}
+          transition={still ? { duration: 0 } : SPRINGS.panel}
+          className={`fixed inset-x-0 bottom-0 z-40 w-full rounded-none border-t-4 border-ink px-3.5 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] lg:static lg:z-auto lg:rounded-2xl lg:border-2 lg:border-b-4 lg:p-4 flex flex-col gap-3 ${
+            isCorrect ? "bg-leaf text-chalk" : "bg-laterite text-chalk"
+          }`}
+        >
+          {/* Cast reaction row: animated guide & pupil AvatarBadges + cast line + 3+ combo */}
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex items-end shrink-0">
+              <motion.div
+                key={`guide-${feedbackKey}`}
+                initial={still ? false : { scale: 0.72, y: 8 }}
+                animate={
+                  still
+                    ? { scale: 1, y: 0, rotate: 0 }
+                    : isCorrect
+                      ? {
+                          scale: [0.75, 1.18, 0.95, 1],
+                          y: [8, -10, 2, 0],
+                          rotate: [0, -6, 5, 0],
+                        }
+                      : {
+                          scale: [0.85, 1.08, 0.98, 1],
+                          y: [4, -4, 1, 0],
+                        }
+                }
+                transition={
+                  still
+                    ? { duration: 0 }
+                    : { duration: 0.48, ease: "easeOut" }
+                }
+                data-testid="feedback-guide-avatar"
+              >
+                <AvatarBadge
+                  who={hostId}
+                  size={52}
+                  ring="ink"
+                  bg={isCorrect ? "danfo" : "chalk"}
+                  mood={isCorrect ? "happy" : "determined"}
+                  pose="idle"
+                  still={still}
+                />
+              </motion.div>
+
+              <motion.div
+                key={`pupil-${feedbackKey}`}
+                initial={still ? false : { scale: 0.8 }}
+                animate={
+                  still
+                    ? { scale: 1 }
+                    : isCorrect
+                      ? {
+                          y: [6, -8, 0],
+                          scale: [0.85, 1.12, 1],
+                        }
+                      : {
+                          x: [0, -5, 5, -3, 3, 0],
+                          rotate: [0, -4, 4, -2, 0],
+                        }
+                }
+                transition={
+                  still
+                    ? { duration: 0 }
+                    : { duration: 0.45, ease: "easeOut" }
+                }
+                className="-ml-3"
+                data-testid="feedback-pupil-avatar"
+              >
+                <AvatarBadge
+                  person={pupilPerson}
+                  size={40}
+                  ring="ink"
+                  bg="chalk"
+                  mood={isCorrect ? "happy" : "worried"}
+                  pose="idle"
+                  still={still}
+                />
+              </motion.div>
+            </div>
+
+            <div className="flex-1 min-w-0 flex flex-col gap-1">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center gap-1 rounded-full border-2 border-ink bg-chalk text-ink px-2 py-0.5 font-mono text-[10px] font-bold uppercase">
+                  {isCorrect && <CheckIcon className="w-3 h-3 text-leaf" />}
+                  <span>{hostName}</span>
+                </span>
+
+                {isCorrect && (
+                  <span className="rounded-lg border-2 border-ink bg-danfo text-ink px-2 py-0.5 font-mono text-[11px] font-bold">
+                    {displayAnswer}
+                  </span>
+                )}
+
+                {isCorrect && comboStreak >= 3 && (
+                  <motion.span
+                    initial={still ? false : { scale: 0.6 }}
+                    animate={{ scale: 1 }}
+                    transition={still ? { duration: 0 } : SPRINGS.snap}
+                    data-testid="feedback-combo-pill"
+                    className="rounded-full border-2 border-ink bg-danfo text-ink px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase inline-flex items-center gap-1"
+                  >
+                    <StreakBoltIcon className="w-3 h-3 text-ankara" />
+                    <span>{comboStreak} in a row</span>
+                  </motion.span>
+                )}
+
+                {!isCorrect && !isShowingWorking && (
+                  <span className="rounded-full border-2 border-ink bg-ankara text-ink px-2 py-0.5 font-mono text-[10px] font-bold uppercase">
+                    Not yet
+                  </span>
+                )}
+              </div>
+
+              <p
+                data-testid="feedback-cast-line"
+                className="font-display text-sm sm:text-base leading-snug text-chalk break-words"
+              >
+                {castLine}
+              </p>
+
+              {status === "missed-once" && problemHint && (
+                <p className="font-sans text-xs font-bold text-chalk/90 leading-snug">
+                  Hint: {problemHint}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Worked steps drawer inside sheet so it stays visible in 360x800 */}
+          <AnimatePresence initial={false}>
+            {workingOpen && (
+              <motion.div
+                key="sheet-working-box"
+                initial={still ? false : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={still ? undefined : { opacity: 0, y: 6 }}
+                transition={still ? { duration: 0 } : SPRINGS.panel}
+                data-testid="worked-solution-box"
+                className="rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink p-3 max-h-[34vh] overflow-y-auto flex flex-col gap-2"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink pb-1.5">
+                  <span className="rounded-lg bg-ankara text-ink px-2 py-0.5 font-mono text-[11px] font-bold uppercase">
+                    STEP-BY-STEP WORKING
+                  </span>
+                  <span className="rounded-lg border border-ink bg-danfo text-ink px-2 py-0.5 font-mono text-[11px] font-bold">
+                    Answer: {displayAnswer}
+                  </span>
+                </div>
+                <ol className="flex flex-col gap-1.5 text-xs sm:text-sm font-bold">
+                  {workingSteps.map((line, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      <span className="w-5 h-5 rounded-full border-2 border-ink bg-danfo text-ink font-mono text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                        {idx + 1}
+                      </span>
+                      <span className="pt-0.5 min-w-0">{line}</span>
+                    </li>
+                  ))}
+                </ol>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Sheet CTAs: >=44px tap targets, clean on 360px */}
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {isCorrect && (
+              <motion.button
+                type="button"
+                onClick={onToggleWorking}
+                whileTap={still ? undefined : { scale: 0.96, y: 1 }}
+                transition={SPRINGS.snap}
+                data-testid="toggle-working-btn"
+                className="min-h-[44px] min-w-[44px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink px-3.5 py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-danfo"
+              >
+                {showWorking ? "Hide working" : "Show working"}
+              </motion.button>
+            )}
+
+            {status === "missed-once" && (
+              <motion.button
+                type="button"
+                onClick={onShowWorking}
+                whileTap={still ? undefined : { scale: 0.96, y: 1 }}
+                transition={SPRINGS.snap}
+                data-testid="show-working-btn"
+                className="min-h-[44px] min-w-[44px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink px-3.5 py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-danfo"
+              >
+                Show working
+              </motion.button>
+            )}
+
+            {status === "missed-once" ? (
+              <motion.button
+                type="button"
+                onClick={onTryAgain}
+                whileTap={still ? undefined : { scale: 0.96, y: 1 }}
+                transition={SPRINGS.snap}
+                data-testid="try-again-btn"
+                className="flex-1 sm:flex-none min-h-[48px] min-w-[132px] rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-5 py-2.5 font-display text-base inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-chalk"
+              >
+                <span>Try again</span>
+              </motion.button>
+            ) : (
+              <motion.button
+                type="button"
+                onClick={onContinue}
+                whileTap={still ? undefined : { scale: 0.96, y: 1 }}
+                transition={SPRINGS.snap}
+                data-testid="next-step-btn"
+                className="flex-1 sm:flex-none min-h-[48px] min-w-[140px] rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-5 py-2.5 font-display text-base inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-chalk"
+              >
+                <span>{continueLabel}</span>
+                <ArrowRightIcon />
+              </motion.button>
+            )}
+          </div>
+        </motion.section>
+      )}
+    </AnimatePresence>
+  );
+}

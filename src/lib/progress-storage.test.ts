@@ -7,6 +7,7 @@ import {
   completeSession,
   computeNextStreak,
   getRecommendedNextWorld,
+  getSchoolPortalForBand,
   getWorldMasteryPct,
   loadProgress,
   masteryKey,
@@ -14,6 +15,8 @@ import {
   recordAttemptOutcome,
   sanitizeProgressState,
   setClassBand,
+  setSecondaryFocus,
+  switchSchoolPortal,
 } from "./progress-storage";
 
 describe("progress-storage sanitization & streak logic", () => {
@@ -111,5 +114,22 @@ describe("progress-storage sanitization & streak logic", () => {
 
     // Next recommended world moves away from already-stamped workshop when motor-park is open.
     expect(getRecommendedNextWorld(prog).worldId).toBe("motor-park");
+  });
+
+  it("switches cleanly between primary and secondary portals and secondary track focus", () => {
+    switchSchoolPortal("secondary", "sss");
+    let prog = loadProgress();
+    expect(prog.classBand).toBe("sss");
+    expect(prog.schoolPicked).toBe(true);
+    expect(getSchoolPortalForBand(prog.classBand)).toBe("secondary");
+
+    setSecondaryFocus("further");
+    expect(loadProgress().secondaryFocus).toBe("further");
+
+    switchSchoolPortal("primary", "p1_3");
+    prog = loadProgress();
+    expect(prog.classBand).toBe("p1_3");
+    expect(getSchoolPortalForBand(prog.classBand)).toBe("primary");
+    expect(prog.secondaryFocus).toBe("further");
   });
 });

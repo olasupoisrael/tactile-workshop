@@ -1,35 +1,60 @@
 // src/lib/language-prefs.ts
-// Device-local UI and dialogue language preference ("en" default | "pcm" Pidgin).
+// Device-local language preferences: content Language ("en" | "pcm") for
+// curriculum BilingualText records, plus expanded UiLanguage ("en" | "pcm" |
+// "ha" | "yo" | "ig") for UI labels and cast voice lines.
 "use client";
 
 import { useSyncExternalStore } from "react";
 
 export const LANGUAGE_STORAGE_KEY = "cast.language.v0";
 export type Language = "en" | "pcm";
+export type UiLanguage = "en" | "pcm" | "ha" | "yo" | "ig";
+
+export const UI_LANGUAGES: readonly UiLanguage[] = ["en", "pcm", "ha", "yo", "ig"];
+
+export const UI_LANGUAGE_LABELS: Record<UiLanguage, string> = {
+  en: "English",
+  pcm: "Pidgin",
+  ha: "Hausa",
+  yo: "Yorùbá",
+  ig: "Igbo",
+};
 
 const LANGUAGE_CHANGE_EVENT = "cast:language-change";
 
 let cachedRaw: string | null | undefined;
-let cachedLang: Language = "en";
+let cachedUiLang: UiLanguage = "en";
 
-export function parseLanguage(raw: string | null): Language {
-  return raw === "pcm" ? "pcm" : "en";
+export function isUiLanguage(value: string | null | undefined): value is UiLanguage {
+  return value === "en" || value === "pcm" || value === "ha" || value === "yo" || value === "ig";
 }
 
-function readSnapshot(): Language {
+export function parseUiLanguage(raw: string | null): UiLanguage {
+  return isUiLanguage(raw) ? raw : "en";
+}
+
+export function contentLanguageFor(ui: UiLanguage): Language {
+  return ui === "pcm" ? "pcm" : "en";
+}
+
+export function parseLanguage(raw: string | null): Language {
+  return contentLanguageFor(parseUiLanguage(raw));
+}
+
+function readUiSnapshot(): UiLanguage {
   if (typeof window === "undefined") return "en";
   try {
     const raw = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
-    if (raw === cachedRaw) return cachedLang;
+    if (raw === cachedRaw) return cachedUiLang;
     cachedRaw = raw;
-    cachedLang = parseLanguage(raw);
-    return cachedLang;
+    cachedUiLang = parseUiLanguage(raw);
+    return cachedUiLang;
   } catch {
-    return cachedLang;
+    return cachedUiLang;
   }
 }
 
-function getServerSnapshot(): Language {
+function getServerSnapshot(): UiLanguage {
   return "en";
 }
 
@@ -47,12 +72,13 @@ function subscribe(callback: () => void): () => void {
   };
 }
 
-export function setLanguage(lang: Language): void {
-  cachedRaw = lang;
-  cachedLang = lang;
+export function setUiLanguage(lang: UiLanguage): void {
+  const safeLang = parseUiLanguage(lang);
+  cachedRaw = safeLang;
+  cachedUiLang = safeLang;
   if (typeof window !== "undefined") {
     try {
-      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
+      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, safeLang);
     } catch {
       // Ignore storage quota / private-browsing failures.
     }
@@ -60,6 +86,14 @@ export function setLanguage(lang: Language): void {
   }
 }
 
+export function setLanguage(lang: Language): void {
+  setUiLanguage(lang);
+}
+
+export function useUiLanguage(): UiLanguage {
+  return useSyncExternalStore(subscribe, readUiSnapshot, getServerSnapshot);
+}
+
 export function useLanguage(): Language {
-  return useSyncExternalStore(subscribe, readSnapshot, getServerSnapshot);
+  return contentLanguageFor(useUiLanguage());
 }

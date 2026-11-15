@@ -6,6 +6,11 @@ import { motion } from "motion/react";
 import { SPRINGS } from "@/config/motion";
 import type { BilingualText } from "@/lib/curriculum/types";
 import type { Language } from "@/lib/language-prefs";
+import {
+  InputFeedbackBadge,
+  useManipulativeFeedback,
+  type InputFeedbackState,
+} from "./useManipulativeFeedback";
 
 export function FractionTrayInput({
   totalCells,
@@ -14,6 +19,7 @@ export function FractionTrayInput({
   lang,
   disabled,
   still,
+  feedback,
   onSubmit,
 }: {
   totalCells: number;
@@ -22,12 +28,19 @@ export function FractionTrayInput({
   lang: Language;
   disabled?: boolean;
   still?: boolean;
+  feedback?: InputFeedbackState;
   onSubmit: (shadedCount: number) => void;
 }) {
   const [selected, setSelected] = useState<boolean[]>(() =>
     Array.from({ length: totalCells }, () => false),
   );
   const shadedCount = selected.filter(Boolean).length;
+  const { scope, status, reduced, containerToneClass } = useManipulativeFeedback(
+    feedback,
+    still,
+  );
+  // Keep cells >=44px wide at 360px viewport by capping mobile columns at 5.
+  const gridCols = Math.max(1, Math.min(columns, 5));
 
   function toggleCell(idx: number) {
     if (disabled) return;
@@ -36,24 +49,30 @@ export function FractionTrayInput({
 
   return (
     <div className="flex flex-col gap-3" data-testid="manip-fraction-tray">
-      <div className="border-2 border-ink bg-chalk p-3 flex flex-col gap-3">
-        <div className="flex items-baseline justify-between gap-2">
+      <div
+        ref={scope}
+        className={`rounded-2xl border-2 border-b-4 p-3 sm:p-3.5 flex flex-col gap-3 ${containerToneClass}`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-mono text-xs font-bold uppercase text-ink">
             {lang === "pcm"
               ? `Tap ${itemLabel[lang]} slots`
               : `Tap ${itemLabel[lang]} pieces`}
           </span>
-          <span
-            className="font-mono text-lg font-bold text-ink"
-            data-testid="fraction-count"
-          >
-            {shadedCount}/{totalCells}
-          </span>
+          <div className="flex items-center gap-2">
+            <span
+              className="rounded-lg border-2 border-ink bg-danfo text-ink px-2.5 py-0.5 font-mono text-base font-bold"
+              data-testid="fraction-count"
+            >
+              {shadedCount}/{totalCells}
+            </span>
+            <InputFeedbackBadge status={status} still={reduced} />
+          </div>
         </div>
 
         <div
-          className="grid gap-2"
-          style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+          className="grid gap-1.5 sm:gap-2"
+          style={{ gridTemplateColumns: `repeat(${gridCols}, minmax(0, 1fr))` }}
         >
           {selected.map((on, idx) => (
             <motion.button
@@ -63,37 +82,62 @@ export function FractionTrayInput({
               aria-pressed={on}
               aria-label={`${itemLabel[lang]} slot ${idx + 1}`}
               onClick={() => toggleCell(idx)}
-              whileTap={still ? undefined : { scale: 0.93 }}
+              whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
               transition={SPRINGS.snap}
               data-testid={`frac-cell-${idx}`}
-              className={`h-14 border-2 border-ink font-mono text-xs font-bold cursor-pointer flex items-center justify-center ${
-                on ? "bg-danfo text-ink" : "bg-chalk text-ink"
+              className={`min-w-[44px] min-h-[52px] rounded-xl border-2 border-ink border-b-4 font-mono text-xs font-bold cursor-pointer flex flex-col items-center justify-center gap-0.5 ${
+                on
+                  ? status === "correct"
+                    ? "bg-leaf text-chalk"
+                    : "bg-danfo text-ink"
+                  : "bg-chalk text-ink hover:bg-danfo/30"
               }`}
             >
-              {on ? "PACKED" : String(idx + 1)}
+              {on ? (
+                <svg
+                  viewBox="0 0 16 16"
+                  className="w-4 h-4"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M3 8.5 L6.5 12 L13 4.5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              ) : (
+                <span>{idx + 1}</span>
+              )}
             </motion.button>
           ))}
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <button
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <motion.button
           type="button"
           disabled={disabled || shadedCount === 0}
           onClick={() => setSelected(Array.from({ length: totalCells }, () => false))}
-          className="border-2 border-ink bg-chalk text-ink px-3 py-2 font-mono text-xs font-bold uppercase cursor-pointer disabled:opacity-40 hover:bg-ink hover:text-chalk"
+          whileTap={reduced ? undefined : { scale: 0.96, y: 1 }}
+          transition={SPRINGS.snap}
+          className="min-w-[44px] min-h-[46px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink px-4 py-2 font-mono text-xs font-bold uppercase cursor-pointer disabled:opacity-40 hover:bg-ink hover:text-chalk"
         >
           {lang === "pcm" ? "Reset tray" : "Clear"}
-        </button>
-        <button
+        </motion.button>
+        <motion.button
           type="button"
           disabled={disabled || shadedCount === 0}
           onClick={() => onSubmit(shadedCount)}
+          whileTap={reduced ? undefined : { scale: 0.96, y: 1 }}
+          transition={SPRINGS.snap}
           data-testid="submit-answer"
-          className="border-2 border-ink bg-ink text-danfo px-5 py-2 font-display text-base cursor-pointer disabled:opacity-40 hover:bg-adire hover:text-chalk"
+          className="min-w-[44px] min-h-[46px] rounded-xl border-2 border-ink border-b-4 bg-ink text-danfo px-5 py-2 font-display text-base cursor-pointer disabled:opacity-40 hover:bg-adire hover:text-chalk"
         >
           {lang === "pcm" ? "Check Tray" : "Check Fraction"}
-        </button>
+        </motion.button>
       </div>
     </div>
   );

@@ -6,6 +6,11 @@ import { motion } from "motion/react";
 import { SPRINGS } from "@/config/motion";
 import { v } from "@/config/palette";
 import type { Language } from "@/lib/language-prefs";
+import {
+  InputFeedbackBadge,
+  useManipulativeFeedback,
+  type InputFeedbackState,
+} from "./useManipulativeFeedback";
 
 export function BalanceScaleInput({
   coeffLeft,
@@ -20,6 +25,7 @@ export function BalanceScaleInput({
   lang,
   disabled,
   still,
+  feedback,
   onSubmit,
 }: {
   coeffLeft: number;
@@ -34,13 +40,19 @@ export function BalanceScaleInput({
   lang: Language;
   disabled?: boolean;
   still?: boolean;
+  feedback?: InputFeedbackState;
   onSubmit: (guess: number) => void;
 }) {
   const [guess, setGuess] = useState<number>(startGuess);
+  const { scope, status, reduced, containerToneClass } = useManipulativeFeedback(
+    feedback,
+    still,
+  );
   const leftWeight = coeffLeft * guess + fixedLeft;
   const diff = leftWeight - fixedRight;
   const tiltDeg = diff === 0 ? 0 : Math.max(-13, Math.min(13, -diff * 1.6));
   const isLevel = diff === 0;
+  const fixedStr = fixedLeft >= 0 ? `+ ${fixedLeft}` : `− ${Math.abs(fixedLeft)}`;
 
   function adjust(delta: number) {
     if (disabled) return;
@@ -50,13 +62,20 @@ export function BalanceScaleInput({
   return (
     <div className="flex flex-col gap-3" data-testid="manip-balance-scale">
       {/* Interactive SVG balance scale */}
-      <div className="border-2 border-ink bg-chalk p-3 flex flex-col gap-2">
-        <div className="flex items-center justify-between font-mono text-xs font-bold">
-          <span>
+      <div
+        ref={scope}
+        className={`rounded-2xl border-2 border-b-4 p-3 sm:p-3.5 flex flex-col gap-2.5 ${containerToneClass}`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs font-bold">
+          <span className="rounded-lg border border-ink bg-chalk px-2 py-0.5">
             LEFT: {coeffLeft === 1 ? "" : `${coeffLeft}×`}
-            {guess} + {fixedLeft} = {leftWeight}
+            {guess} {fixedStr} = {leftWeight}
           </span>
-          <span className={isLevel ? "bg-leaf text-chalk px-2 py-0.5" : "bg-danfo text-ink px-2 py-0.5"}>
+          <span
+            className={`rounded-full border-2 border-ink px-2.5 py-0.5 text-[11px] uppercase ${
+              isLevel ? "bg-leaf text-chalk" : "bg-danfo text-ink"
+            }`}
+          >
             {isLevel
               ? lang === "pcm"
                 ? "LEVEL!"
@@ -69,26 +88,31 @@ export function BalanceScaleInput({
                   ? "RIGHT HEAVY"
                   : "LEFT TOO LIGHT"}
           </span>
-          <span>RIGHT: {fixedRight}</span>
+          <div className="flex items-center gap-1.5">
+            <span className="rounded-lg border border-ink bg-adire text-chalk px-2 py-0.5">
+              RIGHT: {fixedRight}
+            </span>
+            <InputFeedbackBadge status={status} still={reduced} />
+          </div>
         </div>
 
         <svg
-          viewBox="0 0 300 120"
+          viewBox="0 0 300 122"
           className="w-full max-w-sm mx-auto h-28 select-none"
           role="img"
           aria-label={`Balance scale showing ${leftWeight} against ${fixedRight}`}
         >
           {/* Base & Fulcrum */}
-          <rect x="115" y="104" width="70" height="8" fill={v("ink")} />
+          <rect x="115" y="104" width="70" height="9" rx="4" fill={v("ink")} />
           <polygon points="150,58 134,104 166,104" fill={v("ink")} />
 
           {/* Tilting beam */}
           <motion.g
             animate={{ rotate: tiltDeg }}
-            transition={still ? { duration: 0 } : SPRINGS.pose}
+            transition={reduced ? { duration: 0 } : SPRINGS.pose}
             style={{ originX: "150px", originY: "58px" }}
           >
-            <rect x="38" y="54" width="224" height="7" fill={v("ink")} />
+            <rect x="38" y="54" width="224" height="7" rx="3" fill={v("ink")} />
             {/* Left pan */}
             <line x1="56" y1="61" x2="46" y2="86" stroke={v("ink")} strokeWidth={2.5} />
             <line x1="56" y1="61" x2="66" y2="86" stroke={v("ink")} strokeWidth={2.5} />
@@ -96,14 +120,15 @@ export function BalanceScaleInput({
               x="24"
               y="70"
               width="64"
-              height="24"
+              height="26"
+              rx="8"
               fill={isLevel ? v("leaf") : v("danfo")}
               stroke={v("ink")}
               strokeWidth={2.5}
             />
             <text
               x="56"
-              y="86"
+              y="87"
               textAnchor="middle"
               fill={isLevel ? v("chalk") : v("ink")}
               fontSize="12"
@@ -120,14 +145,15 @@ export function BalanceScaleInput({
               x="212"
               y="70"
               width="64"
-              height="24"
+              height="26"
+              rx="8"
               fill={v("adire")}
               stroke={v("ink")}
               strokeWidth={2.5}
             />
             <text
               x="244"
-              y="86"
+              y="87"
               textAnchor="middle"
               fill={v("chalk")}
               fontSize="12"
@@ -140,44 +166,50 @@ export function BalanceScaleInput({
         </svg>
 
         {/* Stepper controls for variable value */}
-        <div className="flex items-center justify-center gap-3 pt-1">
-          <button
+        <div className="flex items-center justify-center gap-2.5 sm:gap-3 pt-1">
+          <motion.button
             type="button"
             disabled={disabled || guess <= minGuess}
             onClick={() => adjust(-step)}
+            whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
+            transition={SPRINGS.snap}
             data-testid="balance-dec"
-            className="border-2 border-ink bg-chalk text-ink w-11 h-11 font-mono text-xl font-bold cursor-pointer disabled:opacity-40 hover:bg-danfo"
+            className="min-w-[48px] min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink font-mono text-xl font-bold cursor-pointer disabled:opacity-40 hover:bg-danfo shrink-0"
             aria-label={`Decrease ${variableLabel}`}
           >
             −
-          </button>
-          <div className="border-2 border-ink bg-ink text-danfo px-4 py-2 font-mono text-base font-bold min-w-[116px] text-center">
+          </motion.button>
+          <div className="min-h-[48px] min-w-0 flex-1 max-w-[164px] rounded-xl border-2 border-ink border-b-4 bg-ink text-danfo px-3 py-2 font-mono text-base font-bold flex items-center justify-center text-center">
             {variableLabel} = {guess}
             {unit ? ` ${unit}` : ""}
           </div>
-          <button
+          <motion.button
             type="button"
             disabled={disabled || guess >= maxGuess}
             onClick={() => adjust(step)}
+            whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
+            transition={SPRINGS.snap}
             data-testid="balance-inc"
-            className="border-2 border-ink bg-chalk text-ink w-11 h-11 font-mono text-xl font-bold cursor-pointer disabled:opacity-40 hover:bg-danfo"
+            className="min-w-[48px] min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink font-mono text-xl font-bold cursor-pointer disabled:opacity-40 hover:bg-danfo shrink-0"
             aria-label={`Increase ${variableLabel}`}
           >
             +
-          </button>
+          </motion.button>
         </div>
       </div>
 
       <div className="flex justify-end">
-        <button
+        <motion.button
           type="button"
           disabled={disabled}
           onClick={() => onSubmit(guess)}
+          whileTap={reduced ? undefined : { scale: 0.96, y: 1 }}
+          transition={SPRINGS.snap}
           data-testid="submit-answer"
-          className="border-2 border-ink bg-ink text-danfo px-5 py-2 font-display text-base cursor-pointer disabled:opacity-40 hover:bg-adire hover:text-chalk"
+          className="w-full sm:w-auto min-w-[44px] min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-ink text-danfo px-5 py-2 font-display text-base cursor-pointer disabled:opacity-40 hover:bg-adire hover:text-chalk"
         >
           {lang === "pcm" ? "Lock Balance" : "Check Balance"}
-        </button>
+        </motion.button>
       </div>
     </div>
   );

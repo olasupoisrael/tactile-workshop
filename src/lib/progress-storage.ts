@@ -9,6 +9,24 @@ import type { Language } from "@/lib/language-prefs";
 export type ClassBand = "p1_3" | "p4_6" | "jss" | "sss";
 export const CLASS_BANDS: readonly ClassBand[] = ["p1_3", "p4_6", "jss", "sss"];
 
+export type SchoolPortal = "primary" | "secondary";
+export const SCHOOL_PORTALS: readonly SchoolPortal[] = ["primary", "secondary"];
+
+export type SecondaryFocus = "all" | "core" | "further";
+export const SECONDARY_FOCUSES: readonly SecondaryFocus[] = ["all", "core", "further"];
+
+export function isPrimaryBand(band: ClassBand): boolean {
+  return band === "p1_3" || band === "p4_6";
+}
+
+export function isSecondaryBand(band: ClassBand): boolean {
+  return band === "jss" || band === "sss";
+}
+
+export function getSchoolPortalForBand(band: ClassBand): SchoolPortal {
+  return isPrimaryBand(band) ? "primary" : "secondary";
+}
+
 export type WorldId =
   | "motor-park"
   | "market"
@@ -91,6 +109,8 @@ export type WeakTopicEntry = {
 
 export type ProgressState = {
   classBand: ClassBand;
+  secondaryFocus: SecondaryFocus;
+  schoolPicked: boolean;
   streakDays: number;
   lastActiveDate: string | null;
   totalSolved: number;
@@ -106,6 +126,8 @@ const PROGRESS_CHANGE_EVENT = "cast:progress-change";
 
 export const DEFAULT_PROGRESS_STATE: ProgressState = {
   classBand: "p4_6",
+  secondaryFocus: "all",
+  schoolPicked: false,
   streakDays: 0,
   lastActiveDate: null,
   totalSolved: 0,
@@ -121,6 +143,10 @@ let cachedProgress: ProgressState = DEFAULT_PROGRESS_STATE;
 
 function isClassBand(val: unknown): val is ClassBand {
   return (CLASS_BANDS as readonly unknown[]).includes(val);
+}
+
+function isSecondaryFocus(val: unknown): val is SecondaryFocus {
+  return (SECONDARY_FOCUSES as readonly unknown[]).includes(val);
 }
 
 function isWorldId(val: unknown): val is WorldId {
@@ -228,6 +254,10 @@ export function sanitizeProgressState(raw: unknown): ProgressState {
   }
   const obj = raw as Record<string, unknown>;
   const classBand = isClassBand(obj.classBand) ? obj.classBand : DEFAULT_PROGRESS_STATE.classBand;
+  const secondaryFocus = isSecondaryFocus(obj.secondaryFocus)
+    ? obj.secondaryFocus
+    : DEFAULT_PROGRESS_STATE.secondaryFocus;
+  const schoolPicked = typeof obj.schoolPicked === "boolean" ? obj.schoolPicked : false;
   const streakDays =
     typeof obj.streakDays === "number" && obj.streakDays >= 0 ? Math.floor(obj.streakDays) : 0;
   const lastActiveDate =
@@ -250,6 +280,8 @@ export function sanitizeProgressState(raw: unknown): ProgressState {
 
   return {
     classBand,
+    secondaryFocus,
+    schoolPicked,
     streakDays,
     lastActiveDate,
     totalSolved,
@@ -320,7 +352,37 @@ export function clearProgress(): ProgressState {
 
 export function setClassBand(band: ClassBand): ProgressState {
   const current = loadProgress();
-  return saveProgress({ ...current, classBand: band });
+  return saveProgress({ ...current, classBand: band, schoolPicked: true });
+}
+
+export function setSecondaryFocus(focus: SecondaryFocus): ProgressState {
+  const current = loadProgress();
+  return saveProgress({ ...current, secondaryFocus: focus, schoolPicked: true });
+}
+
+export function switchSchoolPortal(
+  portal: SchoolPortal,
+  preferredBand?: ClassBand,
+): ProgressState {
+  const current = loadProgress();
+  const nextBand: ClassBand =
+    portal === "primary"
+      ? preferredBand && isPrimaryBand(preferredBand)
+        ? preferredBand
+        : isPrimaryBand(current.classBand)
+          ? current.classBand
+          : "p4_6"
+      : preferredBand && isSecondaryBand(preferredBand)
+        ? preferredBand
+        : isSecondaryBand(current.classBand)
+          ? current.classBand
+          : "sss";
+
+  return saveProgress({
+    ...current,
+    classBand: nextBand,
+    schoolPicked: true,
+  });
 }
 
 export function recordAttemptOutcome(params: {
