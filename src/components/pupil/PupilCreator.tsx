@@ -118,6 +118,9 @@ const CREATOR_COPY: Record<
     save: string;
     reset: string;
     saved: string;
+    tabLook: string;
+    tabWear: string;
+    tabSchool: string;
   }
 > = {
   en: {
@@ -149,6 +152,9 @@ const CREATOR_COPY: Record<
     save: "Save profile",
     reset: "Reset",
     saved: "Saved on this device.",
+    tabLook: "Look & Hair",
+    tabWear: "Gear & Colour",
+    tabSchool: "School & Name",
   },
   pcm: {
     eyebrowPrimary: "PRIMARY PERSON STUDIO",
@@ -179,6 +185,9 @@ const CREATOR_COPY: Record<
     save: "Save am",
     reset: "Start fresh",
     saved: "Don save for device.",
+    tabLook: "Face & Hair",
+    tabWear: "Wear & Colour",
+    tabSchool: "School & Name",
   },
 };
 
@@ -220,6 +229,10 @@ function CheckIcon() {
 const toggleButtonBase =
   "min-h-[44px] rounded-xl border-2 border-ink border-b-4 px-3 py-2 text-sm font-bold cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire";
 
+type CreatorMobileTab = "look" | "wear" | "school";
+
+const MOBILE_TABS: readonly CreatorMobileTab[] = ["look", "wear", "school"];
+
 export function PupilCreator() {
   const lang = useLanguage();
   const motionEnabled = useMotionEnabled();
@@ -227,6 +240,7 @@ export function PupilCreator() {
   const progress = useProgress();
   const savedDraft = usePupilDraft();
   const [localDraft, setLocalDraft] = useState<PupilDraft | null>(null);
+  const [mobileTab, setMobileTab] = useState<CreatorMobileTab>("look");
   const [pose, setPose] = useState<Pose>("idle");
   const [mood, setMood] = useState<Mood>("neutral");
   const [savedFlag, setSavedFlag] = useState(false);
@@ -316,11 +330,32 @@ export function PupilCreator() {
     { id: "further", label: "Further Maths" },
   ];
 
+  const statusBadgeText =
+    draft.skin === DEFAULT_PUPIL_DRAFT.skin && !savedDraft.nickname && !hasUnsavedChanges
+      ? "DEFAULT"
+      : hasUnsavedChanges
+        ? "UNSAVED"
+        : "SAVED LOCAL";
+  const statusBadgeClass = hasUnsavedChanges
+    ? "bg-ankara text-ink"
+    : savedDraft.nickname || draft.skin !== DEFAULT_PUPIL_DRAFT.skin
+      ? "bg-leaf text-chalk"
+      : "bg-chalk text-ink";
+
+  function handleTabKeyDown(e: React.KeyboardEvent, idx: number) {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    const delta = e.key === "ArrowRight" ? 1 : -1;
+    const nextTab = MOBILE_TABS[(idx + delta + MOBILE_TABS.length) % MOBILE_TABS.length]!;
+    setMobileTab(nextTab);
+    document.getElementById(`pupil-tab-${nextTab}`)?.focus();
+  }
+
   return (
     <main
       id="main-content"
       tabIndex={-1}
-      className="min-h-screen bg-chalk text-ink overflow-x-hidden focus:outline-none"
+      className="min-h-screen bg-chalk text-ink overflow-x-clip focus:outline-none"
     >
       {/* Adaptive Header Chrome: Primary (Warm Danfo) vs Secondary (Adire STEM) */}
       <header
@@ -328,18 +363,18 @@ export function PupilCreator() {
           isPrimary ? "bg-danfo text-ink" : "bg-adire text-chalk"
         }`}
       >
-        <div className="mx-auto max-w-5xl px-3 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-col gap-1">
+        <div className="mx-auto max-w-5xl px-3 sm:px-6 py-2.5 sm:py-4 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+          <div className="flex flex-col gap-0.5 sm:gap-1">
             <span
-              className={`w-fit rounded-full border-2 border-ink px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase ${
+              className={`hidden sm:inline-flex w-fit rounded-full border-2 border-ink px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase ${
                 isPrimary ? "bg-chalk text-ink" : "bg-danfo text-ink"
               }`}
             >
               {isPrimary ? copy.eyebrowPrimary : copy.eyebrowSecondary}
             </span>
-            <h1 className="font-display text-2xl sm:text-3xl tracking-tight">{copy.title}</h1>
+            <h1 className="font-display text-xl sm:text-3xl tracking-tight">{copy.title}</h1>
             {/* TODO(voice): creator subtitle */}
-            <p className={`text-sm ${isPrimary ? "text-ink/85" : "text-chalk/85"}`}>
+            <p className={`hidden sm:block text-sm ${isPrimary ? "text-ink/85" : "text-chalk/85"}`}>
               {copy.subtitle}
             </p>
           </div>
@@ -350,13 +385,13 @@ export function PupilCreator() {
           >
             <Link
               href={activeWorldMeta.route}
-              className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-ink text-danfo px-3 py-2 font-mono text-xs font-bold uppercase inline-flex items-center hover:bg-ankara hover:text-ink"
+              className="hidden sm:inline-flex min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-ink text-danfo px-3 py-2 font-mono text-xs font-bold uppercase items-center hover:bg-ankara hover:text-ink"
             >
               {activeWorldMeta.title[lang]}
             </Link>
             <Link
               href="/"
-              className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink px-3 py-2 font-mono text-xs font-bold uppercase inline-flex items-center hover:bg-danfo"
+              className="min-h-[40px] sm:min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink px-3 py-1.5 sm:py-2 font-mono text-xs font-bold uppercase inline-flex items-center hover:bg-danfo"
             >
               {copy.home}
             </Link>
@@ -365,23 +400,23 @@ export function PupilCreator() {
         </div>
       </header>
 
-      <div className="mx-auto max-w-5xl px-3 sm:px-6 py-5 sm:py-6 grid grid-cols-1 lg:grid-cols-[0.88fr_1.12fr] gap-6 items-start">
-        {/* Left Column: Live Animated Avatar Stage */}
+      <div className="mx-auto max-w-5xl px-3 sm:px-6 py-3 sm:py-6 grid grid-cols-1 lg:grid-cols-[0.88fr_1.12fr] gap-3 sm:gap-6 items-start">
+        {/* Live Animated Avatar Stage: pinned sticky at top on mobile & desktop so edits are always visible */}
         <section
           aria-label="Character preview"
-          className="rounded-2xl border-2 border-ink border-b-4 bg-chalk overflow-hidden flex flex-col lg:sticky lg:top-6"
+          className="sticky top-2 z-20 lg:top-6 rounded-2xl border-2 border-ink border-b-4 bg-chalk overflow-hidden flex flex-col"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b-2 border-ink bg-chalk">
-            <div className="min-w-0 flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 lg:px-4 lg:py-3 border-b-2 border-ink bg-chalk">
+            <div className="min-w-0 flex items-center gap-2">
               <AvatarBadge
                 person={previewPerson}
-                size={44}
+                size={38}
                 ring="ink"
                 bg={previewBg}
                 mood={mood}
                 still={!motionEnabled}
               />
-              <span className="font-display text-base truncate">{previewPerson.name}</span>
+              <span className="font-display text-sm sm:text-base truncate">{previewPerson.name}</span>
               <span
                 className={`rounded-full border border-ink px-2 py-0.5 font-mono text-[10px] font-bold uppercase shrink-0 ${
                   isPrimary ? "bg-danfo text-ink" : "bg-adire text-chalk"
@@ -406,7 +441,7 @@ export function PupilCreator() {
                 <ToggleGroup.Item
                   key={bg}
                   value={bg}
-                  className={`rounded-lg px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase cursor-pointer ${
+                  className={`rounded-lg px-2 py-0.5 font-mono text-[11px] font-bold uppercase cursor-pointer ${
                     previewBg === bg ? "bg-ink text-danfo" : "bg-chalk text-ink hover:bg-danfo/30"
                   }`}
                 >
@@ -417,44 +452,86 @@ export function PupilCreator() {
           </div>
 
           <div
-            className={`relative flex flex-col items-center justify-center py-6 px-4 min-h-72 sm:min-h-80 ${stageBgClass}`}
+            className={`relative flex flex-col items-center justify-center py-2 px-3 min-h-[164px] lg:py-6 lg:px-4 lg:min-h-80 ${stageBgClass}`}
             data-testid="pupil-stage"
             data-layers={LAYER_IDS.length}
           >
-            <Avatar person={previewPerson} pose={pose} mood={mood} height={240} />
+            <Avatar
+              person={previewPerson}
+              pose={pose}
+              mood={mood}
+              height={240}
+              className="h-[148px] w-auto lg:h-[240px]"
+            />
+            <span
+              aria-hidden="true"
+              className={`lg:hidden absolute bottom-2 right-2 rounded-full border-2 border-ink px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${statusBadgeClass}`}
+            >
+              {statusBadgeText}
+            </span>
           </div>
 
-          <div className="border-t-2 border-ink px-4 py-2.5 bg-chalk flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+          <div className="hidden lg:flex border-t-2 border-ink px-4 py-2.5 bg-chalk flex-wrap items-center justify-between gap-2 text-xs font-mono">
             <span>
               POSE: <strong>{pose}</strong> · MOOD: <strong>{mood}</strong>
             </span>
             <span
-              className={`rounded-full border border-ink px-2.5 py-0.5 text-[10px] font-bold uppercase ${
-                hasUnsavedChanges
-                  ? "bg-ankara text-ink"
-                  : savedDraft.nickname || draft.skin !== DEFAULT_PUPIL_DRAFT.skin
-                    ? "bg-leaf text-chalk"
-                    : "bg-chalk text-ink"
-              }`}
+              className={`rounded-full border border-ink px-2.5 py-0.5 text-[10px] font-bold uppercase ${statusBadgeClass}`}
             >
-              {draft.skin === DEFAULT_PUPIL_DRAFT.skin &&
-              !savedDraft.nickname &&
-              !hasUnsavedChanges
-                ? "DEFAULT"
-                : hasUnsavedChanges
-                  ? "UNSAVED"
-                  : "SAVED LOCAL"}
+              {statusBadgeText}
             </span>
           </div>
         </section>
 
-        {/* Right Column: Studio Controls Form */}
+        {/* Right Column: Mobile Tabbed Controls + Full Open Desktop Studio */}
         <form
           onSubmit={handleSave}
-          className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-4 sm:p-6 flex flex-col gap-5"
+          className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-3.5 sm:p-6 flex flex-col gap-4 lg:gap-5"
         >
+          {/* Mobile Section Switcher */}
+          <div
+            role="group"
+            aria-label="Profile customization sections"
+            className="lg:hidden grid grid-cols-3 gap-1.5"
+          >
+            {(
+              [
+                { id: "look", label: copy.tabLook },
+                { id: "wear", label: copy.tabWear },
+                { id: "school", label: copy.tabSchool },
+              ] as const
+            ).map((tab, idx) => {
+              const active = mobileTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  id={`pupil-tab-${tab.id}`}
+                  type="button"
+                  aria-pressed={active}
+                  aria-controls={`pupil-panel-${tab.id}`}
+                  data-testid={`pupil-mobile-tab-${tab.id}`}
+                  onClick={() => setMobileTab(tab.id)}
+                  onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                  className={`min-h-[44px] rounded-xl border-2 border-ink border-b-4 px-2 py-1.5 font-mono text-[11px] font-bold uppercase text-center leading-tight cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${
+                    active ? "bg-ink text-danfo" : "bg-chalk text-ink hover:bg-danfo/30"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            id="pupil-panel-school"
+            className={
+              mobileTab === "school"
+                ? "flex flex-col gap-4 lg:contents"
+                : "hidden lg:contents"
+            }
+          >
           {/* 1. School Portal + Class Tier (No leaky 4-band flat grid) */}
-          <div className="flex flex-col gap-3 rounded-xl border-2 border-ink bg-danfo/15 p-3.5">
+          <div className="lg:order-1 flex flex-col gap-3 rounded-xl border-2 border-ink bg-danfo/15 p-3.5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <span id="label-class-band" className="font-display text-base">
                 {copy.stepPortal}
@@ -585,6 +662,47 @@ export function PupilCreator() {
             )}
           </div>
 
+          {/* 8. Nickname (inside School & Name tab on mobile; order-4 near Save on desktop) */}
+          <div className="lg:order-4 flex flex-col gap-1.5">
+            <div className="flex items-baseline justify-between gap-2">
+              <label htmlFor="pupil-nickname" className="font-display text-base">
+                {copy.stepNickname}
+              </label>
+              <span className="font-mono text-xs font-bold text-ink/75">
+                {draft.nickname.length}/{MAX_NICKNAME_LENGTH}
+              </span>
+            </div>
+            <input
+              id="pupil-nickname"
+              name="pupil-nickname"
+              type="text"
+              value={draft.nickname}
+              maxLength={MAX_NICKNAME_LENGTH}
+              autoComplete="off"
+              spellCheck={false}
+              placeholder={draft.gender === "girl" ? "e.g. Zainab" : "e.g. Tunde"}
+              onChange={(e) =>
+                updateDraft({
+                  nickname: e.target.value
+                    .replace(/[\r\n\t]+/g, " ")
+                    .slice(0, MAX_NICKNAME_LENGTH),
+                })
+              }
+              className="scroll-mt-60 w-full rounded-xl border-2 border-ink bg-chalk px-3.5 py-2.5 text-base font-bold text-ink placeholder:text-ink/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire"
+            />
+            {/* TODO(voice): privacy reminder */}
+            <p className="text-xs text-ink/80">{copy.nicknameHint}</p>
+          </div>
+          </div>
+
+          <div
+            id="pupil-panel-look"
+            className={
+              mobileTab === "look"
+                ? "flex flex-col gap-4 lg:order-2 lg:gap-5"
+                : "hidden lg:flex lg:flex-col lg:gap-5 lg:order-2"
+            }
+          >
           {/* 2. Boy or Girl + uniform silhouette */}
           <div className="flex flex-col gap-2">
             <div className="flex items-baseline justify-between gap-2">
@@ -643,7 +761,7 @@ export function PupilCreator() {
                 const parsed = Number(val) as Skin;
                 if (SKINS.includes(parsed)) updateDraft({ skin: parsed });
               }}
-              className="grid grid-cols-3 sm:grid-cols-6 gap-2"
+              className="grid grid-cols-6 gap-1.5 sm:gap-2"
             >
               {SKINS.map((s) => {
                 const selected = draft.skin === s;
@@ -702,7 +820,16 @@ export function PupilCreator() {
               })}
             </ToggleGroup.Root>
           </div>
+          </div>
 
+          <div
+            id="pupil-panel-wear"
+            className={
+              mobileTab === "wear"
+                ? "flex flex-col gap-4 lg:order-3 lg:gap-5"
+                : "hidden lg:flex lg:flex-col lg:gap-5 lg:order-3"
+            }
+          >
           {/* 5. Optional Headwear + Hard-Hat Lock/Unlock Badge + Colour */}
           <div className="flex flex-col gap-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -897,41 +1024,10 @@ export function PupilCreator() {
               })}
             </ToggleGroup.Root>
           </div>
-
-          {/* 8. Nickname */}
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-baseline justify-between gap-2">
-              <label htmlFor="pupil-nickname" className="font-display text-base">
-                {copy.stepNickname}
-              </label>
-              <span className="font-mono text-xs font-bold text-ink/75">
-                {draft.nickname.length}/{MAX_NICKNAME_LENGTH}
-              </span>
-            </div>
-            <input
-              id="pupil-nickname"
-              name="pupil-nickname"
-              type="text"
-              value={draft.nickname}
-              maxLength={MAX_NICKNAME_LENGTH}
-              autoComplete="off"
-              spellCheck={false}
-              placeholder={draft.gender === "girl" ? "e.g. Zainab" : "e.g. Tunde"}
-              onChange={(e) =>
-                updateDraft({
-                  nickname: e.target.value
-                    .replace(/[\r\n\t]+/g, " ")
-                    .slice(0, MAX_NICKNAME_LENGTH),
-                })
-              }
-              className="w-full rounded-xl border-2 border-ink bg-chalk px-3.5 py-2.5 text-base font-bold text-ink placeholder:text-ink/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire"
-            />
-            {/* TODO(voice): privacy reminder */}
-            <p className="text-xs text-ink/80">{copy.nicknameHint}</p>
           </div>
 
           {/* Actions + Saved Confirmation */}
-          <div className="pt-3 border-t-2 border-ink/20 flex flex-wrap items-center gap-3">
+          <div className="lg:order-5 pt-3 border-t-2 border-ink/20 flex flex-wrap items-center gap-3">
             <motion.button
               type="submit"
               whileTap={motionEnabled ? { y: 2 } : undefined}

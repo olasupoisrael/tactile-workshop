@@ -121,7 +121,10 @@ export function describeVisualDiagram(
             : "definite integral shaded area";
       const highlightText =
         diagram.highlightX !== undefined ? `, marked at x = ${diagram.highlightX}` : "";
-      const noteText = diagram.note ? ` ${diagram.note}` : "";
+      const rawNote = diagram.note?.trim();
+      const noteText = rawNote
+        ? ` ${/[.!?]$/.test(rawNote) ? rawNote : `${rawNote}.`}`
+        : "";
       return `Calculus graph (${modeName}) for ${diagram.fnLabel} across x from ${diagram.xStart} to ${diagram.xEnd}${highlightText}.${noteText}`;
     }
 

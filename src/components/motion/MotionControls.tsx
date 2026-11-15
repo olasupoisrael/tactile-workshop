@@ -3,8 +3,7 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
-import { MotionConfig, motion } from "motion/react";
-import { SPRINGS } from "@/config/motion";
+import { MotionConfig } from "motion/react";
 import { useUiLanguage } from "@/lib/language-prefs";
 import {
   setMotionPreference,

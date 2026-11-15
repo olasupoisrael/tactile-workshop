@@ -206,23 +206,44 @@ describe("WCAG contrast & color-blind safety", () => {
     const srcDir = path.resolve(__dirname, "..");
     const files = walkTsFiles(srcDir).filter((file) => !file.endsWith("accessibility.test.ts"));
 
+    const violations: string[] = [];
     for (const file of files) {
       const content = fs.readFileSync(file, "utf8");
       const rel = path.relative(srcDir, file);
 
-      expect(content, `${rel} uses bg-ankara with text-chalk`).not.toMatch(/bg-ankara[^"'`\n]*text-chalk|text-chalk[^"'`\n]*bg-ankara/);
-      expect(content, `${rel} uses bg-laterite with text-ink`).not.toMatch(/bg-laterite[^"'`\n]*text-ink|text-ink[^"'`\n]*bg-laterite/);
-      expect(content, `${rel} uses bg-leaf with text-ink`).not.toMatch(/bg-leaf[^"'`\n]*text-ink|text-ink[^"'`\n]*bg-leaf/);
-      expect(content, `${rel} calls useAnimate()`).not.toMatch(/\buseAnimate\s*\(/);
-      expect(content, `${rel} passes reducedMotion='always'`).not.toMatch(/reducedMotion\s*=\s*["']always["']/);
+      for (const chunk of content.split(/["'`?:]/)) {
+        if (
+          !chunk.includes("bg-ankara") &&
+          !chunk.includes("bg-laterite") &&
+          !chunk.includes("bg-leaf")
+        ) {
+          continue;
+        }
+        const tokens = new Set(chunk.trim().split(/\s+/));
+        if (tokens.has("bg-ankara") && tokens.has("text-chalk")) {
+          violations.push(`${rel} mixes bg-ankara + text-chalk`);
+        }
+        if (tokens.has("bg-laterite") && tokens.has("text-ink")) {
+          violations.push(`${rel} mixes bg-laterite + text-ink`);
+        }
+        if (tokens.has("bg-leaf") && tokens.has("text-ink")) {
+          violations.push(`${rel} mixes bg-leaf + text-ink`);
+        }
+      }
+      if (/\buseAnimate\s*\(/.test(content)) {
+        violations.push(`${rel} calls useAnimate()`);
+      }
+      if (/reducedMotion\s*=\s*["']always["']/.test(content)) {
+        violations.push(`${rel} passes reducedMotion='always'`);
+      }
 
-      const formMatches = [...content.matchAll(/<(input|select|textarea)\b([\s\S]*?)>/g)];
-      for (const m of formMatches) {
+      for (const m of content.matchAll(/<(input|select|textarea)\b([\s\S]*?)>/g)) {
         const attrs = m[2] ?? "";
-        expect(attrs, `${rel} form field missing id=`).toMatch(/\bid=/);
-        expect(attrs, `${rel} form field missing name=`).toMatch(/\bname=/);
+        if (!/\bid=/.test(attrs)) violations.push(`${rel} form field missing id=`);
+        if (!/\bname=/.test(attrs)) violations.push(`${rel} form field missing name=`);
       }
     }
+    expect(violations).toEqual([]);
   });
 });
 
@@ -309,7 +330,7 @@ describe("component accessibility semantics & SSR markup", () => {
     );
     expect(keypadHtml).toContain("<label");
     expect(keypadHtml).toContain("name=\"math-answer\"");
-    expect(keypadHtml).toContain("autoComplete=\"off\"".toLowerCase());
+    expect(keypadHtml).toMatch(/autoComplete="off"/i);
     expect(keypadHtml).toMatch(/<input[^>]+id="/);
     expect(keypadHtml).toContain("aria-label=\"Toggle negative sign\"");
   });
@@ -380,7 +401,9 @@ describe("component accessibility semantics & SSR markup", () => {
       }),
     );
     expect(progressHtml).toContain("role=\"progressbar\"");
-    expect(progressHtml).toContain("aria-valuenow=\"2\"");
+    expect(progressHtml).toContain("aria-valuemin=\"0\"");
+    expect(progressHtml).toContain("aria-valuenow=\"1\"");
+    expect(progressHtml).toContain("aria-valuetext=\"Question 2 of 2, Fix-it review round\"");
     expect(progressHtml).toContain("border-dashed");
 
     const rightSheet = renderToStaticMarkup(

@@ -631,7 +631,7 @@ function WorldSessionRunner({
     <main
       id="main-content"
       tabIndex={-1}
-      className={`min-h-screen bg-chalk text-ink flex flex-col overflow-x-hidden focus:outline-none ${
+      className={`min-h-screen bg-chalk text-ink flex flex-col overflow-x-clip focus:outline-none ${
         sheetOpen && !sessionDone ? "pb-48 lg:pb-0" : ""
       }`}
     >
@@ -639,7 +639,7 @@ function WorldSessionRunner({
       {isPrimary ? (
         <header className="border-b-4 border-ink bg-chalk text-ink">
           <div className="h-1.5 bg-danfo" />
-          <div className="mx-auto max-w-6xl px-3 py-3 sm:px-6 flex flex-col gap-2.5">
+          <div className="mx-auto max-w-6xl px-3 py-2 sm:py-3 sm:px-6 flex flex-col gap-1.5 sm:gap-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                 <Link
@@ -855,8 +855,8 @@ function WorldSessionRunner({
       )}
 
       {/* Main Session Body */}
-      <div className="mx-auto max-w-6xl w-full flex-1 px-3 py-4 sm:p-6 grid grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_minmax(290px,0.75fr)] gap-5 items-start">
-        <section className="flex flex-col gap-4 min-w-0">
+      <div className="mx-auto max-w-6xl w-full flex-1 px-3 py-2.5 sm:p-6 grid grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_minmax(290px,0.75fr)] gap-3 sm:gap-5 items-start">
+        <section className="order-2 lg:order-1 flex flex-col gap-3 sm:gap-4 min-w-0">
           {sessionDone ? (
             <RoundScorecard
               worldId={worldId}
@@ -898,7 +898,7 @@ function WorldSessionRunner({
                   transition={SPRINGS.panel}
                   data-testid="active-problem-card"
                   data-topic-id={currentProblem.topicId}
-                  className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-4 sm:p-6 flex flex-col gap-4"
+                  className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-3.5 sm:p-6 flex flex-col gap-3 sm:gap-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -936,7 +936,7 @@ function WorldSessionRunner({
                   <h2
                     ref={promptHeadingRef}
                     tabIndex={-1}
-                    className="font-display text-xl sm:text-2xl leading-snug text-ink focus:outline-none"
+                    className="scroll-mt-32 font-display text-lg sm:text-2xl leading-snug text-ink focus:outline-none"
                     data-testid="problem-prompt"
                   >
                     {currentProblem.prompt[lang]}
@@ -1142,9 +1142,9 @@ function WorldSessionRunner({
         </section>
 
         {/* Live Cast & Telemetry Column — full-body <Avatar /> lives here only */}
-        <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
-          <div className="rounded-2xl border-2 border-ink border-b-4 bg-chalk overflow-hidden flex flex-col">
-            <div className="border-b-2 border-ink px-3.5 py-2.5 flex items-center justify-between gap-2 bg-chalk">
+        <aside className="order-1 lg:order-2 sticky top-1.5 z-10 lg:top-6 flex flex-col gap-3 lg:gap-4">
+          <div className="rounded-2xl border-2 border-ink border-b-4 bg-chalk overflow-hidden flex flex-row lg:flex-col items-stretch">
+            <div className="hidden lg:flex border-b-2 border-ink px-3.5 py-2.5 items-center justify-between gap-2 bg-chalk">
               <span className="font-display text-base truncate">{hostPerson.name}</span>
               <span className="rounded-full border border-ink bg-danfo/30 px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase">
                 {pupilPerson.name} · {bandMeta.short}
@@ -1152,7 +1152,7 @@ function WorldSessionRunner({
             </div>
 
             <div
-              className={`p-4 min-h-[240px] flex items-end justify-center gap-3 ${STAGE_BG[worldId]}`}
+              className={`px-2 pt-2 pb-1 lg:p-4 min-h-[88px] lg:min-h-[240px] w-[112px] sm:w-[132px] lg:w-auto shrink-0 flex items-end justify-center gap-1 lg:gap-3 ${STAGE_BG[worldId]}`}
               data-testid="session-cast-stage"
             >
               <Avatar
@@ -1160,6 +1160,7 @@ function WorldSessionRunner({
                 pose={hostPose}
                 mood={hostMood}
                 height={200}
+                className="h-[78px] w-auto lg:h-[200px]"
                 still={still}
               />
               <Avatar
@@ -1167,11 +1168,22 @@ function WorldSessionRunner({
                 pose={pupilPose}
                 mood={pupilMood}
                 height={bandMeta.avatarSize === "adult" ? 196 : 164}
+                className={
+                  bandMeta.avatarSize === "adult"
+                    ? "h-[76px] w-auto lg:h-[196px]"
+                    : "h-[64px] w-auto lg:h-[164px]"
+                }
                 still={still}
               />
             </div>
 
-            <div className="border-t-2 border-ink p-3.5 bg-chalk text-sm font-bold min-h-[76px] flex items-center">
+            <div className="border-l-2 lg:border-l-0 lg:border-t-2 border-ink px-2.5 py-2 lg:p-3.5 bg-chalk text-xs sm:text-sm font-bold min-h-[88px] lg:min-h-[76px] flex flex-col justify-center gap-0.5 flex-1 min-w-0">
+              <div className="flex lg:hidden items-center justify-between gap-1.5 font-mono text-[10px] font-bold uppercase text-ink/75">
+                <span className="truncate">{hostPerson.name}</span>
+                <span className="shrink-0 rounded-full border border-ink bg-danfo/30 px-1.5 py-0.5 text-ink">
+                  {bandMeta.short}
+                </span>
+              </div>
               {sessionDone ? (
                 <span>
                   {getCastLine(meta.hostId, "sessionDone", uiLang, roundNumber)}
@@ -1203,7 +1215,7 @@ function WorldSessionRunner({
             </div>
           </div>
 
-          <div className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-3 grid grid-cols-3 gap-2 font-mono text-xs text-center">
+          <div className="hidden lg:grid rounded-2xl border-2 border-ink border-b-4 bg-chalk p-3 grid-cols-3 gap-2 font-mono text-xs text-center">
             <div className="rounded-xl border-2 border-ink bg-chalk p-2">
               <div className="text-ink/70 uppercase text-[10px]">Streak</div>
               <div className="text-base font-bold">{progress.streakDays}d</div>
