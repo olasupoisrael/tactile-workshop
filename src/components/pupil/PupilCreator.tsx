@@ -363,8 +363,8 @@ export function PupilCreator() {
           isPrimary ? "bg-danfo text-ink" : "bg-adire text-chalk"
         }`}
       >
-        <div className="mx-auto max-w-5xl px-3 sm:px-6 py-2.5 sm:py-4 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-          <div className="flex flex-col gap-0.5 sm:gap-1">
+        <div className="mx-auto max-w-5xl px-3 sm:px-6 py-2 sm:py-4 flex items-center justify-between gap-2 sm:gap-3">
+          <div className="min-w-0 flex flex-col gap-0.5 sm:gap-1">
             <span
               className={`hidden sm:inline-flex w-fit rounded-full border-2 border-ink px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase ${
                 isPrimary ? "bg-chalk text-ink" : "bg-danfo text-ink"
@@ -372,7 +372,9 @@ export function PupilCreator() {
             >
               {isPrimary ? copy.eyebrowPrimary : copy.eyebrowSecondary}
             </span>
-            <h1 className="font-display text-xl sm:text-3xl tracking-tight">{copy.title}</h1>
+            <h1 className="font-display text-lg sm:text-3xl tracking-tight truncate">
+              {copy.title}
+            </h1>
             {/* TODO(voice): creator subtitle */}
             <p className={`hidden sm:block text-sm ${isPrimary ? "text-ink/85" : "text-chalk/85"}`}>
               {copy.subtitle}
@@ -381,7 +383,7 @@ export function PupilCreator() {
 
           <nav
             aria-label="Character page navigation"
-            className="flex flex-wrap items-center gap-2"
+            className="shrink-0 flex items-center gap-1.5 sm:gap-2"
           >
             <Link
               href={activeWorldMeta.route}
@@ -391,7 +393,7 @@ export function PupilCreator() {
             </Link>
             <Link
               href="/"
-              className="min-h-[40px] sm:min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink px-3 py-1.5 sm:py-2 font-mono text-xs font-bold uppercase inline-flex items-center hover:bg-danfo"
+              className="min-h-[40px] sm:min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink px-2.5 sm:px-3 py-1.5 sm:py-2 font-mono text-xs font-bold uppercase inline-flex items-center hover:bg-danfo"
             >
               {copy.home}
             </Link>
@@ -400,25 +402,25 @@ export function PupilCreator() {
         </div>
       </header>
 
-      <div className="mx-auto max-w-5xl px-3 sm:px-6 py-3 sm:py-6 grid grid-cols-1 lg:grid-cols-[0.88fr_1.12fr] gap-3 sm:gap-6 items-start">
+      <div className="mx-auto max-w-5xl px-3 sm:px-6 py-2.5 sm:py-6 grid grid-cols-1 lg:grid-cols-[0.88fr_1.12fr] gap-2.5 sm:gap-6 items-start">
         {/* Live Animated Avatar Stage: pinned sticky at top on mobile & desktop so edits are always visible */}
         <section
           aria-label="Character preview"
-          className="sticky top-2 z-20 lg:top-6 rounded-2xl border-2 border-ink border-b-4 bg-chalk overflow-hidden flex flex-col"
+          className="sticky top-1.5 z-20 lg:top-6 rounded-2xl border-2 border-ink border-b-4 bg-chalk overflow-hidden flex flex-col"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 lg:px-4 lg:py-3 border-b-2 border-ink bg-chalk">
-            <div className="min-w-0 flex items-center gap-2">
+          <div className="flex items-center justify-between gap-1.5 px-2.5 py-1.5 lg:px-4 lg:py-3 border-b-2 border-ink bg-chalk">
+            <div className="min-w-0 flex items-center gap-1.5 sm:gap-2">
               <AvatarBadge
                 person={previewPerson}
-                size={38}
+                size={32}
                 ring="ink"
                 bg={previewBg}
                 mood={mood}
                 still={!motionEnabled}
               />
-              <span className="font-display text-sm sm:text-base truncate">{previewPerson.name}</span>
+              <span className="font-display text-xs sm:text-base truncate">{previewPerson.name}</span>
               <span
-                className={`rounded-full border border-ink px-2 py-0.5 font-mono text-[10px] font-bold uppercase shrink-0 ${
+                className={`rounded-full border border-ink px-1.5 sm:px-2 py-0.5 font-mono text-[10px] font-bold uppercase shrink-0 ${
                   isPrimary ? "bg-danfo text-ink" : "bg-adire text-chalk"
                 }`}
               >
@@ -435,13 +437,13 @@ export function PupilCreator() {
                   setPreviewBg(val);
                 }
               }}
-              className="inline-flex rounded-xl border-2 border-ink bg-chalk p-0.5 gap-0.5"
+              className="shrink-0 inline-flex rounded-xl border-2 border-ink bg-chalk p-0.5 gap-0.5"
             >
               {(["chalk", "adire", "danfo"] as const).map((bg) => (
                 <ToggleGroup.Item
                   key={bg}
                   value={bg}
-                  className={`rounded-lg px-2 py-0.5 font-mono text-[11px] font-bold uppercase cursor-pointer ${
+                  className={`rounded-lg px-1.5 sm:px-2 py-0.5 font-mono text-[10px] sm:text-[11px] font-bold uppercase cursor-pointer ${
                     previewBg === bg ? "bg-ink text-danfo" : "bg-chalk text-ink hover:bg-danfo/30"
                   }`}
                 >
@@ -452,7 +454,7 @@ export function PupilCreator() {
           </div>
 
           <div
-            className={`relative flex flex-col items-center justify-center py-2 px-3 min-h-[164px] lg:py-6 lg:px-4 lg:min-h-80 ${stageBgClass}`}
+            className={`relative flex flex-col items-center justify-center py-1.5 px-3 min-h-[144px] lg:py-6 lg:px-4 lg:min-h-80 ${stageBgClass}`}
             data-testid="pupil-stage"
             data-layers={LAYER_IDS.length}
           >
@@ -461,7 +463,7 @@ export function PupilCreator() {
               pose={pose}
               mood={mood}
               height={240}
-              className="h-[148px] w-auto lg:h-[240px]"
+              className="h-[132px] w-auto lg:h-[240px]"
             />
             <span
               aria-hidden="true"
@@ -486,7 +488,7 @@ export function PupilCreator() {
         {/* Right Column: Mobile Tabbed Controls + Full Open Desktop Studio */}
         <form
           onSubmit={handleSave}
-          className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-3.5 sm:p-6 flex flex-col gap-4 lg:gap-5"
+          className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-3 sm:p-6 flex flex-col gap-3 lg:gap-5"
         >
           {/* Mobile Section Switcher */}
           <div
@@ -802,7 +804,7 @@ export function PupilCreator() {
                   updateDraft({ hair: val as Hair });
                 }
               }}
-              className="grid grid-cols-2 sm:grid-cols-3 gap-2"
+              className="grid grid-cols-3 gap-1.5 sm:gap-2"
             >
               {HAIRS.map((hair) => {
                 const selected = draft.hair === hair;
@@ -810,7 +812,7 @@ export function PupilCreator() {
                   <ToggleGroup.Item
                     key={hair}
                     value={hair}
-                    className={`${toggleButtonBase} text-left ${
+                    className={`${toggleButtonBase} px-2 sm:px-3 text-center sm:text-left text-xs sm:text-sm ${
                       selected ? "bg-ink text-danfo" : "bg-chalk text-ink hover:bg-danfo/30"
                     }`}
                   >
