@@ -629,10 +629,11 @@ function PrimaryPortalView({
               onClick={onOpenSwitcher}
               whileTap={motionEnabled ? { y: 2 } : undefined}
               transition={SPRINGS.snap}
-              className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-adire text-chalk px-2 sm:px-3 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center gap-1 cursor-pointer hover:bg-ink hover:text-danfo shrink-0"
+              aria-label={copy.switchSchool}
+              title={copy.switchSchool}
+              className="min-h-[44px] min-w-[44px] rounded-xl border-2 border-ink border-b-4 bg-adire text-chalk px-2.5 sm:px-3 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-ink hover:text-danfo shrink-0"
             >
-              <SwitchPortalIcon className="w-3.5 h-3.5 shrink-0" />
-              <span className="sm:hidden">{uiLang === "en" || uiLang === "pcm" ? "Switch" : copy.schoolShort}</span>
+              <SwitchPortalIcon className="w-4 h-4 shrink-0" />
               <span className="hidden sm:inline">{copy.switchSchool}</span>
             </motion.button>
           </div>
