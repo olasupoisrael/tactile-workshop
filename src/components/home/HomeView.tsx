@@ -812,13 +812,22 @@ function PrimaryPortalView({
               <h2 className="font-display text-lg sm:text-xl">
                 {copy.choosePortalTitle}
               </h2>
-              <button
-                type="button"
-                onClick={onDismissBanner}
-                className="min-h-[44px] rounded-xl border-2 border-ink bg-chalk px-3 py-1.5 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-danfo"
-              >
-                {copy.stayHere}
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  href="/diagnostic"
+                  data-testid="home-diagnostic-cta"
+                  className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-leaf text-chalk px-3.5 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center hover:bg-ink hover:text-danfo"
+                >
+                  3-Min Level Check
+                </Link>
+                <button
+                  type="button"
+                  onClick={onDismissBanner}
+                  className="min-h-[44px] rounded-xl border-2 border-ink bg-chalk px-3 py-1.5 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-danfo"
+                >
+                  {copy.stayHere}
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

@@ -32,6 +32,7 @@ import {
   type SecondaryFocus,
 } from "@/lib/progress-storage";
 import { UI_COPY } from "@/lib/ui-copy";
+import { adaptProblemToRegion, useRegionPackId } from "@/lib/region-packs";
 
 type CbtSpec = {
   title: string;
@@ -111,6 +112,7 @@ export function ExamCbtRunner({
   onExitToPractice: () => void;
 }) {
   const copy = UI_COPY[uiLang];
+  const regionId = useRegionPackId();
   const spec = CBT_SPECS[band];
   const [attemptNo, setAttemptNo] = useState(0);
 
@@ -134,7 +136,11 @@ export function ExamCbtRunner({
   const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
   const gradedRef = useRef(false);
 
-  const current = questions[idx];
+  const rawCurrent = questions[idx];
+  const current = useMemo(
+    () => (rawCurrent ? adaptProblemToRegion(rawCurrent, regionId) : undefined),
+    [rawCurrent, regionId],
+  );
   const answeredCount = Object.keys(answers).length;
   const flaggedCount = Object.values(flagged).filter(Boolean).length;
   const isLowTime = secondsLeft <= 120;

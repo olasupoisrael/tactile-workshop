@@ -67,6 +67,7 @@ import {
   type WorldId,
 } from "@/lib/progress-storage";
 import { usePupilPerson } from "@/lib/pupil-storage";
+import { adaptProblemToRegion, useRegionPackId } from "@/lib/region-packs";
 import { ConceptPrimerModal } from "./ConceptPrimerModal";
 import { ExamCbtRunner } from "./ExamCbtRunner";
 import { FeedbackSheet, type FeedbackSheetStatus } from "./FeedbackSheet";
@@ -77,7 +78,7 @@ import { SessionProgressBar, type ProgressSegment } from "./SessionProgressBar";
 const URL_QUERY_EVENT = "cast:url-query-change";
 
 function subscribeUrlSearch(cb: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
+  if (typeof window === "undefined") return () => { };
   window.addEventListener("popstate", cb);
   window.addEventListener(URL_QUERY_EVENT, cb);
   return () => {
@@ -284,9 +285,8 @@ function ChoiceOptionButton({
       : "border-ink border-solid bg-chalk text-ink hover:bg-danfo disabled:opacity-50";
 
   const optionLetter = String.fromCharCode(65 + index);
-  const optionAriaLabel = `Option ${optionLetter}: ${text}${
-    isSelectedCorrect ? " — Correct" : wasTriedWrong ? " — Wrong try" : ""
-  }`;
+  const optionAriaLabel = `Option ${optionLetter}: ${text}${isSelectedCorrect ? " — Correct" : wasTriedWrong ? " — Wrong try" : ""
+    }`;
 
   return (
     <motion.button
@@ -306,15 +306,14 @@ function ChoiceOptionButton({
     >
       <span className="flex items-center gap-3 min-w-0">
         <span
-          className={`w-8 h-8 border-2 border-ink flex items-center justify-center shrink-0 font-mono text-xs font-bold ${
-            isSelectedCorrect
-              ? "rounded-full bg-leaf text-chalk"
-              : wasTriedWrong
-                ? "rounded-full bg-laterite text-chalk"
-                : isPrimary
-                  ? "rounded-full bg-danfo text-ink"
-                  : "rounded-lg bg-adire text-chalk"
-          }`}
+          className={`w-8 h-8 border-2 border-ink flex items-center justify-center shrink-0 font-mono text-xs font-bold ${isSelectedCorrect
+            ? "rounded-full bg-leaf text-chalk"
+            : wasTriedWrong
+              ? "rounded-full bg-laterite text-chalk"
+              : isPrimary
+                ? "rounded-full bg-danfo text-ink"
+                : "rounded-lg bg-adire text-chalk"
+            }`}
         >
           {String.fromCharCode(65 + index)}
         </span>
@@ -399,6 +398,7 @@ function WorldSessionRunner({
   const motionEnabled = useMotionEnabled();
   const audioEnabled = useAudioEnabled();
   const pupilPerson = usePupilPerson();
+  const regionId = useRegionPackId();
 
   const meta = WORLD_META_MAP[worldId];
   const hostPerson = PEOPLE[meta.hostId];
@@ -461,7 +461,10 @@ function WorldSessionRunner({
   }, [sessionDone, stepIdx]);
 
   const currentItem = queue[stepIdx];
-  const currentProblem = currentItem?.problem;
+  const currentProblem = useMemo(
+    () => (currentItem ? adaptProblemToRegion(currentItem.problem, regionId) : undefined),
+    [currentItem, regionId],
+  );
 
   const worldTopicIds = useMemo(
     () => meta.bandTopics[band].map((t) => t.id),
@@ -779,9 +782,8 @@ function WorldSessionRunner({
     <main
       id="main-content"
       tabIndex={-1}
-      className={`min-h-screen bg-chalk text-ink flex flex-col overflow-x-clip focus:outline-none ${
-        sheetOpen && !sessionDone ? "pb-48 lg:pb-0" : ""
-      }`}
+      className={`min-h-screen bg-chalk text-ink flex flex-col overflow-x-clip focus:outline-none ${sheetOpen && !sessionDone ? "pb-48 lg:pb-0" : ""
+        }`}
     >
       {/* Portal-Specific Header Bar */}
       {isPrimary ? (
@@ -833,11 +835,10 @@ function WorldSessionRunner({
                         }}
                         whileTap={still ? undefined : { scale: 0.96 }}
                         transition={SPRINGS.snap}
-                        className={`min-h-[44px] min-w-[44px] rounded-lg px-2.5 py-1 font-mono text-xs font-bold uppercase cursor-pointer ${
-                          active
-                            ? "bg-ink text-danfo"
-                            : "bg-chalk text-ink hover:bg-danfo/30"
-                        }`}
+                        className={`min-h-[44px] min-w-[44px] rounded-lg px-2.5 py-1 font-mono text-xs font-bold uppercase cursor-pointer ${active
+                          ? "bg-ink text-danfo"
+                          : "bg-chalk text-ink hover:bg-danfo/30"
+                          }`}
                       >
                         {CLASS_BAND_META[b].short}
                       </motion.button>
@@ -929,11 +930,10 @@ function WorldSessionRunner({
                           }}
                           whileTap={still ? undefined : { scale: 0.96 }}
                           transition={SPRINGS.snap}
-                          className={`min-h-[44px] min-w-[44px] rounded-lg px-2 py-1 font-mono text-[11px] sm:text-xs font-bold uppercase cursor-pointer ${
-                            active
-                              ? "bg-danfo text-ink"
-                              : "text-chalk hover:bg-ink/60"
-                          }`}
+                          className={`min-h-[44px] min-w-[44px] rounded-lg px-2 py-1 font-mono text-[11px] sm:text-xs font-bold uppercase cursor-pointer ${active
+                            ? "bg-danfo text-ink"
+                            : "text-chalk hover:bg-ink/60"
+                            }`}
                         >
                           {CLASS_BAND_META[b].short}
                         </motion.button>
@@ -966,9 +966,8 @@ function WorldSessionRunner({
                             }}
                             whileTap={still ? undefined : { scale: 0.96 }}
                             transition={SPRINGS.snap}
-                            className={`min-h-[44px] min-w-[44px] rounded-lg px-2 py-1 font-mono text-[11px] sm:text-xs font-bold uppercase cursor-pointer ${
-                              active ? activeCls : "text-chalk hover:bg-ink/60"
-                            }`}
+                            className={`min-h-[44px] min-w-[44px] rounded-lg px-2 py-1 font-mono text-[11px] sm:text-xs font-bold uppercase cursor-pointer ${active ? activeCls : "text-chalk hover:bg-ink/60"
+                              }`}
                           >
                             {opt.label}
                           </motion.button>
@@ -987,9 +986,8 @@ function WorldSessionRunner({
             <div className="pt-1 border-t border-chalk/20">
               <SessionProgressBar
                 tone="dark"
-                contextLabel={`Secondary · ${bandMeta.label[lang]}${
-                  band === "sss" ? ` · ${secondaryFocus.toUpperCase()}` : ""
-                }`}
+                contextLabel={`Secondary · ${bandMeta.label[lang]}${band === "sss" ? ` · ${secondaryFocus.toUpperCase()}` : ""
+                  }`}
                 segments={progressSegments}
                 stepIdx={stepIdx}
                 sessionDone={sessionDone}
@@ -1016,9 +1014,8 @@ function WorldSessionRunner({
                 aria-pressed={!cbtMode}
                 data-testid="exam-mode-practice"
                 onClick={() => setCbtMode(false)}
-                className={`min-h-[40px] rounded-lg px-3 py-1 font-mono text-xs font-bold uppercase cursor-pointer ${
-                  !cbtMode ? "bg-ink text-danfo" : "bg-chalk text-ink hover:bg-danfo/30"
-                }`}
+                className={`min-h-[40px] rounded-lg px-3 py-1 font-mono text-xs font-bold uppercase cursor-pointer ${!cbtMode ? "bg-ink text-danfo" : "bg-chalk text-ink hover:bg-danfo/30"
+                  }`}
               >
                 {copy.practiceMode}
               </button>
@@ -1027,9 +1024,8 @@ function WorldSessionRunner({
                 aria-pressed={cbtMode}
                 data-testid="exam-mode-cbt"
                 onClick={() => setCbtMode(true)}
-                className={`min-h-[40px] rounded-lg px-3 py-1 font-mono text-xs font-bold uppercase cursor-pointer ${
-                  cbtMode ? "bg-adire text-chalk" : "bg-chalk text-ink hover:bg-danfo/30"
-                }`}
+                className={`min-h-[40px] rounded-lg px-3 py-1 font-mono text-xs font-bold uppercase cursor-pointer ${cbtMode ? "bg-adire text-chalk" : "bg-chalk text-ink hover:bg-danfo/30"
+                  }`}
               >
                 {copy.examCbtMode}
               </button>
@@ -1055,513 +1051,509 @@ function WorldSessionRunner({
           onExitToPractice={() => setCbtMode(false)}
         />
       ) : (
-      <div className="mx-auto max-w-6xl w-full flex-1 px-3 py-2.5 sm:p-6 grid grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_minmax(290px,0.75fr)] gap-3 sm:gap-5 items-start">
-        <section className="order-2 lg:order-1 flex flex-col gap-3 sm:gap-4 min-w-0">
-          {sessionDone ? (
-            <RoundScorecard
-              worldId={worldId}
-              worldTitle={displayWorldTitle}
-              accentToken={WORLD_ACCENT_TOKEN[worldId]}
-              bandShort={bandMeta.short}
-              hostId={meta.hostId}
-              hostName={hostPerson.name}
-              pupilPerson={pupilPerson}
-              uiLang={uiLang}
-              contentLang={lang}
-              roundNumber={roundNumber}
-              accuracyPct={accuracyPct}
-              firstTryWins={firstTryWins}
-              initialCount={initialCount}
-              bestCombo={bestCombo}
-              recycledCount={recycledCount}
-              streakDays={progress.streakDays}
-              totalSolved={progress.totalSolved}
-              worldMastery={worldMastery}
-              worldMasteryBoost={masteryBoost}
-              topicSummaries={topicSummaries}
-              worldStampUnlocked={worldStampUnlocked}
-              hardHatUnlocked={hardHatUnlocked}
-              tabletBadgeUnlocked={tabletBadgeUnlocked}
-              nextWorldTitle={getWorldTitleForUi(nextWorldMeta.id, nextWorldMeta.title[lang], uiLang)}
-              nextWorldRoute={nextWorldMeta.route}
-              nextReason={nextRec.reason}
-              still={still}
-              onPlayFreshRound={triggerNewRound}
-            />
-          ) : (
-            currentProblem && (
-              <>
-                <motion.div
-                  key={currentProblem.instanceId}
-                  initial={still ? false : { opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={SPRINGS.panel}
-                  data-testid="active-problem-card"
-                  data-topic-id={currentProblem.topicId}
-                  className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-3.5 sm:p-6 flex flex-col gap-3 sm:gap-4"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="rounded-lg bg-ink text-danfo px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase">
-                        {currentProblem.topicLabel[lang]}
-                      </span>
+        <div className="mx-auto max-w-6xl w-full flex-1 px-3 py-2.5 sm:p-6 grid grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_minmax(290px,0.75fr)] gap-3 sm:gap-5 items-start">
+          <section className="order-2 lg:order-1 flex flex-col gap-3 sm:gap-4 min-w-0">
+            {sessionDone ? (
+              <RoundScorecard
+                worldId={worldId}
+                worldTitle={displayWorldTitle}
+                accentToken={WORLD_ACCENT_TOKEN[worldId]}
+                bandShort={bandMeta.short}
+                hostId={meta.hostId}
+                hostName={hostPerson.name}
+                pupilPerson={pupilPerson}
+                uiLang={uiLang}
+                contentLang={lang}
+                roundNumber={roundNumber}
+                accuracyPct={accuracyPct}
+                firstTryWins={firstTryWins}
+                initialCount={initialCount}
+                bestCombo={bestCombo}
+                recycledCount={recycledCount}
+                streakDays={progress.streakDays}
+                totalSolved={progress.totalSolved}
+                worldMastery={worldMastery}
+                worldMasteryBoost={masteryBoost}
+                topicSummaries={topicSummaries}
+                worldStampUnlocked={worldStampUnlocked}
+                hardHatUnlocked={hardHatUnlocked}
+                tabletBadgeUnlocked={tabletBadgeUnlocked}
+                nextWorldTitle={getWorldTitleForUi(nextWorldMeta.id, nextWorldMeta.title[lang], uiLang)}
+                nextWorldRoute={nextWorldMeta.route}
+                nextReason={nextRec.reason}
+                still={still}
+                onPlayFreshRound={triggerNewRound}
+              />
+            ) : (
+              currentProblem && (
+                <>
+                  <motion.div
+                    key={currentProblem.instanceId}
+                    initial={still ? false : { opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={SPRINGS.panel}
+                    data-testid="active-problem-card"
+                    data-topic-id={currentProblem.topicId}
+                    className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-3.5 sm:p-6 flex flex-col gap-3 sm:gap-4"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="rounded-lg bg-ink text-danfo px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase">
+                          {currentProblem.topicLabel[lang]}
+                        </span>
 
-                      {requestedTopic && (
-                        <Link
-                          href={meta.route}
-                          data-testid="focused-drill-badge"
-                          className="rounded-full border-2 border-ink bg-leaf text-chalk px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase hover:bg-ink hover:text-danfo"
-                        >
-                          Focused Drill · All Topics
-                        </Link>
-                      )}
+                        {requestedTopic && (
+                          <Link
+                            href={meta.route}
+                            data-testid="focused-drill-badge"
+                            className="rounded-full border-2 border-ink bg-leaf text-chalk px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase hover:bg-ink hover:text-danfo"
+                          >
+                            Focused Drill · All Topics
+                          </Link>
+                        )}
 
-                      {band === "sss" && (
-                        <span
-                          data-testid="problem-track-badge"
-                          className={`rounded-full border-2 border-ink px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase ${
-                            currentProblem.track === "further"
+                        {band === "sss" && (
+                          <span
+                            data-testid="problem-track-badge"
+                            className={`rounded-full border-2 border-ink px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase ${currentProblem.track === "further"
                               ? "bg-ankara text-ink"
                               : "bg-danfo text-ink"
-                          }`}
-                        >
-                          {currentProblem.track === "further" ? "FURTHER MATHS" : "WAEC CORE"}
-                        </span>
+                              }`}
+                          >
+                            {currentProblem.track === "further" ? "FURTHER MATHS" : "WAEC CORE"}
+                          </span>
+                        )}
+
+                        {currentItem.isReview && (
+                          <span
+                            data-testid="fix-it-round-pill"
+                            className="rounded-full border-2 border-ink bg-laterite text-chalk px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase"
+                          >
+                            {copy.fixItRound}
+                          </span>
+                        )}
+                      </div>
+                      <span className="font-mono text-[11px] font-bold text-ink/75">
+                        {currentProblem.nerdcTag}
+                      </span>
+                    </div>
+
+                    <h2
+                      ref={promptHeadingRef}
+                      tabIndex={-1}
+                      className="scroll-mt-32 font-display text-lg sm:text-2xl leading-snug text-ink focus:outline-none"
+                      data-testid="problem-prompt"
+                    >
+                      <MathText text={currentProblem.prompt[lang]} />
+                    </h2>
+
+                    {mathCue && (
+                      <p
+                        data-testid="problem-lang-cue"
+                        className="rounded-lg border border-ink/35 bg-danfo/20 text-ink px-2.5 py-1 font-mono text-xs font-bold"
+                      >
+                        {copy.mathCueLabel}: {mathCue}
+                      </p>
+                    )}
+
+                    {currentProblem.diagram && (
+                      <VisualDiagram diagram={currentProblem.diagram} lang={lang} />
+                    )}
+
+                    <div className="pt-1">
+                      {currentProblem.interaction.kind === "naira-tray" && (
+                        <NairaTrayInput
+                          key={currentProblem.instanceId}
+                          denominations={currentProblem.interaction.denominations}
+                          lang={lang}
+                          disabled={qState === "solved" || qState === "showing-working"}
+                          still={still}
+                          feedback={inputFeedback}
+                          onSubmit={handleAnswerSubmission}
+                        />
                       )}
 
-                      {currentItem.isReview && (
-                        <span
-                          data-testid="fix-it-round-pill"
-                          className="rounded-full border-2 border-ink bg-laterite text-chalk px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase"
+                      {currentProblem.interaction.kind === "fraction-tray" && (
+                        <FractionTrayInput
+                          key={currentProblem.instanceId}
+                          totalCells={currentProblem.interaction.totalCells}
+                          columns={currentProblem.interaction.columns}
+                          itemLabel={currentProblem.interaction.itemLabel}
+                          lang={lang}
+                          disabled={qState === "solved" || qState === "showing-working"}
+                          still={still}
+                          feedback={inputFeedback}
+                          onSubmit={handleAnswerSubmission}
+                        />
+                      )}
+
+                      {currentProblem.interaction.kind === "balance-scale" && (
+                        <BalanceScaleInput
+                          key={currentProblem.instanceId}
+                          coeffLeft={currentProblem.interaction.coeffLeft}
+                          fixedLeft={currentProblem.interaction.fixedLeft}
+                          variableLabel={currentProblem.interaction.variableLabel}
+                          fixedRight={currentProblem.interaction.fixedRight}
+                          startGuess={currentProblem.interaction.startGuess}
+                          minGuess={currentProblem.interaction.minGuess}
+                          maxGuess={currentProblem.interaction.maxGuess}
+                          step={currentProblem.interaction.step}
+                          unit={currentProblem.interaction.unit}
+                          lang={lang}
+                          disabled={qState === "solved" || qState === "showing-working"}
+                          still={still}
+                          feedback={inputFeedback}
+                          onSubmit={handleAnswerSubmission}
+                        />
+                      )}
+
+                      {currentProblem.interaction.kind === "binary-switches" && (
+                        <BinarySwitchInput
+                          key={currentProblem.instanceId}
+                          bits={currentProblem.interaction.bits}
+                          lang={lang}
+                          disabled={qState === "solved" || qState === "showing-working"}
+                          still={still}
+                          feedback={inputFeedback}
+                          onSubmit={handleAnswerSubmission}
+                        />
+                      )}
+
+                      {currentProblem.interaction.kind === "keypad" && (
+                        <KeypadInput
+                          key={currentProblem.instanceId}
+                          unit={currentProblem.interaction.unit}
+                          allowNegative={currentProblem.interaction.allowNegative}
+                          allowDecimal={currentProblem.interaction.allowDecimal}
+                          allowFraction={currentProblem.interaction.allowFraction}
+                          lang={lang}
+                          disabled={qState === "solved" || qState === "showing-working"}
+                          still={still}
+                          feedback={inputFeedback}
+                          onSubmit={handleAnswerSubmission}
+                        />
+                      )}
+
+                      {currentProblem.interaction.kind === "choice" && (
+                        <div
+                          role="group"
+                          aria-label="Choose an answer option"
+                          className="grid grid-cols-1 sm:grid-cols-2 gap-2.5"
+                          data-testid="manip-choice"
                         >
-                          {copy.fixItRound}
-                        </span>
+                          {currentProblem.interaction.options.map((opt, oIdx) => (
+                            <ChoiceOptionButton
+                              key={opt.id}
+                              optionId={opt.id}
+                              index={oIdx}
+                              text={opt.text[lang]}
+                              isPrimary={isPrimary}
+                              disabled={qState === "solved" || qState === "showing-working"}
+                              still={still}
+                              feedback={inputFeedback}
+                              isLastSelected={lastSubmittedChoiceId === opt.id}
+                              wasTriedWrong={wrongChoiceIds.includes(opt.id)}
+                              onSelect={handleAnswerSubmission}
+                            />
+                          ))}
+                        </div>
                       )}
                     </div>
-                    <span className="font-mono text-[11px] font-bold text-ink/75">
-                      {currentProblem.nerdcTag}
-                    </span>
-                  </div>
 
-                  <h2
-                    ref={promptHeadingRef}
-                    tabIndex={-1}
-                    className="scroll-mt-32 font-display text-lg sm:text-2xl leading-snug text-ink focus:outline-none"
-                    data-testid="problem-prompt"
-                  >
-                    <MathText text={currentProblem.prompt[lang]} />
-                  </h2>
-
-                  {mathCue && (
-                    <p
-                      data-testid="problem-lang-cue"
-                      className="rounded-lg border border-ink/35 bg-danfo/20 text-ink px-2.5 py-1 font-mono text-xs font-bold"
-                    >
-                      {copy.mathCueLabel}: {mathCue}
-                    </p>
-                  )}
-
-                  {currentProblem.diagram && (
-                    <VisualDiagram diagram={currentProblem.diagram} lang={lang} />
-                  )}
-
-                  <div className="pt-1">
-                    {currentProblem.interaction.kind === "naira-tray" && (
-                      <NairaTrayInput
-                        key={currentProblem.instanceId}
-                        denominations={currentProblem.interaction.denominations}
-                        lang={lang}
-                        disabled={qState === "solved" || qState === "showing-working"}
-                        still={still}
-                        feedback={inputFeedback}
-                        onSubmit={handleAnswerSubmission}
-                      />
-                    )}
-
-                    {currentProblem.interaction.kind === "fraction-tray" && (
-                      <FractionTrayInput
-                        key={currentProblem.instanceId}
-                        totalCells={currentProblem.interaction.totalCells}
-                        columns={currentProblem.interaction.columns}
-                        itemLabel={currentProblem.interaction.itemLabel}
-                        lang={lang}
-                        disabled={qState === "solved" || qState === "showing-working"}
-                        still={still}
-                        feedback={inputFeedback}
-                        onSubmit={handleAnswerSubmission}
-                      />
-                    )}
-
-                    {currentProblem.interaction.kind === "balance-scale" && (
-                      <BalanceScaleInput
-                        key={currentProblem.instanceId}
-                        coeffLeft={currentProblem.interaction.coeffLeft}
-                        fixedLeft={currentProblem.interaction.fixedLeft}
-                        variableLabel={currentProblem.interaction.variableLabel}
-                        fixedRight={currentProblem.interaction.fixedRight}
-                        startGuess={currentProblem.interaction.startGuess}
-                        minGuess={currentProblem.interaction.minGuess}
-                        maxGuess={currentProblem.interaction.maxGuess}
-                        step={currentProblem.interaction.step}
-                        unit={currentProblem.interaction.unit}
-                        lang={lang}
-                        disabled={qState === "solved" || qState === "showing-working"}
-                        still={still}
-                        feedback={inputFeedback}
-                        onSubmit={handleAnswerSubmission}
-                      />
-                    )}
-
-                    {currentProblem.interaction.kind === "binary-switches" && (
-                      <BinarySwitchInput
-                        key={currentProblem.instanceId}
-                        bits={currentProblem.interaction.bits}
-                        lang={lang}
-                        disabled={qState === "solved" || qState === "showing-working"}
-                        still={still}
-                        feedback={inputFeedback}
-                        onSubmit={handleAnswerSubmission}
-                      />
-                    )}
-
-                    {currentProblem.interaction.kind === "keypad" && (
-                      <KeypadInput
-                        key={currentProblem.instanceId}
-                        unit={currentProblem.interaction.unit}
-                        allowNegative={currentProblem.interaction.allowNegative}
-                        allowDecimal={currentProblem.interaction.allowDecimal}
-                        allowFraction={currentProblem.interaction.allowFraction}
-                        lang={lang}
-                        disabled={qState === "solved" || qState === "showing-working"}
-                        still={still}
-                        feedback={inputFeedback}
-                        onSubmit={handleAnswerSubmission}
-                      />
-                    )}
-
-                    {currentProblem.interaction.kind === "choice" && (
-                      <div
-                        role="group"
-                        aria-label="Choose an answer option"
-                        className="grid grid-cols-1 sm:grid-cols-2 gap-2.5"
-                        data-testid="manip-choice"
-                      >
-                        {currentProblem.interaction.options.map((opt, oIdx) => (
-                          <ChoiceOptionButton
-                            key={opt.id}
-                            optionId={opt.id}
-                            index={oIdx}
-                            text={opt.text[lang]}
-                            isPrimary={isPrimary}
-                            disabled={qState === "solved" || qState === "showing-working"}
-                            still={still}
-                            feedback={inputFeedback}
-                            isLastSelected={lastSubmittedChoiceId === opt.id}
-                            wasTriedWrong={wrongChoiceIds.includes(opt.id)}
-                            onSelect={handleAnswerSubmission}
-                          />
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Hint Ladder, Concept Guide, Scratchpad & Read-Aloud Controls */}
-                  {qState !== "solved" && qState !== "showing-working" && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t-2 border-ink/15">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <motion.button
-                          type="button"
-                          data-testid="hint-toggle-btn"
-                          aria-expanded={showHint}
-                          aria-controls="session-hint-box"
-                          onClick={() => setHintTier((prev) => (prev === 0 ? 1 : 0))}
-                          whileTap={still ? undefined : { scale: 0.96, y: 1 }}
-                          transition={SPRINGS.snap}
-                          className={`min-h-[44px] rounded-full border-2 border-ink border-b-4 px-3.5 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer ${
-                            showHint
-                              ? "bg-danfo text-ink"
-                              : "bg-chalk text-ink hover:bg-danfo/40"
-                          }`}
-                        >
-                          <HintBulbIcon className="w-3.5 h-3.5" />
-                          <span>{showHint ? copy.hideHint : copy.showHint}</span>
-                        </motion.button>
-
-                        {activePrimer && (
+                    {/* Hint Ladder, Concept Guide, Scratchpad & Read-Aloud Controls */}
+                    {qState !== "solved" && qState !== "showing-working" && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t-2 border-ink/15">
+                        <div className="flex flex-wrap items-center gap-2">
                           <motion.button
                             type="button"
-                            data-testid="concept-guide-btn"
-                            onClick={() => setConceptOpen(true)}
+                            data-testid="hint-toggle-btn"
+                            aria-expanded={showHint}
+                            aria-controls="session-hint-box"
+                            onClick={() => setHintTier((prev) => (prev === 0 ? 1 : 0))}
                             whileTap={still ? undefined : { scale: 0.96, y: 1 }}
                             transition={SPRINGS.snap}
-                            className="min-h-[44px] rounded-full border-2 border-ink border-b-4 bg-adire text-chalk px-3.5 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer hover:bg-ink hover:text-danfo"
+                            className={`min-h-[44px] rounded-full border-2 border-ink border-b-4 px-3.5 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer ${showHint
+                              ? "bg-danfo text-ink"
+                              : "bg-chalk text-ink hover:bg-danfo/40"
+                              }`}
                           >
-                            <span>{copy.conceptGuide}</span>
+                            <HintBulbIcon className="w-3.5 h-3.5" />
+                            <span>{showHint ? copy.hideHint : copy.showHint}</span>
                           </motion.button>
-                        )}
 
-                        <motion.button
-                          type="button"
-                          data-testid="scratchpad-toggle-btn"
-                          aria-pressed={scratchpadOpen}
-                          onClick={() => setScratchpadOpen((prev) => !prev)}
-                          whileTap={still ? undefined : { scale: 0.96, y: 1 }}
-                          transition={SPRINGS.snap}
-                          className={`min-h-[44px] rounded-full border-2 border-ink border-b-4 px-3.5 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer ${
-                            scratchpadOpen
+                          {activePrimer && (
+                            <motion.button
+                              type="button"
+                              data-testid="concept-guide-btn"
+                              onClick={() => setConceptOpen(true)}
+                              whileTap={still ? undefined : { scale: 0.96, y: 1 }}
+                              transition={SPRINGS.snap}
+                              className="min-h-[44px] rounded-full border-2 border-ink border-b-4 bg-adire text-chalk px-3.5 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer hover:bg-ink hover:text-danfo"
+                            >
+                              <span>{copy.conceptGuide}</span>
+                            </motion.button>
+                          )}
+
+                          <motion.button
+                            type="button"
+                            data-testid="scratchpad-toggle-btn"
+                            aria-pressed={scratchpadOpen}
+                            onClick={() => setScratchpadOpen((prev) => !prev)}
+                            whileTap={still ? undefined : { scale: 0.96, y: 1 }}
+                            transition={SPRINGS.snap}
+                            className={`min-h-[44px] rounded-full border-2 border-ink border-b-4 px-3.5 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer ${scratchpadOpen
                               ? "bg-ink text-danfo"
                               : "bg-chalk text-ink hover:bg-danfo/40"
-                          }`}
-                        >
-                          <span>{copy.scratchpad}</span>
-                        </motion.button>
+                              }`}
+                          >
+                            <span>{copy.scratchpad}</span>
+                          </motion.button>
 
-                        <motion.button
-                          type="button"
-                          data-testid="listen-problem-btn"
-                          aria-pressed={speakingProblem}
-                          aria-label={speakingProblem ? "Stop reading question" : "Read question aloud"}
-                          onClick={handleToggleProblemSpeech}
-                          whileTap={still ? undefined : { scale: 0.96, y: 1 }}
-                          transition={SPRINGS.snap}
-                          className={`min-h-[44px] min-w-[44px] rounded-full border-2 border-ink border-b-4 px-3.5 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer ${
-                            speakingProblem
+                          <motion.button
+                            type="button"
+                            data-testid="listen-problem-btn"
+                            aria-pressed={speakingProblem}
+                            aria-label={speakingProblem ? "Stop reading question" : "Read question aloud"}
+                            onClick={handleToggleProblemSpeech}
+                            whileTap={still ? undefined : { scale: 0.96, y: 1 }}
+                            transition={SPRINGS.snap}
+                            className={`min-h-[44px] min-w-[44px] rounded-full border-2 border-ink border-b-4 px-3.5 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer ${speakingProblem
                               ? "bg-adire text-chalk"
                               : "bg-chalk text-ink hover:bg-danfo/40"
-                          }`}
-                        >
-                          <SpeakerIcon className="w-3.5 h-3.5" />
-                          <span>
-                            {speakingProblem ? copy.stopListeningLabel : copy.listenLabel}
-                          </span>
-                        </motion.button>
-                      </div>
-
-                      {qState === "missed-once" && !sheetOpen && (
-                        <motion.button
-                          type="button"
-                          onClick={() => recycleCurrentMistake(missCountOnCurrent + 1)}
-                          whileTap={still ? undefined : { scale: 0.96, y: 1 }}
-                          transition={SPRINGS.snap}
-                          data-testid="show-working-btn"
-                          className="min-h-[44px] rounded-full border-2 border-ink border-b-4 bg-ankara text-ink px-4 py-1.5 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-ink hover:text-danfo"
-                        >
-                          {copy.showWorking}
-                        </motion.button>
-                      )}
-                    </div>
-                  )}
-
-                  {/* 3-Tier Graduated Hint Ladder */}
-                  <AnimatePresence initial={false}>
-                    {showHint && qState !== "showing-working" && qState !== "solved" && (
-                      <motion.div
-                        key="hint-drawer"
-                        id="session-hint-box"
-                        initial={still ? false : { opacity: 0, y: -6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={still ? undefined : { opacity: 0, y: -6 }}
-                        transition={SPRINGS.panel}
-                        data-testid="hint-box"
-                        className="rounded-xl border-2 border-ink border-b-4 bg-danfo/35 text-ink p-3.5 flex flex-col gap-2.5 text-sm font-bold"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-mono text-[11px] font-bold uppercase text-ink/75">
-                            {copy.hintPrefix} {hintTier} / 3
-                          </span>
-                          {hintTier < 3 && (
-                            <button
-                              type="button"
-                              data-testid="hint-next-tier-btn"
-                              onClick={() =>
-                                setHintTier((prev) =>
-                                  prev < 3 ? ((prev + 1) as 1 | 2 | 3) : 3,
-                                )
-                              }
-                              className="min-h-[36px] rounded-lg border-2 border-ink bg-chalk text-ink px-2.5 py-1 font-mono text-[11px] font-bold uppercase cursor-pointer hover:bg-ink hover:text-danfo"
-                            >
-                              {copy.nextHint} &rarr;
-                            </button>
-                          )}
+                              }`}
+                          >
+                            <SpeakerIcon className="w-3.5 h-3.5" />
+                            <span>
+                              {speakingProblem ? copy.stopListeningLabel : copy.listenLabel}
+                            </span>
+                          </motion.button>
                         </div>
 
-                        <p>
-                          <MathText text={currentProblem.hint[lang]} />
-                        </p>
-
-                        {hintTier >= 2 && currentProblem.workingSteps[lang][0] && (
-                          <div className="rounded-lg border-2 border-ink/30 bg-chalk px-3 py-2 text-xs sm:text-sm">
-                            <span className="font-mono text-[10px] uppercase text-adire block mb-0.5">
-                              Step 1 Setup
-                            </span>
-                            <MathText text={currentProblem.workingSteps[lang][0]} />
-                          </div>
+                        {qState === "missed-once" && !sheetOpen && (
+                          <motion.button
+                            type="button"
+                            onClick={() => recycleCurrentMistake(missCountOnCurrent + 1)}
+                            whileTap={still ? undefined : { scale: 0.96, y: 1 }}
+                            transition={SPRINGS.snap}
+                            data-testid="show-working-btn"
+                            className="min-h-[44px] rounded-full border-2 border-ink border-b-4 bg-ankara text-ink px-4 py-1.5 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-ink hover:text-danfo"
+                          >
+                            {copy.showWorking}
+                          </motion.button>
                         )}
-
-                        {hintTier >= 3 && activePrimer && (
-                          <div className="rounded-lg border-2 border-ink bg-chalk px-3 py-2 flex flex-col gap-1">
-                            <span className="font-mono text-[10px] uppercase text-leaf">
-                              Key Formula / Rule
-                            </span>
-                            <MathFormula latex={activePrimer.formulaLatex} />
-                          </div>
-                        )}
-                      </motion.div>
+                      </div>
                     )}
-                  </AnimatePresence>
-                </motion.div>
 
-                <ScratchpadDrawer
-                  open={scratchpadOpen}
-                  title={copy.scratchpad}
-                  onClose={() => setScratchpadOpen(false)}
-                />
+                    {/* 3-Tier Graduated Hint Ladder */}
+                    <AnimatePresence initial={false}>
+                      {showHint && qState !== "showing-working" && qState !== "solved" && (
+                        <motion.div
+                          key="hint-drawer"
+                          id="session-hint-box"
+                          initial={still ? false : { opacity: 0, y: -6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={still ? undefined : { opacity: 0, y: -6 }}
+                          transition={SPRINGS.panel}
+                          data-testid="hint-box"
+                          className="rounded-xl border-2 border-ink border-b-4 bg-danfo/35 text-ink p-3.5 flex flex-col gap-2.5 text-sm font-bold"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-mono text-[11px] font-bold uppercase text-ink/75">
+                              {copy.hintPrefix} {hintTier} / 3
+                            </span>
+                            {hintTier < 3 && (
+                              <button
+                                type="button"
+                                data-testid="hint-next-tier-btn"
+                                onClick={() =>
+                                  setHintTier((prev) =>
+                                    prev < 3 ? ((prev + 1) as 1 | 2 | 3) : 3,
+                                  )
+                                }
+                                className="min-h-[36px] rounded-lg border-2 border-ink bg-chalk text-ink px-2.5 py-1 font-mono text-[11px] font-bold uppercase cursor-pointer hover:bg-ink hover:text-danfo"
+                              >
+                                {copy.nextHint} &rarr;
+                              </button>
+                            )}
+                          </div>
 
-                {activePrimer && (
-                  <ConceptPrimerModal
-                    open={conceptOpen}
-                    primer={activePrimer}
-                    lang={lang}
-                    uiLang={uiLang}
-                    still={still}
-                    onClose={() => setConceptOpen(false)}
+                          <p>
+                            <MathText text={currentProblem.hint[lang]} />
+                          </p>
+
+                          {hintTier >= 2 && currentProblem.workingSteps[lang][0] && (
+                            <div className="rounded-lg border-2 border-ink/30 bg-chalk px-3 py-2 text-xs sm:text-sm">
+                              <span className="font-mono text-[10px] uppercase text-adire block mb-0.5">
+                                Step 1 Setup
+                              </span>
+                              <MathText text={currentProblem.workingSteps[lang][0]} />
+                            </div>
+                          )}
+
+                          {hintTier >= 3 && activePrimer && (
+                            <div className="rounded-lg border-2 border-ink bg-chalk px-3 py-2 flex flex-col gap-1">
+                              <span className="font-mono text-[10px] uppercase text-leaf">
+                                Key Formula / Rule
+                              </span>
+                              <MathFormula latex={activePrimer.formulaLatex} />
+                            </div>
+                          )}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </motion.div>
+
+                  <ScratchpadDrawer
+                    open={scratchpadOpen}
+                    title={copy.scratchpad}
+                    onClose={() => setScratchpadOpen(false)}
                   />
-                )}
 
-                <FeedbackSheet
-                  open={sheetOpen && qState !== "idle"}
-                  status={feedbackSheetStatus}
-                  feedbackKey={`${currentProblem.instanceId}-${qState}-${attemptSeed}`}
-                  hostId={meta.hostId}
-                  hostName={hostPerson.name}
-                  pupilPerson={pupilPerson}
-                  uiLang={uiLang}
-                  contentLang={lang}
-                  seed={
-                    WORLD_BASE_SEED[worldId] +
-                    roundNumber * 31 +
-                    stepIdx * 13 +
-                    attemptSeed
-                  }
-                  comboStreak={comboStreak}
-                  displayAnswer={currentProblem.displayAnswer}
-                  workingSteps={currentProblem.workingSteps[lang]}
-                  problemHint={currentProblem.hint[lang]}
-                  diagnosis={
-                    lastDiagnosis
-                      ? {
+                  {activePrimer && (
+                    <ConceptPrimerModal
+                      open={conceptOpen}
+                      primer={activePrimer}
+                      lang={lang}
+                      uiLang={uiLang}
+                      still={still}
+                      onClose={() => setConceptOpen(false)}
+                    />
+                  )}
+
+                  <FeedbackSheet
+                    open={sheetOpen && qState !== "idle"}
+                    status={feedbackSheetStatus}
+                    feedbackKey={`${currentProblem.instanceId}-${qState}-${attemptSeed}`}
+                    hostId={meta.hostId}
+                    hostName={hostPerson.name}
+                    pupilPerson={pupilPerson}
+                    uiLang={uiLang}
+                    contentLang={lang}
+                    seed={
+                      WORLD_BASE_SEED[worldId] +
+                      roundNumber * 31 +
+                      stepIdx * 13 +
+                      attemptSeed
+                    }
+                    comboStreak={comboStreak}
+                    displayAnswer={currentProblem.displayAnswer}
+                    workingSteps={currentProblem.workingSteps[lang]}
+                    problemHint={currentProblem.hint[lang]}
+                    diagnosis={
+                      lastDiagnosis
+                        ? {
                           label: lastDiagnosis.label[lang],
                           explanation: lastDiagnosis.explanation[lang],
                           tip: lastDiagnosis.tip[lang],
                         }
-                      : null
-                  }
-                  showWorking={showSolvedWorking}
-                  isLastStep={stepIdx + 1 >= queue.length}
-                  still={still}
-                  onToggleWorking={() => setShowSolvedWorking((prev) => !prev)}
-                  onShowWorking={() => recycleCurrentMistake(missCountOnCurrent + 1)}
-                  onTryAgain={() => {
-                    setSheetOpen(false);
-                    setInputFeedback((prev) => ({ status: "idle", nonce: prev.nonce }));
-                  }}
-                  onContinue={advanceToNextStep}
-                />
-              </>
-            )
-          )}
-        </section>
+                        : null
+                    }
+                    showWorking={showSolvedWorking}
+                    isLastStep={stepIdx + 1 >= queue.length}
+                    still={still}
+                    onToggleWorking={() => setShowSolvedWorking((prev) => !prev)}
+                    onShowWorking={() => recycleCurrentMistake(missCountOnCurrent + 1)}
+                    onTryAgain={() => {
+                      setSheetOpen(false);
+                      setInputFeedback((prev) => ({ status: "idle", nonce: prev.nonce }));
+                    }}
+                    onContinue={advanceToNextStep}
+                  />
+                </>
+              )
+            )}
+          </section>
 
-        {/* Live Cast & Telemetry Column — full-body <Avatar /> lives here only */}
-        <aside className="order-1 lg:order-2 sticky top-1.5 z-10 lg:top-6 flex flex-col gap-3 lg:gap-4">
-          <div className="rounded-2xl border-2 border-ink border-b-4 bg-chalk overflow-hidden flex flex-row lg:flex-col items-stretch">
-            <div className="hidden lg:flex border-b-2 border-ink px-3.5 py-2.5 items-center justify-between gap-2 bg-chalk">
-              <span className="font-display text-base truncate">{hostPerson.name}</span>
-              <span className="rounded-full border border-ink bg-danfo/30 px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase">
-                {pupilPerson.name} · {bandMeta.short}
-              </span>
-            </div>
-
-            <div
-              className={`px-2 pt-2 pb-1 lg:p-4 min-h-[88px] lg:min-h-[240px] w-[112px] sm:w-[132px] lg:w-auto shrink-0 flex items-end justify-center gap-1 lg:gap-3 ${STAGE_BG[worldId]}`}
-              data-testid="session-cast-stage"
-            >
-              <Avatar
-                who={meta.hostId}
-                pose={hostPose}
-                mood={hostMood}
-                height={200}
-                className="h-[78px] w-auto lg:h-[200px]"
-                still={still}
-              />
-              <Avatar
-                person={pupilPerson}
-                pose={pupilPose}
-                mood={pupilMood}
-                height={bandMeta.avatarSize === "adult" ? 196 : 164}
-                className={
-                  bandMeta.avatarSize === "adult"
-                    ? "h-[76px] w-auto lg:h-[196px]"
-                    : "h-[64px] w-auto lg:h-[164px]"
-                }
-                still={still}
-              />
-            </div>
-
-            <div className="border-l-2 lg:border-l-0 lg:border-t-2 border-ink px-2.5 py-2 lg:p-3.5 bg-chalk text-xs sm:text-sm font-bold min-h-[88px] lg:min-h-[76px] flex flex-col justify-center gap-0.5 flex-1 min-w-0">
-              <div className="flex lg:hidden items-center justify-between gap-1.5 font-mono text-[10px] font-bold uppercase text-ink/75">
-                <span className="truncate">{hostPerson.name}</span>
-                <span className="shrink-0 rounded-full border border-ink bg-danfo/30 px-1.5 py-0.5 text-ink">
-                  {bandMeta.short}
+          {/* Live Cast & Telemetry Column — full-body <Avatar /> lives here only */}
+          <aside className="order-1 lg:order-2 sticky top-1.5 z-10 lg:top-6 flex flex-col gap-3 lg:gap-4">
+            <div className="rounded-2xl border-2 border-ink border-b-4 bg-chalk overflow-hidden flex flex-row lg:flex-col items-stretch">
+              <div className="hidden lg:flex border-b-2 border-ink px-3.5 py-2.5 items-center justify-between gap-2 bg-chalk">
+                <span className="font-display text-base truncate">{hostPerson.name}</span>
+                <span className="rounded-full border border-ink bg-danfo/30 px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase">
+                  {pupilPerson.name} · {bandMeta.short}
                 </span>
               </div>
-              {sessionDone ? (
-                <span>
-                  {getCastLine(meta.hostId, "sessionDone", uiLang, roundNumber)}
-                </span>
-              ) : qState === "solved" && currentProblem ? (
-                <span>
-                  {getCastLine(
-                    meta.hostId,
-                    comboStreak >= 3 ? "streak" : "right",
-                    uiLang,
-                    attemptSeed,
-                  )}
-                </span>
-              ) : qState === "missed-once" && currentProblem ? (
-                <span>
-                  {getCastLine(meta.hostId, "wrong", uiLang, attemptSeed)}
-                </span>
-              ) : qState === "showing-working" && currentProblem ? (
-                <span>
-                  {lang === "pcm"
-                    ? `${hostPerson.name}: Follow the working; Fix-it round question dey wait.`
-                    : `${hostPerson.name}: Follow the working; a Fix-it round variant awaits.`}
-                </span>
-              ) : (
-                <span>
-                  {getCastLine(meta.hostId, "greeting", uiLang, roundNumber)}
-                </span>
-              )}
-            </div>
-          </div>
 
-          <div className="hidden lg:grid rounded-2xl border-2 border-ink border-b-4 bg-chalk p-3 grid-cols-3 gap-2 font-mono text-xs text-center">
-            <div className="rounded-xl border-2 border-ink bg-chalk p-2">
-              <div className="text-ink/70 uppercase text-[10px]">Streak</div>
-              <div className="text-base font-bold">{progress.streakDays}d</div>
+              <div
+                className={`px-2 pt-2 pb-1 lg:p-4 min-h-[88px] lg:min-h-[240px] w-[112px] sm:w-[132px] lg:w-auto shrink-0 flex items-end justify-center gap-1 lg:gap-3 ${STAGE_BG[worldId]}`}
+                data-testid="session-cast-stage"
+              >
+                <Avatar
+                  who={meta.hostId}
+                  pose={hostPose}
+                  mood={hostMood}
+                  height={200}
+                  className="h-[78px] w-auto lg:h-[200px]"
+                  still={still}
+                />
+                <Avatar
+                  person={pupilPerson}
+                  pose={pupilPose}
+                  mood={pupilMood}
+                  height={bandMeta.avatarSize === "adult" ? 196 : 164}
+                  className={
+                    bandMeta.avatarSize === "adult"
+                      ? "h-[76px] w-auto lg:h-[196px]"
+                      : "h-[64px] w-auto lg:h-[164px]"
+                  }
+                  still={still}
+                />
+              </div>
+
+              <div className="border-l-2 lg:border-l-0 lg:border-t-2 border-ink px-2.5 py-2 lg:p-3.5 bg-chalk text-xs sm:text-sm font-bold min-h-[88px] lg:min-h-[76px] flex flex-col justify-center gap-0.5 flex-1 min-w-0">
+                <div className="flex lg:hidden items-center justify-between gap-1.5 font-mono text-[10px] font-bold uppercase text-ink/75">
+                  <span className="truncate">{hostPerson.name}</span>
+                  <span className="shrink-0 rounded-full border border-ink bg-danfo/30 px-1.5 py-0.5 text-ink">
+                    {bandMeta.short}
+                  </span>
+                </div>
+                {sessionDone ? (
+                  <span>
+                    {getCastLine(meta.hostId, "sessionDone", uiLang, roundNumber)}
+                  </span>
+                ) : qState === "solved" && currentProblem ? (
+                  <span>
+                    {getCastLine(
+                      meta.hostId,
+                      comboStreak >= 3 ? "streak" : "right",
+                      uiLang,
+                      attemptSeed,
+                    )}
+                  </span>
+                ) : qState === "missed-once" && currentProblem ? (
+                  <span>
+                    {getCastLine(meta.hostId, "wrong", uiLang, attemptSeed)}
+                  </span>
+                ) : qState === "showing-working" && currentProblem ? (
+                  <span>
+                    {lang === "pcm"
+                      ? `${hostPerson.name}: Follow the working; Fix-it round question dey wait.`
+                      : `${hostPerson.name}: Follow the working; a Fix-it round variant awaits.`}
+                  </span>
+                ) : (
+                  <span>
+                    {getCastLine(meta.hostId, "greeting", uiLang, roundNumber)}
+                  </span>
+                )}
+              </div>
             </div>
-            <div className="rounded-xl border-2 border-ink bg-chalk p-2">
-              <div className="text-ink/70 uppercase text-[10px]">Topic</div>
-              <div className="text-base font-bold">{currentTopicMastery}%</div>
+
+            <div className="hidden lg:grid rounded-2xl border-2 border-ink border-b-4 bg-chalk p-3 grid-cols-3 gap-2 font-mono text-xs text-center">
+              <div className="rounded-xl border-2 border-ink bg-chalk p-2">
+                <div className="text-ink/70 uppercase text-[10px]">Streak</div>
+                <div className="text-base font-bold">{progress.streakDays}d</div>
+              </div>
+              <div className="rounded-xl border-2 border-ink bg-chalk p-2">
+                <div className="text-ink/70 uppercase text-[10px]">Topic</div>
+                <div className="text-base font-bold">{currentTopicMastery}%</div>
+              </div>
+              <div className="rounded-xl border-2 border-ink bg-chalk p-2">
+                <div className="text-ink/70 uppercase text-[10px]">World</div>
+                <div className="text-base font-bold">{worldMastery}%</div>
+              </div>
             </div>
-            <div className="rounded-xl border-2 border-ink bg-chalk p-2">
-              <div className="text-ink/70 uppercase text-[10px]">World</div>
-              <div className="text-base font-bold">{worldMastery}%</div>
-            </div>
-          </div>
-        </aside>
-      </div>
+          </aside>
+        </div>
       )}
 
       <SchoolSwitcherModal

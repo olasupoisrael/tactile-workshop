@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type JSX } from "react";
 import Link from "next/link";
 import * as ToggleGroup from "@radix-ui/react-toggle-group";
 import { AnimatePresence, motion } from "motion/react";
+import { ProfileSwitcherModal } from "@/components/profiles/ProfileSwitcherModal";
 import { SPRINGS } from "@/config/motion";
 import { promptInstall, useInstallState } from "@/lib/install-prompt";
 import {
@@ -21,6 +22,13 @@ import {
   useMotionPreference,
 } from "@/lib/motion-prefs";
 import { useOnlineStatus } from "@/lib/online-status";
+import { useProfilesStore } from "@/lib/profiles-storage";
+import {
+  REGION_PACKS,
+  REGION_PACK_IDS,
+  setRegionPackId,
+  useRegionPackId,
+} from "@/lib/region-packs";
 import { setAudioPreference, useAudioEnabled } from "@/lib/speech-prefs";
 import { UI_COPY } from "@/lib/ui-copy";
 
@@ -52,6 +60,7 @@ export function SettingsMenu({
   className = "",
 }: SettingsMenuProps): JSX.Element {
   const [open, setOpen] = useState(false);
+  const [profilesOpen, setProfilesOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
   const uiLang = useUiLanguage();
@@ -62,6 +71,8 @@ export function SettingsMenu({
   const audioOn = useAudioEnabled();
   const isOnline = useOnlineStatus();
   const installState = useInstallState();
+  const regionId = useRegionPackId();
+  const profilesStore = useProfilesStore();
 
   useEffect(() => {
     if (!open) return;
@@ -120,7 +131,7 @@ export function SettingsMenu({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={motionEnabled ? { opacity: 0, y: -4, scale: 0.98 } : undefined}
             transition={SPRINGS.panel}
-            className="absolute right-0 top-full mt-2 z-50 w-72 max-w-[calc(100vw-1.5rem)] rounded-2xl border-2 border-ink border-b-4 bg-chalk text-ink p-3.5 flex flex-col gap-3"
+            className="absolute right-0 top-full mt-2 z-50 w-72 max-w-[calc(100vw-1.5rem)] max-h-[calc(100vh-5rem)] overflow-y-auto rounded-2xl border-2 border-ink border-b-4 bg-chalk text-ink p-3 flex flex-col gap-2.5"
           >
             {/* Language Picker */}
             <div className="flex flex-col gap-2">
@@ -220,15 +231,69 @@ export function SettingsMenu({
               </motion.button>
             </div>
 
-            {/* Progress Report + Optional PWA Install */}
-            <div className="border-t-2 border-ink/15 pt-2.5 flex flex-wrap items-center gap-2">
+            {/* Curriculum Region Pack */}
+            <div className="border-t-2 border-ink/15 pt-2.5 flex flex-col gap-1.5">
+              <span className="font-mono text-[11px] font-bold uppercase text-ink/75">
+                Region &amp; Syllabus
+              </span>
+              <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Curriculum region">
+                {REGION_PACK_IDS.map((rid) => {
+                  const pack = REGION_PACKS[rid];
+                  const active = regionId === rid;
+                  return (
+                    <button
+                      key={rid}
+                      type="button"
+                      aria-pressed={active}
+                      data-testid={`region-toggle-${rid}`}
+                      onClick={() => setRegionPackId(rid)}
+                      className={`min-h-[38px] rounded-xl border-2 border-ink px-2.5 py-1 font-mono text-[11px] font-bold cursor-pointer ${
+                        active ? "bg-adire text-chalk" : "bg-chalk text-ink hover:bg-danfo/35"
+                      }`}
+                    >
+                      {pack.shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Learners, Progress, Teacher Drill & Level Check */}
+            <div className="border-t-2 border-ink/15 pt-2.5 grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                data-testid="settings-profiles-btn"
+                onClick={() => {
+                  setOpen(false);
+                  setProfilesOpen(true);
+                }}
+                className="min-h-[40px] rounded-xl border-2 border-ink bg-chalk text-ink px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase cursor-pointer hover:bg-danfo"
+              >
+                Learners ({profilesStore.profiles.length})
+              </button>
               <Link
                 href="/report"
                 data-testid="settings-report-link"
                 onClick={() => setOpen(false)}
-                className="flex-1 min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-3 py-2 font-mono text-xs font-bold uppercase inline-flex items-center justify-center hover:bg-ink hover:text-danfo"
+                className="min-h-[40px] rounded-xl border-2 border-ink bg-danfo text-ink px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase inline-flex items-center justify-center hover:bg-ink hover:text-danfo"
               >
                 {copy.progressReport}
+              </Link>
+              <Link
+                href="/drill"
+                data-testid="settings-drill-link"
+                onClick={() => setOpen(false)}
+                className="min-h-[40px] rounded-xl border-2 border-ink bg-chalk text-ink px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase inline-flex items-center justify-center hover:bg-danfo"
+              >
+                Teacher Drill
+              </Link>
+              <Link
+                href="/diagnostic"
+                data-testid="settings-diagnostic-link"
+                onClick={() => setOpen(false)}
+                className="min-h-[40px] rounded-xl border-2 border-ink bg-chalk text-ink px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase inline-flex items-center justify-center hover:bg-danfo"
+              >
+                3-Min Check
               </Link>
               {installState === "available" && (
                 <button
@@ -238,7 +303,7 @@ export function SettingsMenu({
                     void promptInstall();
                     setOpen(false);
                   }}
-                  className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-adire text-chalk px-3 py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-ink hover:text-danfo"
+                  className="col-span-2 min-h-[40px] rounded-xl border-2 border-ink bg-adire text-chalk px-3 py-1.5 font-mono text-[11px] font-bold uppercase cursor-pointer hover:bg-ink hover:text-danfo"
                 >
                   {copy.installApp}
                 </button>
@@ -262,6 +327,8 @@ export function SettingsMenu({
           </motion.div>
         )}
       </AnimatePresence>
+
+      <ProfileSwitcherModal open={profilesOpen} onClose={() => setProfilesOpen(false)} />
     </div>
   );
 }
