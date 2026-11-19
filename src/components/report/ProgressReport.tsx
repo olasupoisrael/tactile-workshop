@@ -26,6 +26,14 @@ import {
   parseBackupCode,
 } from "@/lib/progress-share";
 import { savePupilDraft, usePupilDraft, usePupilPerson } from "@/lib/pupil-storage";
+import { setRegionPackId, useRegionPackId } from "@/lib/region-packs";
+import {
+  generateSyncCode,
+  getSavedSyncCode,
+  isCloudSyncConfigured,
+  loadCloudBackup,
+  saveCloudBackup,
+} from "@/lib/supabase-cloud";
 
 type RestoreStatus =
   | { kind: "idle" }
@@ -49,10 +57,21 @@ function getTodayLabel(): string {
   }
   return cachedTodayLabel;
 }
-const noopSubscribe = () => () => {};
+const noopSubscribe = () => () => { };
 
 function useTodayLabel(): string {
   return useSyncExternalStore(noopSubscribe, getTodayLabel, () => "");
+}
+
+let cachedDefaultSyncCode: string | null = null;
+function getClientDefaultSyncCode(): string {
+  if (cachedDefaultSyncCode === null) {
+    cachedDefaultSyncCode = getSavedSyncCode() || generateSyncCode();
+  }
+  return cachedDefaultSyncCode;
+}
+function useDefaultSyncCode(): string {
+  return useSyncExternalStore(noopSubscribe, getClientDefaultSyncCode, () => "");
 }
 
 function MasteryBar({ pct, label }: { pct: number; label: string }) {
@@ -74,19 +93,31 @@ export function ProgressReport() {
   const progress = useProgress();
   const pupilDraft = usePupilDraft();
   const pupilPerson = usePupilPerson();
+  const regionPackId = useRegionPackId();
   const [bandChoice, setBand] = useState<ClassBand | null>(null);
   const band = bandChoice ?? progress.classBand;
-  const [copied, setCopied] = useState<"none" | "share" | "backup">("none");
+  const [copied, setCopied] = useState<"none" | "share" | "backup" | "cloud">("none");
   const [restoreInput, setRestoreInput] = useState("");
   const [restore, setRestore] = useState<RestoreStatus>({ kind: "idle" });
+  const defaultSyncCode = useDefaultSyncCode();
+  const [cloudSyncCodeOverride, setCloudSyncCode] = useState<string | null>(null);
+  const cloudSyncCode = cloudSyncCodeOverride ?? defaultSyncCode;
+  const [cloudPin, setCloudPin] = useState("");
+  const [cloudRestoreCode, setCloudRestoreCode] = useState("");
+  const [cloudBusy, setCloudBusy] = useState<"idle" | "saving" | "loading">("idle");
+  const [cloudStatus, setCloudStatus] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const restoreId = useId();
   const fileId = useId();
+  const cloudCodeId = useId();
+  const cloudPinId = useId();
+  const cloudRestoreId = useId();
+  const cloudAvailable = isCloudSyncConfigured();
 
   const todayIso = useTodayIsoDate();
   const summary = buildProgressSummary(progress, pupilPerson.name, band, todayIso);
   const today = useTodayLabel();
 
-  async function copyText(text: string, which: "share" | "backup") {
+  async function copyText(text: string, which: "share" | "backup" | "cloud") {
     try {
       await navigator.clipboard.writeText(text);
       setCopied(which);
@@ -94,6 +125,50 @@ export function ProgressReport() {
     } catch {
       setCopied("none");
     }
+  }
+
+  async function handleCloudSave(e: React.FormEvent) {
+    e.preventDefault();
+    setCloudStatus(null);
+    setCloudBusy("saving");
+    const res = await saveCloudBackup({
+      syncCode: cloudSyncCode,
+      pin: cloudPin,
+      progress,
+      pupil: pupilDraft,
+      regionPack: regionPackId,
+    });
+    setCloudBusy("idle");
+    if (!res.ok) {
+      setCloudStatus({ kind: "err", text: res.error });
+      return;
+    }
+    setCloudSyncCode(res.syncCode);
+    setCloudStatus({
+      kind: "ok",
+      text: `Synced to cloud under ${res.syncCode}. Keep your code and PIN safe.`,
+    });
+  }
+
+  async function handleCloudRestore(e: React.FormEvent) {
+    e.preventDefault();
+    setCloudStatus(null);
+    setCloudBusy("loading");
+    const res = await loadCloudBackup(cloudRestoreCode);
+    setCloudBusy("idle");
+    if (!res.ok) {
+      setCloudStatus({ kind: "err", text: res.error });
+      return;
+    }
+    saveProgress(res.progress);
+    savePupilDraft(res.pupil);
+    setRegionPackId(res.regionPack);
+    setBand(null);
+    setCloudSyncCode(res.syncCode);
+    setCloudStatus({
+      kind: "ok",
+      text: `Restored ${res.nickname}'s cloud progress (${res.progress.totalSolved} solved) from ${res.syncCode}.`,
+    });
   }
 
   async function handleShare() {
@@ -224,9 +299,8 @@ export function ProgressReport() {
                   aria-pressed={band === b}
                   data-testid={`report-band-${b}`}
                   onClick={() => setBand(b)}
-                  className={`min-h-[40px] rounded-lg px-2.5 py-1 font-mono text-xs font-bold cursor-pointer ${
-                    band === b ? "bg-ink text-danfo" : "bg-chalk text-ink hover:bg-danfo/30"
-                  }`}
+                  className={`min-h-[40px] rounded-lg px-2.5 py-1 font-mono text-xs font-bold cursor-pointer ${band === b ? "bg-ink text-danfo" : "bg-chalk text-ink hover:bg-danfo/30"
+                    }`}
                 >
                   {CLASS_BAND_META[b].short}
                   {summary.practicedBands.includes(b) && band !== b ? " ·" : ""}
@@ -240,7 +314,7 @@ export function ProgressReport() {
               { label: "Questions solved", value: String(summary.totalSolved) },
               { label: "Rounds played", value: String(summary.totalSessions) },
               { label: "Day streak", value: `${summary.streakDays}d` },
-              { label: "Stamps earned", value: `${summary.stampsInBand}/6` },
+              { label: "Stamps earned", value: `${summary.stampsInBand}/${summary.worlds.length}` },
             ].map((s) => (
               <div key={s.label} className="rounded-xl border-2 border-ink bg-danfo/20 p-3">
                 <dt className="font-mono text-[11px] font-bold uppercase text-ink/75">{s.label}</dt>
@@ -458,11 +532,132 @@ export function ProgressReport() {
                   data-testid="report-restore-done"
                   className="rounded-lg border-2 border-ink bg-chalk text-ink px-3 py-2 text-sm font-bold border-t-8 border-t-leaf"
                 >
-                  Progress restored. Welcome back!
+                  Progress restored on this device.
                 </p>
               )}
             </div>
           </div>
+        </section>
+
+        {/* Optional Cloud Sync (Supabase · Low-PII Sync Code + PIN) */}
+        <section
+          aria-label="Optional cloud sync"
+          data-testid="cloud-sync-card"
+          className="rounded-2xl border-2 border-ink border-b-4 bg-chalk text-ink p-4 sm:p-6 flex flex-col gap-4 print:hidden"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <span className="inline-block rounded-full border-2 border-ink bg-leaf text-chalk px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase">
+                Optional Cloud Sync · No Email Needed
+              </span>
+              <h2 className="font-display text-lg sm:text-xl mt-1">
+                Sync Progress Across Phones
+              </h2>
+              <p className="text-xs sm:text-sm text-ink/80 mt-0.5">
+                Save your progress with a private Sync Code and 4-digit PIN. Works 100% offline —
+                sync only when you want to move devices.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <form
+              onSubmit={handleCloudSave}
+              className="rounded-xl border-2 border-ink bg-danfo/20 p-3.5 flex flex-col gap-2.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor={cloudCodeId} className="font-mono text-xs font-bold uppercase">
+                  Your Sync Code
+                </label>
+                <button
+                  type="button"
+                  onClick={() => copyText(cloudSyncCode, "cloud")}
+                  className="rounded-lg border-2 border-ink bg-chalk px-2 py-0.5 font-mono text-[10px] font-bold uppercase cursor-pointer hover:bg-danfo"
+                >
+                  {copied === "cloud" ? "Copied" : "Copy"}
+                </button>
+              </div>
+              <input
+                id={cloudCodeId}
+                name="cloud-sync-code"
+                data-testid="cloud-sync-code-input"
+                type="text"
+                maxLength={14}
+                value={cloudSyncCode}
+                onChange={(e) => setCloudSyncCode(e.target.value.toUpperCase())}
+                className="min-h-[44px] rounded-xl border-2 border-ink bg-chalk px-3 py-2 font-mono text-sm font-bold uppercase"
+              />
+              <label htmlFor={cloudPinId} className="font-mono text-xs font-bold uppercase">
+                Protect With PIN (4–12 chars)
+              </label>
+              <input
+                id={cloudPinId}
+                name="cloud-sync-pin"
+                data-testid="cloud-sync-pin-input"
+                type="password"
+                maxLength={12}
+                required
+                placeholder="e.g. 2026"
+                value={cloudPin}
+                onChange={(e) => setCloudPin(e.target.value)}
+                className="min-h-[44px] rounded-xl border-2 border-ink bg-chalk px-3 py-2 font-mono text-sm font-bold"
+              />
+              <button
+                type="submit"
+                disabled={!cloudAvailable || cloudBusy !== "idle"}
+                data-testid="cloud-save-btn"
+                className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-adire text-chalk px-4 py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-ink disabled:opacity-50"
+              >
+                {cloudBusy === "saving" ? "Saving..." : "Save to Cloud"}
+              </button>
+            </form>
+
+            <form
+              onSubmit={handleCloudRestore}
+              className="rounded-xl border-2 border-ink bg-chalk p-3.5 flex flex-col gap-2.5 justify-between"
+            >
+              <div className="flex flex-col gap-2">
+                <label htmlFor={cloudRestoreId} className="font-mono text-xs font-bold uppercase">
+                  Restore From Another Phone
+                </label>
+                <p className="text-xs text-ink/75">
+                  Type an existing Sync Code (like SM-XXXX-XXXX) to pull that learner&apos;s saved
+                  progress onto this device.
+                </p>
+                <input
+                  id={cloudRestoreId}
+                  name="cloud-restore-code"
+                  data-testid="cloud-restore-input"
+                  type="text"
+                  maxLength={14}
+                  required
+                  placeholder="SM-XXXX-XXXX"
+                  value={cloudRestoreCode}
+                  onChange={(e) => setCloudRestoreCode(e.target.value.toUpperCase())}
+                  className="min-h-[44px] rounded-xl border-2 border-ink bg-chalk px-3 py-2 font-mono text-sm font-bold uppercase"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={!cloudAvailable || cloudBusy !== "idle"}
+                data-testid="cloud-restore-btn"
+                className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-leaf text-chalk px-4 py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-ink disabled:opacity-50"
+              >
+                {cloudBusy === "loading" ? "Restoring..." : "Restore From Cloud"}
+              </button>
+            </form>
+          </div>
+
+          {cloudStatus && (
+            <p
+              role="status"
+              data-testid="cloud-sync-status"
+              className={`rounded-xl border-2 border-ink px-3 py-2 text-xs sm:text-sm font-bold ${cloudStatus.kind === "ok" ? "bg-leaf text-chalk" : "bg-laterite text-chalk"
+                }`}
+            >
+              {cloudStatus.text}
+            </p>
+          )}
         </section>
       </div>
     </main>

@@ -19,6 +19,8 @@ const PRACTICE_WORLDS: readonly Exclude<WorldId, "exam-hall">[] = [
   "football",
   "workshop",
   "solar-lab",
+  "tailor",
+  "clinic",
 ];
 
 export type DiagnosticRecord = {

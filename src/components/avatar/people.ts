@@ -76,6 +76,30 @@ export const PEOPLE = {
     outfitColor: "adire",
     prop: "tablet",
   },
+  "aunty-shade": {
+    id: "aunty-shade",
+    name: "Aunty Shade",
+    size: "adult",
+    skin: 4,
+    hair: "braids",
+    headwear: "headtie",
+    headwearColor: "danfo",
+    outfit: "ankara-wrap",
+    outfitColor: "adire",
+    prop: "tape-measure",
+  },
+  "nurse-funke": {
+    id: "nurse-funke",
+    name: "Nurse Funke",
+    size: "adult",
+    skin: 5,
+    hair: "cornrows",
+    headwear: "nurse-cap",
+    headwearColor: "leaf",
+    outfit: "lab-coat",
+    outfitColor: "leaf",
+    prop: "stethoscope",
+  },
 } as const satisfies Record<string, PersonSpec>;
 
 export type NamedPersonId = keyof typeof PEOPLE;

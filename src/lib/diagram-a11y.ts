@@ -77,6 +77,10 @@ export function describeVisualDiagram(
           return `Compass bearing clockwise from North showing ${[diagram.angleArc, ...cleanLabels].filter(Boolean).join(", ")}.`;
         case "cylinder":
           return `Cylinder with dimensions ${labelsPart}.${anglePart}`;
+        case "cone":
+          return `Cone with dimensions ${labelsPart}.${anglePart}`;
+        case "sphere":
+          return `Sphere with dimensions ${labelsPart}.${anglePart}`;
         case "sector":
           return `Circle sector with ${[diagram.angleArc ? `angle ${diagram.angleArc}` : "", labelsPart].filter(Boolean).join(", ")}.`;
       }

@@ -7,6 +7,8 @@ import { PoseGroup, ShadowEllipse } from "./PoseGroup";
 import { SKIN_VAR, type AvatarTransforms, type PartContext } from "./types";
 
 export function sleeveFraction(outfit: Outfit): number {
+  if (outfit === "agbada") return 0.78;
+  if (outfit === "lab-coat") return 0.72;
   if (outfit === "kaftan") return 0.66;
   if (outfit === "ankara-wrap") return 0.52;
   return 0.42;

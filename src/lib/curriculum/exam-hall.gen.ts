@@ -9,10 +9,12 @@ import type {
   WeakTopicEntry,
   WorldId,
 } from "@/lib/progress-storage";
+import { generateClinicProblems } from "./clinic.gen";
 import { generateFootballProblems } from "./football.gen";
 import { generateMarketProblems } from "./market.gen";
 import { generateMotorParkProblems } from "./motor-park.gen";
 import { generateSolarLabProblems } from "./solar-lab.gen";
+import { generateTailorProblems } from "./tailor.gen";
 import type { GeneratedProblem, Rng } from "./types";
 import { generateWorkshopProblems } from "./workshop.gen";
 
@@ -36,6 +38,10 @@ function generateFromWorld(
       return generateWorkshopProblems(band, rng, topicId, options);
     case "solar-lab":
       return generateSolarLabProblems(band, rng, topicId, options);
+    case "tailor":
+      return generateTailorProblems(band, rng, topicId, options);
+    case "clinic":
+      return generateClinicProblems(band, rng, topicId, options);
   }
 }
 
@@ -53,6 +59,8 @@ export function generateExamHallProblems(
     "football",
     "workshop",
     "solar-lab",
+    "tailor",
+    "clinic",
   ];
 
   // Direct regeneration of a specific source topic if recycled during Exam Hall.

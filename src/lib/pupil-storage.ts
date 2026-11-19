@@ -7,11 +7,15 @@ import { DEFAULT_PUPIL } from "@/components/avatar/people";
 import {
   FACES,
   HAIRS,
+  OUTFITS,
+  PROPS,
   PUPIL_GENDERS,
   type Face,
   type Hair,
   type Headwear,
+  type Outfit,
   type PersonSpec,
+  type Prop,
   type PupilGender,
   type Size,
 } from "@/components/avatar/pivots";
@@ -23,10 +27,35 @@ export const MAX_NICKNAME_LENGTH = 16;
 export const PUPIL_HEADWEARS = [
   "cap",
   "hijab",
+  "headtie",
+  "fila",
   "hard-hat",
+  "nurse-cap",
 ] as const satisfies readonly Headwear[];
 
+export const PUPIL_OUTFITS = [
+  "school-uniform",
+  "football-jersey",
+  "ankara-wrap",
+  "kaftan",
+  "agbada",
+  "lab-coat",
+  "tee-and-jeans",
+] as const satisfies readonly Outfit[];
+
+export const PUPIL_PROPS = [
+  "school-bag",
+  "pen",
+  "whistle",
+  "set-square",
+  "tablet",
+  "tape-measure",
+  "stethoscope",
+] as const satisfies readonly Prop[];
+
 export type PupilHeadwear = (typeof PUPIL_HEADWEARS)[number];
+export type PupilOutfit = (typeof PUPIL_OUTFITS)[number];
+export type PupilProp = (typeof PUPIL_PROPS)[number];
 
 export type PupilDraft = {
   gender: PupilGender;
@@ -35,7 +64,9 @@ export type PupilDraft = {
   headwear?: PupilHeadwear;
   headwearColor?: Token;
   face?: Face;
+  outfit?: PupilOutfit;
   outfitColor: Token;
+  prop?: PupilProp;
   nickname: string;
 };
 
@@ -82,9 +113,19 @@ export function sanitizePupilDraft(raw: unknown): PupilDraft {
       : "danfo"
     : undefined;
   const face = isInList(FACES, obj.face) ? obj.face : undefined;
+  const outfit =
+    isInList(OUTFITS, obj.outfit) && obj.outfit !== "school-uniform"
+      ? (obj.outfit as PupilOutfit)
+      : undefined;
   const outfitColor = isInList(TOKENS, obj.outfitColor)
     ? obj.outfitColor
     : DEFAULT_PUPIL_DRAFT.outfitColor;
+  const prop =
+    isInList(PROPS, obj.prop) &&
+      isInList(PUPIL_PROPS, obj.prop) &&
+      obj.prop !== "school-bag"
+      ? obj.prop
+      : undefined;
   const nickname = sanitizeNickname(obj.nickname);
 
   return {
@@ -93,7 +134,9 @@ export function sanitizePupilDraft(raw: unknown): PupilDraft {
     hair,
     ...(headwear ? { headwear, headwearColor } : {}),
     ...(face ? { face } : {}),
+    ...(outfit ? { outfit } : {}),
     outfitColor,
+    ...(prop ? { prop } : {}),
     nickname,
   };
 }
@@ -123,9 +166,9 @@ export function buildPersonSpec(
       ? { headwear: clean.headwear, headwearColor: clean.headwearColor ?? "danfo" }
       : {}),
     ...(clean.face ? { face: clean.face } : {}),
-    outfit: "school-uniform",
+    outfit: clean.outfit ?? "school-uniform",
     outfitColor: clean.outfitColor,
-    prop: DEFAULT_PUPIL.prop,
+    prop: clean.prop ?? DEFAULT_PUPIL.prop,
   };
 }
 
@@ -180,7 +223,7 @@ export function clearPupilDraft(): PupilDraft {
 
 function subscribe(onStoreChange: () => void): () => void {
   if (typeof window === "undefined") {
-    return () => {};
+    return () => { };
   }
   const onStorage = (event: StorageEvent) => {
     if (event.key === null || event.key === PUPIL_STORAGE_KEY) {

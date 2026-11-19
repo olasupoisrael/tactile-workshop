@@ -34,9 +34,11 @@ export type HomeworkConfig = {
   timerMinutes: HomeworkTimerMinutes;
   title: string;
   secondaryFocus: SecondaryFocus;
+  classCode?: string;
 };
 
 const SAFE_TOPIC_RE = /^[a-z0-9-]{2,40}$/i;
+const SAFE_CLASS_RE = /^CLS-[A-Z0-9]{6}$/;
 
 export function sanitizeHomeworkTitle(raw: string): string {
   return raw.replace(/[\r\n\t<>]+/g, " ").trim().slice(0, 48);
@@ -56,6 +58,10 @@ export function buildHomeworkQuery(cfg: HomeworkConfig): string {
   }
   if (cfg.band === "sss" && cfg.secondaryFocus !== "all") {
     params.set("f", cfg.secondaryFocus);
+  }
+  const cleanClass = cfg.classCode?.trim().toUpperCase();
+  if (cleanClass && SAFE_CLASS_RE.test(cleanClass)) {
+    params.set("c", cleanClass);
   }
   const cleanTitle = sanitizeHomeworkTitle(cfg.title);
   if (cleanTitle) {
@@ -97,6 +103,9 @@ export function parseHomeworkQuery(search: string): HomeworkConfig | null {
   const secondaryFocus: SecondaryFocus =
     rawFocus === "core" || rawFocus === "further" ? rawFocus : "all";
 
+  const rawClass = params.get("c")?.trim().toUpperCase();
+  const classCode = rawClass && SAFE_CLASS_RE.test(rawClass) ? rawClass : undefined;
+
   const title =
     sanitizeHomeworkTitle(params.get("title") ?? "") ||
     `${WORLD_META_MAP[worldId].title.en} (${CLASS_BAND_META[band].short}) Homework`;
@@ -110,6 +119,7 @@ export function parseHomeworkQuery(search: string): HomeworkConfig | null {
     timerMinutes,
     title,
     secondaryFocus,
+    ...(classCode ? { classCode } : {}),
   };
 }
 

@@ -36,6 +36,10 @@ function defaultOutfitToken(outfit: PartContext["spec"]["outfit"]): Token {
       return "laterite";
     case "kaftan":
       return "adire";
+    case "agbada":
+      return "adire";
+    case "lab-coat":
+      return "leaf";
     case "tee-and-jeans":
       return "adire";
   }
@@ -322,13 +326,15 @@ export function OutfitBottomPart({
     );
   }
 
-  // Full trousers for kaftan and tee-and-jeans.
+  // Full trousers for kaftan, agbada, lab-coat, and tee-and-jeans.
   const pantColor =
-    spec.outfit === "kaftan"
+    spec.outfit === "kaftan" || spec.outfit === "agbada"
       ? color
-      : colorToken === "adire"
-        ? v("ink")
-        : v("adire");
+      : spec.outfit === "lab-coat"
+        ? v("adire")
+        : colorToken === "adire"
+          ? v("ink")
+          : v("adire");
 
   return (
     <g id={id}>
@@ -391,9 +397,24 @@ export function OutfitTopPart({
   const bot = geo.torsoBottomY + 4;
   const hw = geo.torsoWidth / 2 + 2;
 
-  const shirtFill = spec.outfit === "school-uniform" ? v("chalk") : color;
-  const tunicBottom = spec.outfit === "kaftan" ? geo.kneeL.y + 4 : bot;
-  const flare = spec.outfit === "kaftan" ? 3 : spec.outfit === "ankara-wrap" ? 4 : 0;
+  const shirtFill =
+    spec.outfit === "school-uniform" || spec.outfit === "lab-coat"
+      ? v("chalk")
+      : color;
+  const tunicBottom =
+    spec.outfit === "kaftan" || spec.outfit === "agbada"
+      ? geo.kneeL.y + 8
+      : spec.outfit === "lab-coat"
+        ? geo.kneeL.y - 2
+        : bot;
+  const flare =
+    spec.outfit === "agbada"
+      ? 10
+      : spec.outfit === "kaftan" || spec.outfit === "lab-coat"
+        ? 4
+        : spec.outfit === "ankara-wrap"
+          ? 4
+          : 0;
 
   // Natural collar-to-shoulder slope matching BodyParts TorsoPart.
   const torsoPath = `M ${100 - 14} ${top} L ${100 + 14} ${top} Q ${100 + hw} ${top + 2} ${100 + hw} ${top + 13} L ${100 + hw + flare} ${tunicBottom} L ${100 - hw - flare} ${tunicBottom} L ${100 - hw} ${top + 13} Q ${100 - hw} ${top + 2} ${100 - 14} ${top} Z`;
@@ -555,6 +576,102 @@ export function OutfitTopPart({
               y2={tunicBottom - 6}
               stroke={accentGold}
               strokeWidth={3.2}
+            />
+          </g>
+        )}
+
+        {!stickerPass && spec.outfit === "agbada" && (
+          <g>
+            {/* Iconic Nigerian Agbada: grand embroidered V-placket, twin chest diamonds & hem border */}
+            <path
+              d={`M 84 ${top + 2} L 100 ${top + 24} L 116 ${top + 2}`}
+              fill="none"
+              stroke={accentGold}
+              strokeWidth={5}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <rect
+              x={95}
+              y={top + 20}
+              width={10}
+              height={spec.size === "adult" ? 66 : 48}
+              fill={accentGold}
+              stroke={v("ink")}
+              strokeWidth={2.4}
+            />
+            <polygon
+              points={`84,${top + 38} 91,${top + 48} 84,${top + 58} 77,${top + 48}`}
+              fill={accentGold}
+              stroke={v("ink")}
+              strokeWidth={2}
+            />
+            <polygon
+              points={`116,${top + 38} 123,${top + 48} 116,${top + 58} 109,${top + 48}`}
+              fill={accentGold}
+              stroke={v("ink")}
+              strokeWidth={2}
+            />
+            <line
+              x1={100 - hw - flare + 3}
+              y1={tunicBottom - 8}
+              x2={100 + hw + flare - 3}
+              y2={tunicBottom - 8}
+              stroke={accentGold}
+              strokeWidth={4.5}
+            />
+          </g>
+        )}
+
+        {!stickerPass && spec.outfit === "lab-coat" && (
+          <g>
+            {/* Medical / STEM white coat over coloured inner top, lapels, buttons & ID clip */}
+            <polygon
+              points={`88,${top + 1} 112,${top + 1} 100,${top + 32}`}
+              fill={colorToken === "chalk" ? v("leaf") : color}
+              stroke={v("ink")}
+              strokeWidth={2.4}
+              strokeLinejoin="round"
+            />
+            <line
+              x1={100}
+              y1={top + 32}
+              x2={100}
+              y2={tunicBottom - 2}
+              stroke={v("ink")}
+              strokeWidth={2.6}
+            />
+            <circle cx={105} cy={top + 46} r={2.4} fill={v("ink")} />
+            <circle cx={105} cy={top + 64} r={2.4} fill={v("ink")} />
+            <rect
+              x={108}
+              y={top + 26}
+              width={13}
+              height={10}
+              rx={2}
+              fill={colorToken === "chalk" ? v("leaf") : color}
+              stroke={v("ink")}
+              strokeWidth={2}
+            />
+            <rect
+              x={108}
+              y={bot - 16}
+              width={15}
+              height={16}
+              rx={2}
+              fill={v("chalk")}
+              stroke={v("ink")}
+              strokeWidth={2.2}
+            />
+            <rect
+              x={100 - hw + 6}
+              y={bot - 16}
+              width={15}
+              height={16}
+              rx={2}
+              fill={v("chalk")}
+              stroke={v("ink")}
+              strokeWidth={2.2}
             />
           </g>
         )}

@@ -8,11 +8,13 @@ import type {
   WeakTopicEntry,
   WorldId,
 } from "@/lib/progress-storage";
+import { generateClinicProblems } from "./clinic.gen";
 import { generateExamHallProblems } from "./exam-hall.gen";
 import { generateFootballProblems } from "./football.gen";
 import { generateMarketProblems } from "./market.gen";
 import { generateMotorParkProblems } from "./motor-park.gen";
 import { generateSolarLabProblems } from "./solar-lab.gen";
+import { generateTailorProblems } from "./tailor.gen";
 import { createRng, type GeneratedProblem, type WorldMeta } from "./types";
 import { generateWorkshopProblems } from "./workshop.gen";
 
@@ -213,6 +215,82 @@ export const CURRICULUM_WORLDS: readonly WorldMeta[] = [
     },
   },
   {
+    id: "tailor",
+    route: "/tailor",
+    hostId: "aunty-shade",
+    title: { en: "Tailor & Fabric Studio", pcm: "Tailor & Ankara Studio" },
+    tagline: {
+      en: "Decimals, symmetry, nets, transformations, cones, spheres, Earth & linear prog",
+      pcm: "Decimals, symmetry, 3D nets, mirror, cones, spheres & Earth time",
+    },
+    accentToken: "ankara",
+    bandTopics: {
+      p1_3: [
+        { id: "tl-cloth-cm", label: { en: "Cut & join Ankara cm", pcm: "Measure Ankara cloth" } },
+        { id: "tl-pattern-sym", label: { en: "Lines of symmetry", pcm: "Fold symmetry lines" } },
+        { id: "tl-button-array", label: { en: "Button row arrays", pcm: "Count button rows" } },
+        { id: "tl-ribbon-dec", label: { en: "Double & half ribbons", pcm: "Double & half ribbon" } },
+      ],
+      p4_6: [
+        { id: "tl-decimal-cloth", label: { en: "Decimal fabric metres", pcm: "Add decimal cloth" } },
+        { id: "tl-scale-draw", label: { en: "Pattern scale drawings", pcm: "Paper scale length" } },
+        { id: "tl-3d-nets", label: { en: "3D solid nets", pcm: "Fold 3D box nets" } },
+        { id: "tl-reflect-sym", label: { en: "Axis reflection points", pcm: "Mirror point flip" } },
+      ],
+      jss: [
+        { id: "tl-transform-trans", label: { en: "Translation vectors", pcm: "Shift pattern vector" } },
+        { id: "tl-enlarge-scale", label: { en: "Enlargement & k² area", pcm: "Enlarge pattern area" } },
+        { id: "tl-cone-vol", label: { en: "Cone volume (⅓πr²h)", pcm: "Cone hat volume" } },
+        { id: "tl-rotation-90", label: { en: "Origin rotation 90°/180°", pcm: "Turn pattern 90°/180°" } },
+      ],
+      sss: [
+        { id: "tl-sphere-hemi", label: { en: "Sphere & hemisphere area", pcm: "Sphere surface area" }, track: "core" },
+        { id: "tl-frustum-cone", label: { en: "Cone & frustum area", pcm: "Cone & frustum CSA" }, track: "core" },
+        { id: "tl-earth-latlong", label: { en: "Earth geometry (lat/long)", pcm: "Longitude & time diff" }, track: "core" },
+        { id: "tl-matrix-trans", label: { en: "Matrix transformations", pcm: "Further: Matrix maps" }, track: "further" },
+        { id: "tl-linear-prog", label: { en: "Linear programming max", pcm: "Further: Linear prog" }, track: "further" },
+      ],
+    },
+  },
+  {
+    id: "clinic",
+    route: "/clinic",
+    hostId: "nurse-funke",
+    title: { en: "Community Clinic", pcm: "Community Clinic" },
+    tagline: {
+      en: "Dosage, rates, grouped stats, inverse/partial variation, IQR, σ & half-life",
+      pcm: "Dosage, grouped mean, inverse variation, IQR, σ & half-life",
+    },
+    accentToken: "leaf",
+    bandTopics: {
+      p1_3: [
+        { id: "cl-temp-read", label: { en: "Thermometer readings", pcm: "Check fever meter" } },
+        { id: "cl-dose-ml", label: { en: "Syrup dosage (mL)", pcm: "Daily syrup spoons" } },
+        { id: "cl-mass-g", label: { en: "Clinic supply weights", pcm: "Weigh clinic packs" } },
+        { id: "cl-tally-ward", label: { en: "Ward patient chart", pcm: "Clinic ward chart" } },
+      ],
+      p4_6: [
+        { id: "cl-litre-ml", label: { en: "Litres to millilitres", pcm: "Convert L to mL" } },
+        { id: "cl-unit-dose", label: { en: "Weight-based dosage", pcm: "Dose per kg weight" } },
+        { id: "cl-time-dose", label: { en: "Medicine schedule clock", pcm: "Next dose time" } },
+        { id: "cl-pct-vax", label: { en: "Immunization %", pcm: "Clinic immunization %" } },
+      ],
+      jss: [
+        { id: "cl-inverse-var", label: { en: "Inverse variation", pcm: "Inverse variation" } },
+        { id: "cl-grouped-mean", label: { en: "Grouped frequency mean", pcm: "Grouped table mean" } },
+        { id: "cl-cum-freq", label: { en: "Cumulative frequency", pcm: "Cumulative total" } },
+        { id: "cl-hire-tax", label: { en: "Hire purchase & PAYE tax", pcm: "Hire purchase & tax" } },
+      ],
+      sss: [
+        { id: "cl-quartile-iqr", label: { en: "Quartiles & IQR", pcm: "Quartiles & IQR" }, track: "core" },
+        { id: "cl-std-dev", label: { en: "Standard deviation σ", pcm: "Standard deviation σ" }, track: "core" },
+        { id: "cl-partial-var", label: { en: "Partial variation", pcm: "Partial variation" }, track: "core" },
+        { id: "cl-exp-decay", label: { en: "Exponential half-life", pcm: "Further: Half-life decay" }, track: "further" },
+        { id: "cl-binomial-exp", label: { en: "Binomial & partial frac", pcm: "Further: Binomial & PF" }, track: "further" },
+      ],
+    },
+  },
+  {
     id: "exam-hall",
     route: "/exam-hall",
     hostId: "mr-bello",
@@ -296,6 +374,10 @@ export function generateWorldSession(
       return generateWorkshopProblems(band, rng, undefined, { count, secondaryFocus });
     case "solar-lab":
       return generateSolarLabProblems(band, rng, undefined, { count, secondaryFocus });
+    case "tailor":
+      return generateTailorProblems(band, rng, undefined, { count, secondaryFocus });
+    case "clinic":
+      return generateClinicProblems(band, rng, undefined, { count, secondaryFocus });
     case "exam-hall":
       return generateExamHallProblems(
         band,
@@ -326,6 +408,10 @@ export function generateVariantForProblem(
       return generateWorkshopProblems(band, rng, topicId)[0]!;
     case "solar-lab":
       return generateSolarLabProblems(band, rng, topicId)[0]!;
+    case "tailor":
+      return generateTailorProblems(band, rng, topicId)[0]!;
+    case "clinic":
+      return generateClinicProblems(band, rng, topicId)[0]!;
     case "exam-hall":
       return generateExamHallProblems(band, rng, [], topicId)[0]!;
   }

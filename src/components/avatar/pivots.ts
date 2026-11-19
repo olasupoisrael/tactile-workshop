@@ -10,16 +10,26 @@ export type Hair =
   | "low-cut"
   | "short-natural"
   | "afro"
+  | "puffs"
   | "cornrows"
   | "braids"
+  | "locs"
   | "bald";
-export type Headwear = "cap" | "headtie" | "hijab" | "hard-hat";
+export type Headwear =
+  | "cap"
+  | "headtie"
+  | "hijab"
+  | "hard-hat"
+  | "fila"
+  | "nurse-cap";
 export type Face = "glasses";
 export type Outfit =
   | "school-uniform"
   | "football-jersey"
   | "ankara-wrap"
   | "kaftan"
+  | "agbada"
+  | "lab-coat"
   | "tee-and-jeans";
 export type Prop =
   | "naira-notes"
@@ -28,7 +38,9 @@ export type Prop =
   | "pen"
   | "school-bag"
   | "set-square"
-  | "tablet";
+  | "tablet"
+  | "tape-measure"
+  | "stethoscope";
 export type Pose = "idle" | "run" | "jump" | "cheer" | "oops" | "think";
 export type Mood = "neutral" | "happy" | "surprised" | "worried" | "determined";
 
@@ -53,8 +65,10 @@ export const HAIRS: readonly Hair[] = [
   "low-cut",
   "short-natural",
   "afro",
+  "puffs",
   "cornrows",
   "braids",
+  "locs",
   "bald",
 ];
 export const HEADWEARS: readonly Headwear[] = [
@@ -62,6 +76,8 @@ export const HEADWEARS: readonly Headwear[] = [
   "headtie",
   "hijab",
   "hard-hat",
+  "fila",
+  "nurse-cap",
 ];
 export const FACES: readonly Face[] = ["glasses"];
 export const OUTFITS: readonly Outfit[] = [
@@ -69,6 +85,8 @@ export const OUTFITS: readonly Outfit[] = [
   "football-jersey",
   "ankara-wrap",
   "kaftan",
+  "agbada",
+  "lab-coat",
   "tee-and-jeans",
 ];
 export const PROPS: readonly Prop[] = [
@@ -79,6 +97,8 @@ export const PROPS: readonly Prop[] = [
   "school-bag",
   "set-square",
   "tablet",
+  "tape-measure",
+  "stethoscope",
 ];
 export const POSES: readonly Pose[] = [
   "idle",

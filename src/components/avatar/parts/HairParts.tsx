@@ -188,6 +188,67 @@ export function HairBackPart({
     );
   }
 
+  if (spec.hair === "puffs") {
+    const hs = hairStyleProps(stickerPass);
+    const puffY = top + 4;
+    const puffDx = 30;
+    const puffR = 16;
+    return (
+      <PoseGroup id={id} transform={transforms.head}>
+        <circle cx={cx - puffDx} cy={puffY} r={puffR} {...hs} />
+        <circle cx={cx + puffDx} cy={puffY} r={puffR} {...hs} />
+        {!stickerPass && (
+          <g fill="none" stroke={v("hairRim")} strokeWidth={1.8} strokeLinecap="round">
+            <path d={`M ${cx - puffDx - 8} ${puffY - 4} Q ${cx - puffDx} ${puffY - 11} ${cx - puffDx + 7} ${puffY - 4}`} />
+            <path d={`M ${cx + puffDx - 7} ${puffY - 4} Q ${cx + puffDx} ${puffY - 11} ${cx + puffDx + 8} ${puffY - 4}`} />
+          </g>
+        )}
+      </PoseGroup>
+    );
+  }
+
+  if (spec.hair === "locs") {
+    const endY = geo.torsoTopY + (spec.size === "adult" ? 44 : 34);
+    const startY = cy - 12;
+    const hs = hairStyleProps(stickerPass);
+    return (
+      <PoseGroup id={id} transform={transforms.head}>
+        <path
+          d={curvedStrandPath(cx - rx + 5, startY, cx - rx - 15, cy + 24, cx - rx - 13, endY - 10, 6.2, 5.4)}
+          {...hs}
+        />
+        <path
+          d={curvedStrandPath(cx - rx + 2, startY + 5, cx - rx - 7, cy + 29, cx - rx - 5, endY, 6.2, 5.4)}
+          {...hs}
+        />
+        <path
+          d={curvedStrandPath(cx - rx + 11, startY + 9, cx - rx + 2, cy + 32, cx - rx + 4, endY - 5, 5.8, 5)}
+          {...hs}
+        />
+        <path
+          d={curvedStrandPath(cx + rx - 5, startY, cx + rx + 15, cy + 24, cx + rx + 13, endY - 10, 6.2, 5.4)}
+          {...hs}
+        />
+        <path
+          d={curvedStrandPath(cx + rx - 2, startY + 5, cx + rx + 7, cy + 29, cx + rx + 5, endY, 6.2, 5.4)}
+          {...hs}
+        />
+        <path
+          d={curvedStrandPath(cx + rx - 11, startY + 9, cx + rx - 2, cy + 32, cx + rx - 4, endY - 5, 5.8, 5)}
+          {...hs}
+        />
+        {!stickerPass && (
+          <g stroke={v("hairRim")} strokeWidth={1.8} strokeLinecap="round">
+            <line x1={cx - rx - 17} y1={cy + 20} x2={cx - rx - 8} y2={cy + 22} />
+            <line x1={cx - rx - 11} y1={cy + 36} x2={cx - rx - 1} y2={cy + 38} />
+            <line x1={cx + rx + 8} y1={cy + 22} x2={cx + rx + 17} y2={cy + 20} />
+            <line x1={cx + rx + 1} y1={cy + 38} x2={cx + rx + 11} y2={cy + 36} />
+          </g>
+        )}
+      </PoseGroup>
+    );
+  }
+
   return stickerPass ? null : <g id="hair-back" />;
 }
 
@@ -300,6 +361,76 @@ export function HairFrontPart({
             <path d={`M ${cx} ${top + 18} L ${cx} ${top - 7}`} />
             <path d={`M ${cx + 13} ${top + 19} Q ${cx + 11} ${top + 2} ${cx + 7} ${top - 6}`} />
             <path d={`M ${cx + 25} ${top + 22} Q ${cx + 21} ${top + 4} ${cx + 14} ${top - 4}`} />
+          </g>
+        )}
+      </PoseGroup>
+    );
+  }
+
+  if (spec.hair === "puffs") {
+    return (
+      <PoseGroup id={id} transform={transforms.head}>
+        <path
+          d={[
+            `M ${cx - rx + 2} ${cy - 6}`,
+            `C ${cx - rx - 1} ${top - 5}, ${cx - 6} ${top - 7}, ${cx} ${top - 4}`,
+            `C ${cx + 6} ${top - 7}, ${cx + rx + 1} ${top - 5}, ${cx + rx - 2} ${cy - 6}`,
+            `Q ${cx + 12} ${top + 17} ${cx} ${top + 14}`,
+            `Q ${cx - 12} ${top + 17} ${cx - rx + 2} ${cy - 6}`,
+            "Z",
+          ].join(" ")}
+          {...hs}
+        />
+        {!stickerPass && (
+          <g>
+            <line x1={cx} y1={top - 4} x2={cx} y2={top + 14} stroke={v("hairRim")} strokeWidth={1.9} strokeLinecap="round" />
+            <rect
+              x={cx - 28}
+              y={top + 4}
+              width={11}
+              height={5.5}
+              rx={2.5}
+              transform={`rotate(-32, ${cx - 22}, ${top + 7})`}
+              fill={v("danfo")}
+              stroke={v("ink")}
+              strokeWidth={1.8}
+            />
+            <rect
+              x={cx + 17}
+              y={top + 4}
+              width={11}
+              height={5.5}
+              rx={2.5}
+              transform={`rotate(32, ${cx + 22}, ${top + 7})`}
+              fill={v("danfo")}
+              stroke={v("ink")}
+              strokeWidth={1.8}
+            />
+          </g>
+        )}
+      </PoseGroup>
+    );
+  }
+
+  if (spec.hair === "locs") {
+    return (
+      <PoseGroup id={id} transform={transforms.head}>
+        <path
+          d={[
+            `M ${cx - rx + 1} ${cy - 5}`,
+            `C ${cx - rx - 3} ${top - 7}, ${cx - 8} ${top - 9}, ${cx} ${top - 7}`,
+            `C ${cx + 8} ${top - 9}, ${cx + rx + 3} ${top - 7}, ${cx + rx - 1} ${cy - 5}`,
+            `Q ${cx + 14} ${top + 18} ${cx} ${top + 16}`,
+            `Q ${cx - 14} ${top + 18} ${cx - rx + 1} ${cy - 5}`,
+            "Z",
+          ].join(" ")}
+          {...hs}
+        />
+        {!stickerPass && (
+          <g fill="none" stroke={v("hairRim")} strokeWidth={2} strokeLinecap="round">
+            <path d={`M ${cx - 16} ${top - 5} Q ${cx - 18} ${top + 6} ${cx - 14} ${top + 16}`} />
+            <path d={`M ${cx} ${top - 7} L ${cx} ${top + 16}`} />
+            <path d={`M ${cx + 16} ${top - 5} Q ${cx + 18} ${top + 6} ${cx + 14} ${top + 16}`} />
           </g>
         )}
       </PoseGroup>
@@ -437,6 +568,73 @@ export function HeadwearPart({
           d={`M ${cx - rx - 8} ${top + 20} Q ${cx + 6} ${top + 12} ${cx + rx + 18} ${top + 21} Q ${cx + 6} ${top + 27} ${cx - rx - 8} ${top + 20} Z`}
           {...hw}
         />
+      </PoseGroup>
+    );
+  }
+
+  if (spec.headwear === "fila") {
+    // Classic Nigerian folded Yoruba Fila cap leaning gracefully toward one temple.
+    const trimStroke = spec.headwearColor === "danfo" ? v("ink") : v("danfo");
+    return (
+      <PoseGroup id={id} transform={transforms.head}>
+        <path
+          d={[
+            `M ${cx - rx - 2} ${top + 22}`,
+            `L ${cx - rx + 2} ${top - 4}`,
+            `Q ${cx + 4} ${top - 14} ${cx + rx + 6} ${top - 8}`,
+            `L ${cx + rx + 2} ${top + 22}`,
+            `Q ${cx} ${top + 15} ${cx - rx - 2} ${top + 22}`,
+            "Z",
+          ].join(" ")}
+          {...hw}
+        />
+        {!stickerPass && (
+          <g fill="none" strokeLinecap="round">
+            <path
+              d={`M ${cx - rx} ${top + 13} Q ${cx + 2} ${top + 5} ${cx + rx + 2} ${top + 13}`}
+              stroke={trimStroke}
+              strokeWidth={3.2}
+            />
+            <path
+              d={`M ${cx - rx + 4} ${top + 4} Q ${cx + 6} ${top - 4} ${cx + rx + 3} ${top + 2}`}
+              stroke={v("ink")}
+              strokeWidth={2.2}
+            />
+          </g>
+        )}
+      </PoseGroup>
+    );
+  }
+
+  if (spec.headwear === "nurse-cap") {
+    // Crisp peaked clinic nurse cap in Chalk with emerald Leaf or accent cross badge.
+    const badgeColor = spec.headwearColor === "chalk" ? v("leaf") : color;
+    return (
+      <PoseGroup id={id} transform={transforms.head}>
+        <path
+          d={[
+            `M ${cx - rx + 4} ${top + 16}`,
+            `L ${cx - rx + 10} ${top - 10}`,
+            `Q ${cx} ${top - 16} ${cx + rx - 10} ${top - 10}`,
+            `L ${cx + rx - 4} ${top + 16}`,
+            `Q ${cx} ${top + 11} ${cx - rx + 4} ${top + 16}`,
+            "Z",
+          ].join(" ")}
+          {...headwearStyleProps(v("chalk"), stickerPass)}
+        />
+        {!stickerPass && (
+          <g>
+            <path
+              d={`M ${cx - rx + 6} ${top + 11} Q ${cx} ${top + 6} ${cx + rx - 6} ${top + 11}`}
+              fill="none"
+              stroke={badgeColor}
+              strokeWidth={3.2}
+              strokeLinecap="round"
+            />
+            <rect x={cx - 2.5} y={top - 7} width={5} height={13} rx={1} fill={badgeColor} />
+            <rect x={cx - 6.5} y={top - 3} width={13} height={5} rx={1} fill={badgeColor} />
+          </g>
+        )}
       </PoseGroup>
     );
   }

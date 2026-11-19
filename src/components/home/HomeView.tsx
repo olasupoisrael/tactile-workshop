@@ -53,6 +53,8 @@ const WORLD_BG_TOKEN: Record<WorldId, Token> = {
   football: "leaf",
   workshop: "ankara",
   "solar-lab": "adire",
+  tailor: "ankara",
+  clinic: "leaf",
   "exam-hall": "ink",
 };
 
@@ -62,6 +64,8 @@ const PRIMARY_STOP_ALIGN: readonly string[] = [
   "md:self-start md:ml-14 lg:ml-24",
   "md:self-end md:mr-6 lg:mr-12",
   "md:self-start md:ml-4 lg:ml-10",
+  "md:self-end md:mr-8 lg:mr-16",
+  "md:self-start md:ml-10 lg:ml-20",
   "md:self-center",
 ];
 
@@ -105,8 +109,17 @@ const GEOMETRY_TOPICS = new Set([
 
 function classifyTopicDomain(worldId: WorldId, topicId: string): DomainKey {
   if (topicId.startsWith("sl-") || worldId === "solar-lab") return "logic";
-  if (CALCULUS_OR_MOTION_TOPICS.has(topicId)) return "calculus";
-  if (GEOMETRY_TOPICS.has(topicId) || worldId === "workshop") return "geometry";
+  if (CALCULUS_OR_MOTION_TOPICS.has(topicId) || topicId === "cl-exp-decay") return "calculus";
+  if (
+    GEOMETRY_TOPICS.has(topicId) ||
+    worldId === "workshop" ||
+    (worldId === "tailor" && topicId !== "tl-linear-prog")
+  ) {
+    return "geometry";
+  }
+  if (worldId === "clinic" && (topicId === "cl-grouped-mean" || topicId === "cl-cum-freq" || topicId === "cl-quartile-iqr" || topicId === "cl-std-dev")) {
+    return "logic";
+  }
   if (worldId === "motor-park") return "calculus";
   return "algebra";
 }
@@ -615,11 +628,10 @@ function PrimaryPortalView({
                     onClick={() => setClassBand(bandId)}
                     whileTap={motionEnabled ? { scale: 0.96 } : undefined}
                     transition={SPRINGS.snap}
-                    className={`min-h-[38px] rounded-lg px-2 sm:px-3 py-1 font-mono text-xs font-bold cursor-pointer ${
-                      selected
-                        ? "bg-ink text-danfo"
-                        : "bg-chalk text-ink hover:bg-danfo/30"
-                    }`}
+                    className={`min-h-[38px] rounded-lg px-2 sm:px-3 py-1 font-mono text-xs font-bold cursor-pointer ${selected
+                      ? "bg-ink text-danfo"
+                      : "bg-chalk text-ink hover:bg-danfo/30"
+                      }`}
                   >
                     {CLASS_BAND_META[bandId].short}
                   </motion.button>
@@ -706,7 +718,7 @@ function PrimaryPortalView({
               <h1 className="font-display text-2xl sm:text-4xl tracking-tight leading-tight">
                 {lang === "pcm"
                   ? "Follow the Road, One Stop at a Time"
-                  : "Six Stops, Built for Your Pace"}
+                  : "Eight Stops, Built for Your Pace"}
               </h1>
 
               {/* Guide Speech Box with AvatarBadge + getCastLine */}
@@ -739,7 +751,9 @@ function PrimaryPortalView({
               <div className="flex flex-wrap items-center gap-2 font-mono text-xs font-bold">
                 <span className="rounded-lg border-2 border-ink bg-chalk px-2.5 py-1 inline-flex items-center gap-1.5">
                   <StarIcon className="w-3.5 h-3.5 text-danfo" />
-                  <span>{stampsInBand}/6 {copy.stampsWord}</span>
+                  <span>
+                    {stampsInBand}/{CURRICULUM_WORLDS.length} {copy.stampsWord}
+                  </span>
                 </span>
                 <span className="rounded-lg border-2 border-ink bg-chalk px-2.5 py-1 inline-flex items-center gap-1.5">
                   <StreakBoltIcon className="w-3.5 h-3.5 text-ankara" />
@@ -782,11 +796,15 @@ function PrimaryPortalView({
                   <div className="font-mono text-xs uppercase text-chalk/80">
                     {copy.passportGoal}
                   </div>
-                  <div className="font-display text-xl text-danfo">{stampsInBand}/6</div>
+                  <div className="font-display text-xl text-danfo">
+                    {stampsInBand}/{CURRICULUM_WORLDS.length}
+                  </div>
                   <div className="mt-1.5 h-2 w-full rounded-full border border-chalk/40 bg-ink overflow-hidden">
                     <div
                       className="h-full rounded-full bg-leaf"
-                      style={{ width: `${Math.round((stampsInBand / 6) * 100)}%` }}
+                      style={{
+                        width: `${Math.round((stampsInBand / CURRICULUM_WORLDS.length) * 100)}%`,
+                      }}
                     />
                   </div>
                 </div>
@@ -925,20 +943,20 @@ function PrimaryPortalView({
                 : `Maths Learning Trail (${bandMeta.short})`}
             </h2>
             <span className="font-mono text-xs font-bold uppercase text-ink/75">
-              {stampsInBand}/6 Stops Stamped
+              {stampsInBand}/{CURRICULUM_WORLDS.length} Stops Stamped
             </span>
           </div>
 
           <div className="relative mx-auto w-full max-w-4xl py-3">
             {/* Desktop SVG Dotted/Dashed Winding S-Curve Road */}
             <svg
-              viewBox="0 0 800 1200"
+              viewBox="0 0 800 1600"
               preserveAspectRatio="none"
               aria-hidden="true"
               className="pointer-events-none hidden md:block absolute inset-0 w-full h-full"
             >
               <path
-                d="M 220 100 C 220 200, 580 200, 580 300 C 580 400, 260 400, 260 500 C 260 600, 560 600, 560 700 C 560 800, 220 800, 220 900 C 220 1000, 400 1000, 400 1100"
+                d="M 220 100 C 220 200, 580 200, 580 300 C 580 400, 260 400, 260 500 C 260 600, 560 600, 560 700 C 560 800, 220 800, 220 900 C 220 1000, 560 1000, 560 1100 C 560 1200, 240 1200, 240 1300 C 240 1400, 400 1400, 400 1500"
                 fill="none"
                 stroke={v("danfo")}
                 strokeOpacity="0.45"
@@ -946,7 +964,7 @@ function PrimaryPortalView({
                 strokeLinecap="round"
               />
               <path
-                d="M 220 100 C 220 200, 580 200, 580 300 C 580 400, 260 400, 260 500 C 260 600, 560 600, 560 700 C 560 800, 220 800, 220 900 C 220 1000, 400 1000, 400 1100"
+                d="M 220 100 C 220 200, 580 200, 580 300 C 580 400, 260 400, 260 500 C 260 600, 560 600, 560 700 C 560 800, 220 800, 220 900 C 220 1000, 560 1000, 560 1100 C 560 1200, 240 1200, 240 1300 C 240 1400, 400 1400, 400 1500"
                 fill="none"
                 stroke={v("ink")}
                 strokeWidth="5"
@@ -959,7 +977,9 @@ function PrimaryPortalView({
                 [260, 500],
                 [560, 700],
                 [220, 900],
-                [400, 1100],
+                [560, 1100],
+                [240, 1300],
+                [400, 1500],
               ].map(([cx, cy], i) => (
                 <circle
                   key={i}
@@ -991,9 +1011,8 @@ function PrimaryPortalView({
                 return (
                   <div
                     key={world.id}
-                    className={`flex flex-col ${alignClass} ${
-                      isExamHall ? "w-full md:w-[82%]" : "w-full md:w-[62%]"
-                    }`}
+                    className={`flex flex-col ${alignClass} ${isExamHall ? "w-full md:w-[82%]" : "w-full md:w-[62%]"
+                      }`}
                   >
                     <motion.div
                       initial={still ? false : { opacity: 0, y: 12 }}
@@ -1003,16 +1022,14 @@ function PrimaryPortalView({
                       data-status={status}
                       className={
                         isExamHall
-                          ? `rounded-2xl border-4 border-ink bg-adire text-chalk p-5 sm:p-7 flex flex-col sm:flex-row items-start sm:items-center gap-5 ${
-                              status === "current" ? "ring-4 ring-danfo" : ""
-                            }`
-                          : `rounded-2xl border-2 border-ink border-b-4 p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center gap-4 ${
-                              status === "current"
-                                ? "bg-chalk ring-4 ring-danfo"
-                                : status === "completed"
-                                  ? "bg-chalk"
-                                  : "bg-chalk/90"
-                            }`
+                          ? `rounded-2xl border-4 border-ink bg-adire text-chalk p-5 sm:p-7 flex flex-col sm:flex-row items-start sm:items-center gap-5 ${status === "current" ? "ring-4 ring-danfo" : ""
+                          }`
+                          : `rounded-2xl border-2 border-ink border-b-4 p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center gap-4 ${status === "current"
+                            ? "bg-chalk ring-4 ring-danfo"
+                            : status === "completed"
+                              ? "bg-chalk"
+                              : "bg-chalk/90"
+                          }`
                       }
                     >
                       {/* AvatarBadge Medallion + Ring */}
@@ -1024,15 +1041,14 @@ function PrimaryPortalView({
                           still={still}
                         />
                         <span
-                          className={`rounded-full border border-ink px-2.5 py-0.5 font-mono text-xs font-bold uppercase ${
-                            isExamHall
-                              ? "bg-danfo text-ink"
-                              : status === "completed"
-                                ? "bg-leaf text-chalk"
-                                : status === "current"
-                                  ? "bg-ankara text-ink"
-                                  : "bg-ink text-chalk"
-                          }`}
+                          className={`rounded-full border border-ink px-2.5 py-0.5 font-mono text-xs font-bold uppercase ${isExamHall
+                            ? "bg-danfo text-ink"
+                            : status === "completed"
+                              ? "bg-leaf text-chalk"
+                              : status === "current"
+                                ? "bg-ankara text-ink"
+                                : "bg-ink text-chalk"
+                            }`}
                         >
                           {isExamHall ? "Checkpoint" : `Stop ${idx + 1}`}
                         </span>
@@ -1043,9 +1059,8 @@ function PrimaryPortalView({
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <div
-                              className={`font-mono text-xs font-bold uppercase ${
-                                isExamHall ? "text-danfo" : "text-ink/75"
-                              }`}
+                              className={`font-mono text-xs font-bold uppercase ${isExamHall ? "text-danfo" : "text-ink/75"
+                                }`}
                             >
                               {host.name}
                             </div>
@@ -1054,15 +1069,14 @@ function PrimaryPortalView({
                             </h3>
                           </div>
                           <span
-                            className={`rounded-full border-2 border-ink px-2.5 py-0.5 font-mono text-xs font-bold uppercase shrink-0 ${
-                              status === "completed"
-                                ? "bg-leaf text-chalk"
-                                : status === "current"
-                                  ? "bg-ankara text-ink"
-                                  : isExamHall
-                                    ? "bg-chalk text-ink"
-                                    : "bg-chalk text-ink/80"
-                            }`}
+                            className={`rounded-full border-2 border-ink px-2.5 py-0.5 font-mono text-xs font-bold uppercase shrink-0 ${status === "completed"
+                              ? "bg-leaf text-chalk"
+                              : status === "current"
+                                ? "bg-ankara text-ink"
+                                : isExamHall
+                                  ? "bg-chalk text-ink"
+                                  : "bg-chalk text-ink/80"
+                              }`}
                           >
                             {status === "completed"
                               ? "✓ COMPLETED"
@@ -1073,14 +1087,12 @@ function PrimaryPortalView({
                         </div>
 
                         <p
-                          className={`text-xs sm:text-sm ${
-                            isExamHall ? "text-chalk/90" : "text-ink/85"
-                          }`}
+                          className={`text-xs sm:text-sm ${isExamHall ? "text-chalk/90" : "text-ink/85"
+                            }`}
                         >
                           {isExamHall && weakForBandCount > 0
-                            ? `${weakForBandCount} weak topic${
-                                weakForBandCount === 1 ? "" : "s"
-                              } queued for your checkpoint review.`
+                            ? `${weakForBandCount} weak topic${weakForBandCount === 1 ? "" : "s"
+                            } queued for your checkpoint review.`
                             : world.tagline[lang]}
                         </p>
 
@@ -1088,11 +1100,10 @@ function PrimaryPortalView({
                           {topics.map((t) => (
                             <li
                               key={t.id}
-                              className={`rounded-full border px-2.5 py-0.5 font-mono text-xs font-bold ${
-                                isExamHall
-                                  ? "border-chalk/35 bg-ink/40 text-chalk"
-                                  : "border-ink bg-danfo/15 text-ink"
-                              }`}
+                              className={`rounded-full border px-2.5 py-0.5 font-mono text-xs font-bold ${isExamHall
+                                ? "border-chalk/35 bg-ink/40 text-chalk"
+                                : "border-ink bg-danfo/15 text-ink"
+                                }`}
                             >
                               {t.label[lang]}
                             </li>
@@ -1101,11 +1112,10 @@ function PrimaryPortalView({
 
                         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                           <div
-                            className={`flex-1 min-w-24 h-2.5 rounded-full border overflow-hidden ${
-                              isExamHall
-                                ? "border-chalk/40 bg-ink"
-                                : "border-ink bg-chalk"
-                            }`}
+                            className={`flex-1 min-w-24 h-2.5 rounded-full border overflow-hidden ${isExamHall
+                              ? "border-chalk/40 bg-ink"
+                              : "border-ink bg-chalk"
+                              }`}
                           >
                             <div
                               className="h-full rounded-full bg-leaf"
@@ -1115,15 +1125,14 @@ function PrimaryPortalView({
                           <Link
                             href={world.route}
                             data-testid={`enter-${world.id}`}
-                            className={`min-h-[44px] rounded-xl border-2 border-ink border-b-4 px-4 py-2 font-display text-xs sm:text-sm uppercase inline-flex items-center gap-1.5 whitespace-nowrap ${
-                              isExamHall
+                            className={`min-h-[44px] rounded-xl border-2 border-ink border-b-4 px-4 py-2 font-display text-xs sm:text-sm uppercase inline-flex items-center gap-1.5 whitespace-nowrap ${isExamHall
+                              ? "bg-danfo text-ink hover:bg-ankara hover:text-ink"
+                              : status === "current"
                                 ? "bg-danfo text-ink hover:bg-ankara hover:text-ink"
-                                : status === "current"
-                                  ? "bg-danfo text-ink hover:bg-ankara hover:text-ink"
-                                  : status === "completed"
-                                    ? "bg-leaf text-chalk hover:bg-ink hover:text-danfo"
-                                    : "bg-ink text-danfo hover:bg-danfo hover:text-ink"
-                            }`}
+                                : status === "completed"
+                                  ? "bg-leaf text-chalk hover:bg-ink hover:text-danfo"
+                                  : "bg-ink text-danfo hover:bg-danfo hover:text-ink"
+                              }`}
                           >
                             <span>
                               {isExamHall
@@ -1273,11 +1282,10 @@ function SecondaryStudioView({
                     }}
                     whileTap={motionEnabled ? { scale: 0.96 } : undefined}
                     transition={SPRINGS.snap}
-                    className={`min-h-[38px] rounded-lg px-2 sm:px-3 py-1 font-mono text-xs font-bold cursor-pointer ${
-                      selected
-                        ? "bg-danfo text-ink"
-                        : "text-chalk hover:bg-chalk/15"
-                    }`}
+                    className={`min-h-[38px] rounded-lg px-2 sm:px-3 py-1 font-mono text-xs font-bold cursor-pointer ${selected
+                      ? "bg-danfo text-ink"
+                      : "text-chalk hover:bg-chalk/15"
+                      }`}
                   >
                     {item.label}
                   </motion.button>
@@ -1411,9 +1419,8 @@ function SecondaryStudioView({
                 </div>
                 <div className="h-1.5 w-full rounded-full bg-ink/15 overflow-hidden">
                   <div
-                    className={`h-full rounded-full ${
-                      dom.avgPct >= 75 ? "bg-leaf" : "bg-adire"
-                    }`}
+                    className={`h-full rounded-full ${dom.avgPct >= 75 ? "bg-leaf" : "bg-adire"
+                      }`}
                     style={{ width: `${dom.avgPct}%` }}
                   />
                 </div>
@@ -1447,11 +1454,10 @@ function SecondaryStudioView({
                       onClick={() => setSecondaryFocus(opt.id)}
                       whileTap={motionEnabled ? { scale: 0.97 } : undefined}
                       transition={SPRINGS.snap}
-                      className={`min-h-[38px] rounded-lg px-3 py-1 font-mono text-xs font-bold cursor-pointer ${
-                        active
-                          ? "bg-adire text-chalk"
-                          : "text-ink/75 hover:bg-adire/10 hover:text-ink"
-                      }`}
+                      className={`min-h-[38px] rounded-lg px-3 py-1 font-mono text-xs font-bold cursor-pointer ${active
+                        ? "bg-adire text-chalk"
+                        : "text-ink/75 hover:bg-adire/10 hover:text-ink"
+                        }`}
                     >
                       {opt.label}
                     </motion.button>
@@ -1561,15 +1567,14 @@ function SecondaryStudioView({
                   <motion.div
                     layout={!still}
                     transition={SPRINGS.panel}
-                    className={`flex-1 min-w-0 rounded-2xl border-2 p-4 ${
-                      isExamHall
-                        ? "border-ink border-b-4 bg-adire text-chalk"
-                        : status === "current"
-                          ? "border-ink border-b-4 bg-chalk"
-                          : status === "completed"
-                            ? "border-ink bg-chalk"
-                            : "border-ink/25 bg-chalk"
-                    }`}
+                    className={`flex-1 min-w-0 rounded-2xl border-2 p-4 ${isExamHall
+                      ? "border-ink border-b-4 bg-adire text-chalk"
+                      : status === "current"
+                        ? "border-ink border-b-4 bg-chalk"
+                        : status === "completed"
+                          ? "border-ink bg-chalk"
+                          : "border-ink/25 bg-chalk"
+                      }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <button
@@ -1582,22 +1587,20 @@ function SecondaryStudioView({
                         <div className="flex-1 min-w-0 flex flex-col gap-1">
                           <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
                             <span
-                              className={`font-bold uppercase ${
-                                isExamHall ? "text-danfo" : "text-ink/75"
-                              }`}
+                              className={`font-bold uppercase ${isExamHall ? "text-danfo" : "text-ink/75"
+                                }`}
                             >
                               {isExamHall
                                 ? `Checkpoint · ${band === "sss" ? "WAEC" : "BECE"}`
                                 : `Unit ${idx + 1} · ${host.name}`}
                             </span>
                             <span
-                              className={`font-bold ${
-                                isExamHall
-                                  ? "text-chalk/90"
-                                  : status === "completed"
-                                    ? "text-leaf"
-                                    : "text-ink/75"
-                              }`}
+                              className={`font-bold ${isExamHall
+                                ? "text-chalk/90"
+                                : status === "completed"
+                                  ? "text-leaf"
+                                  : "text-ink/75"
+                                }`}
                             >
                               {status === "completed" ? "✓ Done" : `${mastery}%`}
                             </span>
@@ -1630,11 +1633,10 @@ function SecondaryStudioView({
 
                         <span
                           aria-hidden="true"
-                          className={`min-w-[36px] min-h-[36px] rounded-xl inline-flex items-center justify-center shrink-0 ${
-                            isExamHall
-                              ? "text-chalk"
-                              : "text-ink/80"
-                          }`}
+                          className={`min-w-[36px] min-h-[36px] rounded-xl inline-flex items-center justify-center shrink-0 ${isExamHall
+                            ? "text-chalk"
+                            : "text-ink/80"
+                            }`}
                         >
                           <ChevronIcon expanded={isExpanded} />
                         </span>
@@ -1645,13 +1647,12 @@ function SecondaryStudioView({
                           href={world.route}
                           data-testid={`enter-${world.id}`}
                           aria-label={`Open ${world.title[lang]}`}
-                          className={`min-h-[44px] rounded-xl border-2 border-ink border-b-4 px-3 py-2 font-mono text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap ${
-                            isExamHall
-                              ? "bg-danfo text-ink hover:bg-chalk"
-                              : status === "current"
-                                ? "bg-adire text-chalk hover:bg-ink hover:text-danfo"
-                                : "bg-chalk text-ink hover:bg-danfo"
-                          }`}
+                          className={`min-h-[44px] rounded-xl border-2 border-ink border-b-4 px-3 py-2 font-mono text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap ${isExamHall
+                            ? "bg-danfo text-ink hover:bg-chalk"
+                            : status === "current"
+                              ? "bg-adire text-chalk hover:bg-ink hover:text-danfo"
+                              : "bg-chalk text-ink hover:bg-danfo"
+                            }`}
                         >
                           <span>{isExamHall ? "Check" : "Open"}</span>
                           <ArrowRightIcon className="w-3.5 h-3.5" />
@@ -1671,20 +1672,17 @@ function SecondaryStudioView({
                           className="overflow-hidden"
                         >
                           <div
-                            className={`mt-3 pt-3 border-t flex flex-col gap-2.5 ${
-                              isExamHall ? "border-chalk/25" : "border-ink/15"
-                            }`}
+                            className={`mt-3 pt-3 border-t flex flex-col gap-2.5 ${isExamHall ? "border-chalk/25" : "border-ink/15"
+                              }`}
                           >
                             <p
-                              className={`text-xs ${
-                                isExamHall ? "text-chalk/85" : "text-ink/80"
-                              }`}
+                              className={`text-xs ${isExamHall ? "text-chalk/85" : "text-ink/80"
+                                }`}
                             >
                               {isExamHall
                                 ? weakForBandCount > 0
-                                  ? `${weakForBandCount} weak topic${
-                                      weakForBandCount === 1 ? "" : "s"
-                                    } queued for targeted review.`
+                                  ? `${weakForBandCount} weak topic${weakForBandCount === 1 ? "" : "s"
+                                  } queued for targeted review.`
                                   : `Full ${band === "sss" ? "WAEC" : "BECE"} mixed checkpoint.`
                                 : world.tagline[lang]}
                             </p>
@@ -1708,12 +1706,12 @@ function SecondaryStudioView({
                                       ? "border-chalk/60 text-chalk"
                                       : "border-ink/45 text-ink";
 
-                                  const reviewDue = isTopicReviewDue(entry, todayIso);
-                                  const topicHref = isExamHall
-                                    ? "/exam-hall?mode=cbt"
-                                    : `${world.route}?topic=${encodeURIComponent(t.id)}`;
+                                const reviewDue = isTopicReviewDue(entry, todayIso);
+                                const topicHref = isExamHall
+                                  ? "/exam-hall?mode=cbt"
+                                  : `${world.route}?topic=${encodeURIComponent(t.id)}`;
 
-                                  return (
+                                return (
                                   <li
                                     key={t.id}
                                     className="flex items-center justify-between gap-2 text-sm"
@@ -1721,11 +1719,10 @@ function SecondaryStudioView({
                                     <Link
                                       href={topicHref}
                                       data-testid={`topic-drill-link-${t.id}`}
-                                      className={`flex items-center gap-2.5 min-w-0 flex-1 rounded-lg px-1.5 py-1 -mx-1.5 ${
-                                        isExamHall
-                                          ? "hover:bg-chalk/10"
-                                          : "hover:bg-danfo/25"
-                                      }`}
+                                      className={`flex items-center gap-2.5 min-w-0 flex-1 rounded-lg px-1.5 py-1 -mx-1.5 ${isExamHall
+                                        ? "hover:bg-chalk/10"
+                                        : "hover:bg-danfo/25"
+                                        }`}
                                     >
                                       <span
                                         aria-hidden="true"
@@ -1745,11 +1742,10 @@ function SecondaryStudioView({
                                       )}
                                       {band === "sss" && !isExamHall && (
                                         <span
-                                          className={`rounded-full border px-2 py-0.5 font-mono text-xs font-bold shrink-0 ${
-                                            isFurther
-                                              ? "border-ankara bg-ankara/15 text-ink"
-                                              : "border-ink/30 text-ink/80"
-                                          }`}
+                                          className={`rounded-full border px-2 py-0.5 font-mono text-xs font-bold shrink-0 ${isFurther
+                                            ? "border-ankara bg-ankara/15 text-ink"
+                                            : "border-ink/30 text-ink/80"
+                                            }`}
                                         >
                                           {isFurther ? "Further" : "Core"}
                                         </span>

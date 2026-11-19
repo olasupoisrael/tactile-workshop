@@ -565,6 +565,77 @@ export function VisualDiagram({
               </>
             )}
 
+            {diagram.shape === "cone" && (
+              <>
+                <path
+                  d="M 134 22 L 82 114 A 52 14 0 0 0 186 114 Z"
+                  fill={v("ankara")}
+                  fillOpacity={0.32}
+                  stroke={v("ink")}
+                  strokeWidth={3}
+                  strokeLinejoin="round"
+                />
+                <ellipse
+                  cx="134"
+                  cy="114"
+                  rx="52"
+                  ry="14"
+                  fill={v("chalk")}
+                  fillOpacity={0.6}
+                  stroke={v("ink")}
+                  strokeWidth={2.5}
+                />
+                <line x1="134" y1="22" x2="134" y2="114" stroke={v("adire")} strokeWidth={2.2} strokeDasharray="4 3" />
+                <line x1="134" y1="114" x2="186" y2="114" stroke={v("laterite")} strokeWidth={2.4} />
+                <circle cx="134" cy="114" r="3" fill={v("ink")} />
+                <text x="160" y="138" textAnchor="middle" fontSize="11.5" fontFamily="monospace" fontWeight="bold" fill={v("laterite")}>
+                  {diagram.labels[0]}
+                </text>
+                <text x="124" y="74" textAnchor="end" fontSize="11.5" fontFamily="monospace" fontWeight="bold" fill={v("adire")}>
+                  {diagram.labels[1]}
+                </text>
+                {diagram.labels[2] && (
+                  <text x="174" y="68" fontSize="11.5" fontFamily="monospace" fontWeight="bold" fill={v("ink")}>
+                    {diagram.labels[2]}
+                  </text>
+                )}
+              </>
+            )}
+
+            {diagram.shape === "sphere" && (
+              <>
+                <circle
+                  cx="140"
+                  cy="74"
+                  r="52"
+                  fill={v("leaf")}
+                  fillOpacity={0.25}
+                  stroke={v("ink")}
+                  strokeWidth={3}
+                />
+                <ellipse
+                  cx="140"
+                  cy="74"
+                  rx="52"
+                  ry="16"
+                  fill="none"
+                  stroke={v("adire")}
+                  strokeWidth={2}
+                  strokeDasharray="5 3"
+                />
+                <circle cx="140" cy="74" r="3.5" fill={v("ink")} />
+                <line x1="140" y1="74" x2="192" y2="74" stroke={v("laterite")} strokeWidth={2.8} />
+                <text x="166" y="65" textAnchor="middle" fontSize="12" fontFamily="monospace" fontWeight="bold" fill={v("laterite")}>
+                  {diagram.labels[0]}
+                </text>
+                {diagram.labels[1] && (
+                  <text x="140" y="141" textAnchor="middle" fontSize="11" fontFamily="monospace" fontWeight="bold" fill={v("ink")}>
+                    {diagram.labels[1]}
+                  </text>
+                )}
+              </>
+            )}
+
             {diagram.shape === "sector" && (() => {
               const cx = 128;
               const cy = 84;

@@ -39,12 +39,16 @@ import {
   DEFAULT_PUPIL_DRAFT,
   MAX_NICKNAME_LENGTH,
   PUPIL_HEADWEARS,
+  PUPIL_OUTFITS,
+  PUPIL_PROPS,
   buildPersonSpec,
   clearPupilDraft,
   savePupilDraft,
   usePupilDraft,
   type PupilDraft,
   type PupilHeadwear,
+  type PupilOutfit,
+  type PupilProp,
 } from "@/lib/pupil-storage";
 
 // Reviewed against CAST.md voice guide.
@@ -52,8 +56,10 @@ const HAIR_LABELS: Record<Hair, string> = {
   "low-cut": "Low-cut",
   "short-natural": "Short natural",
   afro: "Afro",
+  puffs: "Afro puffs",
   cornrows: "Cornrows",
   braids: "Braids",
+  locs: "Locs",
   bald: "Bald",
 };
 
@@ -70,8 +76,39 @@ const TOKEN_LABELS: Record<Token, string> = {
 const HEADWEAR_LABELS: Record<PupilHeadwear, string> = {
   cap: "Cap",
   hijab: "Hijab",
+  headtie: "Gele / Headtie",
+  fila: "Fila Cap",
   "hard-hat": "Hard hat",
+  "nurse-cap": "Clinic Cap",
 };
+
+const OUTFIT_LABELS: Record<PupilOutfit, string> = {
+  "school-uniform": "School Uniform",
+  "ankara-wrap": "Ankara Wrap",
+  kaftan: "Kaftan",
+  agbada: "Agbada",
+  "football-jersey": "Jersey",
+  "lab-coat": "Lab Coat",
+  "tee-and-jeans": "Tee & Jeans",
+};
+
+const PROP_LABELS: Record<PupilProp, string> = {
+  "school-bag": "School Bag",
+  pen: "Exam Pen",
+  whistle: "Whistle",
+  "set-square": "Set Square",
+  tablet: "Solar Tablet",
+  "tape-measure": "Tape Measure",
+  stethoscope: "Stethoscope",
+};
+
+const STUDIO_POSES: readonly { id: Pose; mood: Mood; label: string }[] = [
+  { id: "idle", mood: "happy", label: "Ready" },
+  { id: "cheer", mood: "happy", label: "Cheer" },
+  { id: "think", mood: "determined", label: "Think" },
+  { id: "run", mood: "determined", label: "Run" },
+  { id: "jump", mood: "surprised", label: "Jump" },
+];
 
 const GENDER_LABELS: Record<
   PupilGender,
@@ -316,6 +353,37 @@ export function PupilCreator() {
     setSavedFlag(false);
   }
 
+  function handleRandomize() {
+    const pick = <T,>(arr: readonly T[]): T =>
+      arr[Math.floor(Math.random() * arr.length)]!;
+    const gender: PupilGender = Math.random() < 0.5 ? "girl" : "boy";
+    const hairPool: readonly Hair[] =
+      gender === "girl"
+        ? ["braids", "puffs", "cornrows", "afro", "locs", "short-natural"]
+        : ["low-cut", "short-natural", "afro", "locs", "cornrows"];
+    const hwPool: readonly (PupilHeadwear | undefined)[] =
+      gender === "girl"
+        ? [undefined, "headtie", "hijab", "cap", "nurse-cap"]
+        : [undefined, "cap", "fila", ...(hardHatUnlocked ? (["hard-hat"] as const) : [])];
+    const pickedHw = pick(hwPool);
+    const nextDraft: PupilDraft = {
+      gender,
+      skin: pick(SKINS),
+      hair: pick(hairPool),
+      headwear: pickedHw,
+      headwearColor: pickedHw ? pick(["danfo", "ankara", "adire", "leaf", "laterite"] as const) : undefined,
+      face: Math.random() < 0.25 ? "glasses" : undefined,
+      outfit: pick(PUPIL_OUTFITS),
+      outfitColor: pick(["adire", "danfo", "ankara", "laterite", "leaf"] as const),
+      prop: pick(PUPIL_PROPS),
+      nickname: draft.nickname,
+    };
+    setSavedFlag(false);
+    setLocalDraft(nextDraft);
+    setPose("cheer");
+    setMood("happy");
+  }
+
   const stageBgClass =
     previewBg === "adire"
       ? "bg-adire text-chalk"
@@ -472,15 +540,44 @@ export function PupilCreator() {
             </span>
           </div>
 
-          <div className="hidden lg:flex border-t-2 border-ink px-4 py-2.5 bg-chalk flex-wrap items-center justify-between gap-2 text-xs font-mono">
-            <span>
-              POSE: <strong>{pose}</strong> · MOOD: <strong>{mood}</strong>
-            </span>
-            <span
-              className={`rounded-full border border-ink px-2.5 py-0.5 text-[10px] font-bold uppercase ${statusBadgeClass}`}
-            >
-              {statusBadgeText}
-            </span>
+          <div className="border-t-2 border-ink px-2.5 py-2 lg:px-4 lg:py-2.5 bg-chalk flex flex-wrap items-center justify-between gap-1.5 text-xs font-mono">
+            <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Try avatar poses">
+              {STUDIO_POSES.map((p) => {
+                const active = pose === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    data-testid={`pupil-pose-${p.id}`}
+                    aria-pressed={active}
+                    onClick={() => {
+                      setPose(p.id);
+                      setMood(p.mood);
+                    }}
+                    className={`min-h-[32px] lg:min-h-[36px] rounded-lg border-2 border-ink px-2 py-0.5 text-[10px] sm:text-[11px] font-bold uppercase cursor-pointer ${
+                      active ? "bg-ink text-danfo" : "bg-chalk text-ink hover:bg-danfo/30"
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                data-testid="pupil-randomize-btn"
+                onClick={handleRandomize}
+                className="min-h-[32px] lg:min-h-[36px] rounded-lg border-2 border-ink bg-danfo text-ink px-2.5 py-0.5 text-[10px] sm:text-[11px] font-bold uppercase cursor-pointer hover:bg-ankara"
+              >
+                Surprise Me
+              </button>
+              <span
+                className={`hidden lg:inline-flex rounded-full border border-ink px-2.5 py-0.5 text-[10px] font-bold uppercase ${statusBadgeClass}`}
+              >
+                {statusBadgeText}
+              </span>
+            </div>
           </div>
         </section>
 
@@ -857,12 +954,11 @@ export function PupilCreator() {
                 if (val === "none") {
                   updateDraft({ headwear: undefined, headwearColor: undefined });
                 } else if (
-                  val === "cap" ||
-                  val === "hijab" ||
-                  (val === "hard-hat" && hardHatUnlocked)
+                  (PUPIL_HEADWEARS as readonly string[]).includes(val) &&
+                  (val !== "hard-hat" || hardHatUnlocked)
                 ) {
                   updateDraft({
-                    headwear: val,
+                    headwear: val as PupilHeadwear,
                     headwearColor: draft.headwearColor ?? "danfo",
                   });
                 }
@@ -977,6 +1073,88 @@ export function PupilCreator() {
               >
                 {copy.glasses}
               </ToggleGroup.Item>
+            </ToggleGroup.Root>
+          </div>
+
+          {/* 6b. Outfit Style (Nigerian & STEM Studio Wardrobe) */}
+          <div className="flex flex-col gap-2">
+            <div className="flex items-baseline justify-between gap-2">
+              <span id="label-outfit-style" className="font-display text-base">
+                {lang === "pcm" ? "6b. Cloth Style" : "6b. Outfit Style"}
+              </span>
+              <span className="font-mono text-xs font-bold text-ink/75">
+                {OUTFIT_LABELS[draft.outfit ?? "school-uniform"]}
+              </span>
+            </div>
+            <ToggleGroup.Root
+              type="single"
+              aria-labelledby="label-outfit-style"
+              value={draft.outfit ?? "school-uniform"}
+              onValueChange={(val) => {
+                if ((PUPIL_OUTFITS as readonly string[]).includes(val)) {
+                  updateDraft({
+                    outfit: val === "school-uniform" ? undefined : (val as PupilOutfit),
+                  });
+                }
+              }}
+              className="flex flex-wrap gap-2"
+            >
+              {PUPIL_OUTFITS.map((outfitId) => {
+                const selected = (draft.outfit ?? "school-uniform") === outfitId;
+                return (
+                  <ToggleGroup.Item
+                    key={outfitId}
+                    value={outfitId}
+                    data-testid={`outfit-${outfitId}`}
+                    className={`${toggleButtonBase} ${
+                      selected ? "bg-ink text-danfo" : "bg-chalk text-ink hover:bg-danfo/30"
+                    }`}
+                  >
+                    {OUTFIT_LABELS[outfitId]}
+                  </ToggleGroup.Item>
+                );
+              })}
+            </ToggleGroup.Root>
+          </div>
+
+          {/* 6c. Carry Gear / Prop */}
+          <div className="flex flex-col gap-2">
+            <div className="flex items-baseline justify-between gap-2">
+              <span id="label-prop" className="font-display text-base">
+                {lang === "pcm" ? "6c. Hand Gear" : "6c. Study Gear"}
+              </span>
+              <span className="font-mono text-xs font-bold text-ink/75">
+                {PROP_LABELS[draft.prop ?? "school-bag"]}
+              </span>
+            </div>
+            <ToggleGroup.Root
+              type="single"
+              aria-labelledby="label-prop"
+              value={draft.prop ?? "school-bag"}
+              onValueChange={(val) => {
+                if ((PUPIL_PROPS as readonly string[]).includes(val)) {
+                  updateDraft({
+                    prop: val === "school-bag" ? undefined : (val as PupilProp),
+                  });
+                }
+              }}
+              className="flex flex-wrap gap-2"
+            >
+              {PUPIL_PROPS.map((propId) => {
+                const selected = (draft.prop ?? "school-bag") === propId;
+                return (
+                  <ToggleGroup.Item
+                    key={propId}
+                    value={propId}
+                    data-testid={`prop-${propId}`}
+                    className={`${toggleButtonBase} ${
+                      selected ? "bg-ink text-danfo" : "bg-chalk text-ink hover:bg-danfo/30"
+                    }`}
+                  >
+                    {PROP_LABELS[propId]}
+                  </ToggleGroup.Item>
+                );
+              })}
             </ToggleGroup.Root>
           </div>
 

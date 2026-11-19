@@ -29,6 +29,8 @@ const WORLD_IDS: readonly WorldId[] = [
   "football",
   "workshop",
   "solar-lab",
+  "tailor",
+  "clinic",
   "exam-hall",
 ];
 

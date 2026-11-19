@@ -59,23 +59,34 @@ describe("CAST.md section 3-4 skeleton & options", () => {
     ]);
   });
 
-  it("covers every v0 option from CAST.md section 4", () => {
+  it("covers every option including Phase 4 Nigerian & STEM avatar parts", () => {
     expect(SIZES).toEqual(["child", "adult"]);
     expect(HAIRS).toEqual([
       "low-cut",
       "short-natural",
       "afro",
+      "puffs",
       "cornrows",
       "braids",
+      "locs",
       "bald",
     ]);
-    expect(HEADWEARS).toEqual(["cap", "headtie", "hijab", "hard-hat"]);
+    expect(HEADWEARS).toEqual([
+      "cap",
+      "headtie",
+      "hijab",
+      "hard-hat",
+      "fila",
+      "nurse-cap",
+    ]);
     expect(FACES).toEqual(["glasses"]);
     expect(OUTFITS).toEqual([
       "school-uniform",
       "football-jersey",
       "ankara-wrap",
       "kaftan",
+      "agbada",
+      "lab-coat",
       "tee-and-jeans",
     ]);
     expect(PROPS).toEqual([
@@ -86,6 +97,8 @@ describe("CAST.md section 3-4 skeleton & options", () => {
       "school-bag",
       "set-square",
       "tablet",
+      "tape-measure",
+      "stethoscope",
     ]);
     expect(POSES).toEqual(["idle", "run", "jump", "cheer", "oops", "think"]);
     expect(MOODS).toEqual([
@@ -325,9 +338,13 @@ describe("bust crop and AvatarBadge circular framing", () => {
         ["afro-top-with-sticker", geo.headCenter.x, top - 26],
         ["afro-side-left", geo.headCenter.x - 56, geo.headCenter.y - 4],
         ["afro-side-right", geo.headCenter.x + 56, geo.headCenter.y - 4],
+        ["puffs-left-outer", geo.headCenter.x - 46, top - 12],
+        ["puffs-right-outer", geo.headCenter.x + 46, top - 12],
         ["headtie-crown-left", geo.headCenter.x - rx - 10, top - 16],
         ["headtie-knot-left", geo.headCenter.x - rx - 20, top + 10],
         ["headtie-crown-right", geo.headCenter.x + rx + 12, top - 13],
+        ["fila-peak-right", geo.headCenter.x + rx + 6, top - 8],
+        ["nurse-cap-top", geo.headCenter.x, top - 16],
         ["hard-hat-brim-right", geo.headCenter.x + rx + 23, top + 21],
         ["cap-visor-right", geo.headCenter.x + rx + 21, top + 23],
         ["hijab-top", geo.headCenter.x, top - 16],

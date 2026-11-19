@@ -33,6 +33,8 @@ export type WorldId =
   | "football"
   | "workshop"
   | "solar-lab"
+  | "tailor"
+  | "clinic"
   | "exam-hall";
 
 export const WORLD_IDS: readonly WorldId[] = [
@@ -41,6 +43,8 @@ export const WORLD_IDS: readonly WorldId[] = [
   "football",
   "workshop",
   "solar-lab",
+  "tailor",
+  "clinic",
   "exam-hall",
 ];
 
@@ -749,6 +753,8 @@ export function getRecommendedNextWorld(
     "football",
     "workshop",
     "solar-lab",
+    "tailor",
+    "clinic",
     "exam-hall",
   ];
   for (const w of ordered) {

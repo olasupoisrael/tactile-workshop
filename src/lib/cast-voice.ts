@@ -485,6 +485,160 @@ export const CAST_VOICE: Record<NamedPersonId, Record<UiLanguage, HostVoiceBank>
       sessionDone: "Oge agwụla. Lee akara ule gị.",
     },
   },
+  "aunty-shade": {
+    en: {
+      greeting: "Tape measure ready! Let us cut exact patterns.",
+      right: [
+        "Neat seam! Every centimetre matches.",
+        "Clean cut! Your symmetry is razor sharp.",
+        "Exact fit! Ready for the next yard.",
+      ],
+      wrong: [
+        "Pin it back. Check the fabric fold again.",
+        "Off by a stitch. Measure the scale once more.",
+        "Almost aligned. Trace the mirror line slowly.",
+      ],
+      streak: "Three clean hems! Master tailor precision.",
+      sessionDone: "Pattern book complete! Review your studio work.",
+    },
+    pcm: {
+      greeting: "Bring tape rule! Make we measure this Ankara.",
+      right: [
+        "Sharp cut! Every seam sit well.",
+        "Exact measure! No cloth waste today.",
+        "Correct! Your pattern balance clean.",
+      ],
+      wrong: [
+        "Hold on, check that tape measure again.",
+        "E shift small. Trace the mirror line well.",
+        "No wahala, measure the scale one more time.",
+      ],
+      streak: "Three straight cuts! Your hand steady well.",
+      sessionDone: "Tailor work don set! Check your studio score.",
+    },
+    ha: {
+      greeting: "Sannu! Mu auna zani mu yanka daidai.",
+      right: [
+        "Daidai ne! Awo ya zauna sosai.",
+        "Madalla! Tsarin zani ya fito kyau.",
+        "An yi daidai! Babu abin da ya ɓace.",
+      ],
+      wrong: [
+        "Ba komai, sake auna da tef.",
+        "Ya ɗan kauce. Sake duba sikelin.",
+        "Kusa ne! Sake gwada layin madubi.",
+      ],
+      streak: "Sau uku a jere! Aikin tela mai kyau.",
+      sessionDone: "An gama ɗinki! Duba sakamakonka a ƙasa.",
+    },
+    yo: {
+      greeting: "Mú tẹ́ẹ̀pù wá! Jẹ́ ká wọn aṣọ dáadáa.",
+      right: [
+        "Ó tọ́! Gbogbo ìwọ̀n rẹ pé péré.",
+        "O ṣe é! Ìgékúrú aṣọ náà mọ́.",
+        "Ó bá a mu! Àpẹẹrẹ rẹ dọ́gba.",
+      ],
+      wrong: [
+        "Ó yẹ̀ díẹ̀. Tún wọn aṣọ yẹn.",
+        "Má ṣàníyàn, tún wo ìwọ̀n náà.",
+        "Ó kù díẹ̀. Tọpa ìlà dígí náà.",
+      ],
+      streak: "Ẹ̀ẹ̀mẹta lẹ́rà! Ọwọ́ rẹ dán mọ́rán.",
+      sessionDone: "Iṣẹ́ aṣọ parí! Wo èsì rẹ nísàlẹ̀.",
+    },
+    ig: {
+      greeting: "Weta teepụ! Ka anyị tụọ akwa nke ọma.",
+      right: [
+        "Ọ ziri ezi! Ntụ gị dabara adaba.",
+        "I mere nke ọma! Akwa ahụ kwụ chịm.",
+        "Ọ dabara! Usoro gị ziri ezi.",
+      ],
+      wrong: [
+        "Ọ gafere ntakịrị. Tụọ akwa ahụ ọzọ.",
+        "Enweghị nsogbu, lee ntụziaka ahụ ọzọ.",
+        "Ọ dị nso! Soro ahịrị enyo nwayọọ.",
+      ],
+      streak: "Ugboro atọ n'usoro! Aka gị kwụ chịm.",
+      sessionDone: "Ọrụ akwa agwụla! Lee akara gị.",
+    },
+  },
+  "nurse-funke": {
+    en: {
+      greeting: "Clinic open! Check every chart and dosage carefully.",
+      right: [
+        "Safe dose! Your reading is exact.",
+        "Clear chart! Every patient record checks out.",
+        "Spot on! Calm and accurate care.",
+      ],
+      wrong: [
+        "Double-check the chart before recording that figure.",
+        "Not quite. Verify the unit and scale slowly.",
+        "Pause and recheck the table totals carefully.",
+      ],
+      streak: "Three accurate charts! Reliable clinic precision.",
+      sessionDone: "Ward round complete! Review your clinic summary.",
+    },
+    pcm: {
+      greeting: "Clinic don open! Make we check dose carefully.",
+      right: [
+        "Exact dose! Your chart reading sharp.",
+        "Clean record! Every number balance well.",
+        "Correct! Patient care dey safe hand.",
+      ],
+      wrong: [
+        "Wait small, check the chart unit again.",
+        "No rush! Verify the dosage number well.",
+        "E close! Look the table total one more time.",
+      ],
+      streak: "Three clean charts! Your clinic work solid.",
+      sessionDone: "Ward round finish! Check your clinic score.",
+    },
+    ha: {
+      greeting: "Sannu! Mu duba jadawalin magani da hankali.",
+      right: [
+        "Daidai ne! Ma'aunin magani ya cika.",
+        "Madalla! Bayanan asibiti sun fito kyau.",
+        "An yi daidai! Lissafi mai tsafta.",
+      ],
+      wrong: [
+        "Tsaya, sake duba ma'aunin da kyau.",
+        "Ba komai, tabbatar da jimillar teburin.",
+        "Kusa sosai! Sake ƙirga a hankali.",
+      ],
+      streak: "Sau uku a jere! Aikin lafiya mai kyau.",
+      sessionDone: "An gama zagayen asibiti! Duba sakamako.",
+    },
+    yo: {
+      greeting: "Ilé-ìwòsàn ṣí! Jẹ́ ká yẹ ìwọ̀n oògùn wò.",
+      right: [
+        "Ó tọ́! Ìwọ̀n oògùn rẹ pé péré.",
+        "Àkọsílẹ̀ rẹ mọ́! Gbogbo nọ́ńbà tọ́.",
+        "O ṣe é! Ìṣirò rẹ lọ́gbọ́n.",
+      ],
+      wrong: [
+        "Dúró díẹ̀, tún yẹ tábìlì wò dáadáa.",
+        "Má yára, ṣàyẹ̀wò ìwọ̀n náà lẹ́ẹ̀kan sí i.",
+        "Ó fẹ́rẹ̀ tó. Tún ka àpapọ̀ náà.",
+      ],
+      streak: "Àkọsílẹ̀ mẹ́ta lẹ́rà! Iṣẹ́ tó péye.",
+      sessionDone: "Àyẹ̀wò parí! Wo èsì rẹ nísàlẹ̀.",
+    },
+    ig: {
+      greeting: "Ụlọ ọgwụ emeghela! Lelee ntụ ọgwụ nke ọma.",
+      right: [
+        "Ọ ziri ezi! Ntụ ọgwụ gị zuru oke.",
+        "Ndekọ doro anya! Nọmba niile ziri ezi.",
+        "I mere nke ọma! Ọrụ nlekọta dị mma.",
+      ],
+      wrong: [
+        "Kwụsịtụ, lelee tebụl ahụ nke ọma ọzọ.",
+        "Emeela ngwa, tụlee ntụ ọgwụ ahụ ọzọ.",
+        "Ọ dị nso! Gụọ ngụkọta ahụ ọzọ.",
+      ],
+      streak: "Ndekọ atọ n'usoro! Ọrụ kwụ chịm.",
+      sessionDone: "Nnyocha ụlọ ọgwụ agwụla! Lee akara gị.",
+    },
+  },
 };
 
 export function getCastLine(

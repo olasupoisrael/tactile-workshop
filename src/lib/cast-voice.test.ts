@@ -34,6 +34,8 @@ describe("cast voice bank (src/lib/cast-voice.ts)", () => {
       "mr-bello",
       "engr-ada",
       "tech-amina",
+      "aunty-shade",
+      "nurse-funke",
     ]);
 
     for (const host of HOSTS) {

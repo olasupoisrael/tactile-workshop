@@ -503,6 +503,215 @@ const TOPIC_PRIMERS: Record<string, ConceptPrimer> = {
     },
     examBadge: "WAEC Further Maths · Combinatorics",
   },
+  "tl-cone-vol": {
+    topicId: "tl-cone-vol",
+    title: { en: "Volume of a Cone", pcm: "Cone Volume Rule (⅓πr²h)" },
+    bigIdea: {
+      en: "A cone holds exactly one-third the volume of a cylinder with the same base radius and perpendicular height.",
+      pcm: "Cone hold exact one-third of cylinder volume with same radius and height.",
+    },
+    formulaLatex: "V_{\\text{cone}} = \\frac{1}{3}\\pi r^2 h",
+    workedExample: {
+      prompt: "Find volume of cone with r = 7 cm, h = 6 cm (π = 22/7).",
+      steps: [
+        "Base area πr² = (22/7) × 7 × 7 = 154 cm²",
+        "V = (1/3) × 154 × 6 = 308 cm³",
+      ],
+    },
+    watchOut: {
+      en: "Use perpendicular height h (not slant height l) when computing volume.",
+      pcm: "Use straight-up height h for volume, no be slanted edge l.",
+    },
+    examBadge: "BECE & WAEC · 3D Mensuration",
+  },
+  "tl-sphere-hemi": {
+    topicId: "tl-sphere-hemi",
+    title: { en: "Sphere & Hemisphere Surface Area", pcm: "Sphere Surface Area" },
+    bigIdea: {
+      en: "A sphere's surface area equals exactly four flat circles of the same radius (4πr²); a curved hemisphere dome is half of that (2πr²).",
+      pcm: "Full sphere surface na 4πr²; half dome curved skin na 2πr².",
+    },
+    formulaLatex: "A_{\\text{sphere}} = 4\\pi r^2, \\quad A_{\\text{hemi, curved}} = 2\\pi r^2",
+    workedExample: {
+      prompt: "Find curved surface area of a hemisphere of radius 7 cm.",
+      steps: [
+        "CSA = 2 × (22/7) × 7² = 2 × 154 = 308 cm²",
+      ],
+    },
+    watchOut: {
+      en: "A solid hemisphere's TOTAL surface area includes the flat circular base (3πr²), while curved area alone is 2πr².",
+      pcm: "Watch the word: curved surface alone na 2πr², total with flat base na 3πr².",
+    },
+    examBadge: "WAEC Core · Mensuration",
+  },
+  "tl-frustum-cone": {
+    topicId: "tl-frustum-cone",
+    title: { en: "Cone & Frustum Curved Surface Area", pcm: "Cone & Frustum CSA" },
+    bigIdea: {
+      en: "Unrolling a cone's curved surface gives area πrl; slicing off the top forms a frustum whose curved surface area is π(R + r)l.",
+      pcm: "Cone curved surface na πrl; cut-top frustum na π(R + r)l.",
+    },
+    formulaLatex: "A_{\\text{cone}} = \\pi r l, \\quad A_{\\text{frustum}} = \\pi (R + r) l",
+    workedExample: {
+      prompt: "Frustum with R = 14 cm, r = 7 cm, slant l = 10 cm.",
+      steps: [
+        "R + r = 21 cm",
+        "CSA = (22/7) × 21 × 10 = 660 cm²",
+      ],
+    },
+    watchOut: {
+      en: "Always add R + r before multiplying by π and slant height l.",
+      pcm: "Add both radii R + r first before multiplying.",
+    },
+    examBadge: "WAEC Core · 3D Mensuration",
+  },
+  "tl-earth-latlong": {
+    topicId: "tl-earth-latlong",
+    title: { en: "Earth Geometry: Latitude, Longitude & Time", pcm: "Longitude & Time Zones" },
+    bigIdea: {
+      en: "Earth rotates 360° in 24 hours, which is 15° every 1 hour. Opposite hemispheres (N/S or E/W) add angles; same hemisphere subtracts.",
+      pcm: "Earth turn 15° every 1 hour. Opposite sides (N & S, E & W) add; same side subtract.",
+    },
+    formulaLatex: "\\Delta t = \\frac{\\Delta \\lambda}{15^\\circ}\\text{ hours}, \\quad \\theta_{\\text{opp}} = \\alpha + \\beta",
+    workedExample: {
+      prompt: "Time difference between 10°E and 55°E?",
+      steps: [
+        "Same side (both East) → Δλ = 55° − 10° = 45°",
+        "Δt = 45° ÷ 15° = 3 hours",
+      ],
+    },
+    watchOut: {
+      en: "Check E/W and N/S letters carefully: 10°W to 20°E is 30° apart, not 10°.",
+      pcm: "Check E and W letters well — opposite sides add together.",
+    },
+    examBadge: "WAEC & JAMB Core · Earth Geometry",
+  },
+  "tl-linear-prog": {
+    topicId: "tl-linear-prog",
+    title: { en: "Linear Programming Corner-Point Theorem", pcm: "Linear Programming Max Profit" },
+    bigIdea: {
+      en: "Any linear objective function P = ax + by attains its maximum or minimum at one of the corner vertices of the feasible polygon.",
+      pcm: "Biggest profit or lowest cost always happen at one corner point of the shaded region.",
+    },
+    formulaLatex: "P(x, y) = ax + by \\;\\text{ evaluated at every feasible vertex }(x_i, y_i)",
+    workedExample: {
+      prompt: "Maximize P = 300x + 200y at (0,5), (4,3), (6,0).",
+      steps: [
+        "P(0,5) = 1000; P(4,3) = 1800; P(6,0) = 1800",
+        "Maximum profit = ₦1800",
+      ],
+    },
+    watchOut: {
+      en: "Test EVERY listed vertex before choosing — the highest x alone is not always optimal.",
+      pcm: "Test all corners before you pick the winner.",
+    },
+    examBadge: "WAEC Further Maths · Optimization",
+  },
+  "cl-inverse-var": {
+    topicId: "cl-inverse-var",
+    title: { en: "Inverse Variation", pcm: "Inverse Proportion Rule" },
+    bigIdea: {
+      en: "When two quantities vary inversely, doubling one halves the other so their product stays constant: x₁y₁ = x₂y₂ = k.",
+      pcm: "When more workers join, time drop — keep product x₁ × y₁ = x₂ × y₂ constant.",
+    },
+    formulaLatex: "y = \\frac{k}{x} \\iff x_1 y_1 = x_2 y_2",
+    workedExample: {
+      prompt: "4 nurses take 9 hours. How long for 6 nurses?",
+      steps: [
+        "k = 4 × 9 = 36 nurse-hours",
+        "Hours = 36 ÷ 6 = 6 hours",
+      ],
+    },
+    watchOut: {
+      en: "Do not cross-multiply like direct proportion — multiply across pairs instead.",
+      pcm: "No use direct ratio; multiply pair first then divide.",
+    },
+    examBadge: "BECE & WAEC · Variation",
+  },
+  "cl-quartile-iqr": {
+    topicId: "cl-quartile-iqr",
+    title: { en: "Quartiles & Interquartile Range (IQR)", pcm: "Quartiles & IQR Spread" },
+    bigIdea: {
+      en: "Sort the data first. Q₁ marks 25%, median Q₂ marks 50%, and Q₃ marks 75%. IQR = Q₃ − Q₁ measures the middle 50% spread cleanly without outliers.",
+      pcm: "Sort numbers small to big. IQR = Q₃ minus Q₁ measure middle half spread.",
+    },
+    formulaLatex: "\\text{IQR} = Q_3 - Q_1",
+    workedExample: {
+      prompt: "Sorted 7 values: 10, 12, 14, 17, 19, 22, 25.",
+      steps: [
+        "Q₁ (2nd) = 12, Q₃ (6th) = 22",
+        "IQR = 22 − 12 = 10",
+      ],
+    },
+    watchOut: {
+      en: "Range is max − min, whereas Interquartile Range is Q₃ − Q₁.",
+      pcm: "Range na biggest minus smallest; IQR na Q₃ minus Q₁.",
+    },
+    examBadge: "WAEC Core · Statistics",
+  },
+  "cl-std-dev": {
+    topicId: "cl-std-dev",
+    title: { en: "Variance & Standard Deviation (σ)", pcm: "Standard Deviation σ" },
+    bigIdea: {
+      en: "Subtract the mean from every score, square each difference, average the squares to get variance σ², then take the square root to get σ.",
+      pcm: "Find (x − mean)², average them to get variance, then take square root for σ.",
+    },
+    formulaLatex: "\\sigma = \\sqrt{\\frac{\\sum (x_i - \\bar{x})^2}{n}}",
+    workedExample: {
+      prompt: "Find σ for 8, 8, 12, 12 (mean = 10).",
+      steps: [
+        "Squared diffs: 4, 4, 4, 4 → variance σ² = 16 ÷ 4 = 4",
+        "σ = √4 = 2",
+      ],
+    },
+    watchOut: {
+      en: "The most common exam slip is stopping at variance σ² and forgetting the final square root.",
+      pcm: "Remember take final square root to move from variance to σ.",
+    },
+    examBadge: "WAEC Core · Measures of Dispersion",
+  },
+  "cl-exp-decay": {
+    topicId: "cl-exp-decay",
+    title: { en: "Exponential Growth & Half-Life Decay", pcm: "Half-Life & Doubling Rule" },
+    bigIdea: {
+      en: "Count how many full periods k = t / T pass, then multiply by 2^k (growth) or divide by 2^k (half-life decay).",
+      pcm: "Count how many full cycles k = t ÷ T happen, then times or divide by 2^k.",
+    },
+    formulaLatex: "N(t) = N_0 \\left(\\frac{1}{2}\\right)^{t/T}, \\quad N_{\\text{grow}}(t) = N_0 \\cdot 2^{t/T}",
+    workedExample: {
+      prompt: "160 mg drug has half-life 3 h. Amount after 9 h?",
+      steps: [
+        "k = 9 ÷ 3 = 3 half-lives",
+        "N = 160 ÷ 2³ = 160 ÷ 8 = 20 mg",
+      ],
+    },
+    watchOut: {
+      en: "Halving 3 times divides by 2³ = 8, NOT by 3 × 2 = 6.",
+      pcm: "Half 3 times mean divide by 2×2×2 = 8, no be 6.",
+    },
+    examBadge: "WAEC Further Maths · Exponential Models",
+  },
+  "cl-binomial-exp": {
+    topicId: "cl-binomial-exp",
+    title: { en: "Binomial Theorem & Partial Fractions", pcm: "Binomial Expansion & Partial Frac" },
+    bigIdea: {
+      en: "For (1 + kx)ⁿ, the xʳ term is ⁿCᵣ(kx)ʳ. For distinct linear factors P/((x−a)(x−b)), cover up (x−a) and set x = a to read A immediately.",
+      pcm: "Inside (1 + kx)ⁿ, x² coefficient na ⁿC₂ × k². For partial fractions, set x = a to solve A fast.",
+    },
+    formulaLatex: "(1 + kx)^n = \\sum_{r=0}^{n} \\binom{n}{r} k^r x^r, \\quad A = \\left.\\frac{P}{x-b}\\right|_{x=a}",
+    workedExample: {
+      prompt: "Coefficient of x² in (1 + 2x)⁵.",
+      steps: [
+        "⁵C₂ = (5 × 4) ÷ 2 = 10",
+        "10 × 2² = 10 × 4 = 40",
+      ],
+    },
+    watchOut: {
+      en: "Remember to raise k to the power r too: (kx)² = k²x², not kx².",
+      pcm: "Square the number k too inside (kx)².",
+    },
+    examBadge: "WAEC Further Maths · Algebra",
+  },
 };
 
 function defaultFormulaForProblem(problem: GeneratedProblem): string {

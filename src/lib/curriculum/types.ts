@@ -44,6 +44,8 @@ export type VisualDiagramSpec =
         | "circle-chord"
         | "bearing"
         | "cylinder"
+        | "cone"
+        | "sphere"
         | "sector";
       labels: readonly string[];
       angleArc?: string;

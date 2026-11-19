@@ -383,6 +383,34 @@ export const WORLD_UI_TITLES: Record<
       cue: "Ọnọdụ Ọnụọgụgụ = Place value · Baịnarị = Base 2 · Usoro = Sequence",
     },
   },
+  tailor: {
+    ha: {
+      title: "Shagon Tela",
+      cue: "Sikeli = Scale · Madubi = Reflection · Girman mazugi = Cone volume",
+    },
+    yo: {
+      title: "Ilé Tẹ́lọ̀ & Aṣọ",
+      cue: "Ìwọ̀n = Scale · Àfihàn dígí = Reflection · Ààyè kónù = Cone volume",
+    },
+    ig: {
+      title: "Ụlọ Akwa & Tela",
+      cue: "Ntụ = Scale · Enyo = Reflection · Olu kọnụ = Cone volume",
+    },
+  },
+  clinic: {
+    ha: {
+      title: "Asibitin Al'umma",
+      cue: "Ma'auni = Dosage · Matsakaici = Mean · Kashi = Quartile · Juyin = Inverse",
+    },
+    yo: {
+      title: "Ilé-ìwòsàn Àdúgbò",
+      cue: "Ìwọ̀n oògùn = Dosage · Àròpọ̀ = Mean · Ìdá mẹ́rin = Quartile",
+    },
+    ig: {
+      title: "Ụlọ Ọgwụ Obodo",
+      cue: "Ntụ ọgwụ = Dosage · Nkezi = Mean · Nkeji anọ = Quartile",
+    },
+  },
   "exam-hall": {
     ha: {
       title: "Dakin Jarrabawa",

@@ -305,6 +305,18 @@ export function diagnoseMisconception(
       explanation: problem.wrongReaction,
       tip: problem.hint,
     },
+    tailor: {
+      code: "transform-mensuration-setup",
+      label: { en: "Check scale, sign or 3D formula", pcm: "Check scale, mirror or 3D rule" },
+      explanation: problem.wrongReaction,
+      tip: problem.hint,
+    },
+    clinic: {
+      code: "stats-variation-setup",
+      label: { en: "Check table total, rate or variation", pcm: "Check dosage, stats or variation" },
+      explanation: problem.wrongReaction,
+      tip: problem.hint,
+    },
     "exam-hall": {
       code: "exam-method-check",
       label: { en: "Re-read conditions & formula", pcm: "Read question & formula again" },

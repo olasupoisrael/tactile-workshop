@@ -141,6 +141,73 @@ export function PropPart({
     );
   }
 
+  if (spec.prop === "tape-measure") {
+    return (
+      <PoseGroup id={id} transform={transforms.armRFore}>
+        <g transform={`rotate(-12, ${hx}, ${hy})`}>
+          {/* Tailor's coiled golden tape measure with crisp metric hash marks */}
+          <path
+            d={`M ${hx - 4} ${hy - 28} C ${hx + 16} ${hy - 30}, ${hx + 22} ${hy - 6}, ${hx + 8} ${hy + 12}`}
+            fill="none"
+            stroke={v("ink")}
+            strokeWidth={stickerPass ? STROKE.stickerUnderInk : 11}
+            strokeLinecap="round"
+          />
+          {!stickerPass && (
+            <>
+              <path
+                d={`M ${hx - 4} ${hy - 28} C ${hx + 16} ${hy - 30}, ${hx + 22} ${hy - 6}, ${hx + 8} ${hy + 12}`}
+                fill="none"
+                stroke={v("danfo")}
+                strokeWidth={6}
+                strokeLinecap="round"
+              />
+              <circle cx={hx - 2} cy={hy - 12} r={11} {...propStyle(v("danfo"), false)} />
+              <circle cx={hx - 2} cy={hy - 12} r={4.5} fill={v("chalk")} stroke={v("ink")} strokeWidth={2} />
+              <g stroke={v("ink")} strokeWidth={1.8} strokeLinecap="round">
+                <line x1={hx + 10} y1={hy - 18} x2={hx + 15} y2={hy - 18} />
+                <line x1={hx + 12} y1={hy - 8} x2={hx + 17} y2={hy - 8} />
+                <line x1={hx + 9} y1={hy + 2} x2={hx + 14} y2={hy + 2} />
+              </g>
+            </>
+          )}
+        </g>
+      </PoseGroup>
+    );
+  }
+
+  if (spec.prop === "stethoscope") {
+    return (
+      <PoseGroup id={id} transform={transforms.armRFore}>
+        <g transform={`rotate(-8, ${hx}, ${hy})`}>
+          {/* Medical stethoscope U-tube + diaphragm chestpiece */}
+          <path
+            d={`M ${hx - 10} ${hy - 36} C ${hx - 12} ${hy - 10}, ${hx + 14} ${hy - 10}, ${hx + 12} ${hy - 36}`}
+            fill="none"
+            stroke={stickerPass ? v("chalk") : v("ink")}
+            strokeWidth={stickerPass ? STROKE.stickerUnderInk : 5}
+            strokeLinecap="round"
+          />
+          <path
+            d={`M ${hx + 1} ${hy - 16} Q ${hx + 4} ${hy + 2} ${hx + 14} ${hy + 8}`}
+            fill="none"
+            stroke={stickerPass ? v("chalk") : v("ink")}
+            strokeWidth={stickerPass ? STROKE.stickerUnderInk : 4.5}
+            strokeLinecap="round"
+          />
+          <circle cx={hx + 16} cy={hy + 10} r={8.5} {...propStyle(v("chalk"), stickerPass)} />
+          {!stickerPass && (
+            <>
+              <circle cx={hx + 16} cy={hy + 10} r={4} fill={v("leaf")} />
+              <circle cx={hx - 10} cy={hy - 38} r={3.2} fill={v("chalk")} stroke={v("ink")} strokeWidth={2} />
+              <circle cx={hx + 12} cy={hy - 38} r={3.2} fill={v("chalk")} stroke={v("ink")} strokeWidth={2} />
+            </>
+          )}
+        </g>
+      </PoseGroup>
+    );
+  }
+
   if (spec.prop === "tablet") {
     return (
       <PoseGroup id={id} transform={transforms.armRFore}>

@@ -101,6 +101,8 @@ const WORLD_BASE_SEED: Record<WorldId, number> = {
   football: 3313,
   workshop: 4421,
   "solar-lab": 5527,
+  tailor: 7741,
+  clinic: 8863,
   "exam-hall": 6637,
 };
 
@@ -110,6 +112,8 @@ const STAGE_BG: Record<WorldId, string> = {
   football: "bg-leaf text-chalk",
   workshop: "bg-ankara text-ink",
   "solar-lab": "bg-adire text-chalk",
+  tailor: "bg-ankara text-ink",
+  clinic: "bg-leaf text-chalk",
   "exam-hall": "bg-ink text-chalk",
 };
 
@@ -119,6 +123,8 @@ const WORLD_ACCENT_TOKEN: Record<WorldId, Token> = {
   football: "leaf",
   workshop: "ankara",
   "solar-lab": "adire",
+  tailor: "ankara",
+  clinic: "leaf",
   "exam-hall": "ink",
 };
 
