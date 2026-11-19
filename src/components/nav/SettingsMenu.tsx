@@ -3,9 +3,11 @@
 "use client";
 
 import { useEffect, useRef, useState, type JSX } from "react";
+import Link from "next/link";
 import * as ToggleGroup from "@radix-ui/react-toggle-group";
 import { AnimatePresence, motion } from "motion/react";
 import { SPRINGS } from "@/config/motion";
+import { promptInstall, useInstallState } from "@/lib/install-prompt";
 import {
   UI_LANGUAGES,
   UI_LANGUAGE_LABELS,
@@ -59,6 +61,7 @@ export function SettingsMenu({
   const animationsOn = motionPref === "on";
   const audioOn = useAudioEnabled();
   const isOnline = useOnlineStatus();
+  const installState = useInstallState();
 
   useEffect(() => {
     if (!open) return;
@@ -117,7 +120,7 @@ export function SettingsMenu({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={motionEnabled ? { opacity: 0, y: -4, scale: 0.98 } : undefined}
             transition={SPRINGS.panel}
-            className="absolute right-0 top-full mt-2 z-50 w-72 max-w-[calc(100vw-1.5rem)] rounded-2xl border-2 border-ink border-b-4 bg-chalk text-ink p-4 flex flex-col gap-4"
+            className="absolute right-0 top-full mt-2 z-50 w-72 max-w-[calc(100vw-1.5rem)] rounded-2xl border-2 border-ink border-b-4 bg-chalk text-ink p-3.5 flex flex-col gap-3"
           >
             {/* Language Picker */}
             <div className="flex flex-col gap-2">
@@ -217,8 +220,33 @@ export function SettingsMenu({
               </motion.button>
             </div>
 
+            {/* Progress Report + Optional PWA Install */}
+            <div className="border-t-2 border-ink/15 pt-2.5 flex flex-wrap items-center gap-2">
+              <Link
+                href="/report"
+                data-testid="settings-report-link"
+                onClick={() => setOpen(false)}
+                className="flex-1 min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-3 py-2 font-mono text-xs font-bold uppercase inline-flex items-center justify-center hover:bg-ink hover:text-danfo"
+              >
+                {copy.progressReport}
+              </Link>
+              {installState === "available" && (
+                <button
+                  type="button"
+                  data-testid="settings-install-btn"
+                  onClick={() => {
+                    void promptInstall();
+                    setOpen(false);
+                  }}
+                  className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-adire text-chalk px-3 py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-ink hover:text-danfo"
+                >
+                  {copy.installApp}
+                </button>
+              )}
+            </div>
+
             {/* Device & Offline Availability Pill */}
-            <div className="border-t-2 border-ink/15 pt-2.5 flex items-center justify-between gap-2">
+            <div className="border-t-2 border-ink/15 pt-2 flex items-center justify-between gap-2">
               <span
                 className={`rounded-full border-2 border-ink px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase ${
                   isOnline ? "bg-danfo/35 text-ink" : "bg-ink text-danfo"

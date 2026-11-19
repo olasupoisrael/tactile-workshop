@@ -1,11 +1,15 @@
 // public/sw.js
-// Offline-first Service Worker for SabiMaths: caches visited pages, self-hosted fonts,
-// Next static assets, and icons so learners can practise without mobile data.
+// Offline-first Service Worker for SabiMaths: precaches core routes + icons,
+// caches static Next chunks/fonts/assets with bounded size eviction, and supports
+// clean client-triggered updates.
 
-const CACHE_VERSION = "sabimaths-v1";
+const CACHE_VERSION = "sabimaths-v3";
+const MAX_RUNTIME_ENTRIES = 160;
+
 const PRECACHE_URLS = [
   "/",
   "/pupil",
+  "/report",
   "/motor-park",
   "/market",
   "/football",
@@ -15,9 +19,27 @@ const PRECACHE_URLS = [
   "/offline",
   "/manifest.webmanifest",
   "/icon.svg",
+  "/icons/apple-touch-icon.png",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
 ];
+
+async function trimCache(cacheName, maxEntries) {
+  try {
+    const cache = await caches.open(cacheName);
+    const keys = await cache.keys();
+    if (keys.length <= maxEntries) return;
+    const excess = keys.length - maxEntries;
+    for (let i = 0; i < excess; i++) {
+      const req = keys[i];
+      if (!PRECACHE_URLS.includes(new URL(req.url).pathname)) {
+        await cache.delete(req);
+      }
+    }
+  } catch {
+    // Ignore storage eviction errors.
+  }
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -49,6 +71,12 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
@@ -56,23 +84,25 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/_next/webpack")) return;
+  if (url.pathname.startsWith("/dev/")) return;
 
   // Navigation requests: network-first, updating cache, falling back to cached route or /offline.
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          if (response && response.ok) {
+          if (response && response.ok && response.type === "basic") {
             const copy = response.clone();
             caches
               .open(CACHE_VERSION)
               .then((cache) => cache.put(request, copy))
+              .then(() => trimCache(CACHE_VERSION, MAX_RUNTIME_ENTRIES))
               .catch(() => null);
           }
           return response;
         })
         .catch(async () => {
-          const cached = await caches.match(request);
+          const cached = await caches.match(request, { ignoreSearch: true });
           if (cached) return cached;
           const offlineFallback = await caches.match("/offline");
           if (offlineFallback) return offlineFallback;
@@ -82,22 +112,26 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Static chunks, fonts, and icons: cache-first with background refresh.
-  if (
+  // Static chunks, fonts, stylesheets, and icons: cache-first with background refresh.
+  const isStaticAsset =
     url.pathname.startsWith("/_next/static/") ||
     url.pathname.startsWith("/icons/") ||
     url.pathname === "/icon.svg" ||
-    url.pathname === "/manifest.webmanifest"
-  ) {
+    url.pathname === "/manifest.webmanifest" ||
+    url.pathname === "/opengraph-image" ||
+    url.pathname === "/twitter-image";
+
+  if (isStaticAsset) {
     event.respondWith(
       caches.match(request).then((cached) => {
         const networkPromise = fetch(request)
           .then((response) => {
-            if (response && response.ok) {
+            if (response && response.ok && response.type === "basic") {
               const copy = response.clone();
               caches
                 .open(CACHE_VERSION)
                 .then((cache) => cache.put(request, copy))
+                .then(() => trimCache(CACHE_VERSION, MAX_RUNTIME_ENTRIES))
                 .catch(() => null);
             }
             return response;

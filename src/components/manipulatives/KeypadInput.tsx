@@ -113,55 +113,17 @@ export function KeypadInput({
           </motion.button>
         ))}
 
-        {allowNegative ? (
-          <motion.button
-            type="button"
-            disabled={disabled}
-            onClick={() => appendChar("-")}
-            aria-label="Toggle negative sign"
-            whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
-            transition={SPRINGS.snap}
-            className="min-w-[44px] min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink py-2 font-mono text-base font-bold cursor-pointer hover:bg-danfo disabled:opacity-50"
-          >
-            +/-
-          </motion.button>
-        ) : allowDecimal ? (
-          <motion.button
-            type="button"
-            disabled={disabled}
-            onClick={() => appendChar(".")}
-            aria-label="Decimal point"
-            whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
-            transition={SPRINGS.snap}
-            className="min-w-[44px] min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink py-2 font-mono text-base font-bold cursor-pointer hover:bg-danfo disabled:opacity-50"
-          >
-            .
-          </motion.button>
-        ) : allowFraction ? (
-          <motion.button
-            type="button"
-            disabled={disabled}
-            onClick={() => appendChar("/")}
-            aria-label="Fraction slash"
-            whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
-            transition={SPRINGS.snap}
-            className="min-w-[44px] min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink py-2 font-mono text-base font-bold cursor-pointer hover:bg-danfo disabled:opacity-50"
-          >
-            /
-          </motion.button>
-        ) : (
-          <motion.button
-            type="button"
-            disabled={disabled || value.length === 0}
-            onClick={() => setValue("")}
-            aria-label="Clear answer"
-            whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
-            transition={SPRINGS.snap}
-            className="min-w-[44px] min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-ink hover:text-chalk disabled:opacity-40"
-          >
-            CLR
-          </motion.button>
-        )}
+        <motion.button
+          type="button"
+          disabled={disabled || value.length === 0}
+          onClick={() => setValue("")}
+          aria-label="Clear answer"
+          whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
+          transition={SPRINGS.snap}
+          className="min-w-[44px] min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-ink hover:text-chalk disabled:opacity-40"
+        >
+          CLR
+        </motion.button>
 
         <motion.button
           type="button"
@@ -185,6 +147,53 @@ export function KeypadInput({
         >
           DEL
         </motion.button>
+
+        {(allowNegative || allowDecimal || allowFraction) && (
+          <div className="col-span-3 flex flex-wrap gap-2">
+            {allowNegative && (
+              <motion.button
+                type="button"
+                disabled={disabled}
+                onClick={() => appendChar("-")}
+                aria-label="Toggle negative sign"
+                data-testid="keypad-neg"
+                whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
+                transition={SPRINGS.snap}
+                className="flex-1 min-w-[44px] min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-danfo/35 text-ink py-2 font-mono text-base font-bold cursor-pointer hover:bg-danfo disabled:opacity-50"
+              >
+                +/−
+              </motion.button>
+            )}
+            {allowDecimal && (
+              <motion.button
+                type="button"
+                disabled={disabled}
+                onClick={() => appendChar(".")}
+                aria-label="Decimal point"
+                data-testid="keypad-dot"
+                whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
+                transition={SPRINGS.snap}
+                className="flex-1 min-w-[44px] min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-danfo/35 text-ink py-2 font-mono text-base font-bold cursor-pointer hover:bg-danfo disabled:opacity-50"
+              >
+                .
+              </motion.button>
+            )}
+            {allowFraction && (
+              <motion.button
+                type="button"
+                disabled={disabled}
+                onClick={() => appendChar("/")}
+                aria-label="Fraction slash"
+                data-testid="keypad-slash"
+                whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
+                transition={SPRINGS.snap}
+                className="flex-1 min-w-[44px] min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-danfo/35 text-ink py-2 font-mono text-base font-bold cursor-pointer hover:bg-danfo disabled:opacity-50"
+              >
+                /
+              </motion.button>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="flex justify-end pt-1">

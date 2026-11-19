@@ -1,0 +1,734 @@
+// src/components/session/ExamCbtRunner.tsx
+// Authentic timed Nigerian Exam CBT Simulator (Common Entrance, BECE, WAEC / JAMB):
+// countdown timer, question-grid navigator, flag-for-review, scratchpad, formula
+// reference sheet, and full post-exam diagnostic grading & misconception review.
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { BalanceScaleInput } from "@/components/manipulatives/BalanceScaleInput";
+import { BinarySwitchInput } from "@/components/manipulatives/BinarySwitchInput";
+import { FractionTrayInput } from "@/components/manipulatives/FractionTrayInput";
+import { KeypadInput } from "@/components/manipulatives/KeypadInput";
+import { NairaTrayInput } from "@/components/manipulatives/NairaTrayInput";
+import { VisualDiagram } from "@/components/manipulatives/VisualDiagram";
+import { MathFormula, MathText } from "@/components/math/MathText";
+import { ScratchpadDrawer } from "@/components/session/ScratchpadDrawer";
+import {
+  WORLD_META_MAP,
+  checkProblemAnswer,
+  generateWorldSession,
+  type GeneratedProblem,
+} from "@/lib/curriculum";
+import { diagnoseMisconception } from "@/lib/curriculum/misconceptions";
+import type { Language, UiLanguage } from "@/lib/language-prefs";
+import {
+  CLASS_BAND_META,
+  completeSession,
+  getWeakTopicsForBand,
+  recordAttemptOutcome,
+  type ClassBand,
+  type ProgressState,
+  type SecondaryFocus,
+} from "@/lib/progress-storage";
+import { UI_COPY } from "@/lib/ui-copy";
+
+type CbtSpec = {
+  title: string;
+  count: number;
+  durationSeconds: number;
+};
+
+const CBT_SPECS: Record<ClassBand, CbtSpec> = {
+  p1_3: { title: "Primary 1–3 Timed Check", count: 8, durationSeconds: 10 * 60 },
+  p4_6: { title: "Common Entrance CBT", count: 10, durationSeconds: 12 * 60 },
+  jss: { title: "BECE Mathematics CBT", count: 12, durationSeconds: 15 * 60 },
+  sss: { title: "WAEC / JAMB Mathematics CBT", count: 15, durationSeconds: 20 * 60 },
+};
+
+const QUICK_FORMULAS: ReadonlyArray<{ label: string; latex: string }> = [
+  { label: "Quadratic Formula", latex: "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}" },
+  { label: "Pythagoras & Distance", latex: "c^2 = a^2 + b^2, \\quad d = \\sqrt{(x_2-x_1)^2+(y_2-y_1)^2}" },
+  { label: "Arithmetic & Geometric Series", latex: "T_n = a+(n-1)d, \\quad S_\\infty = \\frac{a}{1-r}" },
+  { label: "2×2 Determinant", latex: "\\det\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix} = ad - bc" },
+  { label: "Power Rule Calculus", latex: "\\frac{d}{dx}(ax^n)=anx^{n-1}, \\quad \\int x^n\\,dx = \\frac{x^{n+1}}{n+1}" },
+  { label: "SUVAT Kinematics", latex: "v=u+at, \\quad s=ut+\\tfrac{1}{2}at^2, \\quad v^2=u^2+2as" },
+];
+
+function formatTimer(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  const mm = String(Math.floor(s / 60)).padStart(2, "0");
+  const ss = String(s % 60).padStart(2, "0");
+  return `${mm}:${ss}`;
+}
+
+export function getExamGrade(pct: number, band: ClassBand): { code: string; remark: string } {
+  if (band === "p1_3" || band === "p4_6") {
+    if (pct >= 80) return { code: "DISTINCTION", remark: "Outstanding readiness" };
+    if (pct >= 65) return { code: "CREDIT", remark: "Strong exam footing" };
+    if (pct >= 50) return { code: "PASS", remark: "Steady — tighten weak topics" };
+    return { code: "BUILDING", remark: "Review worked solutions below" };
+  }
+  if (pct >= 75) return { code: "A1", remark: "Excellent" };
+  if (pct >= 70) return { code: "B2", remark: "Very Good" };
+  if (pct >= 65) return { code: "B3", remark: "Good" };
+  if (pct >= 60) return { code: "C4", remark: "Credit" };
+  if (pct >= 55) return { code: "C5", remark: "Credit" };
+  if (pct >= 50) return { code: "C6", remark: "Credit" };
+  if (pct >= 45) return { code: "D7", remark: "Pass" };
+  if (pct >= 40) return { code: "E8", remark: "Pass" };
+  return { code: "F9", remark: "Needs focused drill" };
+}
+
+function formatSubmittedChoice(problem: GeneratedProblem, raw: string | number | undefined, lang: Language): string {
+  if (raw === undefined || raw === "") return "Not answered";
+  if (problem.interaction.kind === "choice") {
+    const opt = problem.interaction.options.find((o) => o.id === String(raw));
+    return opt ? opt.text[lang] : String(raw);
+  }
+  if (problem.interaction.kind === "naira-tray") return `₦${raw}`;
+  if (problem.interaction.kind === "fraction-tray") {
+    return `${raw}/${problem.interaction.totalCells}`;
+  }
+  return String(raw);
+}
+
+export function ExamCbtRunner({
+  band,
+  secondaryFocus,
+  progress,
+  lang,
+  uiLang,
+  still,
+  onExitToPractice,
+}: {
+  band: ClassBand;
+  secondaryFocus: SecondaryFocus;
+  progress: ProgressState;
+  lang: Language;
+  uiLang: UiLanguage;
+  still: boolean;
+  onExitToPractice: () => void;
+}) {
+  const copy = UI_COPY[uiLang];
+  const spec = CBT_SPECS[band];
+  const [attemptNo, setAttemptNo] = useState(0);
+
+  const [questions, setQuestions] = useState<GeneratedProblem[]>(() =>
+    generateWorldSession("exam-hall", band, {
+      seed: 9109 + progress.totalSessions * 3571 + progress.totalSolved * 131 + band.length * 41,
+      weakTopics: getWeakTopicsForBand(progress, band),
+      count: spec.count,
+      secondaryFocus,
+    }),
+  );
+
+  const [idx, setIdx] = useState(0);
+  const [answers, setAnswers] = useState<Record<number, string | number>>({});
+  const [flagged, setFlagged] = useState<Record<number, boolean>>({});
+  const [secondsLeft, setSecondsLeft] = useState(spec.durationSeconds);
+  const [paused, setPaused] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [showScratchpad, setShowScratchpad] = useState(false);
+  const [showFormulas, setShowFormulas] = useState(false);
+  const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
+  const gradedRef = useRef(false);
+
+  const current = questions[idx];
+  const answeredCount = Object.keys(answers).length;
+  const flaggedCount = Object.values(flagged).filter(Boolean).length;
+  const isLowTime = secondsLeft <= 120;
+
+  useEffect(() => {
+    if (submitted || paused) return;
+    const id = window.setInterval(() => {
+      setSecondsLeft((prev) => {
+        if (prev <= 1) {
+          window.clearInterval(id);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [submitted, paused]);
+
+  function finalizeExam() {
+    if (gradedRef.current) return;
+    gradedRef.current = true;
+    let correctCount = 0;
+
+    for (let i = 0; i < questions.length; i++) {
+      const q = questions[i]!;
+      const ans = answers[i];
+      const ok = ans !== undefined && checkProblemAnswer(q, ans);
+      if (ok) correctCount++;
+      const diagnosis = !ok && ans !== undefined ? diagnoseMisconception(q, ans) : undefined;
+      recordAttemptOutcome({
+        worldId: "exam-hall",
+        band,
+        topicId: q.topicId,
+        solvedFirstTry: ok,
+        solvedEventually: ok,
+        misconceptionCode: diagnosis?.code,
+      });
+    }
+
+    completeSession({
+      worldId: "exam-hall",
+      band,
+      firstTryCount: correctCount,
+      totalQuestions: questions.length,
+    });
+    setConfirmSubmitOpen(false);
+    setSubmitted(true);
+  }
+
+  // Auto-submit cleanly if timer expires
+  useEffect(() => {
+    if (secondsLeft === 0 && !submitted) {
+      finalizeExam();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [secondsLeft, submitted]);
+
+  function startFreshCbt() {
+    const nextAttempt = attemptNo + 1;
+    const nextQs = generateWorldSession("exam-hall", band, {
+      seed: 9109 + nextAttempt * 7919 + progress.totalSessions * 3571 + band.length * 41,
+      weakTopics: getWeakTopicsForBand(progress, band),
+      count: spec.count,
+      secondaryFocus,
+    });
+    gradedRef.current = false;
+    setAttemptNo(nextAttempt);
+    setQuestions(nextQs);
+    setIdx(0);
+    setAnswers({});
+    setFlagged({});
+    setSecondsLeft(spec.durationSeconds);
+    setPaused(false);
+    setSubmitted(false);
+    setConfirmSubmitOpen(false);
+  }
+
+  const results = useMemo(() => {
+    if (!submitted) return null;
+    const items = questions.map((q, i) => {
+      const raw = answers[i];
+      const correct = raw !== undefined && checkProblemAnswer(q, raw);
+      const diagnosis = !correct && raw !== undefined ? diagnoseMisconception(q, raw) : null;
+      return { problem: q, index: i, raw, correct, diagnosis };
+    });
+    const correctCount = items.filter((r) => r.correct).length;
+    const pct = Math.round((correctCount / Math.max(1, items.length)) * 100);
+    const grade = getExamGrade(pct, band);
+    const timeUsed = spec.durationSeconds - secondsLeft;
+    return { items, correctCount, pct, grade, timeUsed };
+  }, [submitted, questions, answers, band, spec.durationSeconds, secondsLeft]);
+
+  if (submitted && results) {
+    return (
+      <section
+        aria-label="Exam CBT Diagnostic Report"
+        data-testid="cbt-results-card"
+        className="mx-auto max-w-4xl w-full px-3 sm:px-6 py-5 flex flex-col gap-5"
+      >
+        <div className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-4 sm:p-6 flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-ink/15 pb-4">
+            <div className="flex flex-col gap-1">
+              <span className="w-fit rounded-full border-2 border-ink bg-adire text-chalk px-3 py-0.5 font-mono text-xs font-bold uppercase">
+                {spec.title} · Completed
+              </span>
+              <h2 className="font-display text-2xl sm:text-3xl">
+                Score: {results.correctCount} / {results.items.length} ({results.pct}%)
+              </h2>
+              <p className="font-mono text-xs font-bold text-ink/75">
+                Time used: {formatTimer(results.timeUsed)} · {CLASS_BAND_META[band].label[lang]}
+              </p>
+            </div>
+            <div className="rounded-2xl border-2 border-ink border-b-4 bg-danfo text-ink px-5 py-3 text-center">
+              <div className="font-mono text-[11px] font-bold uppercase">Estimated Grade</div>
+              <div className="font-display text-3xl leading-none mt-1">{results.grade.code}</div>
+              <div className="font-mono text-[11px] font-bold mt-1">{results.grade.remark}</div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={startFreshCbt}
+              className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-4 py-2 font-display text-sm uppercase cursor-pointer hover:bg-ankara"
+            >
+              Take New CBT Paper
+            </button>
+            <button
+              type="button"
+              onClick={onExitToPractice}
+              className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink px-4 py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-danfo"
+            >
+              {copy.practiceMode}
+            </button>
+            <Link
+              href="/report"
+              className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-adire text-chalk px-4 py-2 font-mono text-xs font-bold uppercase inline-flex items-center hover:bg-ink hover:text-danfo"
+            >
+              {copy.progressReport}
+            </Link>
+          </div>
+        </div>
+
+        {/* Question-by-Question Review */}
+        <div className="flex flex-col gap-3">
+          <h3 className="font-display text-lg sm:text-xl">
+            Full Paper Review & Worked Solutions
+          </h3>
+          {results.items.map(({ problem, index, raw, correct, diagnosis }) => {
+            const sourceWorld =
+              Object.values(WORLD_META_MAP).find((w) =>
+                w.bandTopics[band].some((t) => t.id === problem.topicId),
+              ) ?? WORLD_META_MAP["motor-park"];
+
+            return (
+              <article
+                key={problem.instanceId}
+                className={`rounded-2xl border-2 border-ink border-b-4 bg-chalk p-4 flex flex-col gap-2.5 ${
+                  correct ? "border-l-8 border-l-leaf" : "border-l-8 border-l-laterite"
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono text-xs font-bold uppercase">
+                    Q{index + 1} · {problem.topicLabel[lang]}
+                  </span>
+                  <span
+                    className={`rounded-full border-2 border-ink px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase ${
+                      correct ? "bg-leaf text-chalk" : "bg-laterite text-chalk"
+                    }`}
+                  >
+                    {correct ? "Correct" : raw === undefined ? "Skipped" : "Incorrect"}
+                  </span>
+                </div>
+
+                <p className="font-bold text-sm sm:text-base">
+                  <MathText text={problem.prompt[lang]} />
+                </p>
+
+                <div className="flex flex-wrap gap-3 font-mono text-xs font-bold">
+                  <span>Your answer: {formatSubmittedChoice(problem, raw, lang)}</span>
+                  <span className="text-leaf">Correct: {problem.displayAnswer}</span>
+                </div>
+
+                {diagnosis && (
+                  <p className="rounded-lg border-2 border-ink/30 bg-danfo/20 px-3 py-2 text-xs sm:text-sm font-bold">
+                    Diagnosis ({diagnosis.label[lang]}): {diagnosis.explanation[lang]}
+                  </p>
+                )}
+
+                <ol className="flex flex-col gap-1 border-t border-ink/15 pt-2 text-xs sm:text-sm">
+                  {problem.workingSteps[lang].map((step, sIdx) => (
+                    <li key={sIdx} className="font-mono">
+                      {sIdx + 1}. <MathText text={step} />
+                    </li>
+                  ))}
+                </ol>
+
+                {!correct && (
+                  <div className="pt-1">
+                    <Link
+                      href={`${sourceWorld.route}?topic=${encodeURIComponent(problem.topicId)}`}
+                      className="min-h-[44px] rounded-xl border-2 border-ink bg-danfo text-ink px-3.5 py-2 font-mono text-xs font-bold uppercase inline-flex items-center hover:bg-ink hover:text-danfo"
+                    >
+                      Drill {problem.topicLabel[lang]} (5 Qs) &rarr;
+                    </Link>
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <div
+      data-testid="exam-cbt-runner"
+      className="mx-auto max-w-6xl w-full px-3 sm:px-6 py-4 flex flex-col gap-4"
+    >
+      {/* Top CBT Control Bar */}
+      <div className="rounded-2xl border-2 border-ink border-b-4 bg-adire text-chalk p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-col gap-0.5">
+          <span className="font-mono text-[11px] font-bold uppercase text-danfo">
+            {spec.title}
+          </span>
+          <span className="font-mono text-xs font-bold">
+            Answered {answeredCount}/{questions.length} · Flagged {flaggedCount}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="timer"
+            aria-live={isLowTime ? "polite" : "off"}
+            data-testid="cbt-timer"
+            className={`min-h-[44px] rounded-xl border-2 border-ink px-3.5 py-2 font-mono text-base font-bold inline-flex items-center ${
+              isLowTime ? "bg-laterite text-chalk" : "bg-danfo text-ink"
+            }`}
+          >
+            {formatTimer(secondsLeft)}
+          </div>
+          <button
+            type="button"
+            onClick={() => setPaused((p) => !p)}
+            className="min-h-[44px] rounded-xl border-2 border-chalk/50 bg-ink/40 text-chalk px-3 py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-danfo hover:text-ink"
+          >
+            {paused ? "Resume" : "Pause"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowScratchpad((s) => !s)}
+            aria-pressed={showScratchpad}
+            data-testid="cbt-scratchpad-btn"
+            className={`min-h-[44px] rounded-xl border-2 px-3 py-2 font-mono text-xs font-bold uppercase cursor-pointer ${
+              showScratchpad
+                ? "border-ink bg-danfo text-ink"
+                : "border-chalk/50 bg-ink/40 text-chalk hover:bg-danfo hover:text-ink"
+            }`}
+          >
+            {copy.scratchpad}
+          </button>
+          {(band === "jss" || band === "sss") && (
+            <button
+              type="button"
+              onClick={() => setShowFormulas((f) => !f)}
+              aria-pressed={showFormulas}
+              data-testid="cbt-formula-btn"
+              className={`min-h-[44px] rounded-xl border-2 px-3 py-2 font-mono text-xs font-bold uppercase cursor-pointer ${
+                showFormulas
+                  ? "border-ink bg-danfo text-ink"
+                  : "border-chalk/50 bg-ink/40 text-chalk hover:bg-danfo hover:text-ink"
+              }`}
+            >
+              Formulas
+            </button>
+          )}
+          <button
+            type="button"
+            data-testid="cbt-submit-btn"
+            onClick={() => setConfirmSubmitOpen(true)}
+            className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-leaf text-chalk px-4 py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-danfo hover:text-ink"
+          >
+            Submit Paper
+          </button>
+        </div>
+      </div>
+
+      {/* Optional Formula Reference Sheet */}
+      {showFormulas && (
+        <section
+          aria-label="Formula reference sheet"
+          className="rounded-2xl border-2 border-ink bg-chalk p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"
+        >
+          {QUICK_FORMULAS.map((f) => (
+            <div key={f.label} className="rounded-xl border-2 border-ink/25 bg-danfo/15 p-3">
+              <div className="font-mono text-[11px] font-bold uppercase text-ink/75 mb-1.5">
+                {f.label}
+              </div>
+              <MathFormula latex={f.latex} />
+            </div>
+          ))}
+        </section>
+      )}
+
+      {/* Confirmation Banner */}
+      {confirmSubmitOpen && (
+        <div
+          role="alertdialog"
+          aria-label="Confirm paper submission"
+          className="rounded-2xl border-2 border-ink border-b-4 bg-danfo text-ink p-4 flex flex-wrap items-center justify-between gap-3"
+        >
+          <p className="font-bold text-sm">
+            {answeredCount < questions.length
+              ? `You have ${questions.length - answeredCount} unanswered question(s). Submit paper now?`
+              : `All ${questions.length} questions answered. Ready to grade your paper?`}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              data-testid="cbt-confirm-submit"
+              onClick={finalizeExam}
+              className="min-h-[44px] rounded-xl border-2 border-ink bg-leaf text-chalk px-4 py-2 font-mono text-xs font-bold uppercase cursor-pointer"
+            >
+              Yes, Grade Now
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmSubmitOpen(false)}
+              className="min-h-[44px] rounded-xl border-2 border-ink bg-chalk text-ink px-4 py-2 font-mono text-xs font-bold uppercase cursor-pointer"
+            >
+              Keep Working
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Main CBT Split Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_270px] gap-4 items-start">
+        <div className="flex flex-col gap-3 min-w-0">
+          {paused ? (
+            <div className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-8 text-center flex flex-col items-center gap-3">
+              <h2 className="font-display text-2xl">Exam Paused</h2>
+              <p className="text-sm text-ink/80">
+                Question hidden while timer is paused. Tap Resume when ready.
+              </p>
+              <button
+                type="button"
+                onClick={() => setPaused(false)}
+                className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-5 py-2 font-display text-sm uppercase cursor-pointer"
+              >
+                Resume Exam
+              </button>
+            </div>
+          ) : (
+            current && (
+              <div
+                data-testid="cbt-active-question"
+                className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-4 sm:p-6 flex flex-col gap-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-lg bg-ink text-danfo px-2.5 py-0.5 font-mono text-xs font-bold uppercase">
+                      Question {idx + 1} of {questions.length}
+                    </span>
+                    <span className="font-mono text-xs font-bold text-ink/75">
+                      {current.nerdcTag}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    aria-pressed={Boolean(flagged[idx])}
+                    data-testid="cbt-flag-btn"
+                    onClick={() =>
+                      setFlagged((prev) => ({ ...prev, [idx]: !prev[idx] }))
+                    }
+                    className={`min-h-[44px] rounded-xl border-2 border-ink px-3 py-1.5 font-mono text-xs font-bold uppercase cursor-pointer ${
+                      flagged[idx] ? "bg-danfo text-ink" : "bg-chalk text-ink hover:bg-danfo/35"
+                    }`}
+                  >
+                    {flagged[idx] ? "Flagged" : "Flag for Review"}
+                  </button>
+                </div>
+
+                <h2 className="font-display text-lg sm:text-2xl leading-snug">
+                  <MathText text={current.prompt[lang]} />
+                </h2>
+
+                {current.diagram && <VisualDiagram diagram={current.diagram} lang={lang} />}
+
+                {answers[idx] !== undefined && current.interaction.kind !== "choice" && (
+                  <div className="rounded-xl border-2 border-leaf bg-leaf/10 px-3 py-2 font-mono text-xs font-bold text-ink">
+                    Saved answer: {formatSubmittedChoice(current, answers[idx], lang)} (submit again to update)
+                  </div>
+                )}
+
+                <div>
+                  {current.interaction.kind === "choice" && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {current.interaction.options.map((opt, oIdx) => {
+                        const selected = answers[idx] === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            aria-pressed={selected}
+                            data-testid={`cbt-choice-${oIdx}`}
+                            onClick={() =>
+                              setAnswers((prev) => ({ ...prev, [idx]: opt.id }))
+                            }
+                            className={`min-h-[54px] rounded-xl border-2 border-b-4 px-4 py-3 text-left font-bold text-base flex items-center gap-3 cursor-pointer ${
+                              selected
+                                ? "border-ink bg-adire text-chalk"
+                                : "border-ink bg-chalk text-ink hover:bg-danfo"
+                            }`}
+                          >
+                            <span
+                              className={`w-8 h-8 rounded-lg border-2 border-ink font-mono text-xs font-bold flex items-center justify-center shrink-0 ${
+                                selected ? "bg-danfo text-ink" : "bg-danfo/40 text-ink"
+                              }`}
+                            >
+                              {String.fromCharCode(65 + oIdx)}
+                            </span>
+                            <span className="min-w-0 break-words">
+                              <MathText text={opt.text[lang]} />
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {current.interaction.kind === "keypad" && (
+                    <KeypadInput
+                      key={current.instanceId}
+                      unit={current.interaction.unit}
+                      allowNegative={current.interaction.allowNegative}
+                      allowDecimal={current.interaction.allowDecimal}
+                      allowFraction={current.interaction.allowFraction}
+                      lang={lang}
+                      still={still}
+                      onSubmit={(val) => setAnswers((prev) => ({ ...prev, [idx]: val }))}
+                    />
+                  )}
+
+                  {current.interaction.kind === "naira-tray" && (
+                    <NairaTrayInput
+                      key={current.instanceId}
+                      denominations={current.interaction.denominations}
+                      lang={lang}
+                      still={still}
+                      onSubmit={(val) => setAnswers((prev) => ({ ...prev, [idx]: val }))}
+                    />
+                  )}
+
+                  {current.interaction.kind === "fraction-tray" && (
+                    <FractionTrayInput
+                      key={current.instanceId}
+                      totalCells={current.interaction.totalCells}
+                      columns={current.interaction.columns}
+                      itemLabel={current.interaction.itemLabel}
+                      lang={lang}
+                      still={still}
+                      onSubmit={(val) => setAnswers((prev) => ({ ...prev, [idx]: val }))}
+                    />
+                  )}
+
+                  {current.interaction.kind === "balance-scale" && (
+                    <BalanceScaleInput
+                      key={current.instanceId}
+                      coeffLeft={current.interaction.coeffLeft}
+                      fixedLeft={current.interaction.fixedLeft}
+                      variableLabel={current.interaction.variableLabel}
+                      fixedRight={current.interaction.fixedRight}
+                      startGuess={current.interaction.startGuess}
+                      minGuess={current.interaction.minGuess}
+                      maxGuess={current.interaction.maxGuess}
+                      step={current.interaction.step}
+                      unit={current.interaction.unit}
+                      lang={lang}
+                      still={still}
+                      onSubmit={(val) => setAnswers((prev) => ({ ...prev, [idx]: val }))}
+                    />
+                  )}
+
+                  {current.interaction.kind === "binary-switches" && (
+                    <BinarySwitchInput
+                      key={current.instanceId}
+                      bits={current.interaction.bits}
+                      lang={lang}
+                      still={still}
+                      onSubmit={(val) => setAnswers((prev) => ({ ...prev, [idx]: val }))}
+                    />
+                  )}
+                </div>
+
+                {/* Prev / Next Navigation */}
+                <div className="flex items-center justify-between gap-2 border-t-2 border-ink/15 pt-3">
+                  <button
+                    type="button"
+                    disabled={idx === 0}
+                    onClick={() => setIdx((i) => Math.max(0, i - 1))}
+                    className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink px-4 py-2 font-mono text-xs font-bold uppercase cursor-pointer disabled:opacity-40 hover:bg-danfo"
+                  >
+                    &larr; Previous
+                  </button>
+                  {idx < questions.length - 1 ? (
+                    <button
+                      type="button"
+                      data-testid="cbt-next-btn"
+                      onClick={() => setIdx((i) => Math.min(questions.length - 1, i + 1))}
+                      className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-ink text-danfo px-5 py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-adire hover:text-chalk"
+                    >
+                      Next &rarr;
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmSubmitOpen(true)}
+                      className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-leaf text-chalk px-5 py-2 font-mono text-xs font-bold uppercase cursor-pointer"
+                    >
+                      Finish &amp; Grade
+                    </button>
+                  )}
+                </div>
+              </div>
+            )
+          )}
+
+          <ScratchpadDrawer
+            open={showScratchpad}
+            title={copy.scratchpad}
+            onClose={() => setShowScratchpad(false)}
+          />
+        </div>
+
+        {/* Question Navigator Grid */}
+        <aside
+          aria-label="Question navigator"
+          className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-4 flex flex-col gap-3"
+        >
+          <div className="flex items-center justify-between">
+            <h3 className="font-display text-sm uppercase">Question Grid</h3>
+            <button
+              type="button"
+              onClick={onExitToPractice}
+              className="font-mono text-[11px] font-bold underline cursor-pointer"
+            >
+              Exit CBT
+            </button>
+          </div>
+          <div className="grid grid-cols-5 gap-1.5">
+            {questions.map((_, qIdx) => {
+              const isCurrent = qIdx === idx;
+              const isAnswered = answers[qIdx] !== undefined;
+              const isFlagged = Boolean(flagged[qIdx]);
+              return (
+                <button
+                  key={qIdx}
+                  type="button"
+                  onClick={() => setIdx(qIdx)}
+                  aria-label={`Question ${qIdx + 1}${isAnswered ? ", answered" : ""}${isFlagged ? ", flagged" : ""}`}
+                  aria-current={isCurrent ? "step" : undefined}
+                  className={`min-h-[44px] rounded-xl border-2 font-mono text-xs font-bold cursor-pointer ${
+                    isCurrent
+                      ? "border-ink bg-adire text-chalk"
+                      : isFlagged
+                        ? "border-ink border-dashed bg-danfo text-ink"
+                        : isAnswered
+                          ? "border-ink bg-leaf text-chalk"
+                          : "border-ink/40 bg-chalk text-ink hover:bg-danfo/30"
+                  }`}
+                >
+                  {qIdx + 1}
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex flex-wrap gap-2 pt-2 border-t border-ink/15 font-mono text-[10px] font-bold uppercase text-ink/75">
+            <span className="inline-flex items-center gap-1">
+              <span className="w-3 h-3 rounded-full bg-leaf border border-ink inline-block" />
+              Answered
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="w-3 h-3 rounded-full bg-danfo border border-ink border-dashed inline-block" />
+              Flagged
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="w-3 h-3 rounded-full bg-adire border border-ink inline-block" />
+              Active
+            </span>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}

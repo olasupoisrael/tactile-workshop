@@ -235,6 +235,19 @@ export const WORLD_META_MAP: Record<WorldId, WorldMeta> = Object.fromEntries(
   CURRICULUM_WORLDS.map((w) => [w.id, w]),
 ) as Record<WorldId, WorldMeta>;
 
+export function getBandTopicCount(
+  band: ClassBand,
+  secondaryFocus: SecondaryFocus = "all",
+): number {
+  return CURRICULUM_WORLDS.filter((w) => w.id !== "exam-hall").reduce((acc, w) => {
+    const topics = w.bandTopics[band];
+    if (band === "sss" && secondaryFocus !== "all") {
+      return acc + topics.filter((t) => (t.track ?? "core") === secondaryFocus).length;
+    }
+    return acc + topics.length;
+  }, 0);
+}
+
 export function generateWorldSession(
   worldId: WorldId,
   band: ClassBand,
@@ -243,12 +256,34 @@ export function generateWorldSession(
     weakTopics?: readonly WeakTopicEntry[];
     count?: number;
     secondaryFocus?: SecondaryFocus;
+    topicId?: string;
   },
 ): GeneratedProblem[] {
   const seed = options?.seed ?? Date.now();
   const rng = createRng(seed);
   const count = options?.count ?? 5;
   const secondaryFocus = options?.secondaryFocus;
+
+  if (options?.topicId && worldId !== "exam-hall") {
+    const focused: GeneratedProblem[] = [];
+    for (let i = 0; i < count; i++) {
+      const candidate = generateVariantForProblem(
+        worldId,
+        band,
+        options.topicId,
+        seed + i * 997 + 17,
+      );
+      if (candidate && candidate.topicId === options.topicId) {
+        focused.push({
+          ...candidate,
+          instanceId: `drill-${i + 1}-${candidate.instanceId}`,
+        });
+      }
+    }
+    if (focused.length > 0) {
+      return focused;
+    }
+  }
 
   switch (worldId) {
     case "motor-park":

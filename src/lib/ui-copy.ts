@@ -45,6 +45,15 @@ export type UiCopyBundle = {
   readonly mathCueLabel: string;
   readonly choosePortalTitle: string;
   readonly stayHere: string;
+  readonly progressReport: string;
+  readonly installApp: string;
+  readonly shareProgress: string;
+  readonly conceptGuide: string;
+  readonly scratchpad: string;
+  readonly examCbtMode: string;
+  readonly practiceMode: string;
+  readonly nextHint: string;
+  readonly reviewDue: string;
 };
 
 export const UI_COPY: Record<UiLanguage, UiCopyBundle> = {
@@ -88,6 +97,15 @@ export const UI_COPY: Record<UiLanguage, UiCopyBundle> = {
     mathCueLabel: "Study Tip",
     choosePortalTitle: "Choose Primary School or Secondary Studio",
     stayHere: "Stay Here",
+    progressReport: "Progress & Backup",
+    installApp: "Install App",
+    shareProgress: "Share Progress",
+    conceptGuide: "Concept Guide",
+    scratchpad: "Scratchpad",
+    examCbtMode: "Timed CBT Exam",
+    practiceMode: "Practice Mode",
+    nextHint: "Next Hint",
+    reviewDue: "Due for review",
   },
   pcm: {
     backToMap: "Map",
@@ -129,6 +147,15 @@ export const UI_COPY: Record<UiLanguage, UiCopyBundle> = {
     mathCueLabel: "Maths Tip",
     choosePortalTitle: "Primary School or Secondary Studio?",
     stayHere: "Stay Primary",
+    progressReport: "Progress & Backup",
+    installApp: "Install App",
+    shareProgress: "Share Am",
+    conceptGuide: "How E Work",
+    scratchpad: "Rough Work",
+    examCbtMode: "Timed Exam CBT",
+    practiceMode: "Practice Mode",
+    nextHint: "Another Hint",
+    reviewDue: "Time to revise",
   },
   ha: {
     backToMap: "Taswira",
@@ -170,6 +197,15 @@ export const UI_COPY: Record<UiLanguage, UiCopyBundle> = {
     mathCueLabel: "Kalmomin Lissafi",
     choosePortalTitle: "Zaɓi Firamare ko Sakandare Studio",
     stayHere: "Tsaya Nan",
+    progressReport: "Ci gaba & Ajiya",
+    installApp: "Saka Manhaja",
+    shareProgress: "Raba Ci gaba",
+    conceptGuide: "Jagorar Darasi",
+    scratchpad: "Takardar Aiki",
+    examCbtMode: "Jarrabawar CBT",
+    practiceMode: "Yanayin Atisaye",
+    nextHint: "Shawara ta gaba",
+    reviewDue: "Lokacin bita",
   },
   yo: {
     backToMap: "Máàpù",
@@ -211,6 +247,15 @@ export const UI_COPY: Record<UiLanguage, UiCopyBundle> = {
     mathCueLabel: "Ọ̀rọ̀ Ìṣirò",
     choosePortalTitle: "Yan Alákọ̀ọ́bẹ̀rẹ̀ tàbí Sakandari",
     stayHere: "Dúró Níbí",
+    progressReport: "Ìlọsíwájú & Ìpamọ́",
+    installApp: "Fi Áàpù Sórí Ẹ̀rọ",
+    shareProgress: "Pín Ìlọsíwájú",
+    conceptGuide: "Ìtọ́sọ́nà Ẹ̀kọ́",
+    scratchpad: "Pátákó Ìṣirò",
+    examCbtMode: "Ìdánwò CBT",
+    practiceMode: "Àdánwò Ìdárayá",
+    nextHint: "Àmọ̀ràn Mìíràn",
+    reviewDue: "Àkókò àtúnyẹ̀wò",
   },
   ig: {
     backToMap: "Maapụ",
@@ -252,6 +297,15 @@ export const UI_COPY: Record<UiLanguage, UiCopyBundle> = {
     mathCueLabel: "Okwu Mgbakọ",
     choosePortalTitle: "Họrọ Praịmarị ma ọ bụ Sekọndịrị",
     stayHere: "Nọrọ Ebe A",
+    progressReport: "Ọganihu & Nchekwa",
+    installApp: "Wụnye Ngwa",
+    shareProgress: "Kekọrịta Ọganihu",
+    conceptGuide: "Ntụziaka Nkuzi",
+    scratchpad: "Mpempe Ọrụ",
+    examCbtMode: "Ule CBT Nwere Oge",
+    practiceMode: "Ọmụmụ Nnwale",
+    nextHint: "Ntụziaka Ọzọ",
+    reviewDue: "Oge ntụle",
   },
 };
 

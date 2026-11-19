@@ -3,9 +3,18 @@ import { Andika, Bungee, JetBrains_Mono } from "next/font/google";
 import { MotionPrefRoot } from "@/components/motion/MotionControls";
 import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
 import { PaletteStyle } from "@/components/tokens/PaletteStyle";
-import { APP_DESCRIPTION, APP_NAME, APP_TAGLINE } from "@/config/brand";
+import { APP_DESCRIPTION, APP_EDITION_LABEL, APP_NAME, APP_TAGLINE } from "@/config/brand";
 import { PALETTE } from "@/config/palette";
+import "katex/dist/katex.min.css";
 import "./globals.css";
+
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
+      : "http://localhost:3000");
 
 const bungee = Bungee({
   variable: "--font-bungee",
@@ -29,12 +38,33 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     default: `${APP_NAME} — ${APP_TAGLINE}`,
     template: `%s · ${APP_NAME}`,
   },
   description: APP_DESCRIPTION,
   applicationName: APP_NAME,
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: [
+      { url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
+  },
+  openGraph: {
+    type: "website",
+    siteName: APP_NAME,
+    title: `${APP_NAME} — ${APP_TAGLINE}`,
+    description: `${APP_DESCRIPTION} (${APP_EDITION_LABEL})`,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${APP_NAME} — ${APP_TAGLINE}`,
+    description: APP_DESCRIPTION,
+  },
   appleWebApp: {
     capable: true,
     title: APP_NAME,

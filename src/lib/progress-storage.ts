@@ -88,6 +88,8 @@ export const CLASS_BAND_META: Record<ClassBand, ClassBandMeta> = {
   },
 };
 
+export const LEITNER_INTERVAL_DAYS = [0, 1, 3, 7, 14, 30] as const;
+
 export type TopicMastery = {
   topicId: string;
   worldId: WorldId;
@@ -97,6 +99,12 @@ export type TopicMastery = {
   mastered: boolean;
   masteryPct: number;
   lastPracticedDate: string;
+  /** Leitner spaced-repetition box (0..5); higher boxes space reviews further apart. */
+  box?: number;
+  /** ISO date (YYYY-MM-DD) when this topic next comes due for spaced review. */
+  nextReviewDate?: string;
+  /** Counts of diagnosed misconception codes recorded on wrong tries. */
+  misconceptions?: Record<string, number>;
 };
 
 export type WeakTopicEntry = {
@@ -184,29 +192,178 @@ export function computeNextStreak(
   return 1;
 }
 
+const FORBIDDEN_OBJECT_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const SAFE_ID_RE = /^[a-z0-9:_-]{2,48}$/i;
+const MAX_MASTERY_ENTRIES = 200;
+const MAX_MISCONCEPTION_ENTRIES = 8;
+
+export function addIsoDays(isoDate: string, days: number): string {
+  const base = Date.parse(`${isoDate}T00:00:00Z`);
+  if (!Number.isFinite(base)) return isoDate;
+  const next = new Date(base + days * 86_400_000);
+  const y = next.getUTCFullYear();
+  const m = String(next.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(next.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+export function getEffectiveMasteryPct(
+  entry: TopicMastery | undefined,
+  today: string = getTodayIsoDate(),
+): number {
+  if (!entry) return 0;
+  const base = Math.max(0, Math.min(100, entry.masteryPct));
+  if (base === 0 || !entry.nextReviewDate || !ISO_DATE_RE.test(entry.nextReviewDate)) {
+    return base;
+  }
+  const overdueDays = dayDiff(entry.nextReviewDate, today);
+  if (overdueDays === null || overdueDays <= 0) return base;
+  const box = Math.max(0, Math.min(5, entry.box ?? 1));
+  const halfLife = Math.max(2, LEITNER_INTERVAL_DAYS[box] ?? 3);
+  const decaySteps = Math.floor(overdueDays / halfLife) + 1;
+  const decayed = base - decaySteps * 8;
+  return Math.max(Math.min(base, 35), decayed);
+}
+
+export function isTopicReviewDue(
+  entry: TopicMastery | undefined,
+  today: string = getTodayIsoDate(),
+): boolean {
+  if (!entry || entry.attempts === 0) return false;
+  if (!entry.nextReviewDate || !ISO_DATE_RE.test(entry.nextReviewDate)) return false;
+  const overdueDays = dayDiff(entry.nextReviewDate, today);
+  return overdueDays !== null && overdueDays >= 0;
+}
+
+export function getDueReviewTopics(
+  progress: ProgressState,
+  band: ClassBand,
+  today: string = getTodayIsoDate(),
+): TopicMastery[] {
+  return Object.values(progress.topicMastery)
+    .filter((entry) => entry.band === band && isTopicReviewDue(entry, today))
+    .sort((a, b) => (a.nextReviewDate ?? "").localeCompare(b.nextReviewDate ?? ""));
+}
+
+export type ExamReadinessSummary = {
+  readinessPct: number;
+  practicedCount: number;
+  masteredCount: number;
+  dueCount: number;
+  gradeLabel: string;
+};
+
+export function getExamReadiness(
+  progress: ProgressState,
+  band: ClassBand,
+  totalTopicsInBand: number,
+  today: string = getTodayIsoDate(),
+): ExamReadinessSummary {
+  const bandEntries = Object.values(progress.topicMastery).filter(
+    (e) => e.band === band && e.attempts > 0,
+  );
+  const denom = Math.max(1, totalTopicsInBand);
+  const totalEffective = bandEntries.reduce(
+    (acc, e) => acc + getEffectiveMasteryPct(e, today),
+    0,
+  );
+  const readinessPct = Math.min(100, Math.round(totalEffective / denom));
+  const masteredCount = bandEntries.filter(
+    (e) => getEffectiveMasteryPct(e, today) >= 75,
+  ).length;
+  const dueCount = bandEntries.filter((e) => isTopicReviewDue(e, today)).length;
+
+  const gradeLabel =
+    band === "sss" || band === "jss"
+      ? readinessPct >= 75
+        ? "A1 Ready"
+        : readinessPct >= 70
+          ? "B2 Strong"
+          : readinessPct >= 65
+            ? "B3 Solid"
+            : readinessPct >= 55
+              ? "C4–C5 Track"
+              : readinessPct >= 45
+                ? "C6 Pass Track"
+                : "Building Base"
+      : readinessPct >= 80
+        ? "Distinction"
+        : readinessPct >= 60
+          ? "Credit"
+          : readinessPct >= 40
+            ? "Growing"
+            : "Starting Out";
+
+  return {
+    readinessPct,
+    practicedCount: bandEntries.length,
+    masteredCount,
+    dueCount,
+    gradeLabel,
+  };
+}
+
+function sanitizeMisconceptions(raw: unknown): Record<string, number> | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const out: Record<string, number> = {};
+  let count = 0;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (count >= MAX_MISCONCEPTION_ENTRIES) break;
+    if (FORBIDDEN_OBJECT_KEYS.has(k) || !SAFE_ID_RE.test(k)) continue;
+    if (typeof v === "number" && Number.isFinite(v) && v > 0) {
+      out[k] = Math.min(999, Math.floor(v));
+      count++;
+    }
+  }
+  return count > 0 ? out : undefined;
+}
+
 function sanitizeTopicMastery(raw: unknown): Record<string, TopicMastery> {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
   const result: Record<string, TopicMastery> = {};
+  let count = 0;
   for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (count >= MAX_MASTERY_ENTRIES) break;
+    if (FORBIDDEN_OBJECT_KEYS.has(k) || !SAFE_ID_RE.test(k)) continue;
     if (!v || typeof v !== "object" || Array.isArray(v)) continue;
     const item = v as Record<string, unknown>;
     if (
       typeof item.topicId !== "string" ||
+      !SAFE_ID_RE.test(item.topicId) ||
       !isWorldId(item.worldId) ||
       !isClassBand(item.band)
     ) {
       continue;
     }
     const attempts =
-      typeof item.attempts === "number" && item.attempts >= 0 ? Math.floor(item.attempts) : 0;
+      typeof item.attempts === "number" && Number.isFinite(item.attempts) && item.attempts >= 0
+        ? Math.min(10_000, Math.floor(item.attempts))
+        : 0;
     const firstTryWins =
-      typeof item.firstTryWins === "number" && item.firstTryWins >= 0
+      typeof item.firstTryWins === "number" &&
+      Number.isFinite(item.firstTryWins) &&
+      item.firstTryWins >= 0
         ? Math.min(attempts, Math.floor(item.firstTryWins))
         : 0;
     const masteryPct =
-      typeof item.masteryPct === "number"
+      typeof item.masteryPct === "number" && Number.isFinite(item.masteryPct)
         ? Math.max(0, Math.min(100, Math.round(item.masteryPct)))
         : 0;
+    const lastPracticedDate =
+      typeof item.lastPracticedDate === "string" && ISO_DATE_RE.test(item.lastPracticedDate)
+        ? item.lastPracticedDate
+        : "";
+    const box =
+      typeof item.box === "number" && Number.isFinite(item.box)
+        ? Math.max(0, Math.min(5, Math.floor(item.box)))
+        : undefined;
+    const nextReviewDate =
+      typeof item.nextReviewDate === "string" && ISO_DATE_RE.test(item.nextReviewDate)
+        ? item.nextReviewDate
+        : undefined;
+    const misconceptions = sanitizeMisconceptions(item.misconceptions);
+
     result[k] = {
       topicId: item.topicId,
       worldId: item.worldId,
@@ -215,8 +372,12 @@ function sanitizeTopicMastery(raw: unknown): Record<string, TopicMastery> {
       firstTryWins,
       mastered: Boolean(item.mastered),
       masteryPct,
-      lastPracticedDate: typeof item.lastPracticedDate === "string" ? item.lastPracticedDate : "",
+      lastPracticedDate,
+      ...(box !== undefined ? { box } : {}),
+      ...(nextReviewDate ? { nextReviewDate } : {}),
+      ...(misconceptions ? { misconceptions } : {}),
     };
+    count++;
   }
   return result;
 }
@@ -225,10 +386,12 @@ function sanitizeWeakTopics(raw: unknown): WeakTopicEntry[] {
   if (!Array.isArray(raw)) return [];
   const clean: WeakTopicEntry[] = [];
   for (const entry of raw) {
+    if (clean.length >= 16) break;
     if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
     const item = entry as Record<string, unknown>;
     if (
       typeof item.topicId !== "string" ||
+      !SAFE_ID_RE.test(item.topicId) ||
       !isWorldId(item.worldId) ||
       !isClassBand(item.band)
     ) {
@@ -239,13 +402,16 @@ function sanitizeWeakTopics(raw: unknown): WeakTopicEntry[] {
       worldId: item.worldId,
       band: item.band,
       missedCount:
-        typeof item.missedCount === "number" && item.missedCount > 0
-          ? Math.floor(item.missedCount)
+        typeof item.missedCount === "number" && Number.isFinite(item.missedCount) && item.missedCount > 0
+          ? Math.min(999, Math.floor(item.missedCount))
           : 1,
-      lastMissedAt: typeof item.lastMissedAt === "string" ? item.lastMissedAt : "",
+      lastMissedAt:
+        typeof item.lastMissedAt === "string" && ISO_DATE_RE.test(item.lastMissedAt)
+          ? item.lastMissedAt
+          : "",
     });
   }
-  return clean.slice(0, 16);
+  return clean;
 }
 
 export function sanitizeProgressState(raw: unknown): ProgressState {
@@ -259,23 +425,30 @@ export function sanitizeProgressState(raw: unknown): ProgressState {
     : DEFAULT_PROGRESS_STATE.secondaryFocus;
   const schoolPicked = typeof obj.schoolPicked === "boolean" ? obj.schoolPicked : false;
   const streakDays =
-    typeof obj.streakDays === "number" && obj.streakDays >= 0 ? Math.floor(obj.streakDays) : 0;
+    typeof obj.streakDays === "number" && Number.isFinite(obj.streakDays) && obj.streakDays >= 0
+      ? Math.min(36_500, Math.floor(obj.streakDays))
+      : 0;
   const lastActiveDate =
-    typeof obj.lastActiveDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(obj.lastActiveDate)
+    typeof obj.lastActiveDate === "string" && ISO_DATE_RE.test(obj.lastActiveDate)
       ? obj.lastActiveDate
       : null;
   const totalSolved =
-    typeof obj.totalSolved === "number" && obj.totalSolved >= 0 ? Math.floor(obj.totalSolved) : 0;
+    typeof obj.totalSolved === "number" && Number.isFinite(obj.totalSolved) && obj.totalSolved >= 0
+      ? Math.min(1_000_000, Math.floor(obj.totalSolved))
+      : 0;
   const totalSessions =
-    typeof obj.totalSessions === "number" && obj.totalSessions >= 0
-      ? Math.floor(obj.totalSessions)
+    typeof obj.totalSessions === "number" && Number.isFinite(obj.totalSessions) && obj.totalSessions >= 0
+      ? Math.min(100_000, Math.floor(obj.totalSessions))
       : 0;
   const lastWorld = isWorldId(obj.lastWorld) ? obj.lastWorld : DEFAULT_PROGRESS_STATE.lastWorld;
   const unlockedStamps = Array.isArray(obj.unlockedStamps)
-    ? Array.from(new Set(obj.unlockedStamps.filter((s): s is string => typeof s === "string"))).slice(
-        0,
-        48,
-      )
+    ? Array.from(
+        new Set(
+          obj.unlockedStamps.filter(
+            (s): s is string => typeof s === "string" && SAFE_ID_RE.test(s),
+          ),
+        ),
+      ).slice(0, 48)
     : [];
 
   return {
@@ -391,6 +564,7 @@ export function recordAttemptOutcome(params: {
   topicId: string;
   solvedFirstTry: boolean;
   solvedEventually: boolean;
+  misconceptionCode?: string;
   date?: string;
 }): ProgressState {
   const current = loadProgress();
@@ -403,7 +577,26 @@ export function recordAttemptOutcome(params: {
   const prevPct = prev?.masteryPct ?? 0;
   const delta = params.solvedFirstTry ? 34 : params.solvedEventually ? 18 : -10;
   const masteryPct = Math.max(0, Math.min(100, prevPct + delta));
+  const prevBox = prev?.box ?? 0;
+  const nextBox = params.solvedFirstTry
+    ? Math.min(5, prevBox + 1)
+    : params.solvedEventually
+      ? Math.max(1, prevBox)
+      : Math.max(0, prevBox - 1);
+  const nextReviewDate = addIsoDays(today, LEITNER_INTERVAL_DAYS[nextBox] ?? 1);
   const mastered = masteryPct >= 75 || firstTryWins >= 2;
+
+  let nextMisconceptions = prev?.misconceptions ? { ...prev.misconceptions } : undefined;
+  if (
+    !params.solvedFirstTry &&
+    params.misconceptionCode &&
+    SAFE_ID_RE.test(params.misconceptionCode) &&
+    !FORBIDDEN_OBJECT_KEYS.has(params.misconceptionCode)
+  ) {
+    nextMisconceptions = nextMisconceptions ?? {};
+    nextMisconceptions[params.misconceptionCode] =
+      (nextMisconceptions[params.misconceptionCode] ?? 0) + 1;
+  }
 
   const nextMastery: Record<string, TopicMastery> = {
     ...current.topicMastery,
@@ -416,6 +609,9 @@ export function recordAttemptOutcome(params: {
       mastered,
       masteryPct,
       lastPracticedDate: today,
+      box: nextBox,
+      nextReviewDate,
+      ...(nextMisconceptions ? { misconceptions: nextMisconceptions } : {}),
     },
   };
 
@@ -499,6 +695,15 @@ export function getWorldMasteryPct(
   band: ClassBand,
   topicIds: readonly string[],
 ): number {
+  // Exam Hall aggregates band-wide mixed readiness instead of looking up placeholder "eh-review".
+  if (worldId === "exam-hall") {
+    const entries = Object.values(progress.topicMastery).filter(
+      (e) => e.band === band && e.attempts > 0,
+    );
+    if (entries.length === 0) return 0;
+    const sum = entries.reduce((acc, e) => acc + e.masteryPct, 0);
+    return Math.round(sum / entries.length);
+  }
   if (topicIds.length === 0) {
     const entries = Object.values(progress.topicMastery).filter(
       (e) => e.worldId === worldId && e.band === band,

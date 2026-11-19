@@ -462,6 +462,14 @@ export function RoundScorecard({
         </motion.button>
 
         <Link
+          href="/report"
+          data-testid="scorecard-report-link"
+          className="min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-adire text-chalk px-4 py-2.5 font-mono text-xs font-bold uppercase inline-flex items-center justify-center hover:bg-ink hover:text-danfo"
+        >
+          {copy.progressReport}
+        </Link>
+
+        <Link
           href="/"
           className="min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink px-4 py-2.5 font-mono text-xs font-bold uppercase inline-flex items-center justify-center hover:bg-ink hover:text-chalk"
         >

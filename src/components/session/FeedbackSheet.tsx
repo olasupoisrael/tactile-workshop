@@ -8,6 +8,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
 import type { NamedPersonId } from "@/components/avatar/people";
 import type { PersonSpec } from "@/components/avatar/pivots";
+import { MathText } from "@/components/math/MathText";
 import { SPRINGS } from "@/config/motion";
 import { getCastLine } from "@/lib/cast-voice";
 import type { Language, UiLanguage } from "@/lib/language-prefs";
@@ -83,6 +84,7 @@ export function FeedbackSheet({
   displayAnswer,
   workingSteps,
   problemHint,
+  diagnosis,
   showWorking,
   isLastStep,
   still,
@@ -104,6 +106,7 @@ export function FeedbackSheet({
   displayAnswer: string;
   workingSteps: readonly string[];
   problemHint?: string;
+  diagnosis?: { label: string; explanation: string; tip: string } | null;
   showWorking: boolean;
   isLastStep: boolean;
   still: boolean;
@@ -144,7 +147,9 @@ export function FeedbackSheet({
       return;
     }
     const parts: string[] = [`${hostName}: ${castLine}`];
-    if (status === "missed-once" && problemHint) {
+    if (status === "missed-once" && diagnosis) {
+      parts.push(`${diagnosis.label}. ${diagnosis.explanation}`);
+    } else if (status === "missed-once" && problemHint) {
       parts.push(`${copy.hintPrefix}: ${problemHint}`);
     }
     if (workingOpen && workingSteps.length > 0) {
@@ -319,10 +324,25 @@ export function FeedbackSheet({
                 {castLine}
               </p>
 
-              {status === "missed-once" && problemHint && (
-                <p className="font-sans text-xs font-bold text-chalk/90 leading-snug">
-                  {copy.hintPrefix}: {problemHint}
-                </p>
+              {status === "missed-once" && diagnosis ? (
+                <div
+                  data-testid="feedback-diagnosis"
+                  className="rounded-lg border border-chalk/35 bg-ink/35 px-2.5 py-1.5 text-xs text-chalk leading-snug"
+                >
+                  <span className="font-mono font-bold uppercase text-danfo">
+                    {diagnosis.label}:{" "}
+                  </span>
+                  <span className="font-bold">
+                    <MathText text={diagnosis.explanation} />
+                  </span>
+                </div>
+              ) : (
+                status === "missed-once" &&
+                problemHint && (
+                  <p className="font-sans text-xs font-bold text-chalk/90 leading-snug">
+                    {copy.hintPrefix}: <MathText text={problemHint} />
+                  </p>
+                )
               )}
             </div>
           </div>
@@ -353,7 +373,9 @@ export function FeedbackSheet({
                       <span className="w-5 h-5 rounded-full border-2 border-ink bg-danfo text-ink font-mono text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                         {idx + 1}
                       </span>
-                      <span className="pt-0.5 min-w-0">{line}</span>
+                      <span className="pt-0.5 min-w-0">
+                        <MathText text={line} />
+                      </span>
                     </li>
                   ))}
                 </ol>

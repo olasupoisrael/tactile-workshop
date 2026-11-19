@@ -4,7 +4,7 @@
 // manipulatives, mistake recycling, and animated worked solutions.
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { AnimatePresence, animate, motion } from "motion/react";
 import { Avatar } from "@/components/avatar/Avatar";
@@ -18,6 +18,7 @@ import { KeypadInput } from "@/components/manipulatives/KeypadInput";
 import { NairaTrayInput } from "@/components/manipulatives/NairaTrayInput";
 import { VisualDiagram } from "@/components/manipulatives/VisualDiagram";
 import type { InputFeedbackState } from "@/components/manipulatives/useManipulativeFeedback";
+import { MathFormula, MathText } from "@/components/math/MathText";
 import { SchoolSwitcherModal } from "@/components/nav/SchoolSwitcherModal";
 import { SettingsMenu } from "@/components/nav/SettingsMenu";
 import { SPRINGS } from "@/config/motion";
@@ -30,6 +31,8 @@ import {
   generateWorldSession,
   type GeneratedProblem,
 } from "@/lib/curriculum";
+import { getConceptPrimer } from "@/lib/curriculum/concept-primers";
+import { diagnoseMisconception, type MisconceptionDiagnosis } from "@/lib/curriculum/misconceptions";
 import { useLanguage, useUiLanguage } from "@/lib/language-prefs";
 import { useMotionEnabled } from "@/lib/motion-prefs";
 import {
@@ -64,9 +67,32 @@ import {
   type WorldId,
 } from "@/lib/progress-storage";
 import { usePupilPerson } from "@/lib/pupil-storage";
+import { ConceptPrimerModal } from "./ConceptPrimerModal";
+import { ExamCbtRunner } from "./ExamCbtRunner";
 import { FeedbackSheet, type FeedbackSheetStatus } from "./FeedbackSheet";
 import { RoundScorecard, type RoundTopicSummary } from "./RoundScorecard";
+import { ScratchpadDrawer } from "./ScratchpadDrawer";
 import { SessionProgressBar, type ProgressSegment } from "./SessionProgressBar";
+
+const URL_QUERY_EVENT = "cast:url-query-change";
+
+function subscribeUrlSearch(cb: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("popstate", cb);
+  window.addEventListener(URL_QUERY_EVENT, cb);
+  return () => {
+    window.removeEventListener("popstate", cb);
+    window.removeEventListener(URL_QUERY_EVENT, cb);
+  };
+}
+
+function getUrlSearchSnapshot(): string {
+  return typeof window === "undefined" ? "" : window.location.search;
+}
+
+function useUrlSearch(): string {
+  return useSyncExternalStore(subscribeUrlSearch, getUrlSearchSnapshot, () => "");
+}
 
 const WORLD_BASE_SEED: Record<WorldId, number> = {
   "motor-park": 1103,
@@ -292,7 +318,9 @@ function ChoiceOptionButton({
         >
           {String.fromCharCode(65 + index)}
         </span>
-        <span className="min-w-0 break-words">{text}</span>
+        <span className="min-w-0 break-words">
+          <MathText text={text} />
+        </span>
       </span>
 
       {isSelectedCorrect && (
@@ -330,14 +358,22 @@ type QuestionState = "idle" | "missed-once" | "showing-working" | "solved";
 
 export function AdaptiveWorldSession({ worldId }: { worldId: WorldId }) {
   const progress = useProgress();
+  const urlSearch = useUrlSearch();
+  const params = useMemo(() => new URLSearchParams(urlSearch), [urlSearch]);
+  const rawTopic = params.get("topic")?.trim() || undefined;
+  const requestedTopic =
+    rawTopic && /^[a-z0-9-]{2,40}$/i.test(rawTopic) ? rawTopic : undefined;
+  const initialCbtMode = worldId === "exam-hall" && params.get("mode") === "cbt";
   const focusKey = progress.classBand === "sss" ? progress.secondaryFocus : "all";
   return (
     <WorldSessionRunner
-      key={`${worldId}:${progress.classBand}:${focusKey}`}
+      key={`${worldId}:${progress.classBand}:${focusKey}:${requestedTopic ?? "all"}:${initialCbtMode ? "cbt" : "prac"}`}
       worldId={worldId}
       band={progress.classBand}
       secondaryFocus={progress.secondaryFocus}
       progress={progress}
+      requestedTopic={requestedTopic}
+      initialCbtMode={initialCbtMode}
     />
   );
 }
@@ -347,11 +383,15 @@ function WorldSessionRunner({
   band,
   secondaryFocus,
   progress,
+  requestedTopic,
+  initialCbtMode,
 }: {
   worldId: WorldId;
   band: ClassBand;
   secondaryFocus: SecondaryFocus;
   progress: ProgressState;
+  requestedTopic?: string;
+  initialCbtMode?: boolean;
 }) {
   const lang = useLanguage();
   const uiLang = useUiLanguage();
@@ -366,12 +406,21 @@ function WorldSessionRunner({
   const isPrimary = isPrimaryBand(band);
 
   const [switcherOpen, setSwitcherOpen] = useState(false);
+  const [cbtMode, setCbtMode] = useState(Boolean(initialCbtMode));
+  const [conceptOpen, setConceptOpen] = useState(false);
+  const [scratchpadOpen, setScratchpadOpen] = useState(false);
   const [roundNumber, setRoundNumber] = useState(0);
   const [queue, setQueue] = useState<QueueItem[]>(() => {
     const initial = generateWorldSession(worldId, band, {
-      seed: WORLD_BASE_SEED[worldId] + band.length * 97 + secondaryFocus.length * 31,
+      seed:
+        WORLD_BASE_SEED[worldId] +
+        band.length * 97 +
+        secondaryFocus.length * 31 +
+        progress.totalSessions * 3571 +
+        progress.totalSolved * 131,
       weakTopics: getWeakTopicsForBand(progress, band),
       secondaryFocus,
+      topicId: requestedTopic,
     });
     return initial.map((problem) => ({ problem, isReview: false }));
   });
@@ -379,7 +428,8 @@ function WorldSessionRunner({
   const [stepIdx, setStepIdx] = useState(0);
   const [qState, setQState] = useState<QuestionState>("idle");
   const [missCountOnCurrent, setMissCountOnCurrent] = useState(0);
-  const [showHint, setShowHint] = useState(false);
+  const [hintTier, setHintTier] = useState<0 | 1 | 2 | 3>(0);
+  const [lastDiagnosis, setLastDiagnosis] = useState<MisconceptionDiagnosis | null>(null);
   const [showSolvedWorking, setShowSolvedWorking] = useState(false);
   const [firstTryWins, setFirstTryWins] = useState(0);
   const [recycledCount, setRecycledCount] = useState(0);
@@ -476,7 +526,8 @@ function WorldSessionRunner({
     setStepIdx(next);
     setQState("idle");
     setMissCountOnCurrent(0);
-    setShowHint(false);
+    setHintTier(0);
+    setLastDiagnosis(null);
     setShowSolvedWorking(false);
     setSheetOpen(false);
     setLastSubmittedChoiceId(null);
@@ -484,7 +535,7 @@ function WorldSessionRunner({
     setInputFeedback((prev) => ({ status: "idle", nonce: prev.nonce }));
   }
 
-  function recycleCurrentMistake(missStage: number) {
+  function recycleCurrentMistake(missStage: number, misconceptionCode?: string) {
     if (!currentProblem) return;
     recordAttemptOutcome({
       worldId,
@@ -492,6 +543,7 @@ function WorldSessionRunner({
       topicId: currentProblem.topicId,
       solvedFirstTry: false,
       solvedEventually: false,
+      misconceptionCode: misconceptionCode ?? lastDiagnosis?.code,
     });
     setQState("showing-working");
     setSheetOpen(true);
@@ -553,10 +605,13 @@ function WorldSessionRunner({
         solvedFirstTry,
         solvedEventually: true,
       });
+      setLastDiagnosis(null);
       setQState("solved");
       return;
     }
 
+    const diagnosis = diagnoseMisconception(currentProblem, submission);
+    setLastDiagnosis(diagnosis);
     setComboStreak(0);
     setInputFeedback((prev) => ({ status: "wrong", nonce: prev.nonce + 1 }));
     if (isChoice) {
@@ -571,11 +626,11 @@ function WorldSessionRunner({
 
     if (nextMisses === 1) {
       setQState("missed-once");
-      setShowHint(true);
+      setHintTier((prev) => (prev === 0 ? 1 : prev));
       return;
     }
 
-    recycleCurrentMistake(nextMisses);
+    recycleCurrentMistake(nextMisses, diagnosis.code);
   }
 
   function triggerNewRound() {
@@ -586,11 +641,14 @@ function WorldSessionRunner({
       WORLD_BASE_SEED[worldId] +
       nextRound * 7919 +
       band.length * 97 +
-      secondaryFocus.length * 31;
+      secondaryFocus.length * 31 +
+      progress.totalSessions * 3571 +
+      progress.totalSolved * 131;
     const problems = generateWorldSession(worldId, band, {
       seed,
       weakTopics: getWeakTopicsForBand(progress, band),
       secondaryFocus,
+      topicId: requestedTopic,
     });
     const nextTopicSnapshot: Record<string, number> = {};
     for (const topicId of worldTopicIds) {
@@ -602,7 +660,8 @@ function WorldSessionRunner({
     setStepIdx(0);
     setQState("idle");
     setMissCountOnCurrent(0);
-    setShowHint(false);
+    setHintTier(0);
+    setLastDiagnosis(null);
     setShowSolvedWorking(false);
     setFirstTryWins(0);
     setRecycledCount(0);
@@ -693,6 +752,11 @@ function WorldSessionRunner({
 
   const displayWorldTitle = getWorldTitleForUi(worldId, meta.title[lang], uiLang);
   const mathCue = getWorldMathCue(worldId, uiLang);
+  const showHint = hintTier > 0;
+  const activePrimer = useMemo(
+    () => (currentProblem ? getConceptPrimer(currentProblem) : null),
+    [currentProblem],
+  );
   const speakingProblem =
     Boolean(currentProblem) && spokenProblemId === currentProblem?.instanceId;
 
@@ -938,7 +1002,59 @@ function WorldSessionRunner({
         </header>
       )}
 
+      {/* Exam Hall Mode Switcher (Practice vs Timed CBT) */}
+      {worldId === "exam-hall" && (
+        <div className="border-b-2 border-ink bg-chalk">
+          <div className="mx-auto max-w-6xl px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div
+              role="group"
+              aria-label="Exam Hall mode"
+              className="inline-flex rounded-xl border-2 border-ink bg-chalk p-0.5 gap-0.5"
+            >
+              <button
+                type="button"
+                aria-pressed={!cbtMode}
+                data-testid="exam-mode-practice"
+                onClick={() => setCbtMode(false)}
+                className={`min-h-[40px] rounded-lg px-3 py-1 font-mono text-xs font-bold uppercase cursor-pointer ${
+                  !cbtMode ? "bg-ink text-danfo" : "bg-chalk text-ink hover:bg-danfo/30"
+                }`}
+              >
+                {copy.practiceMode}
+              </button>
+              <button
+                type="button"
+                aria-pressed={cbtMode}
+                data-testid="exam-mode-cbt"
+                onClick={() => setCbtMode(true)}
+                className={`min-h-[40px] rounded-lg px-3 py-1 font-mono text-xs font-bold uppercase cursor-pointer ${
+                  cbtMode ? "bg-adire text-chalk" : "bg-chalk text-ink hover:bg-danfo/30"
+                }`}
+              >
+                {copy.examCbtMode}
+              </button>
+            </div>
+            <span className="font-mono text-xs font-bold text-ink/75">
+              {cbtMode
+                ? "Timed simulation · Question grid · Full grade review"
+                : "Guided review · Hints & step-by-step coaching"}
+            </span>
+          </div>
+        </div>
+      )}
+
       {/* Main Session Body */}
+      {worldId === "exam-hall" && cbtMode ? (
+        <ExamCbtRunner
+          band={band}
+          secondaryFocus={secondaryFocus}
+          progress={progress}
+          lang={lang}
+          uiLang={uiLang}
+          still={still}
+          onExitToPractice={() => setCbtMode(false)}
+        />
+      ) : (
       <div className="mx-auto max-w-6xl w-full flex-1 px-3 py-2.5 sm:p-6 grid grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_minmax(290px,0.75fr)] gap-3 sm:gap-5 items-start">
         <section className="order-2 lg:order-1 flex flex-col gap-3 sm:gap-4 min-w-0">
           {sessionDone ? (
@@ -990,6 +1106,16 @@ function WorldSessionRunner({
                         {currentProblem.topicLabel[lang]}
                       </span>
 
+                      {requestedTopic && (
+                        <Link
+                          href={meta.route}
+                          data-testid="focused-drill-badge"
+                          className="rounded-full border-2 border-ink bg-leaf text-chalk px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase hover:bg-ink hover:text-danfo"
+                        >
+                          Focused Drill · All Topics
+                        </Link>
+                      )}
+
                       {band === "sss" && (
                         <span
                           data-testid="problem-track-badge"
@@ -1023,7 +1149,7 @@ function WorldSessionRunner({
                     className="scroll-mt-32 font-display text-lg sm:text-2xl leading-snug text-ink focus:outline-none"
                     data-testid="problem-prompt"
                   >
-                    {currentProblem.prompt[lang]}
+                    <MathText text={currentProblem.prompt[lang]} />
                   </h2>
 
                   {mathCue && (
@@ -1139,7 +1265,7 @@ function WorldSessionRunner({
                     )}
                   </div>
 
-                  {/* Hint, Read-Aloud & Inline Working Controls */}
+                  {/* Hint Ladder, Concept Guide, Scratchpad & Read-Aloud Controls */}
                   {qState !== "solved" && qState !== "showing-working" && (
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t-2 border-ink/15">
                       <div className="flex flex-wrap items-center gap-2">
@@ -1148,10 +1274,10 @@ function WorldSessionRunner({
                           data-testid="hint-toggle-btn"
                           aria-expanded={showHint}
                           aria-controls="session-hint-box"
-                          onClick={() => setShowHint((prev) => !prev)}
+                          onClick={() => setHintTier((prev) => (prev === 0 ? 1 : 0))}
                           whileTap={still ? undefined : { scale: 0.96, y: 1 }}
                           transition={SPRINGS.snap}
-                          className={`min-h-[44px] rounded-full border-2 border-ink border-b-4 px-4 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer ${
+                          className={`min-h-[44px] rounded-full border-2 border-ink border-b-4 px-3.5 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer ${
                             showHint
                               ? "bg-danfo text-ink"
                               : "bg-chalk text-ink hover:bg-danfo/40"
@@ -1159,6 +1285,35 @@ function WorldSessionRunner({
                         >
                           <HintBulbIcon className="w-3.5 h-3.5" />
                           <span>{showHint ? copy.hideHint : copy.showHint}</span>
+                        </motion.button>
+
+                        {activePrimer && (
+                          <motion.button
+                            type="button"
+                            data-testid="concept-guide-btn"
+                            onClick={() => setConceptOpen(true)}
+                            whileTap={still ? undefined : { scale: 0.96, y: 1 }}
+                            transition={SPRINGS.snap}
+                            className="min-h-[44px] rounded-full border-2 border-ink border-b-4 bg-adire text-chalk px-3.5 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer hover:bg-ink hover:text-danfo"
+                          >
+                            <span>{copy.conceptGuide}</span>
+                          </motion.button>
+                        )}
+
+                        <motion.button
+                          type="button"
+                          data-testid="scratchpad-toggle-btn"
+                          aria-pressed={scratchpadOpen}
+                          onClick={() => setScratchpadOpen((prev) => !prev)}
+                          whileTap={still ? undefined : { scale: 0.96, y: 1 }}
+                          transition={SPRINGS.snap}
+                          className={`min-h-[44px] rounded-full border-2 border-ink border-b-4 px-3.5 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer ${
+                            scratchpadOpen
+                              ? "bg-ink text-danfo"
+                              : "bg-chalk text-ink hover:bg-danfo/40"
+                          }`}
+                        >
+                          <span>{copy.scratchpad}</span>
                         </motion.button>
 
                         <motion.button
@@ -1197,6 +1352,7 @@ function WorldSessionRunner({
                     </div>
                   )}
 
+                  {/* 3-Tier Graduated Hint Ladder */}
                   <AnimatePresence initial={false}>
                     {showHint && qState !== "showing-working" && qState !== "solved" && (
                       <motion.div
@@ -1207,13 +1363,70 @@ function WorldSessionRunner({
                         exit={still ? undefined : { opacity: 0, y: -6 }}
                         transition={SPRINGS.panel}
                         data-testid="hint-box"
-                        className="rounded-xl border-2 border-ink border-b-4 bg-danfo/35 text-ink p-3.5 text-sm font-bold"
+                        className="rounded-xl border-2 border-ink border-b-4 bg-danfo/35 text-ink p-3.5 flex flex-col gap-2.5 text-sm font-bold"
                       >
-                        {currentProblem.hint[lang]}
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-mono text-[11px] font-bold uppercase text-ink/75">
+                            {copy.hintPrefix} {hintTier} / 3
+                          </span>
+                          {hintTier < 3 && (
+                            <button
+                              type="button"
+                              data-testid="hint-next-tier-btn"
+                              onClick={() =>
+                                setHintTier((prev) =>
+                                  prev < 3 ? ((prev + 1) as 1 | 2 | 3) : 3,
+                                )
+                              }
+                              className="min-h-[36px] rounded-lg border-2 border-ink bg-chalk text-ink px-2.5 py-1 font-mono text-[11px] font-bold uppercase cursor-pointer hover:bg-ink hover:text-danfo"
+                            >
+                              {copy.nextHint} &rarr;
+                            </button>
+                          )}
+                        </div>
+
+                        <p>
+                          <MathText text={currentProblem.hint[lang]} />
+                        </p>
+
+                        {hintTier >= 2 && currentProblem.workingSteps[lang][0] && (
+                          <div className="rounded-lg border-2 border-ink/30 bg-chalk px-3 py-2 text-xs sm:text-sm">
+                            <span className="font-mono text-[10px] uppercase text-adire block mb-0.5">
+                              Step 1 Setup
+                            </span>
+                            <MathText text={currentProblem.workingSteps[lang][0]} />
+                          </div>
+                        )}
+
+                        {hintTier >= 3 && activePrimer && (
+                          <div className="rounded-lg border-2 border-ink bg-chalk px-3 py-2 flex flex-col gap-1">
+                            <span className="font-mono text-[10px] uppercase text-leaf">
+                              Key Formula / Rule
+                            </span>
+                            <MathFormula latex={activePrimer.formulaLatex} />
+                          </div>
+                        )}
                       </motion.div>
                     )}
                   </AnimatePresence>
                 </motion.div>
+
+                <ScratchpadDrawer
+                  open={scratchpadOpen}
+                  title={copy.scratchpad}
+                  onClose={() => setScratchpadOpen(false)}
+                />
+
+                {activePrimer && (
+                  <ConceptPrimerModal
+                    open={conceptOpen}
+                    primer={activePrimer}
+                    lang={lang}
+                    uiLang={uiLang}
+                    still={still}
+                    onClose={() => setConceptOpen(false)}
+                  />
+                )}
 
                 <FeedbackSheet
                   open={sheetOpen && qState !== "idle"}
@@ -1234,6 +1447,15 @@ function WorldSessionRunner({
                   displayAnswer={currentProblem.displayAnswer}
                   workingSteps={currentProblem.workingSteps[lang]}
                   problemHint={currentProblem.hint[lang]}
+                  diagnosis={
+                    lastDiagnosis
+                      ? {
+                          label: lastDiagnosis.label[lang],
+                          explanation: lastDiagnosis.explanation[lang],
+                          tip: lastDiagnosis.tip[lang],
+                        }
+                      : null
+                  }
                   showWorking={showSolvedWorking}
                   isLastStep={stepIdx + 1 >= queue.length}
                   still={still}
