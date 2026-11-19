@@ -37,7 +37,11 @@ export function MathFormula({
   }
   return (
     <span
-      className={`inline-block max-w-full overflow-x-auto align-middle ${className}`}
+      className={
+        displayMode
+          ? `block max-w-full overflow-x-auto overflow-y-hidden py-1 ${className}`
+          : `inline-block max-w-full align-middle ${className}`
+      }
       aria-label={formatSpeechText(latex)}
       dangerouslySetInnerHTML={{ __html: html }}
     />
@@ -104,8 +108,13 @@ export function MathText({
     return out;
   }, [text]);
 
+  const hasMath = parts.some((p) => p.kind === "math" && p.html);
+  if (!hasMath) {
+    return className ? <span className={className}>{text}</span> : <>{text}</>;
+  }
+
   return (
-    <span className={className}>
+    <span className={className || undefined}>
       {parts.map((part, idx) =>
         part.kind === "math" && part.html ? (
           <span

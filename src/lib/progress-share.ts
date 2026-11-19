@@ -70,6 +70,7 @@ export function buildProgressSummary(
   progress: ProgressState,
   pupilName: string,
   band: ClassBand = progress.classBand,
+  today?: string,
 ): ProgressSummary {
   const worlds: WorldReportRow[] = CURRICULUM_WORLDS.map((w) => {
     const topics = w.bandTopics[band] ?? [];
@@ -113,8 +114,8 @@ export function buildProgressSummary(
 
   const practiceWorlds = worlds.filter((w) => w.worldId !== "exam-hall");
   const totalTopicsInBand = practiceWorlds.reduce((acc, w) => acc + w.totalTopics, 0);
-  const readiness = getExamReadiness(progress, band, totalTopicsInBand);
-  const dueReviewCount = getDueReviewTopics(progress, band).length;
+  const readiness = getExamReadiness(progress, band, totalTopicsInBand, today);
+  const dueReviewCount = getDueReviewTopics(progress, band, today).length;
 
   const overallMasteryPct = practiceWorlds.length
     ? Math.round(

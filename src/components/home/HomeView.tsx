@@ -19,6 +19,7 @@ import { UI_COPY, getWorldTitleForUi } from "@/lib/ui-copy";
 import {
   CURRICULUM_WORLDS,
   WORLD_META_MAP,
+  getBandTopicCount,
   type WorldMeta,
   type WorldTopicMeta,
 } from "@/lib/curriculum";
@@ -26,15 +27,18 @@ import { useLanguage, useUiLanguage, type Language, type UiLanguage } from "@/li
 import { useMotionEnabled } from "@/lib/motion-prefs";
 import {
   CLASS_BAND_META,
+  getExamReadiness,
   getRecommendedNextWorld,
   getWeakTopicsForBand,
   getWorldMasteryPct,
   isPrimaryBand,
+  isTopicReviewDue,
   masteryKey,
   setClassBand,
   setSecondaryFocus,
   switchSchoolPortal,
   useProgress,
+  useTodayIsoDate,
   type ClassBand,
   type ProgressState,
   type SchoolPortal,
@@ -1195,9 +1199,16 @@ function SecondaryStudioView({
     { id: "further", label: "Further" },
   ];
 
+  const todayIso = useTodayIsoDate();
   const domains = computeSecondaryDomains(progress, band);
   const totalDomainTopics = domains.reduce((acc, d) => acc + d.totalCount, 0);
   const totalDomainMastered = domains.reduce((acc, d) => acc + d.masteredCount, 0);
+  const readiness = getExamReadiness(
+    progress,
+    band,
+    getBandTopicCount(band, progress.secondaryFocus),
+    todayIso,
+  );
 
   const recTopics = getActiveTopicsForWorld(recMeta, band, progress.secondaryFocus);
   const recMastery = getWorldScorePct(progress, recMeta, band, recTopics);
@@ -1332,7 +1343,7 @@ function SecondaryStudioView({
               </span>
             </div>
 
-            <div className="pt-1">
+            <div className="pt-1 flex flex-wrap items-center gap-2">
               <Link
                 href={recMeta.route}
                 data-testid="home-continue-cta"
@@ -1340,6 +1351,13 @@ function SecondaryStudioView({
               >
                 <span>{copy.continueCtaPrefix}</span>
                 <ArrowRightIcon className="w-4 h-4" />
+              </Link>
+              <Link
+                href="/exam-hall?mode=cbt"
+                data-testid="home-cbt-cta"
+                className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink px-4 py-2.5 font-mono text-xs font-bold uppercase inline-flex items-center hover:bg-danfo"
+              >
+                {copy.examCbtMode}
               </Link>
             </div>
           </div>
@@ -1361,12 +1379,13 @@ function SecondaryStudioView({
           data-testid="domain-mastery-strip"
           className="border-y border-ink/15 py-4 flex flex-col gap-3"
         >
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-mono text-xs font-bold uppercase text-ink/70">
-              Mastery
+              Mastery · {readiness.gradeLabel}
             </span>
             <span className="font-mono text-xs font-bold text-ink/75">
               {totalDomainMastered}/{totalDomainTopics} topics
+              {readiness.dueCount > 0 ? ` · ${readiness.dueCount} ${copy.reviewDue.toLowerCase()}` : ""}
             </span>
           </div>
 
@@ -1680,12 +1699,25 @@ function SecondaryStudioView({
                                       ? "border-chalk/60 text-chalk"
                                       : "border-ink/45 text-ink";
 
-                                return (
+                                  const reviewDue = isTopicReviewDue(entry, todayIso);
+                                  const topicHref = isExamHall
+                                    ? "/exam-hall?mode=cbt"
+                                    : `${world.route}?topic=${encodeURIComponent(t.id)}`;
+
+                                  return (
                                   <li
                                     key={t.id}
                                     className="flex items-center justify-between gap-2 text-sm"
                                   >
-                                    <div className="flex items-center gap-2.5 min-w-0">
+                                    <Link
+                                      href={topicHref}
+                                      data-testid={`topic-drill-link-${t.id}`}
+                                      className={`flex items-center gap-2.5 min-w-0 flex-1 rounded-lg px-1.5 py-1 -mx-1.5 ${
+                                        isExamHall
+                                          ? "hover:bg-chalk/10"
+                                          : "hover:bg-danfo/25"
+                                      }`}
+                                    >
                                       <span
                                         aria-hidden="true"
                                         className={`w-4 h-4 rounded-full border shrink-0 flex items-center justify-center font-mono text-[10px] font-bold leading-none ${dotClass}`}
@@ -1693,20 +1725,27 @@ function SecondaryStudioView({
                                         {entry?.mastered ? "✓" : entry && entry.attempts > 0 ? "·" : ""}
                                       </span>
                                       <span className="sr-only">{topicStateLabel}: </span>
-                                      <span className="truncate">{t.label[lang]}</span>
-                                    </div>
+                                      <span className="truncate font-bold">{t.label[lang]}</span>
+                                    </Link>
 
-                                    {band === "sss" && !isExamHall && (
-                                      <span
-                                        className={`rounded-full border px-2 py-0.5 font-mono text-xs font-bold shrink-0 ${
-                                          isFurther
-                                            ? "border-ankara bg-ankara/15 text-ink"
-                                            : "border-ink/30 text-ink/80"
-                                        }`}
-                                      >
-                                        {isFurther ? "Further" : "Core"}
-                                      </span>
-                                    )}
+                                    <div className="flex items-center gap-1.5 shrink-0">
+                                      {reviewDue && !isExamHall && (
+                                        <span className="rounded-full border border-ink bg-danfo text-ink px-2 py-0.5 font-mono text-[10px] font-bold uppercase">
+                                          Due
+                                        </span>
+                                      )}
+                                      {band === "sss" && !isExamHall && (
+                                        <span
+                                          className={`rounded-full border px-2 py-0.5 font-mono text-xs font-bold shrink-0 ${
+                                            isFurther
+                                              ? "border-ankara bg-ankara/15 text-ink"
+                                              : "border-ink/30 text-ink/80"
+                                          }`}
+                                        >
+                                          {isFurther ? "Further" : "Core"}
+                                        </span>
+                                      )}
+                                    </div>
                                   </li>
                                 );
                               })}

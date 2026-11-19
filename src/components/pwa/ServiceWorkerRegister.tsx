@@ -40,8 +40,9 @@ export function ServiceWorkerRegister() {
     }
 
     let refreshing = false;
+    const hadController = Boolean(navigator.serviceWorker.controller);
     const onControllerChange = () => {
-      if (refreshing) return;
+      if (!hadController || refreshing) return;
       refreshing = true;
       window.location.reload();
     };

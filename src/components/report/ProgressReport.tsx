@@ -13,6 +13,7 @@ import {
   CLASS_BANDS,
   saveProgress,
   useProgress,
+  useTodayIsoDate,
   type ClassBand,
 } from "@/lib/progress-storage";
 import {
@@ -81,7 +82,8 @@ export function ProgressReport() {
   const restoreId = useId();
   const fileId = useId();
 
-  const summary = buildProgressSummary(progress, pupilPerson.name, band);
+  const todayIso = useTodayIsoDate();
+  const summary = buildProgressSummary(progress, pupilPerson.name, band, todayIso);
   const today = useTodayLabel();
 
   async function copyText(text: string, which: "share" | "backup") {

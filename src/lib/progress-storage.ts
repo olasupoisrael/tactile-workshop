@@ -210,14 +210,21 @@ export function addIsoDays(isoDate: string, days: number): string {
 
 export function getEffectiveMasteryPct(
   entry: TopicMastery | undefined,
-  today: string = getTodayIsoDate(),
+  today?: string,
 ): number {
   if (!entry) return 0;
   const base = Math.max(0, Math.min(100, entry.masteryPct));
-  if (base === 0 || !entry.nextReviewDate || !ISO_DATE_RE.test(entry.nextReviewDate)) {
+  const activeDate = today ?? (typeof window === "undefined" ? "" : getTodayIsoDate());
+  if (
+    base === 0 ||
+    !activeDate ||
+    !ISO_DATE_RE.test(activeDate) ||
+    !entry.nextReviewDate ||
+    !ISO_DATE_RE.test(entry.nextReviewDate)
+  ) {
     return base;
   }
-  const overdueDays = dayDiff(entry.nextReviewDate, today);
+  const overdueDays = dayDiff(entry.nextReviewDate, activeDate);
   if (overdueDays === null || overdueDays <= 0) return base;
   const box = Math.max(0, Math.min(5, entry.box ?? 1));
   const halfLife = Math.max(2, LEITNER_INTERVAL_DAYS[box] ?? 3);
@@ -228,21 +235,24 @@ export function getEffectiveMasteryPct(
 
 export function isTopicReviewDue(
   entry: TopicMastery | undefined,
-  today: string = getTodayIsoDate(),
+  today?: string,
 ): boolean {
   if (!entry || entry.attempts === 0) return false;
+  const activeDate = today ?? (typeof window === "undefined" ? "" : getTodayIsoDate());
+  if (!activeDate || !ISO_DATE_RE.test(activeDate)) return false;
   if (!entry.nextReviewDate || !ISO_DATE_RE.test(entry.nextReviewDate)) return false;
-  const overdueDays = dayDiff(entry.nextReviewDate, today);
+  const overdueDays = dayDiff(entry.nextReviewDate, activeDate);
   return overdueDays !== null && overdueDays >= 0;
 }
 
 export function getDueReviewTopics(
   progress: ProgressState,
   band: ClassBand,
-  today: string = getTodayIsoDate(),
+  today?: string,
 ): TopicMastery[] {
+  const activeDate = today ?? (typeof window === "undefined" ? "" : getTodayIsoDate());
   return Object.values(progress.topicMastery)
-    .filter((entry) => entry.band === band && isTopicReviewDue(entry, today))
+    .filter((entry) => entry.band === band && isTopicReviewDue(entry, activeDate))
     .sort((a, b) => (a.nextReviewDate ?? "").localeCompare(b.nextReviewDate ?? ""));
 }
 
@@ -258,21 +268,22 @@ export function getExamReadiness(
   progress: ProgressState,
   band: ClassBand,
   totalTopicsInBand: number,
-  today: string = getTodayIsoDate(),
+  today?: string,
 ): ExamReadinessSummary {
+  const activeDate = today ?? (typeof window === "undefined" ? "" : getTodayIsoDate());
   const bandEntries = Object.values(progress.topicMastery).filter(
     (e) => e.band === band && e.attempts > 0,
   );
   const denom = Math.max(1, totalTopicsInBand);
   const totalEffective = bandEntries.reduce(
-    (acc, e) => acc + getEffectiveMasteryPct(e, today),
+    (acc, e) => acc + getEffectiveMasteryPct(e, activeDate),
     0,
   );
   const readinessPct = Math.min(100, Math.round(totalEffective / denom));
   const masteredCount = bandEntries.filter(
-    (e) => getEffectiveMasteryPct(e, today) >= 75,
+    (e) => getEffectiveMasteryPct(e, activeDate) >= 75,
   ).length;
-  const dueCount = bandEntries.filter((e) => isTopicReviewDue(e, today)).length;
+  const dueCount = bandEntries.filter((e) => isTopicReviewDue(e, activeDate)).length;
 
   const gradeLabel =
     band === "sss" || band === "jss"
@@ -342,8 +353,8 @@ function sanitizeTopicMastery(raw: unknown): Record<string, TopicMastery> {
         : 0;
     const firstTryWins =
       typeof item.firstTryWins === "number" &&
-      Number.isFinite(item.firstTryWins) &&
-      item.firstTryWins >= 0
+        Number.isFinite(item.firstTryWins) &&
+        item.firstTryWins >= 0
         ? Math.min(attempts, Math.floor(item.firstTryWins))
         : 0;
     const masteryPct =
@@ -443,12 +454,12 @@ export function sanitizeProgressState(raw: unknown): ProgressState {
   const lastWorld = isWorldId(obj.lastWorld) ? obj.lastWorld : DEFAULT_PROGRESS_STATE.lastWorld;
   const unlockedStamps = Array.isArray(obj.unlockedStamps)
     ? Array.from(
-        new Set(
-          obj.unlockedStamps.filter(
-            (s): s is string => typeof s === "string" && SAFE_ID_RE.test(s),
-          ),
+      new Set(
+        obj.unlockedStamps.filter(
+          (s): s is string => typeof s === "string" && SAFE_ID_RE.test(s),
         ),
-      ).slice(0, 48)
+      ),
+    ).slice(0, 48)
     : [];
 
   return {
@@ -753,7 +764,7 @@ export function getRecommendedNextWorld(
 
 function subscribe(onStoreChange: () => void): () => void {
   if (typeof window === "undefined") {
-    return () => {};
+    return () => { };
   }
   const onStorage = (event: StorageEvent) => {
     if (event.key === null || event.key === PROGRESS_STORAGE_KEY) {
@@ -776,4 +787,18 @@ function getServerSnapshot(): ProgressState {
 
 export function useProgress(): ProgressState {
   return useSyncExternalStore(subscribe, loadProgress, getServerSnapshot);
+}
+
+let cachedTodayIso: string | null = null;
+function getClientTodayIso(): string {
+  if (cachedTodayIso === null) {
+    cachedTodayIso = getTodayIsoDate();
+  }
+  return cachedTodayIso;
+}
+const noopSubscribe = () => () => {};
+
+/** SSR-safe today ISO string ("YYYY-MM-DD" on client, "" during static prerender). */
+export function useTodayIsoDate(): string {
+  return useSyncExternalStore(noopSubscribe, getClientTodayIso, () => "");
 }

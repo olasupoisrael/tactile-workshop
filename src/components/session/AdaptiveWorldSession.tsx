@@ -1562,6 +1562,7 @@ function WorldSessionRunner({
           </div>
         </aside>
       </div>
+      )}
 
       <SchoolSwitcherModal
         open={switcherOpen}
