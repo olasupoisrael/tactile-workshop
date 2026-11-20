@@ -1,5 +1,5 @@
 // src/components/session/AdaptiveWorldSession.tsx
-// Single-focus adaptive learning session for all 6 worlds & 4 NERDC class bands:
+// Single-focus adaptive learning session for all 8 worlds & 4 NERDC class bands:
 // dual Primary/Secondary portal transformation, procedural problems, interactive
 // manipulatives, mistake recycling, and animated worked solutions.
 "use client";

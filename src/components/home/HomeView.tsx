@@ -1236,6 +1236,8 @@ function PrimaryPortalView({
             </div>
           </div>
         </section>
+
+        <HomeHowToUseSection lang={lang} />
       </div>
     </>
   );
@@ -1870,6 +1872,8 @@ function SecondaryStudioView({
           </div>
         </section>
 
+        <HomeHowToUseSection lang={lang} />
+
         {isDev && (
           <div className="pt-2 flex justify-end">
             <Link
@@ -1882,5 +1886,145 @@ function SecondaryStudioView({
         )}
       </div>
     </>
+  );
+}
+
+/* ============================================================================
+   HOW TO USE SABIMATHS — PLAIN-LANGUAGE QUICK NAVIGATION GUIDE
+   ============================================================================ */
+
+function HomeHowToUseSection({ lang }: { lang: Language }) {
+  const isPcm = lang === "pcm";
+  const items = isPcm
+    ? [
+        {
+          step: "1",
+          title: "Pick Your Class",
+          desc: "Switch between Primary (P1-6) and Secondary (JSS/SSS) anytime, or take the quick 3-Min Level Check.",
+          href: "/diagnostic",
+          linkLabel: "3-Min Check",
+        },
+        {
+          step: "2",
+          title: "Practise & Hear Guides",
+          desc: "Tap any of the 8 worlds to solve 5 hands-on questions. Tap Hear am to hear Nigerian voices.",
+          href: "/motor-park",
+          linkLabel: "Try Motor Park",
+        },
+        {
+          step: "3",
+          title: "Avatar & Siblings",
+          desc: "Customise your look in Pupil Studio. Two or more children fit use one phone via Settings → Learners.",
+          href: "/pupil",
+          linkLabel: "Pupil Studio",
+        },
+        {
+          step: "4",
+          title: "Parents & Teachers",
+          desc: "Check progress & 6-letter Sync Backup, or open free Teacher Classrooms and WhatsApp homework links.",
+          href: "/report",
+          linkLabel: "Progress",
+          extraHref: "/classroom",
+          extraLabel: "Classrooms",
+        },
+      ]
+    : [
+        {
+          step: "1",
+          title: "Pick Your Class",
+          desc: "Switch between Primary (P1–6) and Secondary (JSS & SSS Core/Further) anytime, or take the 3-Min Level Check.",
+          href: "/diagnostic",
+          linkLabel: "3-Min Check",
+        },
+        {
+          step: "2",
+          title: "Explore 8 Worlds + Voice",
+          desc: "Tap any stop for 5 fresh interactive questions with hints, rough work, and native Nigerian voice guides.",
+          href: "/motor-park",
+          linkLabel: "Try Motor Park",
+        },
+        {
+          step: "3",
+          title: "Avatar & Multi-Learner",
+          desc: "Design your own avatar in Pupil Studio. Siblings sharing one device can switch profiles in Settings → Learners.",
+          href: "/pupil",
+          linkLabel: "Avatar Studio",
+        },
+        {
+          step: "4",
+          title: "Parents & Teachers",
+          desc: "Track mastery & back up with a 6-character Sync Code, or set up free Teacher Classrooms and drill links.",
+          href: "/report",
+          linkLabel: "Progress",
+          extraHref: "/classroom",
+          extraLabel: "Classrooms",
+        },
+      ];
+
+  return (
+    <section
+      aria-label="How to Use SabiMaths"
+      data-testid="home-how-to-use"
+      className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-4 sm:p-6 flex flex-col gap-4"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink/15 pb-3">
+        <div className="flex flex-col gap-0.5">
+          <span className="font-mono text-[11px] font-bold uppercase text-adire">
+            {isPcm ? "New Here? Quick Map" : "New Here? Quick Navigation"}
+          </span>
+          <h2 className="font-display text-lg sm:text-xl text-ink leading-tight">
+            {isPcm ? "How to Use SabiMaths" : "How to Use SabiMaths"}
+          </h2>
+        </div>
+
+        <Link
+          href="/guide"
+          data-testid="home-open-guide-link"
+          className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-adire text-chalk px-4 py-2 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 hover:bg-ink hover:text-danfo"
+        >
+          <span>{isPcm ? "Full App Guide" : "Full App Guide"}</span>
+          <ArrowRightIcon className="w-3.5 h-3.5" />
+        </Link>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        {items.map((item) => (
+          <div
+            key={item.step}
+            className="rounded-xl border-2 border-ink bg-danfo/15 p-3.5 flex flex-col justify-between gap-3"
+          >
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center gap-2">
+                <span className="w-7 h-7 rounded-full border-2 border-ink bg-danfo text-ink font-display text-sm inline-flex items-center justify-center shrink-0">
+                  {item.step}
+                </span>
+                <h3 className="font-display text-sm sm:text-base leading-tight text-ink">
+                  {item.title}
+                </h3>
+              </div>
+              <p className="text-xs text-ink/85 leading-relaxed">{item.desc}</p>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              <Link
+                href={item.href}
+                className="min-h-[44px] rounded-lg border-2 border-ink bg-chalk text-ink px-2.5 py-1 font-mono text-[11px] font-bold uppercase inline-flex items-center gap-1 hover:bg-danfo"
+              >
+                <span>{item.linkLabel}</span>
+                <ArrowRightIcon className="w-3 h-3" />
+              </Link>
+              {"extraHref" in item && item.extraHref && item.extraLabel && (
+                <Link
+                  href={item.extraHref}
+                  className="min-h-[44px] rounded-lg border-2 border-ink bg-chalk text-ink px-2.5 py-1 font-mono text-[11px] font-bold uppercase inline-flex items-center gap-1 hover:bg-danfo"
+                >
+                  <span>{item.extraLabel}</span>
+                </Link>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }

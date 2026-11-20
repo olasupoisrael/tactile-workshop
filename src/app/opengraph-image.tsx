@@ -48,9 +48,9 @@ function TileMark({ kind, fg }: { kind: "plus" | "times" | "equals" | "diamond";
 }
 
 const BADGES: ReadonlyArray<{ label: string; bg: string; fg: string }> = [
-  { label: "6 NIGERIAN WORLDS", bg: PALETTE.danfo, fg: PALETTE.ink },
+  { label: "8 NIGERIAN WORLDS", bg: PALETTE.danfo, fg: PALETTE.ink },
   { label: "P1–6 & JSS–SSS", bg: PALETTE.adire, fg: PALETTE.chalk },
-  { label: "5 LANGUAGES", bg: PALETTE.leaf, fg: PALETTE.chalk },
+  { label: "5 LANGUAGES + VOICE", bg: PALETTE.leaf, fg: PALETTE.chalk },
   { label: "OFFLINE PWA", bg: PALETTE.chalk, fg: PALETTE.ink },
 ];
 
@@ -191,7 +191,7 @@ export default function OpenGraphImage() {
                 lineHeight: 1.35,
               }}
             >
-              Primary road stops to WAEC Core & Further Maths — read-aloud ready and saved on your device.
+              Primary road stops to WAEC Core & Further Maths — native Nigerian voices, hands-on tools, and offline study.
             </div>
           </div>
         </div>

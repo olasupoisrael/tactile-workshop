@@ -288,12 +288,28 @@ export function SettingsMenu({
                 Teacher Drill
               </Link>
               <Link
+                href="/classroom"
+                data-testid="settings-classroom-link"
+                onClick={() => setOpen(false)}
+                className="min-h-[40px] rounded-xl border-2 border-ink bg-chalk text-ink px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase inline-flex items-center justify-center hover:bg-danfo"
+              >
+                Classrooms
+              </Link>
+              <Link
                 href="/diagnostic"
                 data-testid="settings-diagnostic-link"
                 onClick={() => setOpen(false)}
                 className="min-h-[40px] rounded-xl border-2 border-ink bg-chalk text-ink px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase inline-flex items-center justify-center hover:bg-danfo"
               >
                 3-Min Check
+              </Link>
+              <Link
+                href="/guide"
+                data-testid="settings-guide-link"
+                onClick={() => setOpen(false)}
+                className="min-h-[40px] rounded-xl border-2 border-ink bg-chalk text-ink px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase inline-flex items-center justify-center hover:bg-danfo"
+              >
+                How to Use
               </Link>
               {installState === "available" && (
                 <button

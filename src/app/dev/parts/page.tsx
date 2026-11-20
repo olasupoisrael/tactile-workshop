@@ -151,9 +151,11 @@ export default function DevPartsPage() {
     PEOPLE["conductor-seyi"],
     PEOPLE["mama-ngozi"],
     PEOPLE["coach-musa"],
-    PEOPLE["mr-bello"],
     PEOPLE["engr-ada"],
     PEOPLE["tech-amina"],
+    PEOPLE["aunty-shade"],
+    PEOPLE["nurse-funke"],
+    PEOPLE["mr-bello"],
     DEFAULT_PUPIL,
   ];
 

@@ -1,6 +1,6 @@
 // src/lib/curriculum/types.ts
 // Core contracts for the adaptive procedural NERDC curriculum across all
-// 6 Nigerian cast worlds and 4 class bands (Primary 1-3, 4-6, JSS 1-3, SSS 1-3).
+// 8 Nigerian cast worlds and 4 class bands (Primary 1-3, 4-6, JSS 1-3, SSS 1-3).
 
 import type { NamedPersonId } from "@/components/avatar/people";
 import type { Language } from "@/lib/language-prefs";

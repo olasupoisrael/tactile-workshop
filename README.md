@@ -1,46 +1,95 @@
 # SabiMaths
 
-**A Nigerian maths game where the people you meet look and sound like home — from Primary road stops to WAEC Core & Further Maths.**
+**A Nigerian maths learning app where the people you meet look and sound like home — from Primary 1 counting to WAEC Core & Further Maths.**
 
-Built with Next.js App Router, TypeScript, Tailwind CSS, and `motion/react`, adhering strictly to the CAST visual system (`design/CAST.md`).
+- **Live App:** [sabimaths.vercel.app](https://sabimaths.vercel.app)
+- **Design Board (Figma):** [SabiMaths — Design System & Cast Studio](https://www.figma.com/design/t9clFYPcHCsiivLHhLZJdz)
+- **No sign-up required:** Open the link and start practising immediately. Progress saves right on your phone or computer and keeps working even without mobile data.
 
-## Core Features
+---
 
-- **Dual School Portals**:
-  - **Primary School (`P1–3`, `P4–6`)**: Tactile winding stop-by-stop road map across Nigerian street worlds.
-  - **Secondary Studio (`JSS 1–3`, `SSS 1–3`)**: Structured course path covering BECE, WAEC Core Maths, and **Further Maths** (`SUVAT`, 2D vectors, indices/logs, surds, G.P. series, calculus, cosine rule, statics, matrices, Boolean logic).
-- **6 Cast Worlds & Procedural Curriculum**:
-  - **Motor Park** (Conductor Seyi) — distances, fares, speed, bearings, coordinates, kinematics, vectors
-  - **Market** (Mama Ngozi) — Naira change, fractions, profit/loss %, VAT, indices, surds
-  - **Football Field** (Coach Musa) — tallies, bar charts, balance equations, quadratics, series, calculus
-  - **Construction Site** (Engr. Ada) — perimeters, areas, volumes, Pythagoras, circle theorems, trig, statics
-  - **Solar & Digital Lab** (Tech Amina) — place value, binary/bases, Venn diagrams, matrices, sequences, logic
-  - **Exam Hall** (Mr. Bello) — mixed revision & mistake Fix-It queue
-- **Interactive Manipulatives**: Naira note tray, puff-puff fraction tray, balance scale, binary bit switches, custom keypad, and multi-choice cards with full keyboard, ARIA, and color-blindness safety.
-- **Custom Pupil Avatar Studio (`/pupil`)**: Device-local avatar builder with 6 skin tones, 6 hairstyles, headwear (including earnable hard hat), uniform colours, glasses, and nickname stored in `localStorage`.
-- **Multi-Language Support**: UI & cast reactions in English, Nigerian Pidgin, Hausa, Yorùbá, and Igbo.
-- **Read-Aloud Audio & Offline PWA**: Optional speech read-aloud (`speechSynthesis`), Web Audio feedback chimes toggleable in Settings, `manifest.webmanifest`, and offline Service Worker (`/sw.js`).
+## How to Use SabiMaths
 
-## Scripts
+### For Pupils & Students
+1. **Pick your class level:** On the Home screen, choose **Primary School (`P1–3` or `P4–6`)**, or tap **Switch School** to enter **Secondary Studio (`JSS 1–3` or `SSS 1–3` Core & Further Maths)**. Not sure where to start? Take the **3-Minute Level Check** (`/diagnostic`) and SabiMaths will point you to the right stop.
+2. **Enter any of the 8 Nigerian maths worlds:** Each round gives you 5 fresh questions built around everyday scenes — paying bus fare, giving change at the market, balancing equations on the pitch, measuring fabric, reading clinic charts, or sitting a timed mock exam.
+3. **Listen to your guide:** Tap **Listen** (or **Hear am** in Pidgin) on the Home screen, inside any world, or in the feedback banner to hear your guide speak in real Nigerian English or Nigerian Pidgin. Turn on **Sound & Speech** in the top-right gear menu for automatic spoken reactions.
+4. **Never stay stuck:** Every question includes:
+   - **Show Hint** — up to 3 gentle step-by-step nudges.
+   - **Concept Guide** — a quick 1-minute lesson card with the rule and a worked example.
+   - **Scratchpad** — a built-in rough work board right beside the question.
+   - **Fix-It Rounds** — missed questions gently return as fresh practice variants so mistakes turn into mastery.
+5. **Customise your look (`/pupil`):** Visit **Pupil Studio** to choose your skin tone, hairstyle (`puffs`, `locs`, `braids`, `cornrows`, and more), headwear (`fila`, `headtie`, `hijab`, `nurse cap`, earnable `hard hat`), outfits (`agbada`, `kaftan`, `ankara wrap`, `lab coat`, `school uniform`), and props.
+
+### For Parents & Families
+- **Share one phone across siblings:** Tap the **Settings gear icon** → **Learners** to add separate profiles for each child so everyone keeps their own avatar, class level, and score.
+- **Check progress & back up (`/report`):** Open **Progress & Backup** to see topic mastery, weak areas ready for review, and exam readiness. You can print or share a summary, or save a free **6-character Sync Code** (no email or password needed) to restore progress on another phone.
+- **Switch languages or region:** Inside **Settings**, switch between **English**, **Nigerian Pidgin**, **Hausa**, **Yorùbá**, and **Igbo**, or pick **Nigeria**, **Ghana**, or **WAEC Regional** context packs.
+- **Play offline:** Tap **Install App** in Settings (or *Add to Home Screen* in your browser) so your child can practise on the road or without data.
+
+### For Teachers & Schools
+- **Live Classrooms (`/classroom`):** Create a free classroom code in seconds. Share the code with your students so their completed drills appear automatically on your class scoreboard.
+- **WhatsApp Homework Links (`/drill`):** Pick any world, class level, and topic to generate a shareable 5-question homework link. Students complete it on any phone and get a clear completion receipt.
+- **In-App Guide (`/guide`):** Point new students or parents directly to `sabimaths.vercel.app/guide` (also linked under **Settings → How to Use** and at the bottom of the Home page).
+
+---
+
+## All 8 Maths Worlds & Cast Guides
+
+SabiMaths covers **~126 practice topics** mapped to the Nigerian school curriculum (Primary 1–6, Common Entrance, JSS 1–3 BECE, and SSS 1–3 WAEC Core & Further Maths):
+
+| Stop | World | Guide | What You Practise |
+|---|---|---|---|
+| **1** | **Motor Park** (`/motor-park`) | Conductor Seyi | Counting, clock time, bus fares, speed & distance, bearings, kinematics, vectors |
+| **2** | **Market Stall** (`/market`) | Mama Ngozi | Naira notes & change, fractions, percentages, profit & loss, VAT, indices, surds |
+| **3** | **Football Pitch** (`/football`) | Coach Musa | Tallies, bar charts, balance equations, quadratics, series, differentiation & integration |
+| **4** | **Workshop Site** (`/workshop`) | Engr. Ada | Shapes, perimeter, area, volume, Pythagoras, circle theorems, trigonometry, statics |
+| **5** | **Solar & Digital Lab** (`/solar-lab`) | Tech Amina | Place value, binary switches, Venn diagrams, matrices, sequences, number logic |
+| **6** | **Tailor Studio** (`/tailor`) | Aunty Shade | Symmetry, mirror & rotation transforms, scale drawings, 3D nets, cones, linear programming |
+| **7** | **Community Clinic** (`/clinic`) | Nurse Funke | Dosage rates, patient charts, grouped means, cumulative frequency, IQR, standard deviation, decay |
+| **8** | **Exam Hall** (`/exam-hall`) | Mr. Bello | Mixed revision from all worlds plus **Timed CBT Exam Mode** (`/exam-hall?mode=cbt`) |
+
+---
+
+## What Makes SabiMaths Feel Like Home
+
+- **144 Native Nigerian Voice Clips:** Every one of the 8 guides has pre-recorded Nigerian English and Nigerian Pidgin clips for greetings, praise, gentle nudges, streaks, and round finishes — cached automatically after first play for offline reuse.
+- **Hands-On Maths Tools:** Tap real Naira notes, fill puff-puff fraction trays, tilt balance scales, flip binary switches, or use the clean maths keypad — designed for both small phones and desktops.
+- **Accessible by Design:** Large tap targets, high-contrast chalk-and-ink colours, keyboard navigation, screen-reader diagram descriptions, and reduced-motion controls.
+
+---
+
+## Where Every Page Lives
+
+| Page | Link | Purpose |
+|---|---|---|
+| Home Map | `/` | Primary winding road map & Secondary calm course path |
+| How to Use Guide | `/guide` | 60-second walkthrough for learners, parents & teachers |
+| 3-Min Level Check | `/diagnostic` | Quick placement check to find the best starting stop |
+| Pupil Studio | `/pupil` | Customise your character's look and poses |
+| Progress & Backup | `/report` | Mastery breakdown, printable report & 6-character cloud sync |
+| Teacher Classrooms | `/classroom` | Free classroom codes & live student scoreboard |
+| Homework Builder | `/drill` | Build & share 5-question topic drill links |
+| Timed CBT Exam | `/exam-hall?mode=cbt` | Countdown mock exam with question grid & worked review |
+| 8 Maths Worlds | `/motor-park`, `/market`, `/football`, `/workshop`, `/solar-lab`, `/tailor`, `/clinic`, `/exam-hall` | Interactive 5-question practice sessions |
+
+---
+
+## Running Locally (For Developers)
+
+SabiMaths is built with Next.js (App Router), TypeScript, Tailwind CSS, Motion, and Vitest. Everything runs offline locally with zero required keys; cloud Sync Codes and Teacher Classrooms connect to Supabase when `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are set in `.env.local`.
 
 ```bash
-npm run dev           # Start development server at http://localhost:3000
-npm run lint          # Run CAST design token audit + ESLint
-npm run audit:tokens  # Check palette/radii/motion token compliance
-npm test              # Run Vitest unit & brute-force curriculum audit suite
-npm run build         # Build optimized production app
-npm start             # Run production build locally
+npm install
+npm run dev           # Run locally at http://localhost:3000
+npm run lint          # Run CAST colour/design token check + ESLint
+npm test              # Run unit, curriculum, accessibility & voice-clip checks
+npm run build         # Build production bundle
 ```
 
-## Project Layout
-
-- `src/config/palette.ts` — Canonical CAST palette tokens and WCAG contrast helpers
-- `src/config/brand.ts` — App name (`SabiMaths`) and metadata constants
-- `src/components/avatar/` — Composable SVG `<Avatar />` & `<AvatarBadge />` system
-- `src/lib/curriculum/` — Procedural NERDC & Further Maths generators across all 6 worlds × 4 bands
-- `src/components/session/` — `AdaptiveWorldSession`, `FeedbackSheet`, `RoundScorecard`
-- `src/app/dev/parts/` — Development-only Cast visual parts & contrast matrix (`notFound()` in production)
-
-## Deploying
-
-This app requires no database or backend environment variables — all progress and avatar profiles live locally on the learner's device (`localStorage`) with offline Service Worker caching in production. Deploy directly to Vercel or any Node/Next.js host from the `tactile-workshop` directory (`npm run build`).
+### Key Folders
+- `src/app/` — App routes (Home, 8 Worlds, `/guide`, `/pupil`, `/report`, `/diagnostic`, `/drill`, `/classroom`, `/offline`)
+- `src/components/` — Avatars, hands-on manipulatives, session runner, home portals, and guide UI
+- `src/lib/curriculum/` — Topic generators, misconception hints, and concept guides across all 8 worlds
+- `public/audio/voices/` — 144 native Nigerian neural MP3 clips (regenerable via `scripts/generate-nigerian-voices.py`)
+- `design/CAST.md` — Visual palette, typography, and character proportions guide

@@ -1,6 +1,6 @@
 // src/lib/curriculum/concept-primers.ts
 // Interactive Concept Guides ("Learn Before You Test"): visual intuition, KaTeX formula,
-// step-by-step worked example, and #1 exam watch-out across all 6 worlds & 4 NERDC bands.
+// step-by-step worked example, and #1 exam watch-out across all 8 worlds & 4 NERDC bands.
 
 import type { Language } from "@/lib/language-prefs";
 import type { GeneratedProblem } from "./types";

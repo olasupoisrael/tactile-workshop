@@ -52,15 +52,15 @@ One skeleton in two sizes (child, adult). Each part is one `<g id="…">`, fille
 
 Layer ids, back to front: `shadow` · `hair-back` · `leg-L` · `leg-R` · `shoe-L` · `shoe-R` · `torso` · `outfit-bottom` · `outfit-top` · `arm-L` · `arm-R` · `hand-L` · `hand-R` · `neck` · `head` · `ears` · `eyes` · `brows` · `mouth` · `hair-front` · `headwear` · `face` · `prop`
 
-| category | v0 options |
+| category | shipped options |
 |---|---|
 | size | child, adult |
 | skin | 1–6 |
-| hair | low-cut, short-natural, afro, cornrows, braids, bald |
-| headwear | none, cap, headtie (gele-style wrap), hijab |
+| hair | low-cut, short-natural, afro, cornrows, braids, puffs, locs, bald |
+| headwear | none, cap, headtie (gele-style wrap), hijab, fila, nurse-cap, hard-hat |
 | face | none, glasses |
-| outfit | school-uniform (pupil picks the colour), football-jersey, ankara-wrap, kaftan, tee-and-jeans |
-| prop | none, naira-notes, ladle, whistle, pen, school-bag |
+| outfit | school-uniform (pupil picks the colour), football-jersey, ankara-wrap, kaftan, tee-and-jeans, agbada, lab-coat |
+| prop | none, naira-notes, ladle, whistle, pen, school-bag, set-square, tablet, tape-measure, stethoscope |
 | pose | idle, run, jump, cheer, oops, think |
 | mood | neutral, happy, surprised, worried, determined |
 
@@ -79,17 +79,19 @@ Poses move joints (neck, shoulders, hips) with springs. Moods swap eyes, brows a
 
 ## 5. The cast (defaults) ✎
 
-Build order: Seyi, Ngozi, Musa, Bello, Ada, Amina. The pupil's own avatar exists from day one.
+Cast roster: Seyi, Ngozi, Musa, Ada, Amina, Shade, Funke, and Bello. The pupil's own avatar exists from day one.
 
 | person | lives in | teaches | look |
 |---|---|---|---|
-| **Conductor Seyi** | Motor Park | length, distance, time, speed, change | adult, skin 4, low-cut, `danfo` cap, `adire` tee-and-jeans, naira-notes |
-| **Mama Ngozi** | Market and Kitchen | money, percentages, fractions, ratio | adult, skin 5, `ankara` headtie, `laterite` ankara-wrap, ladle |
-| **Coach Musa** | Football Field | algebra, graphs, statistics | adult, skin 3, `chalk` cap, `leaf` football-jersey, whistle |
-| **Engr. Ada** | Construction Site | shapes, perimeter, area, volume, trig, statics | adult, skin 5, braids, `danfo` hard-hat, `ankara` tee-and-jeans, set-square |
-| **Tech Amina** | Solar & Digital Lab | place value, bases, Venn, matrices, logic | adult, skin 3, `leaf` hijab, glasses, `adire` kaftan, tablet |
-| **Mr. Bello** | Exam Hall (boss levels) | WAEC-style practice | adult, skin 6, short-natural, glasses, `adire` kaftan, pen |
-| **The pupil** | everywhere | | child, chosen by the pupil; reacts with poses, never speaks |
+| **Conductor Seyi** | Motor Park | length, distance, time, speed, bearings, vectors, change | adult, skin 4, low-cut, `danfo` cap, `adire` tee-and-jeans, naira-notes |
+| **Mama Ngozi** | Market Stall | money, percentages, fractions, ratio, VAT, indices, surds | adult, skin 5, `ankara` headtie, `laterite` ankara-wrap, ladle |
+| **Coach Musa** | Football Pitch | algebra, balance equations, quadratics, graphs, calculus | adult, skin 3, `chalk` cap, `leaf` football-jersey, whistle |
+| **Engr. Ada** | Workshop Site | shapes, perimeter, area, volume, Pythagoras, trig, statics | adult, skin 5, braids, `danfo` hard-hat, `ankara` tee-and-jeans, set-square |
+| **Tech Amina** | Solar & Digital Lab | place value, bases, Venn, matrices, sequences, logic | adult, skin 3, `leaf` hijab, glasses, `adire` kaftan, tablet |
+| **Aunty Shade** | Tailor Studio | symmetry, transformations, scale drawings, 3D nets, cones, linear programming | adult, skin 4, braids, `danfo` headtie, `adire` ankara-wrap, tape-measure |
+| **Nurse Funke** | Community Clinic | dosage rates, grouped means, cumulative frequency, IQR, std dev, exponential decay | adult, skin 5, cornrows, `leaf` nurse-cap, `leaf` lab-coat, stethoscope |
+| **Mr. Bello** | Exam Hall (boss levels) | Common Entrance, BECE, WAEC & JAMB mixed practice + Timed CBT | adult, skin 6, short-natural, glasses, `adire` kaftan, pen |
+| **The pupil** | everywhere | | child or adult, chosen by the pupil; reacts with poses, never speaks |
 
 Who they are, in one line each (dignity first):
 - **Seyi** has the fastest mental maths on the bus and is proud of it. Cheeky with friends, respectful to passengers. Never rude, never a joke about being uneducated.
@@ -97,18 +99,22 @@ Who they are, in one line each (dignity first):
 - **Musa** is an old player turned coach: tough love, always fair.
 - **Ada** builds bridges and roofs that hold; she checks every measurement twice.
 - **Amina** keeps the solar grid humming with clean logic and sharp pattern sense.
+- **Shade** cuts Ankara and Aso-Oke to the millimetre; every fold, angle, and pattern balances cleanly.
+- **Funke** runs the neighbourhood clinic with calm precision; every chart and dosage is double-checked.
 - **Bello** is calm, dry and never rushes anyone.
 
-**Draft lines. ✎ REPLACE WITH YOURS.** English is the default; Pidgin is seasoning any pupil can follow.
+**Lines & Native Nigerian Voices (`public/audio/voices/` — 144 EN + Pidgin clips via `en-NG-AbeoNeural` & `en-NG-EzinneNeural`):**
 
 | person | start | right | wrong | signature |
 |---|---|---|---|---|
-| Seyi | "Yaba, Yaba, Oshodi! Enter, enter!" | "You sabi am well!" | "No wahala. Try again, my guy." | "Count every stop, check the clock, balance your change." |
+| Seyi | "Yaba, Oshodi! Enter bus make we count." | "You sabi am well!" | "No wahala. Try again, my guy." | "Count every stop, check the clock, balance your change." |
 | Ngozi | "Come, my pikin. Make we count am together." | "Ehen! Your head dey work!" | "Eh eh! Count am again, slowly." | "No short-change me, I no short-change you." |
 | Musa | "Line up! Today we balance the scale." | "Goal! You see am?" | "Offside! Check the rule again." | "Wetin you do this side, do am that side too." |
 | Ada | "Put hard hat! Make we measure this site." | "Level straight! That measure dey strong." | "E shift small. Measure that side again." | "Measure twice before you lay the block." |
 | Amina | "Solar check! Make we trace the number code." | "Light on! Your logic work clean." | "E miss small. Follow the pattern step-by-step." | "Check every digit; the circuit always tells the truth." |
-| Bello | "Read the question. Then read it again." | "Correct. Next." | "Not yet. Show your working." | "Time is moving. Read carefully." |
+| Shade | "Bring tape rule! Make we measure this Ankara." | "Sharp cut! Every seam sit well." | "Hold on, check that tape measure again." | "Every centimetre counts before the scissors touch cloth." |
+| Funke | "Clinic don open! Make we check dose carefully." | "Exact dose! Your chart reading sharp." | "Wait small, check the chart unit again." | "Calm reading keeps every patient safe." |
+| Bello | "Read the question. Then read am again." | "Correct. Next one." | "Not yet. Show your working well." | "Time is moving. Read carefully." |
 
 **Hausa, Yorùbá, and Igbo voice lines (`src/lib/cast-voice.ts`) — draft — needs native-speaker review:**
 - `ha` (Hausa): short greetings and praise (*"Sannu! Mu hau mota mu fara lissafi."*, *"Daidai ne!"*, *"Madalla!"*, *"Ba komai, sake kirgawa a hankali."*) — draft — needs native-speaker review.
