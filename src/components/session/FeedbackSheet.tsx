@@ -12,7 +12,7 @@ import { MathText } from "@/components/math/MathText";
 import { SPRINGS } from "@/config/motion";
 import { getCastLine } from "@/lib/cast-voice";
 import type { Language, UiLanguage } from "@/lib/language-prefs";
-import { speakText, stopSpeech } from "@/lib/speech-prefs";
+import { speakCastLine, stopSpeech } from "@/lib/speech-prefs";
 import { UI_COPY } from "@/lib/ui-copy";
 import { StreakBoltIcon } from "./SessionProgressBar";
 
@@ -146,18 +146,18 @@ export function FeedbackSheet({
       setSpokenKey(null);
       return;
     }
-    const parts: string[] = [`${hostName}: ${castLine}`];
+    const extraParts: string[] = [];
     if (status === "missed-once" && diagnosis) {
-      parts.push(`${diagnosis.label}. ${diagnosis.explanation}`);
+      extraParts.push(`${diagnosis.label}. ${diagnosis.explanation}`);
     } else if (status === "missed-once" && problemHint) {
-      parts.push(`${copy.hintPrefix}: ${problemHint}`);
+      extraParts.push(`${copy.hintPrefix}: ${problemHint}`);
     }
     if (workingOpen && workingSteps.length > 0) {
-      parts.push(`${copy.answerPrefix}: ${displayAnswer}. ${workingSteps.join(". ")}`);
+      extraParts.push(`${copy.answerPrefix}: ${displayAnswer}. ${workingSteps.join(". ")}`);
     }
     setSpokenKey(feedbackKey);
-    speakText(parts.join(" "), {
-      uiLang,
+    speakCastLine(hostId, lineKind, uiLang, seed, {
+      extraText: extraParts.join(" "),
       onEnd: () => setSpokenKey((cur) => (cur === feedbackKey ? null : cur)),
     });
   }

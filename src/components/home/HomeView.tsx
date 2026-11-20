@@ -3,7 +3,7 @@
 // (P1-3, P4-6) and calm vertical course path for Secondary Studio (JSS, SSS).
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { Avatar } from "@/components/avatar/Avatar";
@@ -15,6 +15,7 @@ import { APP_NAME } from "@/config/brand";
 import { SPRINGS } from "@/config/motion";
 import { v, type Token } from "@/config/palette";
 import { getCastLine } from "@/lib/cast-voice";
+import { speakCastLine, stopSpeech } from "@/lib/speech-prefs";
 import { UI_COPY, getWorldTitleForUi } from "@/lib/ui-copy";
 import {
   CURRICULUM_WORLDS,
@@ -328,6 +329,25 @@ function StudioMarkIcon({ className = "w-5 h-5" }: { className?: string }) {
   );
 }
 
+function SpeakerIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M11 5L6 9H3v6h3l5 4V5z" />
+      <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+      <path d="M18.5 5.5a9 9 0 0 1 0 13" />
+    </svg>
+  );
+}
+
 type NodeStatus = "completed" | "current" | "upcoming";
 
 function PrimaryStopMedallion({
@@ -599,6 +619,27 @@ function PrimaryPortalView({
   const guideGreeting = getCastLine(recMeta.hostId, "greeting", uiLang);
   const copy = UI_COPY[uiLang];
   const recWorldTitle = getWorldTitleForUi(recMeta.id, recMeta.title[lang], uiLang);
+  const [speakingHostKey, setSpeakingHostKey] = useState<string | null>(null);
+  const hostVoiceKey = `${recMeta.hostId}:${uiLang}`;
+  const isSpeakingHost = speakingHostKey === hostVoiceKey;
+
+  useEffect(() => {
+    return () => {
+      stopSpeech();
+    };
+  }, [hostVoiceKey]);
+
+  function handleToggleHostGreeting() {
+    if (isSpeakingHost) {
+      stopSpeech();
+      setSpeakingHostKey(null);
+      return;
+    }
+    setSpeakingHostKey(hostVoiceKey);
+    speakCastLine(recMeta.hostId, "greeting", uiLang, 0, {
+      onEnd: () => setSpeakingHostKey((cur) => (cur === hostVoiceKey ? null : cur)),
+    });
+  }
 
   return (
     <>
@@ -721,7 +762,7 @@ function PrimaryPortalView({
                   : "Eight Stops, Built for Your Pace"}
               </h1>
 
-              {/* Guide Speech Box with AvatarBadge + getCastLine */}
+              {/* Guide Speech Box with AvatarBadge + getCastLine + Native Nigerian Voice */}
               <div className="rounded-xl border-2 border-ink bg-danfo/20 p-3 flex items-center gap-3">
                 <AvatarBadge
                   who={recMeta.hostId}
@@ -731,7 +772,7 @@ function PrimaryPortalView({
                   mood="happy"
                   still={still}
                 />
-                <div className="min-w-0 flex flex-col gap-0.5">
+                <div className="flex-1 min-w-0 flex flex-col gap-0.5">
                   <div className="font-mono text-xs font-bold uppercase text-ink/75">
                     {PEOPLE[recMeta.hostId].name}
                   </div>
@@ -744,6 +785,27 @@ function PrimaryPortalView({
                       : `${copy.nextStopPrefix}: ${recWorldTitle}`}
                   </p>
                 </div>
+                <button
+                  type="button"
+                  data-testid="home-hear-host-btn"
+                  aria-pressed={isSpeakingHost}
+                  aria-label={
+                    isSpeakingHost
+                      ? `Stop ${PEOPLE[recMeta.hostId].name} voice`
+                      : `Hear ${PEOPLE[recMeta.hostId].name} speak`
+                  }
+                  onClick={handleToggleHostGreeting}
+                  className={`min-h-[44px] min-w-[44px] shrink-0 rounded-full border-2 border-ink border-b-4 px-3 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${
+                    isSpeakingHost
+                      ? "bg-adire text-chalk"
+                      : "bg-chalk text-ink hover:bg-danfo"
+                  }`}
+                >
+                  <SpeakerIcon className="w-4 h-4 shrink-0" />
+                  <span className="hidden sm:inline">
+                    {isSpeakingHost ? copy.stopListeningLabel : copy.listenLabel}
+                  </span>
+                </button>
               </div>
             </div>
 
@@ -1240,6 +1302,27 @@ function SecondaryStudioView({
   const guideGreeting = getCastLine(recMeta.hostId, "greeting", uiLang);
   const copy = UI_COPY[uiLang];
   const recWorldTitle = getWorldTitleForUi(recMeta.id, recMeta.title[lang], uiLang);
+  const [speakingHostKey, setSpeakingHostKey] = useState<string | null>(null);
+  const hostVoiceKey = `${recMeta.hostId}:${uiLang}`;
+  const isSpeakingHost = speakingHostKey === hostVoiceKey;
+
+  useEffect(() => {
+    return () => {
+      stopSpeech();
+    };
+  }, [hostVoiceKey]);
+
+  function handleToggleHostGreeting() {
+    if (isSpeakingHost) {
+      stopSpeech();
+      setSpeakingHostKey(null);
+      return;
+    }
+    setSpeakingHostKey(hostVoiceKey);
+    speakCastLine(recMeta.hostId, "greeting", uiLang, 0, {
+      onEnd: () => setSpeakingHostKey((cur) => (cur === hostVoiceKey ? null : cur)),
+    });
+  }
 
   return (
     <>
@@ -1345,7 +1428,28 @@ function SecondaryStudioView({
                 mood="happy"
                 still={still}
               />
-              <p className="text-sm text-ink/80 truncate">{guideGreeting}</p>
+              <p className="flex-1 text-sm text-ink/80 truncate">{guideGreeting}</p>
+              <button
+                type="button"
+                data-testid="home-hear-host-btn"
+                aria-pressed={isSpeakingHost}
+                aria-label={
+                  isSpeakingHost
+                    ? `Stop ${PEOPLE[recMeta.hostId].name} voice`
+                    : `Hear ${PEOPLE[recMeta.hostId].name} speak`
+                }
+                onClick={handleToggleHostGreeting}
+                className={`min-h-[44px] min-w-[44px] shrink-0 rounded-full border-2 border-ink px-3 py-1 font-mono text-xs font-bold uppercase inline-flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${
+                  isSpeakingHost
+                    ? "bg-adire text-chalk"
+                    : "bg-chalk text-ink hover:bg-danfo"
+                }`}
+              >
+                <SpeakerIcon className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden sm:inline">
+                  {isSpeakingHost ? copy.stopListeningLabel : copy.listenLabel}
+                </span>
+              </button>
             </div>
 
             <div className="flex items-center gap-3 pt-0.5">

@@ -3,8 +3,8 @@
 // caches static Next chunks/fonts/assets with bounded size eviction, and supports
 // clean client-triggered updates.
 
-const CACHE_VERSION = "sabimaths-v5";
-const MAX_RUNTIME_ENTRIES = 160;
+const CACHE_VERSION = "sabimaths-v6";
+const MAX_RUNTIME_ENTRIES = 240;
 
 const PRECACHE_URLS = [
   "/",
@@ -117,9 +117,10 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Static chunks, fonts, stylesheets, and icons: cache-first with background refresh.
+  // Static chunks, fonts, stylesheets, voice clips, and icons: cache-first with background refresh.
   const isStaticAsset =
     url.pathname.startsWith("/_next/static/") ||
+    url.pathname.startsWith("/audio/voices/") ||
     url.pathname.startsWith("/icons/") ||
     url.pathname === "/icon.svg" ||
     url.pathname === "/manifest.webmanifest" ||

@@ -38,6 +38,7 @@ import { useMotionEnabled } from "@/lib/motion-prefs";
 import {
   buildProblemSpeechScript,
   playFeedbackChime,
+  speakCastLine,
   speakText,
   stopSpeech,
   useAudioEnabled,
@@ -513,6 +514,10 @@ function WorldSessionRunner({
     setSpokenProblemId(null);
     setSheetOpen(false);
     setSessionDone(true);
+    if (audioEnabled) {
+      playFeedbackChime("correct");
+      speakCastLine(meta.hostId, "sessionDone", uiLang, roundNumber);
+    }
     if (completedSessionRef.current !== roundNumber) {
       completedSessionRef.current = roundNumber;
       completeSession({
@@ -588,13 +593,9 @@ function WorldSessionRunner({
           ? "streak"
           : "right"
         : "wrong";
-      const reactionLine = getCastLine(
-        meta.hostId,
-        reactionKind,
-        uiLang,
-        WORLD_BASE_SEED[worldId] + roundNumber * 31 + stepIdx * 13 + nextAttemptSeed,
-      );
-      speakText(reactionLine, { uiLang });
+      const reactionSeed =
+        WORLD_BASE_SEED[worldId] + roundNumber * 31 + stepIdx * 13 + nextAttemptSeed;
+      speakCastLine(meta.hostId, reactionKind, uiLang, reactionSeed);
     }
 
     if (correct) {
@@ -1475,9 +1476,36 @@ function WorldSessionRunner({
             <div className="rounded-2xl border-2 border-ink border-b-4 bg-chalk overflow-hidden flex flex-row lg:flex-col items-stretch">
               <div className="hidden lg:flex border-b-2 border-ink px-3.5 py-2.5 items-center justify-between gap-2 bg-chalk">
                 <span className="font-display text-base truncate">{hostPerson.name}</span>
-                <span className="rounded-full border border-ink bg-danfo/30 px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase">
-                  {pupilPerson.name} · {bandMeta.short}
-                </span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    data-testid="session-hear-host-btn"
+                    aria-label={`Hear ${hostPerson.name} speak`}
+                    onClick={() => {
+                      const activeKind = sessionDone
+                        ? "sessionDone"
+                        : qState === "solved"
+                          ? comboStreak >= 3
+                            ? "streak"
+                            : "right"
+                          : qState === "missed-once" || qState === "showing-working"
+                            ? "wrong"
+                            : "greeting";
+                      const activeSeed =
+                        activeKind === "greeting" || activeKind === "sessionDone"
+                          ? roundNumber
+                          : attemptSeed;
+                      speakCastLine(meta.hostId, activeKind, uiLang, activeSeed);
+                    }}
+                    className="min-h-[44px] min-w-[44px] rounded-full border-2 border-ink bg-chalk text-ink px-2.5 py-1 font-mono text-[11px] font-bold uppercase inline-flex items-center justify-center gap-1 cursor-pointer hover:bg-danfo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire"
+                  >
+                    <SpeakerIcon className="w-3.5 h-3.5" />
+                    <span>{copy.listenLabel}</span>
+                  </button>
+                  <span className="rounded-full border border-ink bg-danfo/30 px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase">
+                    {pupilPerson.name} · {bandMeta.short}
+                  </span>
+                </div>
               </div>
 
               <div

@@ -10,6 +10,7 @@ const CONTENT_SECURITY_POLICY = [
     : "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
+  "media-src 'self'",
   "font-src 'self' data:",
   "connect-src 'self' https://nqwdzqagqoainjnlison.supabase.co",
   "manifest-src 'self'",

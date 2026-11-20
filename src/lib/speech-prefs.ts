@@ -5,9 +5,16 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import type { NamedPersonId } from "@/components/avatar/people";
+import { getCastLine, type CastLineKind } from "@/lib/cast-voice";
 import { describeVisualDiagram } from "@/lib/diagram-a11y";
 import type { GeneratedProblem } from "@/lib/curriculum/types";
 import type { Language, UiLanguage } from "@/lib/language-prefs";
+import {
+  getVoiceClipUrl,
+  playCastVoiceClip,
+  stopCastVoiceClip,
+} from "@/lib/voice-clips";
 
 export const AUDIO_STORAGE_KEY = "cast.audio.v0";
 export type AudioPreference = "on" | "off";
@@ -128,7 +135,11 @@ export function isSpeechSupported(): boolean {
   return typeof window !== "undefined" && "speechSynthesis" in window;
 }
 
+let castSpeechSeq = 0;
+
 export function stopSpeech(): void {
+  castSpeechSeq += 1;
+  stopCastVoiceClip();
   if (!isSpeechSupported()) return;
   try {
     window.speechSynthesis.cancel();
@@ -141,6 +152,7 @@ export function speakText(
   text: string,
   options?: { uiLang?: UiLanguage; onEnd?: () => void },
 ): void {
+  stopCastVoiceClip();
   if (!isSpeechSupported() || typeof SpeechSynthesisUtterance === "undefined") {
     options?.onEnd?.();
     return;
@@ -181,6 +193,55 @@ export function speakText(
   } catch {
     options?.onEnd?.();
   }
+}
+
+/**
+ * Speaks a cast guide line using the pre-recorded native Nigerian neural MP3 clip
+ * when available (en / pcm), falling back cleanly to Web Speech synthesis for
+ * Hausa/Yoruba/Igbo or uncached offline playback. Optionally chains `extraText`
+ * (e.g., worked solution steps) right after the host voice clip finishes.
+ */
+export function speakCastLine(
+  hostId: NamedPersonId | (string & {}),
+  kind: CastLineKind,
+  uiLang: UiLanguage = "en",
+  seed = 0,
+  options?: {
+    extraText?: string;
+    onEnd?: () => void;
+  },
+): void {
+  stopSpeech();
+  const token = ++castSpeechSeq;
+  const line = getCastLine(hostId, kind, uiLang, seed);
+  const extra = options?.extraText?.trim() ?? "";
+  const clipUrl = getVoiceClipUrl(hostId, kind, uiLang, seed);
+
+  const finishIfCurrent = () => {
+    if (token !== castSpeechSeq) return;
+    options?.onEnd?.();
+  };
+
+  if (!clipUrl) {
+    const full = extra ? `${line} ${extra}` : line;
+    speakText(full, { uiLang, onEnd: finishIfCurrent });
+    return;
+  }
+
+  void playCastVoiceClip(clipUrl, {
+    onEnd: () => {
+      if (token !== castSpeechSeq) return;
+      if (extra) {
+        speakText(extra, { uiLang, onEnd: finishIfCurrent });
+      } else {
+        options?.onEnd?.();
+      }
+    },
+  }).then((started) => {
+    if (started || token !== castSpeechSeq) return;
+    const full = extra ? `${line} ${extra}` : line;
+    speakText(full, { uiLang, onEnd: finishIfCurrent });
+  });
 }
 
 let sharedAudioCtx: AudioContext | null = null;
