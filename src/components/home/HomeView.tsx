@@ -9,6 +9,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Avatar } from "@/components/avatar/Avatar";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
 import { PEOPLE } from "@/components/avatar/people";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 import { SchoolSwitcherModal } from "@/components/nav/SchoolSwitcherModal";
 import { SettingsMenu } from "@/components/nav/SettingsMenu";
 import { APP_NAME } from "@/config/brand";
@@ -308,23 +309,6 @@ function ChevronIcon({
       aria-hidden="true"
     >
       <path d={expanded ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"} />
-    </svg>
-  );
-}
-
-function StudioMarkIcon({ className = "w-5 h-5" }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2.2}
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <polygon points="12,3 21,12 12,21 3,12" />
-      <circle cx="12" cy="12" r="3" fill="currentColor" />
     </svg>
   );
 }
@@ -648,8 +632,8 @@ function PrimaryPortalView({
         <div className="mx-auto max-w-6xl px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
           {/* Left: Portal Tag + P1-3/P4-6 + Switch School */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
-            <span className="hidden md:inline-flex rounded-full border-2 border-ink bg-chalk text-ink px-3 py-1 font-mono text-xs font-bold uppercase items-center gap-1.5 shrink-0">
-              <StarIcon className="w-3.5 h-3.5 text-ankara" />
+            <span className="hidden md:inline-flex rounded-full border-2 border-ink bg-chalk text-ink pl-1.5 pr-3 py-1 font-mono text-xs font-bold uppercase items-center gap-2 shrink-0">
+              <BrandLogo size={24} variant="dark" className="shrink-0" />
               <span>{copy.primarySchool}</span>
             </span>
 
@@ -1341,7 +1325,7 @@ function SecondaryStudioView({
               aria-label="Switch school level"
               className="min-h-[44px] min-w-[44px] rounded-xl px-2.5 py-1.5 inline-flex items-center gap-1.5 sm:gap-2 text-chalk hover:bg-ink/35 cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chalk"
             >
-              <StudioMarkIcon className="w-5 h-5 text-danfo shrink-0" />
+              <BrandLogo size={26} variant="danfo" className="shrink-0" />
               <span className="font-display text-sm tracking-tight hidden sm:inline">
                 {copy.secondaryStudio}
               </span>

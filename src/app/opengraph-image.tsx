@@ -1,51 +1,14 @@
 // src/app/opengraph-image.tsx
-// Generates the static social share card (WhatsApp / OpenGraph) in CAST palette tokens.
+// Generates the static social share card (WhatsApp / X / OpenGraph) featuring the
+// official SabiMaths "Sabi Slash" emblem in canonical CAST palette tokens.
 import { ImageResponse } from "next/og";
+import { SABI_SLASH_PATHS } from "@/components/brand/BrandLogo";
 import { APP_EDITION_LABEL, APP_NAME, APP_TAGLINE } from "@/config/brand";
 import { PALETTE } from "@/config/palette";
 
 export const alt = `${APP_NAME} — ${APP_TAGLINE}`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
-
-const TOP_ROW_TILES: ReadonlyArray<{ kind: "plus" | "times"; bg: string; fg: string }> = [
-  { kind: "plus", bg: PALETTE.adire, fg: PALETTE.chalk },
-  { kind: "times", bg: PALETTE.leaf, fg: PALETTE.chalk },
-];
-
-const BOTTOM_ROW_TILES: ReadonlyArray<{ kind: "equals" | "diamond"; bg: string; fg: string }> = [
-  { kind: "equals", bg: PALETTE.ankara, fg: PALETTE.ink },
-  { kind: "diamond", bg: PALETTE.danfo, fg: PALETTE.ink },
-];
-
-function TileMark({ kind, fg }: { kind: "plus" | "times" | "equals" | "diamond"; fg: string }) {
-  if (kind === "plus") {
-    return (
-      <svg width="44" height="44" viewBox="0 0 44 44">
-        <path d="M22 8V36M8 22H36" stroke={fg} strokeWidth="6" strokeLinecap="round" />
-      </svg>
-    );
-  }
-  if (kind === "times") {
-    return (
-      <svg width="44" height="44" viewBox="0 0 44 44">
-        <path d="M11 11L33 33M33 11L11 33" stroke={fg} strokeWidth="6" strokeLinecap="round" />
-      </svg>
-    );
-  }
-  if (kind === "equals") {
-    return (
-      <svg width="44" height="44" viewBox="0 0 44 44">
-        <path d="M10 16H34M10 28H34" stroke={fg} strokeWidth="6" strokeLinecap="round" />
-      </svg>
-    );
-  }
-  return (
-    <svg width="44" height="44" viewBox="0 0 44 44">
-      <polygon points="22,6 38,22 22,38 6,22" fill={fg} />
-    </svg>
-  );
-}
 
 const BADGES: ReadonlyArray<{ label: string; bg: string; fg: string }> = [
   { label: "8 NIGERIAN WORLDS", bg: PALETTE.danfo, fg: PALETTE.ink },
@@ -105,7 +68,7 @@ export default function OpenGraphImage() {
           </span>
         </div>
 
-        {/* Center Brand Emblem + Title */}
+        {/* Center Sabi Slash Emblem + Title */}
         <div
           style={{
             display: "flex",
@@ -114,45 +77,25 @@ export default function OpenGraphImage() {
             gap: 44,
           }}
         >
-          {/* 2x2 Tactile Emblem Tile (explicit 2-row flex for Satori) */}
           <div
             style={{
               width: 240,
               height: 240,
               flexShrink: 0,
               display: "flex",
-              flexDirection: "column",
               alignItems: "center",
               justifyContent: "center",
-              gap: 14,
-              padding: 20,
-              backgroundColor: PALETTE.chalk,
+              backgroundColor: PALETTE.ink,
               border: `6px solid ${PALETTE.ink}`,
-              borderRadius: 32,
-              boxShadow: `0 10px 0 ${PALETTE.ink}`,
+              borderRadius: 48,
+              boxShadow: `0 12px 0 ${PALETTE.danfo}`,
             }}
           >
-            {[TOP_ROW_TILES, BOTTOM_ROW_TILES].map((row, rowIdx) => (
-              <div key={rowIdx} style={{ display: "flex", flexDirection: "row", gap: 14 }}>
-                {row.map((tile) => (
-                  <div
-                    key={tile.kind}
-                    style={{
-                      width: 88,
-                      height: 88,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      backgroundColor: tile.bg,
-                      border: `4px solid ${PALETTE.ink}`,
-                      borderRadius: 16,
-                    }}
-                  >
-                    <TileMark kind={tile.kind} fg={tile.fg} />
-                  </div>
-                ))}
-              </div>
-            ))}
+            <svg width="212" height="212" viewBox="0 0 128 128">
+              <path d={SABI_SLASH_PATHS.upperS} fill={PALETTE.chalk} />
+              <path d={SABI_SLASH_PATHS.lowerS} fill={PALETTE.chalk} />
+              <path d={SABI_SLASH_PATHS.slash} fill={PALETTE.danfo} />
+            </svg>
           </div>
 
           <div

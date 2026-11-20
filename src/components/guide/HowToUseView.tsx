@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
 import { PEOPLE } from "@/components/avatar/people";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 import { SettingsMenu } from "@/components/nav/SettingsMenu";
 import { APP_NAME } from "@/config/brand";
 import type { Token } from "@/config/palette";
@@ -262,6 +263,7 @@ export function HowToUseView() {
               <ArrowLeftIcon className="w-4 h-4" />
               <span>{copy.backToMap}</span>
             </Link>
+            <BrandLogo size={36} variant="dark" className="hidden sm:block shrink-0" />
             <div className="min-w-0">
               <div className="font-mono text-[11px] font-bold uppercase text-ink/75">
                 {APP_NAME} · {isPcm ? "Quick Guide" : "App Guide"}
