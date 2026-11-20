@@ -10,6 +10,7 @@ import * as ToggleGroup from "@radix-ui/react-toggle-group";
 import { AnimatePresence, motion } from "motion/react";
 import { Avatar } from "@/components/avatar/Avatar";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 import {
   HAIRS,
   LAYER_IDS,
@@ -432,20 +433,29 @@ export function PupilCreator() {
         }`}
       >
         <div className="mx-auto max-w-5xl px-3 sm:px-6 py-2 sm:py-4 flex items-center justify-between gap-2 sm:gap-3">
-          <div className="min-w-0 flex flex-col gap-0.5 sm:gap-1">
-            <span
-              className={`hidden sm:inline-flex w-fit rounded-full border-2 border-ink px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase ${
-                isPrimary ? "bg-chalk text-ink" : "bg-danfo text-ink"
-              }`}
+          <div className="min-w-0 flex items-center gap-2.5 sm:gap-3">
+            <Link
+              href="/"
+              aria-label="SabiMaths Home"
+              className="shrink-0 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
             >
-              {isPrimary ? copy.eyebrowPrimary : copy.eyebrowSecondary}
-            </span>
-            <h1 className="font-display text-lg sm:text-3xl tracking-tight truncate">
-              {copy.title}
-            </h1>
-            <p className={`hidden sm:block text-sm ${isPrimary ? "text-ink/85" : "text-chalk/85"}`}>
-              {copy.subtitle}
-            </p>
+              <BrandLogo size={34} variant={isPrimary ? "dark" : "danfo"} />
+            </Link>
+            <div className="min-w-0 flex flex-col gap-0.5 sm:gap-1">
+              <span
+                className={`hidden sm:inline-flex w-fit rounded-full border-2 border-ink px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase ${
+                  isPrimary ? "bg-chalk text-ink" : "bg-danfo text-ink"
+                }`}
+              >
+                {isPrimary ? copy.eyebrowPrimary : copy.eyebrowSecondary}
+              </span>
+              <h1 className="font-display text-lg sm:text-3xl tracking-tight truncate">
+                {copy.title}
+              </h1>
+              <p className={`hidden sm:block text-sm ${isPrimary ? "text-ink/85" : "text-chalk/85"}`}>
+                {copy.subtitle}
+              </p>
+            </div>
           </div>
 
           <nav

@@ -9,6 +9,7 @@ import Link from "next/link";
 import { AnimatePresence, animate, motion } from "motion/react";
 import { Avatar } from "@/components/avatar/Avatar";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 import { PEOPLE } from "@/components/avatar/people";
 import type { Mood, Pose } from "@/components/avatar/pivots";
 import { BalanceScaleInput } from "@/components/manipulatives/BalanceScaleInput";
@@ -23,6 +24,7 @@ import { SchoolSwitcherModal } from "@/components/nav/SchoolSwitcherModal";
 import { SettingsMenu } from "@/components/nav/SettingsMenu";
 import { SPRINGS } from "@/config/motion";
 import type { Token } from "@/config/palette";
+import { trackLearningEvent } from "@/lib/analytics";
 import { getCastLine } from "@/lib/cast-voice";
 import {
   WORLD_META_MAP,
@@ -506,6 +508,7 @@ function WorldSessionRunner({
       setSecondaryFocus(focus);
     }
     switchSchoolPortal(portal, nextBand);
+    trackLearningEvent("school_portal_switched", { portal, band: nextBand });
     setSwitcherOpen(false);
   }
 
@@ -525,6 +528,13 @@ function WorldSessionRunner({
         band,
         firstTryCount: firstTryWins,
         totalQuestions: initialCount,
+      });
+      trackLearningEvent("world_session_completed", {
+        world: worldId,
+        band,
+        score: firstTryWins,
+        total: initialCount,
+        lang: uiLang,
       });
     }
   }
@@ -801,8 +811,9 @@ function WorldSessionRunner({
               <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                 <Link
                   href="/"
-                  className="min-h-[44px] min-w-[44px] rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-3 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center justify-center gap-1.5 hover:bg-ankara hover:text-ink"
+                  className="min-h-[44px] min-w-[44px] rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-2.5 sm:px-3 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center justify-center gap-1.5 hover:bg-ankara hover:text-ink"
                 >
+                  <BrandLogo size={20} variant="dark" className="shrink-0" />
                   <ArrowLeftIcon className="w-3.5 h-3.5" />
                   <span>{copy.backToMap}</span>
                 </Link>
@@ -906,8 +917,9 @@ function WorldSessionRunner({
               <div className="order-1 flex items-center gap-2 sm:gap-3 min-w-0">
                 <Link
                   href="/"
-                  className="min-h-[44px] min-w-[44px] shrink-0 rounded-xl border-2 border-chalk bg-ink text-danfo px-3 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center justify-center gap-1.5 hover:bg-danfo hover:text-ink"
+                  className="min-h-[44px] min-w-[44px] shrink-0 rounded-xl border-2 border-chalk bg-ink text-danfo px-2.5 sm:px-3 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center justify-center gap-1.5 hover:bg-danfo hover:text-ink"
                 >
+                  <BrandLogo size={20} variant="danfo" className="shrink-0" />
                   <ArrowLeftIcon className="w-3.5 h-3.5" />
                   <span>{copy.backToMap}</span>
                 </Link>

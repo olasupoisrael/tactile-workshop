@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   title: "How to Use SabiMaths",
   description:
     "A simple 60-second guide to SabiMaths: pick your class, explore 8 Nigerian maths worlds, use voice & hints, track progress, and play offline.",
+  alternates: { canonical: "/guide" },
 };
 
 export default function GuidePage() {

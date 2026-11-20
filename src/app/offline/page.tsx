@@ -1,5 +1,6 @@
 // src/app/offline/page.tsx
 import Link from "next/link";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 import { APP_NAME } from "@/config/brand";
 
 export default function OfflinePage() {
@@ -10,9 +11,12 @@ export default function OfflinePage() {
       className="min-h-screen bg-chalk text-ink flex items-center justify-center p-4"
     >
       <section className="max-w-md w-full rounded-2xl border-2 border-ink border-b-4 bg-chalk p-6 flex flex-col gap-4">
-        <span className="w-fit rounded-full border-2 border-ink bg-danfo text-ink px-3 py-1 font-mono text-xs font-bold uppercase">
-          Offline Mode
-        </span>
+        <div className="flex items-center gap-3">
+          <BrandLogo size={40} variant="dark" className="shrink-0" />
+          <span className="w-fit rounded-full border-2 border-ink bg-danfo text-ink px-3 py-1 font-mono text-xs font-bold uppercase">
+            Offline Mode
+          </span>
+        </div>
         <h1 className="font-display text-2xl sm:text-3xl leading-tight">
           {APP_NAME} saves everything on your device
         </h1>

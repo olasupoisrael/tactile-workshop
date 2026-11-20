@@ -6,6 +6,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 import { ClassroomDashboard } from "@/components/classroom/ClassroomDashboard";
 import { BalanceScaleInput } from "@/components/manipulatives/BalanceScaleInput";
 import { BinarySwitchInput } from "@/components/manipulatives/BinarySwitchInput";
@@ -173,9 +174,12 @@ function TeacherHomeworkBuilder({
           >
             <span aria-hidden="true">&larr;</span> Map
           </Link>
-          <h1 className="font-display text-base sm:text-xl tracking-tight truncate">
-            Teacher Homework Builder
-          </h1>
+          <div className="flex items-center gap-2 min-w-0">
+            <BrandLogo size={26} variant="danfo" className="shrink-0" />
+            <h1 className="font-display text-base sm:text-xl tracking-tight truncate">
+              Teacher Homework Builder
+            </h1>
+          </div>
           <SettingsMenu tone="dark" />
         </div>
       </header>
@@ -552,9 +556,12 @@ function StudentHomeworkSession({
               &larr; Map
             </Link>
           )}
-          <h1 className="font-display text-sm sm:text-lg tracking-tight truncate">
-            {cfg.title}
-          </h1>
+          <div className="flex items-center gap-2 min-w-0">
+            <BrandLogo size={24} variant="dark" className="shrink-0" />
+            <h1 className="font-display text-sm sm:text-lg tracking-tight truncate">
+              {cfg.title}
+            </h1>
+          </div>
           <div className="flex items-center gap-2">
             {cfg.timerMinutes > 0 && !submitted && (
               <span className="rounded-xl border-2 border-ink bg-ink text-danfo px-2.5 py-1.5 font-mono text-xs font-bold">
@@ -573,17 +580,20 @@ function StudentHomeworkSession({
             className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-5 flex flex-col gap-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-ink/15 pb-3">
-              <div>
-                <span className="rounded-full border-2 border-ink bg-leaf text-chalk px-2.5 py-0.5 font-mono text-xs font-bold uppercase">
-                  Homework Complete · {graded.receipt.receiptCode}
-                </span>
-                <h2 className="font-display text-2xl mt-1">
-                  Score: {graded.correctCount} / {graded.rows.length} (
-                  {Math.round((graded.correctCount / Math.max(1, graded.rows.length)) * 100)}%)
-                </h2>
-                <p className="font-mono text-xs font-bold text-ink/75">
-                  Student: {pupilPerson.name} · Set #{cfg.seed} · Time {formatClock(elapsedSeconds)}
-                </p>
+              <div className="flex items-start gap-3">
+                <BrandLogo size={40} variant="dark" className="shrink-0 mt-0.5" />
+                <div>
+                  <span className="rounded-full border-2 border-ink bg-leaf text-chalk px-2.5 py-0.5 font-mono text-xs font-bold uppercase">
+                    Homework Complete · {graded.receipt.receiptCode}
+                  </span>
+                  <h2 className="font-display text-2xl mt-1">
+                    Score: {graded.correctCount} / {graded.rows.length} (
+                    {Math.round((graded.correctCount / Math.max(1, graded.rows.length)) * 100)}%)
+                  </h2>
+                  <p className="font-mono text-xs font-bold text-ink/75">
+                    Student: {pupilPerson.name} · Set #{cfg.seed} · Time {formatClock(elapsedSeconds)}
+                  </p>
+                </div>
               </div>
             </div>
 

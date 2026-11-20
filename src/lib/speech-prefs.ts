@@ -6,6 +6,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { NamedPersonId } from "@/components/avatar/people";
+import { trackLearningEvent } from "@/lib/analytics";
 import { getCastLine, type CastLineKind } from "@/lib/cast-voice";
 import { describeVisualDiagram } from "@/lib/diagram-a11y";
 import type { GeneratedProblem } from "@/lib/curriculum/types";
@@ -238,7 +239,15 @@ export function speakCastLine(
       }
     },
   }).then((started) => {
-    if (started || token !== castSpeechSeq) return;
+    if (started) {
+      trackLearningEvent("voice_clip_played", {
+        host: String(hostId),
+        lang: uiLang,
+        kind,
+      });
+      return;
+    }
+    if (token !== castSpeechSeq) return;
     const full = extra ? `${line} ${extra}` : line;
     speakText(full, { uiLang, onEnd: finishIfCurrent });
   });

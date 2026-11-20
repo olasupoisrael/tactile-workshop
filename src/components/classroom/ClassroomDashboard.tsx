@@ -6,6 +6,7 @@
 
 import { useId, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 import { SettingsMenu } from "@/components/nav/SettingsMenu";
 import {
   CLASS_BANDS,
@@ -399,9 +400,12 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
           >
             <span aria-hidden="true">&larr;</span> Map
           </Link>
-          <h1 className="font-display text-base sm:text-xl tracking-tight truncate">
-            Live Teacher Classrooms
-          </h1>
+          <div className="flex items-center gap-2 min-w-0">
+            <BrandLogo size={26} variant="danfo" className="shrink-0" />
+            <h1 className="font-display text-base sm:text-xl tracking-tight truncate">
+              Live Teacher Classrooms
+            </h1>
+          </div>
           <SettingsMenu tone="dark" />
         </div>
       </header>

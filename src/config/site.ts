@@ -1,0 +1,118 @@
+// src/config/site.ts
+// Canonical production site URL, Google Search SEO metadata keywords, and
+// structured JSON-LD helpers shared by layout.tsx, robots.ts, and sitemap.ts.
+
+import { APP_DESCRIPTION, APP_NAME, APP_TAGLINE } from "@/config/brand";
+
+export const DEFAULT_PRODUCTION_SITE_URL = "https://sabimaths.vercel.app";
+
+export function getSiteUrl(): string {
+  const explicit = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (explicit) return explicit.replace(/\/+$/, "");
+
+  const vercelProd = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (vercelProd) return `https://${vercelProd.replace(/^https?:\/\//, "").replace(/\/+$/, "")}`;
+
+  const vercelPreview = process.env.VERCEL_URL?.trim();
+  if (vercelPreview) return `https://${vercelPreview.replace(/^https?:\/\//, "").replace(/\/+$/, "")}`;
+
+  return DEFAULT_PRODUCTION_SITE_URL;
+}
+
+export const SEO_KEYWORDS: string[] = [
+  "SabiMaths",
+  "Nigerian maths app",
+  "Nigerian math learning game",
+  "NERDC mathematics curriculum",
+  "Primary 1 to 6 maths Nigeria",
+  "Common Entrance maths practice",
+  "JSS 1 to 3 BECE maths",
+  "SSS 1 to 3 WAEC maths",
+  "WAEC Core Mathematics practice",
+  "WAEC Further Mathematics practice",
+  "Nigerian Pidgin maths",
+  "Hausa Yoruba Igbo maths learning",
+  "offline maths PWA Nigeria",
+  "CBT mock exam WAEC maths",
+  "free maths app for Nigerian students",
+];
+
+export function buildSiteJsonLd(siteUrl: string) {
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "@id": `${siteUrl}/#app`,
+        name: APP_NAME,
+        alternateName: `${APP_NAME} — ${APP_TAGLINE}`,
+        url: siteUrl,
+        description: APP_DESCRIPTION,
+        applicationCategory: "EducationalApplication",
+        operatingSystem: "Any (Web, Android, iOS PWA)",
+        inLanguage: ["en-NG", "pcm", "ha", "yo", "ig"],
+        isAccessibleForFree: true,
+        offers: {
+          "@type": "Offer",
+          price: "0",
+          priceCurrency: "NGN",
+        },
+        educationalLevel: [
+          "Primary 1–3 (Lower Primary)",
+          "Primary 4–6 (Upper Primary & Common Entrance)",
+          "JSS 1–3 (BECE Junior Secondary)",
+          "SSS 1–3 (WAEC Core & Further Mathematics)",
+        ],
+        audience: {
+          "@type": "EducationalAudience",
+          educationalRole: ["student", "parent", "teacher"],
+        },
+        featureList: [
+          "8 Nigerian themed maths worlds mapped to NERDC P1–SSS",
+          "144 native Nigerian English and Pidgin voice clips",
+          "Offline-first PWA with zero account sign-up",
+          "Timed WAEC & BECE CBT exam hall with worked review",
+          "Live Teacher Classrooms and WhatsApp homework drill links",
+        ],
+        image: `${siteUrl}/opengraph-image`,
+      },
+      {
+        "@type": "Organization",
+        "@id": `${siteUrl}/#org`,
+        name: APP_NAME,
+        url: siteUrl,
+        logo: `${siteUrl}/icons/icon-512.png`,
+      },
+      {
+        "@type": "FAQPage",
+        "@id": `${siteUrl}/#faq`,
+        mainEntity: [
+          {
+            "@type": "Question",
+            name: "Does SabiMaths require sign-up or mobile data?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "No. SabiMaths works immediately with zero accounts or passwords, saves progress directly on your phone or computer, and keeps working offline once installed or visited.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "Which Nigerian school classes does SabiMaths cover?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "SabiMaths covers Primary 1–3 Foundations, Primary 4–6 Common Entrance, JSS 1–3 BECE, and SSS 1–3 WAEC Core and Further Mathematics across 8 Nigerian worlds and ~126 interactive topics.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "Can teachers and parents track student progress on SabiMaths?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Yes. Parents can open /report for mastery summaries, printable reports, and 6-character sync codes, while teachers can create free classrooms at /classroom and share WhatsApp homework links from /drill.",
+            },
+          },
+        ],
+      },
+    ],
+  };
+}

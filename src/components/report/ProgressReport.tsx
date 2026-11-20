@@ -6,6 +6,7 @@
 import { useId, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 import { SettingsMenu } from "@/components/nav/SettingsMenu";
 import { APP_NAME } from "@/config/brand";
 import {
@@ -259,9 +260,12 @@ export function ProgressReport() {
           >
             <span aria-hidden="true">&larr;</span> Map
           </Link>
-          <h1 className="font-display text-base sm:text-xl tracking-tight truncate">
-            Progress Report
-          </h1>
+          <div className="flex items-center gap-2 min-w-0">
+            <BrandLogo size={26} variant="dark" className="shrink-0" />
+            <h1 className="font-display text-base sm:text-xl tracking-tight truncate">
+              Progress Report
+            </h1>
+          </div>
           <SettingsMenu tone="light" />
         </div>
       </header>
@@ -277,8 +281,9 @@ export function ProgressReport() {
             <div className="flex items-center gap-3 min-w-0">
               <AvatarBadge person={pupilPerson} size={60} ring="ink" bg="danfo" mood="happy" still />
               <div className="min-w-0">
-                <p className="font-mono text-xs font-bold uppercase text-ink/70">
-                  {APP_NAME}{today ? ` · ${today}` : ""}
+                <p className="font-mono text-xs font-bold uppercase text-ink/70 inline-flex items-center gap-1.5">
+                  <BrandLogo size={18} variant="dark" className="shrink-0" />
+                  <span>{APP_NAME}{today ? ` · ${today}` : ""}</span>
                 </p>
                 <h2 className="font-display text-xl sm:text-2xl leading-tight truncate">
                   {summary.pupilName}

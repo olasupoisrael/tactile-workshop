@@ -1,20 +1,17 @@
 import type { Metadata, Viewport } from "next";
 import { Andika, Bungee, JetBrains_Mono } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { MotionPrefRoot } from "@/components/motion/MotionControls";
 import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
 import { PaletteStyle } from "@/components/tokens/PaletteStyle";
 import { APP_DESCRIPTION, APP_EDITION_LABEL, APP_NAME, APP_TAGLINE } from "@/config/brand";
 import { PALETTE } from "@/config/palette";
+import { SEO_KEYWORDS, buildSiteJsonLd, getSiteUrl } from "@/config/site";
 import "katex/dist/katex.min.css";
 import "./globals.css";
 
-const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ??
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL
-    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : process.env.VERCEL_URL
-      ? `https://${process.env.VERCEL_URL}`
-      : "http://localhost:3000");
+const SITE_URL = getSiteUrl();
 
 const bungee = Bungee({
   variable: "--font-bungee",
@@ -45,6 +42,24 @@ export const metadata: Metadata = {
   },
   description: APP_DESCRIPTION,
   applicationName: APP_NAME,
+  keywords: SEO_KEYWORDS,
+  category: "education",
+  authors: [{ name: APP_NAME }],
+  creator: APP_NAME,
+  publisher: APP_NAME,
+  alternates: {
+    canonical: "/",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
   icons: {
     icon: [
       { url: "/icon.svg", type: "image/svg+xml" },
@@ -56,6 +71,8 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
+    locale: "en_NG",
+    url: SITE_URL,
     siteName: APP_NAME,
     title: `${APP_NAME} — ${APP_TAGLINE}`,
     description: `${APP_DESCRIPTION} (${APP_EDITION_LABEL})`,
@@ -83,12 +100,17 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const jsonLd = buildSiteJsonLd(SITE_URL);
   return (
     <html
-      lang="en"
+      lang="en-NG"
       className={`${bungee.variable} ${andika.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-chalk text-ink font-sans">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:border-2 focus:border-ink focus:bg-danfo focus:text-ink focus:px-4 focus:py-2 focus:font-mono focus:text-xs font-bold focus:uppercase focus:outline-2 focus:outline-offset-2 focus:outline-adire"
@@ -100,6 +122,12 @@ export default function RootLayout({
           <ServiceWorkerRegister />
           {children}
         </MotionPrefRoot>
+        {process.env.VERCEL ? (
+          <>
+            <Analytics />
+            <SpeedInsights />
+          </>
+        ) : null}
       </body>
     </html>
   );

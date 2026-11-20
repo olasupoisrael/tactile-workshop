@@ -6,13 +6,13 @@ const isProd = process.env.NODE_ENV === "production";
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   isProd
-    ? "script-src 'self' 'unsafe-inline'"
-    : "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+    ? "script-src 'self' 'unsafe-inline' https://va.vercel-scripts.com"
+    : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://va.vercel-scripts.com",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "media-src 'self'",
   "font-src 'self' data:",
-  "connect-src 'self' https://nqwdzqagqoainjnlison.supabase.co",
+  "connect-src 'self' https://nqwdzqagqoainjnlison.supabase.co https://vitals.vercel-insights.com",
   "manifest-src 'self'",
   "worker-src 'self'",
   "object-src 'none'",

@@ -7,6 +7,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 import { BalanceScaleInput } from "@/components/manipulatives/BalanceScaleInput";
 import { BinarySwitchInput } from "@/components/manipulatives/BinarySwitchInput";
 import { FractionTrayInput } from "@/components/manipulatives/FractionTrayInput";
@@ -15,6 +16,7 @@ import { NairaTrayInput } from "@/components/manipulatives/NairaTrayInput";
 import { VisualDiagram } from "@/components/manipulatives/VisualDiagram";
 import { MathText } from "@/components/math/MathText";
 import { SettingsMenu } from "@/components/nav/SettingsMenu";
+import { trackLearningEvent } from "@/lib/analytics";
 import { WORLD_META_MAP, checkProblemAnswer, type GeneratedProblem } from "@/lib/curriculum";
 import { useLanguage } from "@/lib/language-prefs";
 import { useMotionEnabled } from "@/lib/motion-prefs";
@@ -92,6 +94,10 @@ export function PlacementDiagnostic() {
 
   function applyPlacement() {
     if (!recommendation) return;
+    trackLearningEvent("diagnostic_completed", {
+      recommended_band: recommendation.recommendedBand,
+      portal: recommendation.recommendedPortal,
+    });
     switchSchoolPortal(recommendation.recommendedPortal, recommendation.recommendedBand);
     for (const missed of recommendation.missedTopics) {
       recordAttemptOutcome({
@@ -115,9 +121,12 @@ export function PlacementDiagnostic() {
           >
             <span aria-hidden="true">&larr;</span> Map
           </Link>
-          <h1 className="font-display text-base sm:text-xl tracking-tight truncate">
-            3-Min Level Check
-          </h1>
+          <div className="flex items-center gap-2 min-w-0">
+            <BrandLogo size={26} variant="dark" className="shrink-0" />
+            <h1 className="font-display text-base sm:text-xl tracking-tight truncate">
+              3-Min Level Check
+            </h1>
+          </div>
           <SettingsMenu tone="light" />
         </div>
       </header>
