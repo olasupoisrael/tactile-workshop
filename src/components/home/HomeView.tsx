@@ -1961,14 +1961,31 @@ function HomeHowToUseSection({ lang }: { lang: Language }) {
           </h2>
         </div>
 
-        <Link
-          href="/guide"
-          data-testid="home-open-guide-link"
-          className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-adire text-chalk px-4 py-2 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 hover:bg-ink hover:text-danfo"
-        >
-          <span>{isPcm ? "Full App Guide" : "Full App Guide"}</span>
-          <ArrowRightIcon className="w-3.5 h-3.5" />
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/daily"
+            data-testid="home-daily-challenge-link"
+            className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-4 py-2 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 hover:bg-ankara"
+          >
+            <span>{isPcm ? "Today's Daily Sabi" : "Daily Sabi Challenge"}</span>
+            <ArrowRightIcon className="w-3.5 h-3.5" />
+          </Link>
+          <Link
+            href="/worksheet"
+            data-testid="home-worksheet-link"
+            className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink px-4 py-2 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 hover:bg-danfo"
+          >
+            <span>Printable Worksheets</span>
+          </Link>
+          <Link
+            href="/guide"
+            data-testid="home-open-guide-link"
+            className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-adire text-chalk px-4 py-2 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 hover:bg-ink hover:text-danfo"
+          >
+            <span>{isPcm ? "Full App Guide" : "Full App Guide"}</span>
+            <ArrowRightIcon className="w-3.5 h-3.5" />
+          </Link>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">

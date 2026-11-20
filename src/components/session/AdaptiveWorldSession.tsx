@@ -40,10 +40,12 @@ import { useMotionEnabled } from "@/lib/motion-prefs";
 import {
   buildProblemSpeechScript,
   playFeedbackChime,
+  shouldAutoReadProblem,
   speakCastLine,
   speakText,
   stopSpeech,
   useAudioEnabled,
+  useAutoReadPreference,
 } from "@/lib/speech-prefs";
 import {
   UI_COPY,
@@ -406,6 +408,7 @@ function WorldSessionRunner({
   const copy = UI_COPY[uiLang];
   const motionEnabled = useMotionEnabled();
   const audioEnabled = useAudioEnabled();
+  const autoReadPref = useAutoReadPreference();
   const pupilPerson = usePupilPerson();
   const regionId = useRegionPackId();
 
@@ -779,6 +782,21 @@ function WorldSessionRunner({
   );
   const speakingProblem =
     Boolean(currentProblem) && spokenProblemId === currentProblem?.instanceId;
+  const autoReadActive = shouldAutoReadProblem(autoReadPref, audioEnabled, band);
+
+  // Auto-read each new question aloud for P1-3 early readers (or any class when Auto-Read is On)
+  useEffect(() => {
+    if (!autoReadActive || !currentProblem || sessionDone || sheetOpen || cbtMode) {
+      return;
+    }
+    const script = buildProblemSpeechScript(currentProblem, lang);
+    const timer = window.setTimeout(() => {
+      speakText(script, { uiLang });
+    }, 220);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [autoReadActive, cbtMode, currentProblem, lang, sessionDone, sheetOpen, uiLang]);
 
   function handleToggleProblemSpeech() {
     if (!currentProblem) return;
@@ -1338,12 +1356,18 @@ function WorldSessionRunner({
                             transition={SPRINGS.snap}
                             className={`min-h-[44px] min-w-[44px] rounded-full border-2 border-ink border-b-4 px-3.5 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer ${speakingProblem
                               ? "bg-adire text-chalk"
-                              : "bg-chalk text-ink hover:bg-danfo/40"
+                              : band === "p1_3"
+                                ? "bg-danfo text-ink hover:bg-ankara"
+                                : "bg-chalk text-ink hover:bg-danfo/40"
                               }`}
                           >
                             <SpeakerIcon className="w-3.5 h-3.5" />
                             <span>
-                              {speakingProblem ? copy.stopListeningLabel : copy.listenLabel}
+                              {speakingProblem
+                                ? copy.stopListeningLabel
+                                : band === "p1_3"
+                                  ? `${copy.listenLabel} (Read)`
+                                  : copy.listenLabel}
                             </span>
                           </motion.button>
                         </div>

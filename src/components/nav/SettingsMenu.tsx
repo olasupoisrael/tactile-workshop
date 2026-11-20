@@ -29,7 +29,13 @@ import {
   setRegionPackId,
   useRegionPackId,
 } from "@/lib/region-packs";
-import { setAudioPreference, useAudioEnabled } from "@/lib/speech-prefs";
+import {
+  setAudioPreference,
+  setAutoReadPreference,
+  useAudioEnabled,
+  useAutoReadPreference,
+  type AutoReadPreference,
+} from "@/lib/speech-prefs";
 import { UI_COPY } from "@/lib/ui-copy";
 
 export type SettingsMenuProps = {
@@ -69,6 +75,7 @@ export function SettingsMenu({
   const motionEnabled = useMotionEnabled();
   const animationsOn = motionPref === "on";
   const audioOn = useAudioEnabled();
+  const autoReadPref = useAutoReadPreference();
   const isOnline = useOnlineStatus();
   const installState = useInstallState();
   const regionId = useRegionPackId();
@@ -201,6 +208,47 @@ export function SettingsMenu({
               </motion.button>
             </div>
 
+            {/* Auto-Read Questions Toggle (Early Readers & Accessibility) */}
+            <div className="border-t-2 border-ink/15 pt-2.5 flex items-center justify-between gap-3">
+              <div className="flex flex-col min-w-0">
+                <span className="font-mono text-xs font-bold uppercase text-ink">
+                  Read Questions
+                </span>
+                <span className="text-xs text-ink/70 truncate">
+                  {autoReadPref === "auto"
+                    ? "Auto on P1–3 (when sound on)"
+                    : autoReadPref === "on"
+                      ? "Auto on all classes"
+                      : "Manual Listen button"}
+                </span>
+              </div>
+              <motion.button
+                type="button"
+                aria-label={`Auto-read questions mode: ${autoReadPref}`}
+                data-testid="auto-read-toggle"
+                onClick={() => {
+                  const next: AutoReadPreference =
+                    autoReadPref === "auto"
+                      ? "on"
+                      : autoReadPref === "on"
+                        ? "off"
+                        : "auto";
+                  setAutoReadPreference(next);
+                }}
+                whileTap={motionEnabled ? { y: 2 } : undefined}
+                transition={SPRINGS.snap}
+                className={`min-h-[44px] min-w-[82px] rounded-xl border-2 border-ink border-b-4 px-2.5 py-2 font-mono text-[11px] font-bold uppercase cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${
+                  autoReadPref === "on"
+                    ? "bg-leaf text-chalk"
+                    : autoReadPref === "auto"
+                      ? "bg-danfo text-ink"
+                      : "bg-chalk text-ink hover:bg-danfo"
+                }`}
+              >
+                {autoReadPref === "auto" ? "P1–3" : autoReadPref === "on" ? "All" : "Off"}
+              </motion.button>
+            </div>
+
             {/* Motion On/Off Toggle */}
             <div className="border-t-2 border-ink/15 pt-3 flex items-center justify-between gap-3">
               <div className="flex flex-col">
@@ -302,6 +350,22 @@ export function SettingsMenu({
                 className="min-h-[40px] rounded-xl border-2 border-ink bg-chalk text-ink px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase inline-flex items-center justify-center hover:bg-danfo"
               >
                 3-Min Check
+              </Link>
+              <Link
+                href="/daily"
+                data-testid="settings-daily-link"
+                onClick={() => setOpen(false)}
+                className="min-h-[40px] rounded-xl border-2 border-ink bg-ankara text-ink px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase inline-flex items-center justify-center hover:bg-ink hover:text-danfo"
+              >
+                Daily Sabi
+              </Link>
+              <Link
+                href="/worksheet"
+                data-testid="settings-worksheet-link"
+                onClick={() => setOpen(false)}
+                className="min-h-[40px] rounded-xl border-2 border-ink bg-chalk text-ink px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase inline-flex items-center justify-center hover:bg-danfo"
+              >
+                Worksheets
               </Link>
               <Link
                 href="/guide"

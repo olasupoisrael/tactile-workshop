@@ -64,6 +64,8 @@ SabiMaths covers **~126 practice topics** mapped to the Nigerian school curricul
 | Page | Link | Purpose |
 |---|---|---|
 | Home Map | `/` | Primary winding road map & Secondary calm course path |
+| Daily Sabi Challenge | `/daily` | Fresh 3-question daily puzzle (WAT reset) with streak & WhatsApp score card |
+| Printable Worksheets | `/worksheet` | Generate 5–15 question printable test sheets + Teacher Answer Keys |
 | How to Use Guide | `/guide` | 60-second walkthrough for learners, parents & teachers |
 | 3-Min Level Check | `/diagnostic` | Quick placement check to find the best starting stop |
 | Pupil Studio | `/pupil` | Customise your character's look and poses |

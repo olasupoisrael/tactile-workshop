@@ -35,6 +35,18 @@ export type AnalyticsEventMap = {
     lang: string;
     kind: string;
   };
+  daily_challenge_completed: {
+    track: string;
+    score: number;
+    total: number;
+    streak: number;
+  };
+  worksheet_printed: {
+    world: string;
+    band: string;
+    count: number;
+    with_answers: boolean;
+  };
 };
 
 export function trackLearningEvent<K extends keyof AnalyticsEventMap>(

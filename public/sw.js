@@ -3,11 +3,13 @@
 // caches static Next chunks/fonts/assets with bounded size eviction, and supports
 // clean client-triggered updates.
 
-const CACHE_VERSION = "sabimaths-v9";
+const CACHE_VERSION = "sabimaths-v10";
 const MAX_RUNTIME_ENTRIES = 240;
 
 const PRECACHE_URLS = [
   "/",
+  "/daily",
+  "/worksheet",
   "/guide",
   "/pupil",
   "/report",

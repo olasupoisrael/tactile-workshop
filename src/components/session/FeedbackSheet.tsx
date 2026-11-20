@@ -12,7 +12,7 @@ import { MathText } from "@/components/math/MathText";
 import { SPRINGS } from "@/config/motion";
 import { getCastLine } from "@/lib/cast-voice";
 import type { Language, UiLanguage } from "@/lib/language-prefs";
-import { speakCastLine, stopSpeech } from "@/lib/speech-prefs";
+import { speakCastLine, speakText, stopSpeech } from "@/lib/speech-prefs";
 import { UI_COPY } from "@/lib/ui-copy";
 import { StreakBoltIcon } from "./SessionProgressBar";
 
@@ -116,6 +116,7 @@ export function FeedbackSheet({
   onContinue: () => void;
 }) {
   const [spokenKey, setSpokenKey] = useState<string | null>(null);
+  const [stepProgressByKey, setStepProgressByKey] = useState<Record<string, number>>({});
   const speakingFeedback = open && spokenKey === feedbackKey;
   const isCorrect = status === "correct";
   const isShowingWorking = status === "showing-working";
@@ -127,6 +128,13 @@ export function FeedbackSheet({
   const castLine = getCastLine(hostId, lineKind, uiLang, seed);
   const workingOpen = isShowingWorking || (isCorrect && showWorking);
   const copy = UI_COPY[uiLang];
+  const totalSteps = workingSteps.length;
+  const visibleStepCount =
+    totalSteps <= 1
+      ? totalSteps
+      : Math.min(totalSteps, stepProgressByKey[feedbackKey] ?? 1);
+  const visibleSteps = workingSteps.slice(0, visibleStepCount);
+  const hasMoreSteps = visibleStepCount < totalSteps;
 
   useEffect(() => {
     return () => {
@@ -175,9 +183,8 @@ export function FeedbackSheet({
           animate={{ opacity: 1, y: 0 }}
           exit={still ? undefined : { opacity: 0, y: 72 }}
           transition={still ? { duration: 0 } : SPRINGS.panel}
-          className={`fixed inset-x-0 bottom-0 z-40 w-full rounded-none border-t-4 border-ink px-3.5 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] lg:static lg:z-auto lg:rounded-2xl lg:border-2 lg:border-b-4 lg:p-4 flex flex-col gap-3 ${
-            isCorrect ? "bg-leaf text-chalk border-solid" : "bg-laterite text-chalk border-dashed"
-          }`}
+          className={`fixed inset-x-0 bottom-0 z-40 w-full rounded-none border-t-4 border-ink px-3.5 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] lg:static lg:z-auto lg:rounded-2xl lg:border-2 lg:border-b-4 lg:p-4 flex flex-col gap-3 ${isCorrect ? "bg-leaf text-chalk border-solid" : "bg-laterite text-chalk border-dashed"
+            }`}
         >
           <span className="sr-only">
             {isCorrect
@@ -197,14 +204,14 @@ export function FeedbackSheet({
                     ? { scale: 1, y: 0, rotate: 0 }
                     : isCorrect
                       ? {
-                          scale: [0.75, 1.18, 0.95, 1],
-                          y: [8, -10, 2, 0],
-                          rotate: [0, -6, 5, 0],
-                        }
+                        scale: [0.75, 1.18, 0.95, 1],
+                        y: [8, -10, 2, 0],
+                        rotate: [0, -6, 5, 0],
+                      }
                       : {
-                          scale: [0.85, 1.08, 0.98, 1],
-                          y: [4, -4, 1, 0],
-                        }
+                        scale: [0.85, 1.08, 0.98, 1],
+                        y: [4, -4, 1, 0],
+                      }
                 }
                 transition={
                   still
@@ -232,13 +239,13 @@ export function FeedbackSheet({
                     ? { scale: 1 }
                     : isCorrect
                       ? {
-                          y: [6, -8, 0],
-                          scale: [0.85, 1.12, 1],
-                        }
+                        y: [6, -8, 0],
+                        scale: [0.85, 1.12, 1],
+                      }
                       : {
-                          x: [0, -5, 5, -3, 3, 0],
-                          rotate: [0, -4, 4, -2, 0],
-                        }
+                        x: [0, -5, 5, -3, 3, 0],
+                        rotate: [0, -4, 4, -2, 0],
+                      }
                 }
                 transition={
                   still
@@ -306,11 +313,10 @@ export function FeedbackSheet({
                   aria-pressed={speakingFeedback}
                   aria-label={speakingFeedback ? "Stop reading feedback" : "Read feedback aloud"}
                   data-testid="feedback-listen-btn"
-                  className={`ml-auto min-h-[44px] min-w-[44px] rounded-full border-2 border-ink px-2.5 py-1 font-mono text-[11px] font-bold uppercase inline-flex items-center justify-center gap-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chalk ${
-                    speakingFeedback
-                      ? "bg-danfo text-ink"
-                      : "bg-chalk/90 text-ink hover:bg-danfo"
-                  }`}
+                  className={`ml-auto min-h-[44px] min-w-[44px] rounded-full border-2 border-ink px-2.5 py-1 font-mono text-[11px] font-bold uppercase inline-flex items-center justify-center gap-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chalk ${speakingFeedback
+                    ? "bg-danfo text-ink"
+                    : "bg-chalk/90 text-ink hover:bg-danfo"
+                    }`}
                 >
                   <SpeakerIcon className="w-3.5 h-3.5" />
                   <span>{speakingFeedback ? copy.stopListeningLabel : copy.listenLabel}</span>
@@ -327,14 +333,25 @@ export function FeedbackSheet({
               {status === "missed-once" && diagnosis ? (
                 <div
                   data-testid="feedback-diagnosis"
-                  className="rounded-lg border border-chalk/35 bg-ink/35 px-2.5 py-1.5 text-xs text-chalk leading-snug"
+                  className="rounded-lg border border-chalk/35 bg-ink/35 px-2.5 py-2 text-xs text-chalk leading-snug flex flex-col gap-1"
                 >
-                  <span className="font-mono font-bold uppercase text-danfo">
-                    {diagnosis.label}:{" "}
-                  </span>
-                  <span className="font-bold">
-                    <MathText text={diagnosis.explanation} />
-                  </span>
+                  <div>
+                    <span className="font-mono font-bold uppercase text-danfo">
+                      {diagnosis.label}:{" "}
+                    </span>
+                    <span className="font-bold">
+                      <MathText text={diagnosis.explanation} />
+                    </span>
+                  </div>
+                  {diagnosis.tip && (
+                    <p
+                      data-testid="feedback-diagnosis-tip"
+                      className="border-t border-chalk/25 pt-1 text-chalk/95"
+                    >
+                      <span className="font-mono font-bold uppercase text-danfo">Coach Tip: </span>
+                      <MathText text={diagnosis.tip} />
+                    </p>
+                  )}
                 </div>
               ) : (
                 status === "missed-once" &&
@@ -362,23 +379,69 @@ export function FeedbackSheet({
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink pb-1.5">
                   <span className="rounded-lg bg-ankara text-ink px-2 py-0.5 font-mono text-[11px] font-bold uppercase">
                     {copy.stepWorkingTitle}
+                    {totalSteps > 1 ? ` · ${visibleStepCount}/${totalSteps}` : ""}
                   </span>
                   <span className="rounded-lg border border-ink bg-danfo text-ink px-2 py-0.5 font-mono text-[11px] font-bold">
                     {copy.answerPrefix}: {displayAnswer}
                   </span>
                 </div>
                 <ol className="flex flex-col gap-1.5 text-xs sm:text-sm font-bold">
-                  {workingSteps.map((line, idx) => (
-                    <li key={idx} className="flex items-start gap-2">
-                      <span className="w-5 h-5 rounded-full border-2 border-ink bg-danfo text-ink font-mono text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
-                        {idx + 1}
-                      </span>
-                      <span className="pt-0.5 min-w-0">
-                        <MathText text={line} />
-                      </span>
-                    </li>
-                  ))}
+                  {visibleSteps.map((line, idx) => {
+                    const isLatest = idx === visibleSteps.length - 1;
+                    return (
+                      <li
+                        key={idx}
+                        className={`flex items-start gap-2 rounded-lg px-1.5 py-1 ${isLatest && totalSteps > 1 ? "bg-danfo/25" : ""
+                          }`}
+                      >
+                        <span className="w-5 h-5 rounded-full border-2 border-ink bg-danfo text-ink font-mono text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                          {idx + 1}
+                        </span>
+                        <span className="pt-0.5 min-w-0 flex-1">
+                          <MathText text={line} />
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={`Read step ${idx + 1} aloud`}
+                          onClick={() => speakText(`Step ${idx + 1}: ${line}`, { uiLang })}
+                          className="shrink-0 min-h-[32px] min-w-[32px] rounded-lg border border-ink/40 bg-chalk text-ink inline-flex items-center justify-center cursor-pointer hover:bg-danfo"
+                        >
+                          <SpeakerIcon className="w-3.5 h-3.5" />
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ol>
+                {hasMoreSteps && (
+                  <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-ink/15">
+                    <button
+                      type="button"
+                      data-testid="coach-next-step-btn"
+                      onClick={() =>
+                        setStepProgressByKey((prev) => ({
+                          ...prev,
+                          [feedbackKey]: Math.min(totalSteps, (prev[feedbackKey] ?? 1) + 1),
+                        }))
+                      }
+                      className="min-h-[40px] rounded-xl border-2 border-ink bg-adire text-chalk px-3 py-1 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-ink hover:text-danfo"
+                    >
+                      Next Step ({visibleStepCount + 1}/{totalSteps})
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="coach-show-all-btn"
+                      onClick={() =>
+                        setStepProgressByKey((prev) => ({
+                          ...prev,
+                          [feedbackKey]: totalSteps,
+                        }))
+                      }
+                      className="min-h-[40px] rounded-xl border-2 border-ink bg-chalk text-ink px-3 py-1 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-danfo"
+                    >
+                      Show All Steps
+                    </button>
+                  </div>
+                )}
               </motion.div>
             )}
           </AnimatePresence>
