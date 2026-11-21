@@ -23,6 +23,7 @@ the on-screen caption word-for-word.
 
 import argparse
 import asyncio
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import hashlib
 import json
 import os
@@ -36,70 +37,83 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CAST_VOICE_TS = ROOT / "src" / "lib" / "cast-voice.ts"
 OUT_DIR = ROOT / "public" / "audio" / "voices"
+ENV_LOCAL = ROOT / ".env.local"
 
 YARNGPT_API_BASE = "https://api.yarngpt.ai/api/v1"
 ALL_SUPPORTED_LANGS = ("en", "pcm", "ha", "yo", "ig")
 
-# Distinct Nigerian character voice mapping inspired by YarnGPT's 11-speaker catalog:
+# Distinct Nigerian character voice mapping matched to live GET /api/v1/voices:
 # 1 real Nigerian voice per SabiMaths host (no synthetic pitch-shifting needed with YarnGPT).
 HOST_VOICE_PROFILES = {
     "conductor-seyi": {
-        "yarngpt_voice": "tayo",
+        "yarngpt_voice": "tayo",       # Upbeat, energetic (Lagos bus conductor)
         "yarngpt_fallbacks": ("remi", "jude", "idera"),
         "edge_voice": "en-NG-AbeoNeural",
         "edge_rate": "+8%",
         "edge_pitch": "+3Hz",
     },
     "mama-ngozi": {
-        "yarngpt_voice": "chinenye",
-        "yarngpt_fallbacks": ("regina", "idera"),
+        "yarngpt_voice": "chinenye",   # Engaging, warm (Market auntie)
+        "yarngpt_fallbacks": ("adaora", "regina", "idera"),
         "edge_voice": "en-NG-EzinneNeural",
         "edge_rate": "-3%",
         "edge_pitch": "-2Hz",
     },
     "coach-musa": {
-        "yarngpt_voice": "umar",
-        "yarngpt_fallbacks": ("osagie", "jude", "idera"),
+        "yarngpt_voice": "umar",       # Grounded Northern football coach
+        "yarngpt_fallbacks": ("femi", "osagie", "jude"),
         "edge_voice": "en-NG-AbeoNeural",
         "edge_rate": "+4%",
         "edge_pitch": "-2Hz",
     },
     "mr-bello": {
-        "yarngpt_voice": "osagie",
-        "yarngpt_fallbacks": ("jude", "umar", "idera"),
+        "yarngpt_voice": "emma",       # Authoritative, deep (Senior exam invigilator)
+        "yarngpt_fallbacks": ("adam", "osagie", "femi"),
         "edge_voice": "en-NG-AbeoNeural",
         "edge_rate": "-6%",
         "edge_pitch": "-5Hz",
     },
     "engr-ada": {
-        "yarngpt_voice": "regina",
-        "yarngpt_fallbacks": ("chinenye", "idera"),
+        "yarngpt_voice": "adaora",     # Warm, engaging (Site engineer)
+        "yarngpt_fallbacks": ("mary", "regina", "idera"),
         "edge_voice": "en-NG-EzinneNeural",
         "edge_rate": "+3%",
         "edge_pitch": "+2Hz",
     },
     "tech-amina": {
-        "yarngpt_voice": "zainab",
-        "yarngpt_fallbacks": ("idera", "regina"),
+        "yarngpt_voice": "zainab",     # Soothing, gentle (Northern solar lab mentor)
+        "yarngpt_fallbacks": ("mary", "wura", "idera"),
         "edge_voice": "en-NG-EzinneNeural",
         "edge_rate": "+1%",
         "edge_pitch": "+4Hz",
     },
     "aunty-shade": {
-        "yarngpt_voice": "idera",
-        "yarngpt_fallbacks": ("joke", "chinenye"),
+        "yarngpt_voice": "idera",      # Melodic, gentle (Master tailor)
+        "yarngpt_fallbacks": ("wura", "chinenye", "regina"),
         "edge_voice": "en-NG-EzinneNeural",
         "edge_rate": "-1%",
         "edge_pitch": "+1Hz",
     },
     "nurse-funke": {
-        "yarngpt_voice": "joke",
-        "yarngpt_fallbacks": ("idera", "zainab"),
+        "yarngpt_voice": "regina",     # Mature, warm (Community clinic nurse)
+        "yarngpt_fallbacks": ("idera", "zainab", "chinenye"),
         "edge_voice": "en-NG-EzinneNeural",
         "edge_rate": "-5%",
         "edge_pitch": "-1Hz",
     },
 }
+
+
+def load_dotenv_key(name: str) -> str:
+    val = os.environ.get(name, "").strip()
+    if val:
+        return val
+    if ENV_LOCAL.exists():
+        for line in ENV_LOCAL.read_text(encoding="utf-8", errors="ignore").splitlines():
+            s = line.strip()
+            if s.startswith(f"{name}="):
+                return s.split("=", 1)[1].strip().strip('"').strip("'")
+    return ""
 
 
 def parse_cast_voice_lines(
@@ -174,6 +188,7 @@ def _http_json(
     headers = {
         "Authorization": f"Bearer {api_key}",
         "Accept": "application/json",
+        "User-Agent": "SabiMaths/1.0",
     }
     data = None
     if payload is not None:
@@ -233,12 +248,16 @@ def synth_one_yarngpt(
         return filename, out_path.stat().st_size
 
     voice_id = resolve_yarngpt_voice(job["host_id"], live_catalog)
+    synth_text = job["text"].strip()
+    if len(synth_text) < 22:
+        synth_text = f"Oya! {synth_text}" if job["lang"] == "pcm" else f"Nice! {synth_text}"
+
     idem_key = hashlib.sha256(
-        f"sabimaths:{filename}:{voice_id}:{job['text']}".encode("utf-8")
+        f"sabimaths:{filename}:{voice_id}:{synth_text}".encode("utf-8")
     ).hexdigest()[:32]
 
     body: dict[str, str] = {
-        "text": job["text"],
+        "text": synth_text,
         "output_format": "mp3",
     }
     if voice_id:
@@ -346,13 +365,25 @@ def main() -> None:
     parser.add_argument(
         "--provider",
         choices=("yarngpt", "edge"),
-        default="yarngpt" if os.environ.get("YARNGPT_API_KEY") else "edge",
+        default="yarngpt" if load_dotenv_key("YARNGPT_API_KEY") else "edge",
         help="TTS backend: 'yarngpt' (authentic Nigerian speakers) or 'edge' (local fallback).",
     )
     parser.add_argument(
         "--langs",
         default="en,pcm",
         help="Comma-separated UI languages to synthesize (e.g. 'en,pcm' or 'en,pcm,ha,yo,ig').",
+    )
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=4,
+        help="Concurrent YarnGPT synthesis workers (default: 4).",
+    )
+    parser.add_argument(
+        "--state-file",
+        type=str,
+        default="",
+        help="Optional JSON file tracking clips already generated by YarnGPT for clean resume.",
     )
     parser.add_argument(
         "--force",
@@ -413,18 +444,67 @@ def main() -> None:
     )
 
     if args.provider == "yarngpt":
-        api_key = os.environ.get("YARNGPT_API_KEY", "").strip()
+        api_key = load_dotenv_key("YARNGPT_API_KEY")
         if not api_key:
             raise SystemExit(
-                "Missing YARNGPT_API_KEY. Sign up at https://yarngpt.ai (includes free starter credits), "
-                "set $env:YARNGPT_API_KEY='...', and re-run with --provider yarngpt --force."
+                "Missing YARNGPT_API_KEY in environment or .env.local. Sign up at https://yarngpt.ai, "
+                "add YARNGPT_API_KEY=... to .env.local, and re-run with --provider yarngpt --force."
             )
         live_catalog = fetch_yarngpt_voice_catalog(api_key)
+        state_path = Path(args.state_file) if args.state_file else None
+        done_set: set[str] = set()
+        if state_path and state_path.exists():
+            try:
+                done_set = set(json.loads(state_path.read_text(encoding="utf-8")))
+            except Exception:
+                done_set = set()
+
+        # Prioritize greetings first so every host's signature intro is upgraded first
+        clip_order = {"greeting": 0, "right-0": 1, "wrong-0": 2, "streak": 3, "sessionDone": 4}
+        jobs.sort(key=lambda j: (clip_order.get(j["clip_key"], 9), j["lang"], j["host_id"]))
+
         results: list[tuple[str, int]] = []
-        for idx, job in enumerate(jobs, 1):
-            fname, size = synth_one_yarngpt(job, api_key, live_catalog, args.force)
-            results.append((fname, size))
-            print(f"  [{idx}/{len(jobs)}] {fname} ({round(size / 1024, 1)} KB)")
+        pending_jobs: list[dict[str, str]] = []
+        for job in jobs:
+            fname = job["filename"]
+            out_path = OUT_DIR / fname
+            if fname in done_set and out_path.exists() and out_path.stat().st_size > 1024:
+                results.append((fname, out_path.stat().st_size))
+            else:
+                pending_jobs.append(job)
+
+        print(f"Skipping {len(results)} already-completed YarnGPT clips; generating {len(pending_jobs)} clips...")
+        stopped_402 = False
+        completed_count = len(results)
+
+        with ThreadPoolExecutor(max_workers=max(1, min(6, args.workers))) as pool:
+            for batch_start in range(0, len(pending_jobs), max(1, args.workers * 2)):
+                if stopped_402:
+                    break
+                batch = pending_jobs[batch_start : batch_start + max(1, args.workers * 2)]
+                futs = {
+                    pool.submit(synth_one_yarngpt, job, api_key, live_catalog, True): job
+                    for job in batch
+                }
+                for fut in as_completed(futs):
+                    job = futs[fut]
+                    try:
+                        fname, size = fut.result()
+                        results.append((fname, size))
+                        done_set.add(fname)
+                        completed_count += 1
+                        print(f"  [{completed_count}/{len(jobs)}] {fname} ({job['yarngpt_voice']}, {round(size / 1024, 1)} KB)", flush=True)
+                    except Exception as exc:
+                        msg = str(exc)
+                        print(f"  [ERROR] {job['filename']}: {msg}", flush=True)
+                        if "HTTP 402" in msg or "402" in msg:
+                            stopped_402 = True
+                if state_path:
+                    state_path.parent.mkdir(parents=True, exist_ok=True)
+                    state_path.write_text(json.dumps(sorted(done_set), indent=2), encoding="utf-8")
+
+        if stopped_402:
+            print(f"[STOPPED ON HTTP 402] Generated {len(done_set)}/{len(jobs)} YarnGPT clips cleanly. Top up credits and re-run to finish remaining clips.")
     else:
         results = asyncio.run(run_edge(jobs, args.force))
 
