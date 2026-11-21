@@ -358,6 +358,7 @@ export function HowToUseView() {
 
                 <Link
                   href={step.href}
+                  prefetch={false}
                   className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-4 py-2 font-mono text-xs font-bold uppercase inline-flex items-center justify-between gap-2 hover:bg-ankara"
                 >
                   <span>{step.cta}</span>
@@ -437,6 +438,7 @@ export function HowToUseView() {
 
                     <Link
                       href={world.route}
+                      prefetch={false}
                       className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-ink text-danfo px-4 py-2 font-display text-xs uppercase inline-flex items-center gap-1.5 hover:bg-danfo hover:text-ink"
                     >
                       <span>{isPcm ? "Enter Stop" : "Go to World"}</span>
@@ -474,6 +476,7 @@ export function HowToUseView() {
                 <div className="flex flex-wrap gap-2">
                   <Link
                     href={card.href}
+                    prefetch={false}
                     className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-4 py-2 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 hover:bg-ankara"
                   >
                     <span>{card.cta}</span>
@@ -482,6 +485,7 @@ export function HowToUseView() {
                   {card.secondaryHref && card.secondaryCta && (
                     <Link
                       href={card.secondaryHref}
+                      prefetch={false}
                       className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink px-3.5 py-2 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 hover:bg-danfo"
                     >
                       <span>{card.secondaryCta}</span>

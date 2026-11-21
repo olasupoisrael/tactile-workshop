@@ -1963,6 +1963,7 @@ function HomeHowToUseSection({ lang }: { lang: Language }) {
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/daily"
+            prefetch={false}
             data-testid="home-daily-challenge-link"
             className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-4 py-2 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 hover:bg-ankara"
           >
@@ -1971,6 +1972,7 @@ function HomeHowToUseSection({ lang }: { lang: Language }) {
           </Link>
           <Link
             href="/worksheet"
+            prefetch={false}
             data-testid="home-worksheet-link"
             className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink px-4 py-2 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 hover:bg-danfo"
           >
@@ -1978,6 +1980,7 @@ function HomeHowToUseSection({ lang }: { lang: Language }) {
           </Link>
           <Link
             href="/guide"
+            prefetch={false}
             data-testid="home-open-guide-link"
             className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-adire text-chalk px-4 py-2 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 hover:bg-ink hover:text-danfo"
           >
@@ -2008,6 +2011,7 @@ function HomeHowToUseSection({ lang }: { lang: Language }) {
             <div className="flex flex-wrap gap-1.5 pt-1">
               <Link
                 href={item.href}
+                prefetch={false}
                 className="min-h-[44px] rounded-lg border-2 border-ink bg-chalk text-ink px-2.5 py-1 font-mono text-[11px] font-bold uppercase inline-flex items-center gap-1 hover:bg-danfo"
               >
                 <span>{item.linkLabel}</span>
@@ -2016,6 +2020,7 @@ function HomeHowToUseSection({ lang }: { lang: Language }) {
               {"extraHref" in item && item.extraHref && item.extraLabel && (
                 <Link
                   href={item.extraHref}
+                  prefetch={false}
                   className="min-h-[44px] rounded-lg border-2 border-ink bg-chalk text-ink px-2.5 py-1 font-mono text-[11px] font-bold uppercase inline-flex items-center gap-1 hover:bg-danfo"
                 >
                   <span>{item.extraLabel}</span>

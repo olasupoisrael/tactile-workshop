@@ -283,6 +283,7 @@ export function SettingsMenu({
               </button>
               <Link
                 href="/report"
+                prefetch={false}
                 data-testid="settings-report-link"
                 onClick={() => setOpen(false)}
                 className="min-h-[40px] rounded-xl border-2 border-ink bg-danfo text-ink px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase inline-flex items-center justify-center hover:bg-ink hover:text-danfo"
@@ -291,6 +292,7 @@ export function SettingsMenu({
               </Link>
               <Link
                 href="/drill"
+                prefetch={false}
                 data-testid="settings-drill-link"
                 onClick={() => setOpen(false)}
                 className="min-h-[40px] rounded-xl border-2 border-ink bg-chalk text-ink px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase inline-flex items-center justify-center hover:bg-danfo"
@@ -299,6 +301,7 @@ export function SettingsMenu({
               </Link>
               <Link
                 href="/classroom"
+                prefetch={false}
                 data-testid="settings-classroom-link"
                 onClick={() => setOpen(false)}
                 className="min-h-[40px] rounded-xl border-2 border-ink bg-chalk text-ink px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase inline-flex items-center justify-center hover:bg-danfo"
@@ -307,6 +310,7 @@ export function SettingsMenu({
               </Link>
               <Link
                 href="/diagnostic"
+                prefetch={false}
                 data-testid="settings-diagnostic-link"
                 onClick={() => setOpen(false)}
                 className="min-h-[40px] rounded-xl border-2 border-ink bg-chalk text-ink px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase inline-flex items-center justify-center hover:bg-danfo"
@@ -315,6 +319,7 @@ export function SettingsMenu({
               </Link>
               <Link
                 href="/daily"
+                prefetch={false}
                 data-testid="settings-daily-link"
                 onClick={() => setOpen(false)}
                 className="min-h-[40px] rounded-xl border-2 border-ink bg-ankara text-ink px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase inline-flex items-center justify-center hover:bg-ink hover:text-danfo"
@@ -323,6 +328,7 @@ export function SettingsMenu({
               </Link>
               <Link
                 href="/worksheet"
+                prefetch={false}
                 data-testid="settings-worksheet-link"
                 onClick={() => setOpen(false)}
                 className="min-h-[40px] rounded-xl border-2 border-ink bg-chalk text-ink px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase inline-flex items-center justify-center hover:bg-danfo"
@@ -331,6 +337,7 @@ export function SettingsMenu({
               </Link>
               <Link
                 href="/guide"
+                prefetch={false}
                 data-testid="settings-guide-link"
                 onClick={() => setOpen(false)}
                 className="min-h-[40px] rounded-xl border-2 border-ink bg-chalk text-ink px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase inline-flex items-center justify-center hover:bg-danfo"
