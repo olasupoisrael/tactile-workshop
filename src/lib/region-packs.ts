@@ -9,6 +9,8 @@ import type { GeneratedProblem, VisualDiagramSpec } from "@/lib/curriculum/types
 import type { ClassBand } from "@/lib/progress-storage";
 
 export const REGION_STORAGE_KEY = "cast.region.v0";
+/** V1 launch stays 100% focused on Nigeria (₦ / NERDC / WAEC); flip true for multi-country rollout. */
+export const MULTI_REGION_UI_ENABLED = false;
 export const REGION_PACK_IDS = ["ng", "gh", "ke", "global"] as const;
 export type RegionPackId = (typeof REGION_PACK_IDS)[number];
 
@@ -166,6 +168,7 @@ export function parseRegionPackId(raw: string | null): RegionPackId {
 }
 
 function readSnapshot(): RegionPackId {
+  if (!MULTI_REGION_UI_ENABLED) return "ng";
   if (typeof window === "undefined") return "ng";
   try {
     const raw = window.localStorage.getItem(REGION_STORAGE_KEY);

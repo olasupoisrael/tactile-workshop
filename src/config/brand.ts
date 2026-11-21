@@ -3,7 +3,7 @@
 
 export const APP_NAME = "SabiMaths";
 export const APP_SHORT_NAME = "SabiMaths";
-export const APP_TAGLINE = "Nigerian Maths Adventure & Studio";
+export const APP_TAGLINE = "Maths That Sounds Like Home";
 export const APP_DESCRIPTION =
-  "A Nigerian maths game where the people you meet look and sound like home — from Primary road stops to WAEC Core & Further Maths.";
-export const APP_EDITION_LABEL = "NERDC P1–SSS · Core & Further Maths";
+  "Interactive Nigerian maths learning from Primary 1 to WAEC Core & Further Maths — native Nigerian voices, hands-on tools, live classrooms, and offline study.";
+export const APP_EDITION_LABEL = "NERDC P1–SSS · WAEC Core & Further Maths";

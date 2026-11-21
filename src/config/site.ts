@@ -22,7 +22,7 @@ export function getSiteUrl(): string {
 export const SEO_KEYWORDS: string[] = [
   "SabiMaths",
   "Nigerian maths app",
-  "Nigerian math learning game",
+  "Nigerian maths learning platform",
   "NERDC mathematics curriculum",
   "Primary 1 to 6 maths Nigeria",
   "Common Entrance maths practice",

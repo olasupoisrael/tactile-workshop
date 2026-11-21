@@ -25,7 +25,7 @@
 ### For Parents & Families
 - **Share one phone across siblings:** Tap the **Settings gear icon** → **Learners** to add separate profiles for each child so everyone keeps their own avatar, class level, and score.
 - **Check progress & back up (`/report`):** Open **Progress & Backup** to see topic mastery, weak areas ready for review, and exam readiness. You can print or share a summary, or save a free **6-character Sync Code** (no email or password needed) to restore progress on another phone.
-- **Switch languages or region:** Inside **Settings**, switch between **English**, **Nigerian Pidgin**, **Hausa**, **Yorùbá**, and **Igbo**, or pick **Nigeria**, **Ghana**, or **WAEC Regional** context packs.
+- **Switch languages:** Inside **Settings**, switch between **English**, **Nigerian Pidgin**, **Hausa**, **Yorùbá**, and **Igbo** anytime.
 - **Play offline:** Tap **Install App** in Settings (or *Add to Home Screen* in your browser) so your child can practise on the road or without data.
 
 ### For Teachers & Schools

@@ -5,7 +5,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { MotionPrefRoot } from "@/components/motion/MotionControls";
 import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
 import { PaletteStyle } from "@/components/tokens/PaletteStyle";
-import { APP_DESCRIPTION, APP_EDITION_LABEL, APP_NAME, APP_TAGLINE } from "@/config/brand";
+import { APP_DESCRIPTION, APP_NAME, APP_TAGLINE } from "@/config/brand";
 import { PALETTE } from "@/config/palette";
 import { SEO_KEYWORDS, buildSiteJsonLd, getSiteUrl } from "@/config/site";
 import "katex/dist/katex.min.css";
@@ -75,7 +75,7 @@ export const metadata: Metadata = {
     url: SITE_URL,
     siteName: APP_NAME,
     title: `${APP_NAME} — ${APP_TAGLINE}`,
-    description: `${APP_DESCRIPTION} (${APP_EDITION_LABEL})`,
+    description: APP_DESCRIPTION,
   },
   twitter: {
     card: "summary_large_image",

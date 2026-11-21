@@ -24,12 +24,6 @@ import {
 import { useOnlineStatus } from "@/lib/online-status";
 import { useProfilesStore } from "@/lib/profiles-storage";
 import {
-  REGION_PACKS,
-  REGION_PACK_IDS,
-  setRegionPackId,
-  useRegionPackId,
-} from "@/lib/region-packs";
-import {
   setAudioPreference,
   setAutoReadPreference,
   useAudioEnabled,
@@ -78,7 +72,6 @@ export function SettingsMenu({
   const autoReadPref = useAutoReadPreference();
   const isOnline = useOnlineStatus();
   const installState = useInstallState();
-  const regionId = useRegionPackId();
   const profilesStore = useProfilesStore();
 
   useEffect(() => {
@@ -167,11 +160,10 @@ export function SettingsMenu({
                       key={code}
                       value={code}
                       data-testid={`language-toggle-${code}`}
-                      className={`min-h-[44px] rounded-xl border-2 border-ink border-b-4 px-3 py-2 font-mono text-xs font-bold text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${
-                        active
-                          ? "bg-adire text-chalk"
-                          : "bg-chalk text-ink hover:bg-danfo/35"
-                      }`}
+                      className={`min-h-[44px] rounded-xl border-2 border-ink border-b-4 px-3 py-2 font-mono text-xs font-bold text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${active
+                        ? "bg-adire text-chalk"
+                        : "bg-chalk text-ink hover:bg-danfo/35"
+                        }`}
                     >
                       {UI_LANGUAGE_LABELS[code]}
                     </ToggleGroup.Item>
@@ -198,11 +190,10 @@ export function SettingsMenu({
                 onClick={() => setAudioPreference(audioOn ? "off" : "on")}
                 whileTap={motionEnabled ? { y: 2 } : undefined}
                 transition={SPRINGS.snap}
-                className={`min-h-[44px] min-w-[76px] rounded-xl border-2 border-ink border-b-4 px-3.5 py-2 font-mono text-xs font-bold uppercase cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${
-                  audioOn
-                    ? "bg-leaf text-chalk hover:bg-ink hover:text-danfo"
-                    : "bg-chalk text-ink hover:bg-danfo"
-                }`}
+                className={`min-h-[44px] min-w-[76px] rounded-xl border-2 border-ink border-b-4 px-3.5 py-2 font-mono text-xs font-bold uppercase cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${audioOn
+                  ? "bg-leaf text-chalk hover:bg-ink hover:text-danfo"
+                  : "bg-chalk text-ink hover:bg-danfo"
+                  }`}
               >
                 {audioOn ? "On" : "Off"}
               </motion.button>
@@ -237,13 +228,12 @@ export function SettingsMenu({
                 }}
                 whileTap={motionEnabled ? { y: 2 } : undefined}
                 transition={SPRINGS.snap}
-                className={`min-h-[44px] min-w-[82px] rounded-xl border-2 border-ink border-b-4 px-2.5 py-2 font-mono text-[11px] font-bold uppercase cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${
-                  autoReadPref === "on"
-                    ? "bg-leaf text-chalk"
-                    : autoReadPref === "auto"
-                      ? "bg-danfo text-ink"
-                      : "bg-chalk text-ink hover:bg-danfo"
-                }`}
+                className={`min-h-[44px] min-w-[82px] rounded-xl border-2 border-ink border-b-4 px-2.5 py-2 font-mono text-[11px] font-bold uppercase cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${autoReadPref === "on"
+                  ? "bg-leaf text-chalk"
+                  : autoReadPref === "auto"
+                    ? "bg-danfo text-ink"
+                    : "bg-chalk text-ink hover:bg-danfo"
+                  }`}
               >
                 {autoReadPref === "auto" ? "P1–3" : autoReadPref === "on" ? "All" : "Off"}
               </motion.button>
@@ -269,41 +259,13 @@ export function SettingsMenu({
                 }
                 whileTap={motionEnabled ? { y: 2 } : undefined}
                 transition={SPRINGS.snap}
-                className={`min-h-[44px] min-w-[76px] rounded-xl border-2 border-ink border-b-4 px-3.5 py-2 font-mono text-xs font-bold uppercase cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${
-                  animationsOn
-                    ? "bg-leaf text-chalk hover:bg-ink hover:text-danfo"
-                    : "bg-chalk text-ink hover:bg-danfo"
-                }`}
+                className={`min-h-[44px] min-w-[76px] rounded-xl border-2 border-ink border-b-4 px-3.5 py-2 font-mono text-xs font-bold uppercase cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${animationsOn
+                  ? "bg-leaf text-chalk hover:bg-ink hover:text-danfo"
+                  : "bg-chalk text-ink hover:bg-danfo"
+                  }`}
               >
                 {animationsOn ? "On" : "Off"}
               </motion.button>
-            </div>
-
-            {/* Curriculum Region Pack */}
-            <div className="border-t-2 border-ink/15 pt-2.5 flex flex-col gap-1.5">
-              <span className="font-mono text-[11px] font-bold uppercase text-ink/75">
-                Region &amp; Syllabus
-              </span>
-              <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Curriculum region">
-                {REGION_PACK_IDS.map((rid) => {
-                  const pack = REGION_PACKS[rid];
-                  const active = regionId === rid;
-                  return (
-                    <button
-                      key={rid}
-                      type="button"
-                      aria-pressed={active}
-                      data-testid={`region-toggle-${rid}`}
-                      onClick={() => setRegionPackId(rid)}
-                      className={`min-h-[38px] rounded-xl border-2 border-ink px-2.5 py-1 font-mono text-[11px] font-bold cursor-pointer ${
-                        active ? "bg-adire text-chalk" : "bg-chalk text-ink hover:bg-danfo/35"
-                      }`}
-                    >
-                      {pack.shortLabel}
-                    </button>
-                  );
-                })}
-              </div>
             </div>
 
             {/* Learners, Progress, Teacher Drill & Level Check */}
@@ -393,9 +355,8 @@ export function SettingsMenu({
             {/* Device & Offline Availability Pill */}
             <div className="border-t-2 border-ink/15 pt-2 flex items-center justify-between gap-2">
               <span
-                className={`rounded-full border-2 border-ink px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase ${
-                  isOnline ? "bg-danfo/35 text-ink" : "bg-ink text-danfo"
-                }`}
+                className={`rounded-full border-2 border-ink px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase ${isOnline ? "bg-danfo/35 text-ink" : "bg-ink text-danfo"
+                  }`}
                 data-testid="network-status-pill"
               >
                 {isOnline ? copy.offlineReady : copy.offlineNow}
