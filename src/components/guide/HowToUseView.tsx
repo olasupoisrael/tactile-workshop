@@ -167,8 +167,8 @@ export function HowToUseView() {
         {
           num: "3",
           badge: "NO STRESS",
-          title: "Use Hints, Rough Work & Voice",
-          body: "Stuck on a sum? Tap Small Hint (3 gentle steps), How E Work (short lesson), Rough Work (scratchpad), or Hear Am to listen to your Nigerian guide.",
+          title: "Hints, Step Coach & Nigerian Voice",
+          body: "Stuck on a sum? Tap Small Hint, How E Work (short lesson), Rough Work (scratchpad), or follow the Step-by-Step Coach. Tap Hear Am anytime — or turn on Auto-Read for P1-3.",
           href: "/market",
           cta: "Visit Market Stall",
         },
@@ -193,14 +193,24 @@ export function HowToUseView() {
         {
           num: "3",
           badge: "GET HELP",
-          title: "Use Hints, Scratchpad & Nigerian Voice",
-          body: "Never feel stuck: tap Show Hint for 3 step-by-step nudges, Concept Guide for a quick rule card, Scratchpad for rough work, or Listen to hear your guide aloud.",
+          title: "Hints, Step Coach & Nigerian Voice",
+          body: "Never feel stuck: tap Show Hint, Concept Guide, or Scratchpad — and if you miss a sum, get a Coach Tip plus 1-by-1 worked steps. Early readers (P1-3) can auto-read every question aloud.",
           href: "/market",
           cta: "Try Market Stall",
         },
       ];
 
   const navigationCards = [
+    {
+      who: "DAILY CHALLENGE",
+      badgeBg: "bg-danfo text-ink",
+      title: isPcm ? "Play Today's 3-Question Daily Sabi" : "Play the Daily Sabi Challenge",
+      body: isPcm
+        ? "Every midnight (WAT), 3 fresh maths questions drop for Primary and Secondary. Build your daily streak and share your score card inside family or school WhatsApp groups."
+        : "Every day at midnight (WAT), everyone gets the same 3-question Nigerian maths puzzle for Primary (P1–6) and Secondary (JSS–SSS). Keep your streak and share your result card on WhatsApp.",
+      href: "/daily",
+      cta: isPcm ? "Play Daily Sabi" : "Open Daily Challenge",
+    },
     {
       who: "FOR LEARNERS",
       badgeBg: "bg-danfo text-ink",
@@ -234,14 +244,24 @@ export function HowToUseView() {
     {
       who: "FOR TEACHERS",
       badgeBg: "bg-ankara text-ink",
-      title: isPcm ? "Create Classrooms & Share Homework" : "Run Classrooms & Share Homework Links",
+      title: isPcm ? "Create Live Classrooms & Homework Links" : "Run Live Classrooms & WhatsApp Drills",
       body: isPcm
-        ? "Open one free Classroom code so students submit scores straight to your board, or build one 5-question homework link to drop inside WhatsApp."
-        : "Create a free classroom join code to see student drill scores in one live dashboard, or build a 5-question topic drill link you can share on WhatsApp in seconds.",
+        ? "Open one free Classroom code (CLS-XXXXXX) with your Teacher PIN to see live student scores and weak topics, or drop a 5-question homework link inside WhatsApp."
+        : "Create a free PIN-protected classroom code (CLS-XXXXXX) to track live student submissions, class averages, and weak-topic hotspots — or share instant WhatsApp drill links.",
       href: "/classroom",
       cta: isPcm ? "Open Classrooms" : "Open Teacher Classrooms",
       secondaryHref: "/drill",
       secondaryCta: isPcm ? "Homework Link Builder" : "Homework Drill Builder",
+    },
+    {
+      who: "PRINT & PAPER",
+      badgeBg: "bg-leaf text-chalk",
+      title: isPcm ? "Print Maths Worksheets + Answer Sheet" : "Generate Printable Worksheets & Answer Keys",
+      body: isPcm
+        ? "Pick any class (P1 to SSS Further Maths) and print a clean 5, 10, or 15-question test paper with rough-work boxes plus separate teacher answers — no internet needed."
+        : "Create a fresh 5, 10, or 15-question paper test for any class band and world (or Mixed Revision) complete with a separate-page Teacher Answer Key and worked steps.",
+      href: "/worksheet",
+      cta: isPcm ? "Build Printable Sheet" : "Open Worksheet Studio",
     },
   ];
 
@@ -490,9 +510,9 @@ export function HowToUseView() {
               </span>
             </li>
             <li className="rounded-xl border-2 border-ink bg-chalk p-3.5 flex flex-col gap-1">
-              <span className="font-mono text-xs font-bold uppercase text-leaf">Nigerian Voices</span>
+              <span className="font-mono text-xs font-bold uppercase text-leaf">Nigerian Voices &amp; Auto-Read</span>
               <span>
-                Turn on Sound &amp; Speech in Settings to hear automatic voice reactions, or tap Listen on any card even when muted.
+                Turn on Sound &amp; Speech in Settings to hear host reactions automatically, plus set Read Questions to P1–3, All, or Off so early readers hear every problem aloud.
               </span>
             </li>
             <li className="rounded-xl border-2 border-ink bg-chalk p-3.5 flex flex-col gap-1">

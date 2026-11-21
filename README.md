@@ -13,13 +13,14 @@
 ### For Pupils & Students
 1. **Pick your class level:** On the Home screen, choose **Primary School (`P1–3` or `P4–6`)**, or tap **Switch School** to enter **Secondary Studio (`JSS 1–3` or `SSS 1–3` Core & Further Maths)**. Not sure where to start? Take the **3-Minute Level Check** (`/diagnostic`) and SabiMaths will point you to the right stop.
 2. **Enter any of the 8 Nigerian maths worlds:** Each round gives you 5 fresh questions built around everyday scenes — paying bus fare, giving change at the market, balancing equations on the pitch, measuring fabric, reading clinic charts, or sitting a timed mock exam.
-3. **Listen to your guide:** Tap **Listen** (or **Hear am** in Pidgin) on the Home screen, inside any world, or in the feedback banner to hear your guide speak in real Nigerian English or Nigerian Pidgin. Turn on **Sound & Speech** in the top-right gear menu for automatic spoken reactions.
+3. **Listen & Auto-Read:** Tap **Listen** (or **Hear am** in Pidgin) on the Home screen, inside any world, or in the feedback banner to hear your guide speak in real Nigerian English or Nigerian Pidgin. Turn on **Sound & Speech** in the top-right gear menu — **Read Questions** automatically reads each new problem aloud for `P1–3` early readers (or can be switched to *All Classes* or *Off*).
 4. **Never stay stuck:** Every question includes:
    - **Show Hint** — up to 3 gentle step-by-step nudges.
    - **Concept Guide** — a quick 1-minute lesson card with the rule and a worked example.
    - **Scratchpad** — a built-in rough work board right beside the question.
-   - **Fix-It Rounds** — missed questions gently return as fresh practice variants so mistakes turn into mastery.
-5. **Customise your look (`/pupil`):** Visit **Pupil Studio** to choose your skin tone, hairstyle (`puffs`, `locs`, `braids`, `cornrows`, and more), headwear (`fila`, `headtie`, `hijab`, `nurse cap`, earnable `hard hat`), outfits (`agbada`, `kaftan`, `ankara wrap`, `lab coat`, `school uniform`), and props.
+   - **Step-by-Step Mistake Coach & Fix-It Rounds** — missed answers show a specific **Coach Tip** explaining what went wrong, walk through worked steps one step at a time (with audio read-aloud), and bring back a fresh variant so mistakes turn into mastery.
+5. **Play the Daily Sabi Challenge (`/daily`):** Every midnight (WAT), everyone gets the same 3-question daily puzzle for Primary (`P1–6`) and Secondary (`JSS–SSS`) with daily streaks and a 1-tap WhatsApp score card.
+6. **Customise your look (`/pupil`):** Visit **Pupil Studio** to choose your skin tone, hairstyle (`puffs`, `locs`, `braids`, `cornrows`, and more), headwear (`fila`, `headtie`, `hijab`, `nurse cap`, earnable `hard hat`), outfits (`agbada`, `kaftan`, `ankara wrap`, `lab coat`, `school uniform`), and props.
 
 ### For Parents & Families
 - **Share one phone across siblings:** Tap the **Settings gear icon** → **Learners** to add separate profiles for each child so everyone keeps their own avatar, class level, and score.
@@ -28,8 +29,9 @@
 - **Play offline:** Tap **Install App** in Settings (or *Add to Home Screen* in your browser) so your child can practise on the road or without data.
 
 ### For Teachers & Schools
-- **Live Classrooms (`/classroom`):** Create a free classroom code in seconds. Share the code with your students so their completed drills appear automatically on your class scoreboard.
-- **WhatsApp Homework Links (`/drill`):** Pick any world, class level, and topic to generate a shareable 5-question homework link. Students complete it on any phone and get a clear completion receipt.
+- **Live Classrooms (`/classroom`):** Create a free PIN-protected classroom code (`CLS-XXXXXX`) in seconds with zero student accounts. Once students complete your linked drills, your dashboard shows total submissions, class average accuracy, **Class Weak-Topic Hotspots**, and a receipt-verified student scoreboard.
+- **WhatsApp Homework Links (`/drill`):** Pick any world, class level, and topic to generate a shareable 5–15 question homework link (optionally linked to your classroom code). Students complete it on any phone and get a verified completion receipt.
+- **Printable Worksheets & Teacher Answer Keys (`/worksheet`):** Generate a clean 5, 10, or 15-question paper test for any class band (`P1–3` to `SSS Further Maths`) and world (or Mixed Revision), complete with rough-work boxes and a separate-page Teacher Answer Key with worked steps — works 100% offline.
 - **In-App Guide (`/guide`):** Point new students or parents directly to `sabimaths.vercel.app/guide` (also linked under **Settings → How to Use** and at the bottom of the Home page).
 
 ---

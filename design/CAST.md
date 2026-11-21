@@ -178,6 +178,7 @@ Rive for walk cycles and bendy limbs. Regional skins and scenes (Kano grain mark
 ## 10. Where things live
 
 - `src/config/palette.ts`: the palette tokens from section 2
+- `src/components/brand/BrandLogo.tsx`: official Sabi Slash geometric brand mark
 - `src/components/avatar/`: `Avatar.tsx`, `parts/`, `poses.ts`, `people.ts`, `pivots.ts`
-- `src/app/dev/parts/`: the parts sheet (development only, hidden in production)
-- `design/refs/`: your reference photos
+- `src/app/dev/parts/`: the parts sheet (development only, excluded from robots/sitemap)
+- Figma Design System & Cast Board: https://www.figma.com/design/t9clFYPcHCsiivLHhLZJdz
