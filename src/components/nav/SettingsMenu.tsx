@@ -369,7 +369,9 @@ export function SettingsMenu({
         )}
       </AnimatePresence>
 
-      <ProfileSwitcherModal open={profilesOpen} onClose={() => setProfilesOpen(false)} />
+      {profilesOpen && (
+        <ProfileSwitcherModal open={profilesOpen} onClose={() => setProfilesOpen(false)} />
+      )}
     </div>
   );
 }

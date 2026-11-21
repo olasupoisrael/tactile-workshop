@@ -22,9 +22,8 @@ import {
   CURRICULUM_WORLDS,
   WORLD_META_MAP,
   getBandTopicCount,
-  type WorldMeta,
-  type WorldTopicMeta,
-} from "@/lib/curriculum";
+} from "@/lib/curriculum/world-meta";
+import type { WorldMeta, WorldTopicMeta } from "@/lib/curriculum/types";
 import { useLanguage, useUiLanguage, type Language, type UiLanguage } from "@/lib/language-prefs";
 import { useMotionEnabled } from "@/lib/motion-prefs";
 import {

@@ -3,7 +3,7 @@
 // tamper-evident verification tag, WhatsApp share text, and integrity-checked
 // SABI2 backup codes (backward-compatible with SABI1) bounded to <= 64 KB.
 
-import { CURRICULUM_WORLDS } from "@/lib/curriculum";
+import { CURRICULUM_WORLDS } from "@/lib/curriculum/world-meta";
 import {
   CLASS_BAND_META,
   CLASS_BANDS,

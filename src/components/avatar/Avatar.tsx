@@ -124,27 +124,37 @@ function CharacterLayers({
   ctx,
   transforms,
   hideHandProp = false,
+  bustOnly = false,
 }: {
   ctx: PartContext;
   transforms: AvatarTransforms;
   hideHandProp?: boolean;
+  bustOnly?: boolean;
 }) {
   const handsOver = Boolean(ctx.pose.handsAboveHead);
   const showProp = !hideHandProp || ctx.spec.prop === "school-bag";
   return (
     <>
       <HairBackPart ctx={ctx} transforms={transforms} />
-      <LegPart side="L" ctx={ctx} transforms={transforms} />
-      <LegPart side="R" ctx={ctx} transforms={transforms} />
-      <ShoePart side="L" ctx={ctx} transforms={transforms} />
-      <ShoePart side="R" ctx={ctx} transforms={transforms} />
+      {!bustOnly && (
+        <>
+          <LegPart side="L" ctx={ctx} transforms={transforms} />
+          <LegPart side="R" ctx={ctx} transforms={transforms} />
+          <ShoePart side="L" ctx={ctx} transforms={transforms} />
+          <ShoePart side="R" ctx={ctx} transforms={transforms} />
+        </>
+      )}
       <TorsoPart ctx={ctx} transforms={transforms} />
-      <OutfitBottomPart ctx={ctx} transforms={transforms} />
+      {!bustOnly && <OutfitBottomPart ctx={ctx} transforms={transforms} />}
       <OutfitTopPart ctx={ctx} transforms={transforms} />
       <ArmPart side="L" ctx={ctx} transforms={transforms} />
       {!handsOver && <ArmPart side="R" ctx={ctx} transforms={transforms} />}
-      <HandPart side="L" ctx={ctx} transforms={transforms} />
-      {!handsOver && <HandPart side="R" ctx={ctx} transforms={transforms} />}
+      {!bustOnly && (
+        <>
+          <HandPart side="L" ctx={ctx} transforms={transforms} />
+          {!handsOver && <HandPart side="R" ctx={ctx} transforms={transforms} />}
+        </>
+      )}
       <NeckPart ctx={ctx} transforms={transforms} />
       <HeadPart ctx={ctx} transforms={transforms} />
       <EarsPart ctx={ctx} transforms={transforms} />
@@ -156,7 +166,9 @@ function CharacterLayers({
       <FacePart ctx={ctx} transforms={transforms} />
       {handsOver && <ArmPart side="R" ctx={ctx} transforms={transforms} />}
       {handsOver && <HandPart side="R" ctx={ctx} transforms={transforms} />}
-      {showProp && <PropPart ctx={ctx} transforms={transforms} />}
+      {showProp && (!bustOnly || ctx.spec.prop === "school-bag") && (
+        <PropPart ctx={ctx} transforms={transforms} />
+      )}
     </>
   );
 }
@@ -218,9 +230,19 @@ function AvatarSvgShell({
     >
       {crop === "full" && <ShadowPart ctx={baseCtx} />}
       <g data-layer="sticker-outline" aria-hidden="true">
-        <CharacterLayers ctx={stickerCtx} transforms={transforms} hideHandProp={hideHandProp} />
+        <CharacterLayers
+          ctx={stickerCtx}
+          transforms={transforms}
+          hideHandProp={hideHandProp}
+          bustOnly={crop === "bust"}
+        />
       </g>
-      <CharacterLayers ctx={baseCtx} transforms={transforms} hideHandProp={hideHandProp} />
+      <CharacterLayers
+        ctx={baseCtx}
+        transforms={transforms}
+        hideHandProp={hideHandProp}
+        bustOnly={crop === "bust"}
+      />
     </svg>
   );
 }

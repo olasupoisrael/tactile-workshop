@@ -51,11 +51,11 @@ export function AvatarBadge(props: AvatarBadgeProps): JSX.Element {
     bg = "chalk",
     mood = "happy",
     pose = "idle",
-    still = false,
     className = "",
   } = props;
 
-  // Badges never render raised-arm or wide poses that would clip at the rim.
+  // Badges never render raised-arm or wide poses that would clip at the rim,
+  // and render as static SVG busts (zero infinite RAF loops on multi-badge pages).
   const safePose: Pose = SAFE_BADGE_POSES.has(pose) ? pose : "idle";
   const frameClass = `inline-flex shrink-0 items-center justify-center rounded-full overflow-hidden border-2 ${RING_CLASSES[ring]} ${BG_CLASSES[bg]} ${className}`.trim();
   const innerSize = Math.max(16, size - 4);
@@ -73,7 +73,7 @@ export function AvatarBadge(props: AvatarBadgeProps): JSX.Element {
           pose={safePose}
           mood={mood}
           height={innerSize}
-          still={still}
+          still
           className="h-full w-full block"
         />
       </span>
@@ -92,7 +92,7 @@ export function AvatarBadge(props: AvatarBadgeProps): JSX.Element {
         pose={safePose}
         mood={mood}
         height={innerSize}
-        still={still}
+        still
         className="h-full w-full block"
       />
     </span>

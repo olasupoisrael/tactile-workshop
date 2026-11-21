@@ -23,7 +23,7 @@ import {
 import { SettingsMenu } from "@/components/nav/SettingsMenu";
 import { SPRINGS } from "@/config/motion";
 import { SKINS, TOKENS, skinKey, v, type Skin, type Token } from "@/config/palette";
-import { WORLD_META_MAP } from "@/lib/curriculum";
+import { WORLD_META_MAP } from "@/lib/curriculum/world-meta";
 import { useLanguage, type Language } from "@/lib/language-prefs";
 import { useMotionEnabled } from "@/lib/motion-prefs";
 import {

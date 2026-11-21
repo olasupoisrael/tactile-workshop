@@ -48,25 +48,55 @@ export function ServiceWorkerRegister() {
     };
     navigator.serviceWorker.addEventListener("controllerchange", onControllerChange);
 
-    navigator.serviceWorker
-      .register("/sw.js")
-      .then((reg) => {
-        if (reg.waiting) {
-          setWaitingWorker(reg.waiting);
-        }
-        reg.addEventListener("updatefound", () => {
-          const next = reg.installing;
-          if (!next) return;
-          next.addEventListener("statechange", () => {
-            if (next.state === "installed" && navigator.serviceWorker.controller) {
-              setWaitingWorker(next);
-            }
+    let cancelled = false;
+    let idleId: number | null = null;
+    let timerId: number | null = null;
+
+    const registerSw = () => {
+      if (cancelled) return;
+      navigator.serviceWorker
+        .register("/sw.js")
+        .then((reg) => {
+          if (cancelled) return;
+          if (reg.waiting) {
+            setWaitingWorker(reg.waiting);
+          }
+          reg.addEventListener("updatefound", () => {
+            const next = reg.installing;
+            if (!next) return;
+            next.addEventListener("statechange", () => {
+              if (next.state === "installed" && navigator.serviceWorker.controller) {
+                setWaitingWorker(next);
+              }
+            });
           });
-        });
-      })
-      .catch(() => null);
+        })
+        .catch(() => null);
+    };
+
+    const scheduleRegistration = () => {
+      if (typeof window.requestIdleCallback === "function") {
+        idleId = window.requestIdleCallback(registerSw, { timeout: 3000 });
+      } else {
+        timerId = window.setTimeout(registerSw, 2200);
+      }
+    };
+
+    if (document.readyState === "complete") {
+      scheduleRegistration();
+    } else {
+      window.addEventListener("load", scheduleRegistration, { once: true });
+    }
 
     return () => {
+      cancelled = true;
+      window.removeEventListener("load", scheduleRegistration);
+      if (idleId !== null && typeof window.cancelIdleCallback === "function") {
+        window.cancelIdleCallback(idleId);
+      }
+      if (timerId !== null) {
+        window.clearTimeout(timerId);
+      }
       navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
     };
   }, []);

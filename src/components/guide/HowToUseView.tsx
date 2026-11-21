@@ -12,7 +12,7 @@ import { SettingsMenu } from "@/components/nav/SettingsMenu";
 import { APP_NAME } from "@/config/brand";
 import type { Token } from "@/config/palette";
 import { getCastLine } from "@/lib/cast-voice";
-import { CURRICULUM_WORLDS } from "@/lib/curriculum";
+import { CURRICULUM_WORLDS } from "@/lib/curriculum/world-meta";
 import { useLanguage, useUiLanguage } from "@/lib/language-prefs";
 import { useMotionEnabled } from "@/lib/motion-prefs";
 import type { WorldId } from "@/lib/progress-storage";
@@ -148,57 +148,57 @@ export function HowToUseView() {
 
   const quickSteps = isPcm
     ? [
-        {
-          num: "1",
-          badge: "START HERE",
-          title: "Pick Your Class Level",
-          body: "Tap P1-3 or P4-6 for Primary School, or tap Switch School for JSS 1-3 and SSS 1-3. Not sure your level? Take the quick 3-Minute Level Check.",
-          href: "/diagnostic",
-          cta: "3-Min Level Check",
-        },
-        {
-          num: "2",
-          badge: "PRACTISE",
-          title: "Enter Any of the 8 Worlds",
-          body: "Each stop teaches real Nigerian school maths with hands-on trays, balance scales, Naira notes, and charts. Every round gives 5 fresh questions.",
-          href: "/motor-park",
-          cta: "Try Motor Park",
-        },
-        {
-          num: "3",
-          badge: "NO STRESS",
-          title: "Hints, Step Coach & Nigerian Voice",
-          body: "Stuck on a sum? Tap Small Hint, How E Work (short lesson), Rough Work (scratchpad), or follow the Step-by-Step Coach. Tap Hear Am anytime — or turn on Auto-Read for P1-3.",
-          href: "/market",
-          cta: "Visit Market Stall",
-        },
-      ]
+      {
+        num: "1",
+        badge: "START HERE",
+        title: "Pick Your Class Level",
+        body: "Tap P1-3 or P4-6 for Primary School, or tap Switch School for JSS 1-3 and SSS 1-3. Not sure your level? Take the quick 3-Minute Level Check.",
+        href: "/diagnostic",
+        cta: "3-Min Level Check",
+      },
+      {
+        num: "2",
+        badge: "PRACTISE",
+        title: "Enter Any of the 8 Worlds",
+        body: "Each stop teaches real Nigerian school maths with hands-on trays, balance scales, Naira notes, and charts. Every round gives 5 fresh questions.",
+        href: "/motor-park",
+        cta: "Try Motor Park",
+      },
+      {
+        num: "3",
+        badge: "NO STRESS",
+        title: "Hints, Step Coach & Nigerian Voice",
+        body: "Stuck on a sum? Tap Small Hint, How E Work (short lesson), Rough Work (scratchpad), or follow the Step-by-Step Coach. Tap Hear Am anytime — or turn on Auto-Read for P1-3.",
+        href: "/market",
+        cta: "Visit Market Stall",
+      },
+    ]
     : [
-        {
-          num: "1",
-          badge: "START HERE",
-          title: "Pick Your Class Level",
-          body: "Choose Primary School (P1-3 or P4-6) or tap Switch School for Secondary Studio (JSS 1-3 and SSS 1-3 Core or Further Maths). Unsure where to begin? Take the 3-Minute Level Check.",
-          href: "/diagnostic",
-          cta: "Take 3-Min Level Check",
-        },
-        {
-          num: "2",
-          badge: "PRACTISE",
-          title: "Visit Any of the 8 Maths Worlds",
-          body: "Each stop pairs everyday Nigerian life with school maths using interactive Naira trays, fraction trays, balance scales, and diagrams. Every round builds 5 fresh questions.",
-          href: "/motor-park",
-          cta: "Start at Motor Park",
-        },
-        {
-          num: "3",
-          badge: "GET HELP",
-          title: "Hints, Step Coach & Nigerian Voice",
-          body: "Never feel stuck: tap Show Hint, Concept Guide, or Scratchpad — and if you miss a sum, get a Coach Tip plus 1-by-1 worked steps. Early readers (P1-3) can auto-read every question aloud.",
-          href: "/market",
-          cta: "Try Market Stall",
-        },
-      ];
+      {
+        num: "1",
+        badge: "START HERE",
+        title: "Pick Your Class Level",
+        body: "Choose Primary School (P1-3 or P4-6) or tap Switch School for Secondary Studio (JSS 1-3 and SSS 1-3 Core or Further Maths). Unsure where to begin? Take the 3-Minute Level Check.",
+        href: "/diagnostic",
+        cta: "Take 3-Min Level Check",
+      },
+      {
+        num: "2",
+        badge: "PRACTISE",
+        title: "Visit Any of the 8 Maths Worlds",
+        body: "Each stop pairs everyday Nigerian life with school maths using interactive Naira trays, fraction trays, balance scales, and diagrams. Every round builds 5 fresh questions.",
+        href: "/motor-park",
+        cta: "Start at Motor Park",
+      },
+      {
+        num: "3",
+        badge: "GET HELP",
+        title: "Hints, Step Coach & Nigerian Voice",
+        body: "Never feel stuck: tap Show Hint, Concept Guide, or Scratchpad — and if you miss a sum, get a Coach Tip plus 1-by-1 worked steps. Early readers (P1-3) can auto-read every question aloud.",
+        href: "/market",
+        cta: "Try Market Stall",
+      },
+    ];
 
   const navigationCards = [
     {
@@ -426,11 +426,10 @@ export function HowToUseView() {
                       aria-pressed={isSpeaking}
                       aria-label={isSpeaking ? `Stop ${host.name}` : `Hear ${host.name} speak`}
                       onClick={() => handleHearHost(world.hostId)}
-                      className={`min-h-[44px] rounded-full border-2 border-ink px-3.5 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer ${
-                        isSpeaking
-                          ? "bg-adire text-chalk"
-                          : "bg-chalk text-ink hover:bg-danfo"
-                      }`}
+                      className={`min-h-[44px] rounded-full border-2 border-ink px-3.5 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer ${isSpeaking
+                        ? "bg-adire text-chalk"
+                        : "bg-chalk text-ink hover:bg-danfo"
+                        }`}
                     >
                       <SpeakerIcon className="w-3.5 h-3.5" />
                       <span>{isSpeaking ? copy.stopListeningLabel : copy.listenLabel}</span>

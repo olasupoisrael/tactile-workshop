@@ -4,6 +4,7 @@
 "use client";
 
 import katex from "katex";
+import "katex/dist/katex.min.css";
 import { useMemo } from "react";
 import { formatSpeechText } from "@/lib/speech-prefs";
 

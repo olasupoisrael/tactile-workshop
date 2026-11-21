@@ -8,7 +8,6 @@ import { PaletteStyle } from "@/components/tokens/PaletteStyle";
 import { APP_DESCRIPTION, APP_NAME, APP_TAGLINE } from "@/config/brand";
 import { PALETTE } from "@/config/palette";
 import { SEO_KEYWORDS, buildSiteJsonLd, getSiteUrl } from "@/config/site";
-import "katex/dist/katex.min.css";
 import "./globals.css";
 
 const SITE_URL = getSiteUrl();
@@ -30,7 +29,7 @@ const andika = Andika({
 const jetbrainsMono = JetBrains_Mono({
   variable: "--font-jetbrains-mono",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "700"],
   display: "swap",
 });
 
