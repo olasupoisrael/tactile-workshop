@@ -87,10 +87,10 @@ export function KeypadInput({
           placeholder={lang === "pcm" ? "Type answer" : "Enter answer"}
           aria-label={unit ? `Answer input in ${unit}` : "Answer input"}
           data-testid="keypad-input"
-          className="flex-1 min-w-0 min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-chalk px-3 py-2 font-mono text-xl font-bold text-ink placeholder:text-ink/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire"
+          className="flex-1 min-w-0 min-h-[48px] rounded-xl border-2 border-line-strong bg-surface px-3.5 py-2 font-mono text-xl font-bold text-ink placeholder:text-ink/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire"
         />
         {unit && (
-          <span className="min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-3 flex items-center font-mono text-sm font-bold shrink-0">
+          <span className="min-h-[48px] rounded-xl border-2 border-danfo-lip bg-danfo/30 text-ink px-3.5 flex items-center font-mono text-sm font-bold shrink-0">
             {unit}
           </span>
         )}
@@ -107,7 +107,7 @@ export function KeypadInput({
             onClick={() => appendChar(k)}
             whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
             transition={SPRINGS.snap}
-            className="min-w-[44px] min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink py-2 font-mono text-base font-bold cursor-pointer hover:bg-danfo disabled:opacity-50"
+            className="min-w-[44px] min-h-[48px] rounded-xl border-2 border-line border-b-4 border-b-line-strong bg-surface text-ink py-2 font-mono text-base font-bold cursor-pointer hover:bg-danfo/25 hover:border-danfo-lip disabled:opacity-50"
           >
             {k}
           </motion.button>
@@ -120,9 +120,9 @@ export function KeypadInput({
           aria-label="Clear answer"
           whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
           transition={SPRINGS.snap}
-          className="min-w-[44px] min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-ink hover:text-chalk disabled:opacity-40"
+          className="min-w-[44px] min-h-[48px] rounded-xl border-2 border-line border-b-4 border-b-line-strong bg-surface-soft text-ink/80 py-2 font-display font-extrabold text-xs cursor-pointer hover:bg-laterite hover:border-laterite-lip hover:text-chalk disabled:opacity-40"
         >
-          CLR
+          Clear
         </motion.button>
 
         <motion.button
@@ -131,7 +131,7 @@ export function KeypadInput({
           onClick={() => appendChar("0")}
           whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
           transition={SPRINGS.snap}
-          className="min-w-[44px] min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink py-2 font-mono text-base font-bold cursor-pointer hover:bg-danfo disabled:opacity-50"
+          className="min-w-[44px] min-h-[48px] rounded-xl border-2 border-line border-b-4 border-b-line-strong bg-surface text-ink py-2 font-mono text-base font-bold cursor-pointer hover:bg-danfo/25 hover:border-danfo-lip disabled:opacity-50"
         >
           0
         </motion.button>
@@ -143,9 +143,9 @@ export function KeypadInput({
           aria-label="Delete last character"
           whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
           transition={SPRINGS.snap}
-          className="min-w-[44px] min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-ink hover:text-chalk disabled:opacity-40"
+          className="min-w-[44px] min-h-[48px] rounded-xl border-2 border-line border-b-4 border-b-line-strong bg-surface-soft text-ink/80 py-2 font-display font-extrabold text-xs cursor-pointer hover:bg-danfo/30 disabled:opacity-40"
         >
-          DEL
+          Del
         </motion.button>
 
         {(allowNegative || allowDecimal || allowFraction) && (
@@ -159,7 +159,7 @@ export function KeypadInput({
                 data-testid="keypad-neg"
                 whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
                 transition={SPRINGS.snap}
-                className="flex-1 min-w-[44px] min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-danfo/35 text-ink py-2 font-mono text-base font-bold cursor-pointer hover:bg-danfo disabled:opacity-50"
+                className="flex-1 min-w-[44px] min-h-[48px] rounded-xl border-2 border-danfo-lip border-b-4 bg-danfo/25 text-ink py-2 font-mono text-base font-bold cursor-pointer hover:bg-danfo disabled:opacity-50"
               >
                 +/−
               </motion.button>
@@ -173,7 +173,7 @@ export function KeypadInput({
                 data-testid="keypad-dot"
                 whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
                 transition={SPRINGS.snap}
-                className="flex-1 min-w-[44px] min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-danfo/35 text-ink py-2 font-mono text-base font-bold cursor-pointer hover:bg-danfo disabled:opacity-50"
+                className="flex-1 min-w-[44px] min-h-[48px] rounded-xl border-2 border-danfo-lip border-b-4 bg-danfo/25 text-ink py-2 font-mono text-base font-bold cursor-pointer hover:bg-danfo disabled:opacity-50"
               >
                 .
               </motion.button>
@@ -187,7 +187,7 @@ export function KeypadInput({
                 data-testid="keypad-slash"
                 whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
                 transition={SPRINGS.snap}
-                className="flex-1 min-w-[44px] min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-danfo/35 text-ink py-2 font-mono text-base font-bold cursor-pointer hover:bg-danfo disabled:opacity-50"
+                className="flex-1 min-w-[44px] min-h-[48px] rounded-xl border-2 border-danfo-lip border-b-4 bg-danfo/25 text-ink py-2 font-mono text-base font-bold cursor-pointer hover:bg-danfo disabled:opacity-50"
               >
                 /
               </motion.button>
@@ -203,7 +203,7 @@ export function KeypadInput({
           whileTap={reduced ? undefined : { scale: 0.96, y: 1 }}
           transition={SPRINGS.snap}
           data-testid="submit-answer"
-          className="w-full sm:w-auto min-w-[44px] min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-ink text-danfo px-5 py-2.5 font-display text-base cursor-pointer disabled:opacity-40 hover:bg-adire hover:text-chalk"
+          className="w-full sm:w-auto min-w-[140px] min-h-[48px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-6 py-2.5 font-display font-extrabold text-base cursor-pointer disabled:opacity-40 hover:bg-adire hover:border-adire-lip"
         >
           {lang === "pcm" ? "Check Am" : "Check Answer"}
         </motion.button>

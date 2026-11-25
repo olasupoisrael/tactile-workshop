@@ -49,8 +49,8 @@ export function generateMotorParkProblems(
       nerdcTag: "NERDC P1-3 Money & Addition",
       topicLabel: { en: "Bus fare count", pcm: "Bus money count" },
       prompt: {
-        en: `${seats} seats to ${corridor[2]}, ₦${farePerSeat} each. Build fare.`,
-        pcm: `${seats} seat go ${corridor[2]}, ₦${farePerSeat} each. Pay fare.`,
+        en: `${seats} seats to ${corridor[2]} cost ₦${farePerSeat} each. Build the total fare in the tray.`,
+        pcm: `${seats} seat go ${corridor[2]} na ₦${farePerSeat} each. Arrange the full fare inside tray.`,
       },
       hint: {
         en: `Add ₦${farePerSeat} ${seats} times.`,
@@ -112,8 +112,8 @@ export function generateMotorParkProblems(
       nerdcTag: "NERDC P1-3 Whole Number Subtraction",
       topicLabel: { en: "Remaining stops", pcm: "Road wey remain" },
       prompt: {
-        en: `${total} km trip. Drove ${leg1} km. How far left?`,
-        pcm: `${total} km road. We pass ${leg1} km. How far left?`,
+        en: `A bus is on a ${total} km trip. Drove ${leg1} km so far. How many km are left?`,
+        pcm: `Bus dey ${total} km road. We don drive ${leg1} km. How many km remain?`,
       },
       hint: {
         en: `Take ${leg1} away from ${total}.`,
@@ -177,8 +177,8 @@ export function generateMotorParkProblems(
       nerdcTag: "NERDC P1-3 Telling Time (Hours & Half-Hours)",
       topicLabel: { en: "Half-hour clock", pcm: "Half-hour bus clock" },
       prompt: {
-        en: `Bus leaves at ${formatClock(startTotal)}. Trip is ${spanLabel}. Arrival time?`,
-        pcm: `Bus comot ${formatClock(startTotal)}. Drive na ${spanPcm}. Reach time?`,
+        en: `A bus leaves at ${formatClock(startTotal)}. Trip is ${spanLabel}. What is the arrival time?`,
+        pcm: `Bus comot at ${formatClock(startTotal)}. Drive na ${spanPcm}. Wetin be the arrival time?`,
       },
       hint: {
         en: `Half hour equals 30 minutes on the clock.`,
@@ -286,8 +286,8 @@ export function generateMotorParkProblems(
       nerdcTag: "NERDC P4-6 Time & Elapsed Minutes",
       topicLabel: { en: "Elapsed trip minutes", pcm: "How many min trip" },
       prompt: {
-        en: `Bus leaves ${corridor[0]} at ${formatClock(startTotal)} and arrives at ${formatClock(endTotal)}. How many minutes?`,
-        pcm: `Bus comot ${corridor[0]} at ${formatClock(startTotal)}, reach at ${formatClock(endTotal)}. How many min?`,
+        en: `A bus leaves ${corridor[0]} at ${formatClock(startTotal)} and arrives at ${formatClock(endTotal)}. How many minutes did the trip take?`,
+        pcm: `Bus comot ${corridor[0]} at ${formatClock(startTotal)}, reach at ${formatClock(endTotal)}. How many minutes the trip take?`,
       },
       hint: crossHour
         ? {
@@ -470,8 +470,8 @@ export function generateMotorParkProblems(
       nerdcTag: "NERDC P4-6 Timetables & Intervals",
       topicLabel: { en: "BRT timetable slot", pcm: "Next BRT timetable" },
       prompt: {
-        en: `BRT leaves every ${interval} min from ${startH}:00. You arrive at ${formatClock(arrTime)}. Next bus?`,
-        pcm: `BRT comot every ${interval} min from ${startH}:00. You reach ${formatClock(arrTime)}. Next bus?`,
+        en: `A BRT bus leaves every ${interval} min from ${startH}:00. You arrive at ${formatClock(arrTime)}. At what time does the next bus leave?`,
+        pcm: `BRT comot every ${interval} min from ${startH}:00. You reach park at ${formatClock(arrTime)}. Which time next bus go comot?`,
       },
       hint: {
         en: `Count ${interval}-minute steps from ${startH}:00 past ${formatClock(arrTime)}.`,
@@ -522,8 +522,8 @@ export function generateMotorParkProblems(
       nerdcTag: "NERDC JSS Direct Proportion & Rates",
       topicLabel: { en: "Fuel proportion", pcm: "Fuel & road ratio" },
       prompt: {
-        en: `Danfo burns ${baseLitres} L of fuel for ${baseKm} km. How far on ${targetLitres} L?`,
-        pcm: `Bus take ${baseLitres} L fuel go ${baseKm} km. How many km ${targetLitres} L go reach?`,
+        en: `A danfo burns ${baseLitres} L of fuel for ${baseKm} km. How far can it travel on ${targetLitres} L?`,
+        pcm: `Bus take ${baseLitres} L fuel go ${baseKm} km. How many km e fit travel with ${targetLitres} L?`,
       },
       hint: {
         en: `Find distance for 1 litre first, then multiply by ${targetLitres}.`,
@@ -709,8 +709,8 @@ export function generateMotorParkProblems(
       nerdcTag: "NERDC JSS Return Trip Average Speed",
       topicLabel: { en: "Round-trip speed", pcm: "Go-come average speed" },
       prompt: {
-        en: `Bus travels ${c.d} km out in ${c.t1} h and returns ${c.d} km in ${c.t2} h. Average speed?`,
-        pcm: `Bus go ${c.d} km in ${c.t1} h, return ${c.d} km in ${c.t2} h. Average speed?`,
+        en: `A bus travels ${c.d} km out in ${c.t1} h and returns ${c.d} km in ${c.t2} h. What is its average speed for the round trip?`,
+        pcm: `Bus go ${c.d} km in ${c.t1} h, return ${c.d} km in ${c.t2} h. Wetin be the average speed for full trip?`,
       },
       hint: {
         en: `Average speed = Total distance (${totalD} km) ÷ Total time (${totalT} h).`,
@@ -999,8 +999,8 @@ export function generateMotorParkProblems(
       nerdcTag: "NERDC SSS Midpoint & Perpendicular Lines",
       topicLabel: { en: "Midpoint & perp slope", pcm: "Midpoint & perp line" },
       prompt: {
-        en: `Road AB from (${x1}, ${y1}) to (${x2}, ${y2}) has gradient ${mFrac}. Perpendicular road gradient?`,
-        pcm: `Road AB from (${x1}, ${y1}) to (${x2}, ${y2}) get gradient ${mFrac}. Perpendicular gradient?`,
+        en: `Road AB from (${x1}, ${y1}) to (${x2}, ${y2}) has gradient ${mFrac}. What is the gradient of a perpendicular road?`,
+        pcm: `Road AB from (${x1}, ${y1}) to (${x2}, ${y2}) get gradient ${mFrac}. Wetin be the gradient of perpendicular road?`,
       },
       hint: {
         en: `Perpendicular gradients satisfy m₁ × m₂ = −1 (flip and negate).`,
@@ -1047,8 +1047,8 @@ export function generateMotorParkProblems(
         nerdcTag: "NERDC Further Maths — Kinematics (SUVAT)",
         topicLabel: { en: "SUVAT motion equations", pcm: "Further: SUVAT motion" },
         prompt: {
-          en: `Bus starts at u = ${u} m/s with acceleration a = ${a} m/s². Velocity after ${t} s?`,
-          pcm: `Bus start at u = ${u} m/s with a = ${a} m/s². Find velocity after ${t} s.`,
+          en: `A bus starts at u = ${u} m/s with acceleration a = ${a} m/s². What is its velocity at ${t} s?`,
+          pcm: `Bus start at u = ${u} m/s with acceleration a = ${a} m/s². Wetin be the velocity at ${t} s?`,
         },
         hint: {
           en: `Use v = u + at.`,
@@ -1100,8 +1100,8 @@ export function generateMotorParkProblems(
         nerdcTag: "NERDC Further Maths — Kinematics (SUVAT)",
         topicLabel: { en: "SUVAT motion equations", pcm: "Further: SUVAT motion" },
         prompt: {
-          en: `BRT travels at u = ${u} m/s with a = ${a} m/s² for ${t} s. Distance s covered?`,
-          pcm: `BRT dey move u = ${u} m/s with a = ${a} m/s² for ${t} s. Find distance s.`,
+          en: `A BRT bus travels at u = ${u} m/s with acceleration a = ${a} m/s² for ${t} s. Find the distance s covered.`,
+          pcm: `BRT dey move at u = ${u} m/s with a = ${a} m/s² for ${t} s. Find the distance s wey e cover.`,
         },
         hint: {
           en: `Use s = ut + ½at², keeping the sign of a.`,
@@ -1153,8 +1153,8 @@ export function generateMotorParkProblems(
         nerdcTag: "NERDC Further Maths — Kinematics (v² = u² + 2as)",
         topicLabel: { en: "SUVAT motion equations", pcm: "Further: SUVAT motion" },
         prompt: {
-          en: `Bus speeds from u = ${u} m/s to v = ${v} m/s at a = ${a} m/s². Distance s?`,
-          pcm: `Bus speed from u = ${u} m/s go v = ${v} m/s with a = ${a} m/s². Find s.`,
+          en: `A bus accelerates from u = ${u} m/s to v = ${v} m/s at a = ${a} m/s². Find the distance s travelled.`,
+          pcm: `Bus speed from u = ${u} m/s go v = ${v} m/s with a = ${a} m/s². Find the distance s.`,
         },
         hint: {
           en: `Eliminate time using v² = u² + 2as.`,
@@ -1207,8 +1207,8 @@ export function generateMotorParkProblems(
       nerdcTag: "NERDC Further Maths — Two-Stage Kinematics",
       topicLabel: { en: "SUVAT motion equations", pcm: "Further: SUVAT motion" },
       prompt: {
-        en: `Bus starts from rest at a = ${a1} m/s² for ${t1} s, then cruises steadily for ${t2} s. Total distance?`,
-        pcm: `Bus start from rest, accelerate ${a1} m/s² for ${t1} s, then run steady ${t2} s. Full distance?`,
+        en: `A bus starts from rest at a = ${a1} m/s² for ${t1} s, then cruises steadily for ${t2} s. Find the total distance.`,
+        pcm: `Bus start from rest, accelerate ${a1} m/s² for ${t1} s, then run steady ${t2} s. Find the full distance.`,
       },
       hint: {
         en: `Find stage 1 distance and cruise speed v = at₁, then add stage 2 distance vt₂.`,
@@ -1479,6 +1479,95 @@ export function generateMotorParkProblems(
     };
   };
 
+  const makeP4QuantApt = (): GeneratedProblem => {
+    const mode = rng.int(0, 1);
+    if (mode === 0) {
+      const younger = rng.int(7, 13);
+      const gap = rng.pick([4, 6, 8] as const);
+      const older = younger + gap;
+      const sum = older + younger;
+      return {
+        instanceId: nextId("mp-qage"),
+        worldId,
+        hostId,
+        band,
+        topicId: "mp-quant-apt",
+        nerdcTag: "NERDC P4-6 / Common Entrance / SAT — Age Word Problems",
+        topicLabel: { en: "Quantitative & age puzzles", pcm: "Age & number puzzle" },
+        prompt: {
+          en: `Seyi is ${gap} years older than Tobi. Together their ages add up to ${sum} years. How old is Seyi?`,
+          pcm: `Seyi senior Tobi by ${gap} years. Dem two age join na ${sum} years. How old Seyi be?`,
+        },
+        hint: {
+          en: `Add the sum and difference (${sum} + ${gap}), then divide by 2 to find the older age.`,
+          pcm: `Add ${sum} plus ${gap}, then divide by 2 find Seyi age.`,
+        },
+        workingSteps: {
+          en: [
+            `2 × (Seyi's age) = ${sum} + ${gap} = ${sum + gap}.`,
+            `Seyi's age = ${sum + gap} ÷ 2 = ${older} years.`,
+          ],
+          pcm: [
+            `2 × Seyi age = ${sum} + ${gap} = ${sum + gap}.`,
+            `Seyi age = ${sum + gap} ÷ 2 = ${older} years.`,
+          ],
+        },
+        rightReaction: {
+          en: `${older} years old! Check: ${older} + ${younger} = ${sum}.`,
+          pcm: `${older} years sharp! ${older} + ${younger} = ${sum}.`,
+        },
+        wrongReaction: {
+          en: `Do not just divide ${sum} by 2; account for the ${gap}-year gap so their sum is ${sum}.`,
+          pcm: `Add ${sum} + ${gap} first before you divide by 2.`,
+        },
+        interaction: { kind: "keypad", answer: String(older), unit: "years" },
+        displayAnswer: `${older} years`,
+      };
+    }
+
+    const c = rng.pick([3, 5, 7] as const);
+    const p = rng.int(3, 6);
+    const q = rng.int(4, 6);
+    const ans = p * q + c;
+    return {
+      instanceId: nextId("mp-qrule"),
+      worldId,
+      hostId,
+      band,
+      topicId: "mp-quant-apt",
+      nerdcTag: "NERDC P4-6 / Common Entrance — Quantitative Reasoning",
+      topicLabel: { en: "Quantitative & age puzzles", pcm: "Age & number puzzle" },
+      prompt: {
+        en: `Pattern rule: (2 # 3) = ${6 + c} and (4 # 2) = ${8 + c}. Using the same rule, find (${p} # ${q}).`,
+        pcm: `Number rule: (2 # 3) = ${6 + c} and (4 # 2) = ${8 + c}. Use same rule find (${p} # ${q}).`,
+      },
+      hint: {
+        en: `Compare 2 × 3 = 6 with ${6 + c}, and 4 × 2 = 8 with ${8 + c}. Multiply, then add ${c}.`,
+        pcm: `Multiply the two numbers first, then add ${c}.`,
+      },
+      workingSteps: {
+        en: [
+          `Rule is (a # b) = (a × b) + ${c}.`,
+          `(${p} # ${q}) = (${p} × ${q}) + ${c} = ${p * q} + ${c} = ${ans}.`,
+        ],
+        pcm: [
+          `Rule: multiply then add ${c}.`,
+          `(${p} × ${q}) + ${c} = ${ans}.`,
+        ],
+      },
+      rightReaction: {
+        en: `${ans} exact! Common Entrance quantitative rule decoded.`,
+        pcm: `${ans} confirm! Quantitative pattern clear.`,
+      },
+      wrongReaction: {
+        en: `Test your rule on BOTH examples: (2 × 3) + ${c} = ${6 + c} and (4 × 2) + ${c} = ${8 + c}.`,
+        pcm: `Test rule on both samples: multiply first, then add ${c}.`,
+      },
+      interaction: { kind: "keypad", answer: String(ans) },
+      displayAnswer: String(ans),
+    };
+  };
+
   const bank: Record<ClassBand, Record<string, () => GeneratedProblem>> = {
     p1_3: {
       "mp-fare-tray": makeP1Fare,
@@ -1491,6 +1580,7 @@ export function generateMotorParkProblems(
       "mp-speed-kmh": makeP4Speed,
       "mp-km-meters": makeP4KmMeters,
       "mp-wait-prob": makeP4WaitTimetable,
+      "mp-quant-apt": makeP4QuantApt,
     },
     jss: {
       "mp-ratio-fuel": makeJssFuel,

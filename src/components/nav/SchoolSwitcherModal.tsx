@@ -216,18 +216,18 @@ function SchoolSwitcherContent({
         exit={still ? undefined : { opacity: 0, y: 12, scale: 0.98 }}
         transition={SPRINGS.panel}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-3xl rounded-2xl border-2 border-ink border-b-4 bg-chalk text-ink p-4 sm:p-6 my-auto focus:outline-none"
+        className="w-full max-w-3xl rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface text-ink p-4 sm:p-6 my-auto focus:outline-none"
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b-2 border-ink pb-3.5">
+        <div className="flex items-start justify-between gap-3 border-b-2 border-line pb-3.5">
           <div className="flex flex-col gap-1">
-            <span className="w-fit rounded-full border-2 border-ink bg-danfo text-ink px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase">
+            <span className="w-fit rounded-full border border-danfo-lip bg-danfo/30 text-ink px-2.5 py-0.5 font-display font-extrabold text-[11px]">
               {copy.badge}
             </span>
-            <h2 id="school-switcher-title" className="font-display text-xl sm:text-2xl">
+            <h2 id="school-switcher-title" className="font-display font-black text-xl sm:text-2xl">
               {copy.title}
             </h2>
-            <p className="text-xs sm:text-sm text-ink/80">{copy.subtitle}</p>
+            <p className="text-xs sm:text-sm text-ink/70">{copy.subtitle}</p>
           </div>
           <motion.button
             type="button"
@@ -236,7 +236,7 @@ function SchoolSwitcherContent({
             onClick={onClose}
             whileTap={motionEnabled ? { y: 2 } : undefined}
             transition={SPRINGS.snap}
-            className="min-w-[44px] min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink p-2 inline-flex items-center justify-center cursor-pointer hover:bg-danfo shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire"
+            className="min-w-[44px] min-h-[44px] rounded-xl border-2 border-line border-b-4 border-b-line-strong bg-surface-soft text-ink p-2 inline-flex items-center justify-center cursor-pointer hover:bg-danfo/25 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire"
           >
             <CloseIcon />
           </motion.button>
@@ -247,12 +247,12 @@ function SchoolSwitcherContent({
           {/* Primary School Card */}
           <section
             data-testid="switcher-portal-primary"
-            className={`rounded-2xl border-2 border-ink border-b-4 bg-chalk p-4 flex flex-col justify-between gap-4 ${
-              activePortal === "primary" ? "ring-2 ring-danfo ring-offset-2 ring-offset-chalk" : ""
+            className={`rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface-soft p-4 flex flex-col justify-between gap-4 ${
+              activePortal === "primary" ? "ring-2 ring-danfo ring-offset-2 ring-offset-surface" : ""
             }`}
           >
             <div className="flex flex-col gap-3">
-              <div className="rounded-xl border-2 border-ink bg-danfo text-ink p-3 flex items-center gap-3">
+              <div className="rounded-xl border-2 border-danfo-lip bg-danfo text-ink p-3 flex items-center gap-3">
                 <AvatarBadge
                   who="conductor-seyi"
                   size={60}
@@ -263,21 +263,21 @@ function SchoolSwitcherContent({
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <h3 className="font-display text-lg leading-tight">{copy.primaryTitle}</h3>
+                    <h3 className="font-display font-black text-lg leading-tight">{copy.primaryTitle}</h3>
                     {activePortal === "primary" && (
-                      <span className="rounded-full border border-ink bg-ink text-danfo px-2 py-0.5 font-mono text-[10px] font-bold uppercase">
+                      <span className="rounded-full bg-leaf text-chalk px-2 py-0.5 text-[10px] font-extrabold">
                         {copy.currentTag}
                       </span>
                     )}
                   </div>
-                  <p className="font-mono text-[11px] font-bold mt-0.5">{copy.primaryAge}</p>
+                  <p className="text-xs font-bold mt-0.5">{copy.primaryAge}</p>
                 </div>
               </div>
 
-              <p className="text-xs sm:text-sm text-ink/85">{copy.primaryDesc}</p>
+              <p className="text-xs sm:text-sm text-ink/80">{copy.primaryDesc}</p>
 
               <div className="flex flex-col gap-1.5">
-                <span className="font-mono text-[11px] font-bold uppercase text-ink/75">
+                <span className="font-display font-extrabold text-xs text-ink/70">
                   {copy.primaryPick}
                 </span>
                 <div className="grid grid-cols-2 gap-2">
@@ -293,14 +293,14 @@ function SchoolSwitcherContent({
                         onClick={() => setPrimaryBand(bandId)}
                         whileTap={motionEnabled ? { y: 2 } : undefined}
                         transition={SPRINGS.snap}
-                        className={`rounded-xl border-2 border-ink border-b-4 px-3 py-2 text-left cursor-pointer ${
+                        className={`rounded-xl border-2 border-b-4 px-3 py-2 text-left cursor-pointer ${
                           selected
-                            ? "bg-ink text-danfo"
-                            : "bg-chalk text-ink hover:bg-danfo/30"
+                            ? "border-adire-lip bg-adire text-chalk"
+                            : "border-line border-b-line-strong bg-surface text-ink hover:bg-danfo/25"
                         }`}
                       >
-                        <div className="font-display text-sm">{meta.short}</div>
-                        <div className="font-mono text-[10px] font-bold opacity-85">
+                        <div className="font-display font-extrabold text-sm">{meta.short}</div>
+                        <div className="text-[11px] font-bold opacity-85">
                           {bandId === "p1_3" ? "Foundations" : "Common Ent."}
                         </div>
                       </motion.button>
@@ -319,7 +319,7 @@ function SchoolSwitcherContent({
               }}
               whileTap={motionEnabled ? { y: 2 } : undefined}
               transition={SPRINGS.snap}
-              className="w-full rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-4 py-2.5 font-display text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer hover:bg-ankara hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire"
+              className="w-full min-h-[48px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-4 py-2.5 font-display font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer hover:bg-adire hover:border-adire-lip focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire"
             >
               <span>
                 {copy.primaryCta} ({CLASS_BAND_META[primaryBand].short})
@@ -331,14 +331,14 @@ function SchoolSwitcherContent({
           {/* Secondary Study Studio Card */}
           <section
             data-testid="switcher-portal-secondary"
-            className={`rounded-2xl border-2 border-ink border-b-4 bg-adire text-chalk p-4 flex flex-col justify-between gap-4 ${
+            className={`rounded-2xl border-2 border-adire-lip border-b-4 bg-adire text-chalk p-4 flex flex-col justify-between gap-4 ${
               activePortal === "secondary"
-                ? "ring-2 ring-danfo ring-offset-2 ring-offset-chalk"
+                ? "ring-2 ring-danfo ring-offset-2 ring-offset-surface"
                 : ""
             }`}
           >
             <div className="flex flex-col gap-3">
-              <div className="rounded-xl border-2 border-chalk/30 bg-ink/40 text-chalk p-3 flex items-center gap-3">
+              <div className="rounded-xl border border-chalk/25 bg-ink/35 text-chalk p-3 flex items-center gap-3">
                 <AvatarBadge
                   who="mr-bello"
                   size={60}
@@ -349,14 +349,14 @@ function SchoolSwitcherContent({
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <h3 className="font-display text-lg leading-tight">{copy.secondaryTitle}</h3>
+                    <h3 className="font-display font-black text-lg leading-tight">{copy.secondaryTitle}</h3>
                     {activePortal === "secondary" && (
-                      <span className="rounded-full border border-ink bg-danfo text-ink px-2 py-0.5 font-mono text-[10px] font-bold uppercase">
+                      <span className="rounded-full bg-danfo text-ink px-2 py-0.5 text-[10px] font-extrabold">
                         {copy.currentTag}
                       </span>
                     )}
                   </div>
-                  <p className="font-mono text-[11px] font-bold text-chalk/85 mt-0.5">
+                  <p className="text-xs font-bold text-chalk/85 mt-0.5">
                     {copy.secondaryAge}
                   </p>
                 </div>
@@ -365,7 +365,7 @@ function SchoolSwitcherContent({
               <p className="text-xs sm:text-sm text-chalk/90">{copy.secondaryDesc}</p>
 
               <div className="flex flex-col gap-1.5">
-                <span className="font-mono text-[11px] font-bold uppercase text-chalk/80">
+                <span className="font-display font-extrabold text-xs text-chalk/85">
                   {copy.secondaryPick}
                 </span>
                 <div className="grid grid-cols-2 gap-2">
@@ -383,12 +383,12 @@ function SchoolSwitcherContent({
                         transition={SPRINGS.snap}
                         className={`rounded-xl border-2 border-b-4 px-3 py-2 text-left cursor-pointer ${
                           selected
-                            ? "border-ink bg-danfo text-ink"
-                            : "border-chalk/40 bg-ink/30 text-chalk hover:bg-ink/55"
+                            ? "border-danfo-lip bg-danfo text-ink"
+                            : "border-chalk/30 bg-ink/30 text-chalk hover:bg-ink/50"
                         }`}
                       >
-                        <div className="font-display text-sm">{meta.short}</div>
-                        <div className="font-mono text-[10px] font-bold opacity-85">
+                        <div className="font-display font-extrabold text-sm">{meta.short}</div>
+                        <div className="text-[11px] font-bold opacity-85">
                           {bandId === "jss" ? "BECE Track" : "WAEC + Further"}
                         </div>
                       </motion.button>
@@ -399,7 +399,7 @@ function SchoolSwitcherContent({
 
               {secondaryBand === "sss" && (
                 <div className="flex flex-col gap-1.5">
-                  <span className="font-mono text-[11px] font-bold uppercase text-chalk/80">
+                  <span className="font-display font-extrabold text-xs text-chalk/85">
                     {copy.focusLabel}
                   </span>
                   <div className="flex flex-wrap gap-1.5">
@@ -407,8 +407,8 @@ function SchoolSwitcherContent({
                       const selected = focus === opt.id;
                       const activeClass =
                         opt.id === "further"
-                          ? "border-chalk bg-ankara text-ink"
-                          : "border-ink bg-chalk text-ink";
+                          ? "border-ankara-lip bg-ankara text-ink"
+                          : "border-line-strong bg-surface text-ink";
                       return (
                         <motion.button
                           key={opt.id}
@@ -418,10 +418,10 @@ function SchoolSwitcherContent({
                           onClick={() => setFocus(opt.id)}
                           whileTap={motionEnabled ? { y: 2 } : undefined}
                           transition={SPRINGS.snap}
-                          className={`min-h-[44px] flex-1 rounded-lg border-2 px-2.5 py-1.5 font-mono text-[11px] font-bold cursor-pointer ${
+                          className={`min-h-[44px] flex-1 rounded-xl border-2 px-2.5 py-1.5 font-display font-extrabold text-xs cursor-pointer ${
                             selected
                               ? activeClass
-                              : "border-chalk/35 bg-ink/30 text-chalk hover:bg-ink/60"
+                              : "border-chalk/30 bg-ink/30 text-chalk hover:bg-ink/55"
                           }`}
                         >
                           {opt.label}
@@ -446,7 +446,7 @@ function SchoolSwitcherContent({
               }}
               whileTap={motionEnabled ? { y: 2 } : undefined}
               transition={SPRINGS.snap}
-              className="w-full rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-4 py-2.5 font-display text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer hover:bg-ankara hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chalk"
+              className="w-full min-h-[48px] rounded-2xl border-2 border-danfo-lip border-b-4 bg-danfo text-ink px-4 py-2.5 font-display font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer hover:bg-ankara hover:border-ankara-lip focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chalk"
             >
               <span>
                 {copy.secondaryCta} ({CLASS_BAND_META[secondaryBand].short})

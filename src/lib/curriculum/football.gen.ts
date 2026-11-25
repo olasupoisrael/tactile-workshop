@@ -138,8 +138,8 @@ export function generateFootballProblems(
       nerdcTag: "NERDC P1-3 Missing Addends",
       topicLabel: { en: "Missing squad players", pcm: "Players wey remain" },
       prompt: {
-        en: `Squad needs ${total} players. ${onPitch} on pitch. How many more?`,
-        pcm: `Team need ${total} players. ${onPitch} don ready. How many remain?`,
+        en: `Squad needs ${total} players. ${onPitch} on pitch now. How many more players are needed?`,
+        pcm: `Team need ${total} players. ${onPitch} don ready on pitch. How many players remain?`,
       },
       hint: {
         en: `Count from ${onPitch} up to ${total}.`,
@@ -182,8 +182,8 @@ export function generateFootballProblems(
       nerdcTag: "NERDC P1-3 Comparing Bar Data",
       topicLabel: { en: "Goal difference chart", pcm: "Compare team goals" },
       prompt: {
-        en: `Read the chart. How many more Lions goals than Eagles?`,
-        pcm: `Check chart. How many goals Lions pass Eagles?`,
+        en: `Read the chart. How many more goals did the Lions score than the Eagles?`,
+        pcm: `Check the bar chart. How many goals Lions score pass Eagles?`,
       },
       hint: {
         en: `Subtract Eagles (${e}) from Lions (${l}).`,
@@ -1829,6 +1829,197 @@ export function generateFootballProblems(
     };
   };
 
+  const makeSssFuncComp = (): GeneratedProblem => {
+    const mode = rng.int(0, 1);
+    if (mode === 0) {
+      const a = rng.pick([2, 3, 4] as const);
+      const b = rng.pick([-3, -1, 2, 5] as const);
+      const c = rng.pick([1, 2, 3] as const);
+      const k = rng.pick([2, 3, 4] as const);
+      const gk = k * k + c;
+      const ans = a * gk + b;
+      const bStr = b >= 0 ? `+ ${b}` : `− ${Math.abs(b)}`;
+      return {
+        instanceId: nextId("fb-fcomp"),
+        worldId,
+        hostId,
+        band,
+        track: "core",
+        topicId: "fb-func-comp",
+        nerdcTag: "WAEC / IGCSE 0580 / SAT — Composite Functions fg(x)",
+        topicLabel: { en: "Composite & inverse f(x)", pcm: "Composite & inverse f(x)" },
+        prompt: {
+          en: `Given f(x) = ${a}x ${bStr} and g(x) = x² + ${c}, find the value of fg(${k}).`,
+          pcm: `If f(x) = ${a}x ${bStr} and g(x) = x² + ${c}, find composite value fg(${k}).`,
+        },
+        hint: {
+          en: `Work from the inside out: calculate g(${k}) first, then substitute that result into f(x).`,
+          pcm: `Start inside first: find g(${k}), then put that number inside f(x).`,
+        },
+        workingSteps: {
+          en: [
+            `Inside first: g(${k}) = ${k}² + ${c} = ${gk}.`,
+            `Then fg(${k}) = f(${gk}) = ${a}(${gk}) ${bStr} = ${ans}.`,
+          ],
+          pcm: [
+            `g(${k}) = ${k}² + ${c} = ${gk}.`,
+            `f(${gk}) = ${a}×${gk} ${bStr} = ${ans}.`,
+          ],
+        },
+        rightReaction: {
+          en: `fg(${k}) = ${ans}! Inside-out function composition nailed.`,
+          pcm: `fg(${k}) = ${ans} sharp! Inside-out order clean.`,
+        },
+        wrongReaction: {
+          en: `Remember fg(${k}) means f(g(${k})), NOT g(f(${k})) or f(${k}) × g(${k}).`,
+          pcm: `fg(${k}) mean f(g(${k})) — do g(${k}) first before f.`,
+        },
+        interaction: { kind: "keypad", answer: String(ans) },
+        displayAnswer: String(ans),
+      };
+    }
+
+    const xAns = rng.int(2, 8);
+    const a = rng.pick([2, 3, 4, 5] as const);
+    const b = rng.pick([-3, 2, 5, 7] as const);
+    const yVal = a * xAns + b;
+    const bStr = b >= 0 ? `+ ${b}` : `− ${Math.abs(b)}`;
+    return {
+      instanceId: nextId("fb-finv"),
+      worldId,
+      hostId,
+      band,
+      track: "core",
+      topicId: "fb-func-comp",
+      nerdcTag: "WAEC / IGCSE 0580 / SAT — Inverse Functions f⁻¹(x)",
+      topicLabel: { en: "Composite & inverse f(x)", pcm: "Composite & inverse f(x)" },
+      prompt: {
+        en: `For the function f(x) = ${a}x ${bStr}, find the inverse value f⁻¹(${yVal}).`,
+        pcm: `For function f(x) = ${a}x ${bStr}, find inverse value f⁻¹(${yVal}).`,
+      },
+      hint: {
+        en: `Finding f⁻¹(${yVal}) means solving ${a}x ${bStr} = ${yVal} for x.`,
+        pcm: `Set ${a}x ${bStr} = ${yVal} and solve for x.`,
+      },
+      workingSteps: {
+        en: [
+          `Set f(x) = ${yVal}: ${a}x ${bStr} = ${yVal}.`,
+          `${a}x = ${a * xAns} => x = ${xAns}, so f⁻¹(${yVal}) = ${xAns}.`,
+        ],
+        pcm: [
+          `${a}x ${bStr} = ${yVal} => ${a}x = ${a * xAns}.`,
+          `f⁻¹(${yVal}) = ${xAns}.`,
+        ],
+      },
+      rightReaction: {
+        en: `f⁻¹(${yVal}) = ${xAns}! Inverse mapping reversed cleanly.`,
+        pcm: `f⁻¹(${yVal}) = ${xAns} confirm! Inverse function sharp.`,
+      },
+      wrongReaction: {
+        en: `Do not substitute ${yVal} into ${a}x ${bStr}; solve ${a}x ${bStr} = ${yVal} instead.`,
+        pcm: `No put ${yVal} for x; solve ${a}x ${bStr} = ${yVal} find x.`,
+      },
+      interaction: { kind: "keypad", answer: String(xAns) },
+      displayAnswer: String(xAns),
+    };
+  };
+
+  const makeSssQuadNature = (): GeneratedProblem => {
+    const mode = rng.int(0, 1);
+    if (mode === 0) {
+      const cases = [
+        { a: 1, b: 6, k: 9 },
+        { a: 1, b: 8, k: 16 },
+        { a: 1, b: 10, k: 25 },
+        { a: 2, b: 8, k: 8 },
+        { a: 2, b: 12, k: 18 },
+        { a: 4, b: 12, k: 9 },
+      ] as const;
+      const c = rng.pick(cases);
+      const aStr = c.a === 1 ? "" : String(c.a);
+      return {
+        instanceId: nextId("fb-disc"),
+        worldId,
+        hostId,
+        band,
+        track: "further",
+        topicId: "fb-quad-nature",
+        nerdcTag: "WAEC Further / IGCSE 0606 / SAT — Quadratic Discriminant",
+        topicLabel: { en: "Discriminant & roots α, β", pcm: "Further: Roots α + β" },
+        prompt: {
+          en: `The quadratic equation ${aStr}x² − ${c.b}x + k = 0 has equal real roots. Find the constant k.`,
+          pcm: `Quadratic equation ${aStr}x² − ${c.b}x + k = 0 get equal real roots. Find k.`,
+        },
+        hint: {
+          en: `Equal (repeated) roots occur when the discriminant Δ = b² − 4ac = 0.`,
+          pcm: `For equal roots, set discriminant b² − 4ac = 0.`,
+        },
+        workingSteps: {
+          en: [
+            `Set b² − 4ac = 0: (−${c.b})² − 4(${c.a})(k) = 0.`,
+            `${c.b * c.b} = ${4 * c.a}k => k = ${c.k}.`,
+          ],
+          pcm: [
+            `${c.b}² − ${4 * c.a}k = 0.`,
+            `k = ${c.b * c.b} ÷ ${4 * c.a} = ${c.k}.`,
+          ],
+        },
+        rightReaction: {
+          en: `k = ${c.k}! Discriminant Δ = 0 tangent condition mastered.`,
+          pcm: `k = ${c.k} sharp! Discriminant b² = 4ac lock.`,
+        },
+        wrongReaction: {
+          en: `Use b² = 4ac: square ${c.b} to get ${c.b * c.b}, then divide by 4 × ${c.a} = ${4 * c.a}.`,
+          pcm: `Square ${c.b} get ${c.b * c.b}, then divide by ${4 * c.a}.`,
+        },
+        interaction: { kind: "keypad", answer: String(c.k) },
+        displayAnswer: String(c.k),
+      };
+    }
+
+    const s = rng.pick([4, 5, 6, 7] as const);
+    const p = rng.pick([2, 3, 5] as const);
+    const ans = s * s - 2 * p;
+    return {
+      instanceId: nextId("fb-roots"),
+      worldId,
+      hostId,
+      band,
+      track: "further",
+      topicId: "fb-quad-nature",
+      nerdcTag: "WAEC Further / IGCSE 0606 — Symmetric Quadratic Roots α, β",
+      topicLabel: { en: "Discriminant & roots α, β", pcm: "Further: Roots α + β" },
+      prompt: {
+        en: `If α and β are the roots of x² − ${s}x + ${p} = 0, find the value of α² + β².`,
+        pcm: `If α and β be roots of x² − ${s}x + ${p} = 0, find α² + β².`,
+      },
+      hint: {
+        en: `Read α + β = ${s} and αβ = ${p}, then use the identity α² + β² = (α + β)² − 2αβ.`,
+        pcm: `α + β = ${s} and αβ = ${p}. Use (α + β)² − 2αβ.`,
+      },
+      workingSteps: {
+        en: [
+          `From x² − ${s}x + ${p} = 0: α + β = ${s} and αβ = ${p}.`,
+          `α² + β² = (α + β)² − 2αβ = ${s}² − 2(${p}) = ${s * s} − ${2 * p} = ${ans}.`,
+        ],
+        pcm: [
+          `α + β = ${s}, αβ = ${p}.`,
+          `α² + β² = ${s * s} − ${2 * p} = ${ans}.`,
+        ],
+      },
+      rightReaction: {
+        en: `α² + β² = ${ans}! Vieta's root identities save messy surds.`,
+        pcm: `α² + β² = ${ans} confirm! Vieta identity sharp.`,
+      },
+      wrongReaction: {
+        en: `Remember (α + β)² = α² + 2αβ + β², so subtract 2αβ (${2 * p}) from ${s}².`,
+        pcm: `No forget minus 2αβ = ${2 * p} from (α + β)² = ${s * s}.`,
+      },
+      interaction: { kind: "keypad", answer: String(ans) },
+      displayAnswer: String(ans),
+    };
+  };
+
   const bank: Record<ClassBand, Record<string, () => GeneratedProblem>> = {
     p1_3: {
       "fb-tally-bar": makeP1Chart,
@@ -1852,8 +2043,10 @@ export function generateFootballProblems(
       "fb-quad-root": makeSssQuadratic,
       "fb-ap-term": makeSssAp,
       "fb-range-var": makeSssRangeVar,
+      "fb-func-comp": makeSssFuncComp,
       "fb-gp-series": makeSssGpSeries,
       "fb-poly-remainder": makeSssPolyRemainder,
+      "fb-quad-nature": makeSssQuadNature,
       "fb-calc-diff": makeSssCalcDiff,
       "fb-calc-int": makeSssCalcInt,
     },
@@ -1863,8 +2056,10 @@ export function generateFootballProblems(
     "fb-quad-root": "core",
     "fb-ap-term": "core",
     "fb-range-var": "core",
+    "fb-func-comp": "core",
     "fb-gp-series": "further",
     "fb-poly-remainder": "further",
+    "fb-quad-nature": "further",
     "fb-calc-diff": "further",
     "fb-calc-int": "further",
   };

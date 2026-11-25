@@ -51,10 +51,10 @@ export function useManipulativeFeedback(
 
   const containerToneClass =
     status === "correct"
-      ? "border-leaf border-solid bg-leaf/10"
+      ? "border-leaf border-b-leaf-lip border-solid bg-leaf/10"
       : status === "wrong"
-        ? "border-laterite border-dashed bg-laterite/10"
-        : "border-ink border-solid bg-chalk";
+        ? "border-laterite border-b-laterite-lip border-dashed bg-laterite/10"
+        : "border-line border-b-line-strong border-solid bg-surface-soft";
 
   return { scope, status, reduced, containerToneClass };
 }
@@ -81,8 +81,10 @@ export function InputFeedbackBadge({
       transition={reduced ? { duration: 0 } : SPRINGS.snap}
       aria-label={isCorrect ? "Correct answer" : "Try again"}
       data-testid={`input-feedback-${status}`}
-      className={`inline-flex items-center justify-center w-7 h-7 rounded-full border-2 border-ink shrink-0 ${
-        isCorrect ? "bg-leaf text-chalk" : "bg-laterite text-chalk"
+      className={`inline-flex items-center justify-center w-7 h-7 rounded-full border-2 shrink-0 ${
+        isCorrect
+          ? "border-leaf-lip bg-leaf text-chalk"
+          : "border-laterite-lip bg-laterite text-chalk"
       }`}
     >
       {isCorrect ? (

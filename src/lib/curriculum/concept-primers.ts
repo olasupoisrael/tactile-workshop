@@ -712,6 +712,153 @@ const TOPIC_PRIMERS: Record<string, ConceptPrimer> = {
     },
     examBadge: "WAEC Further Maths · Algebra",
   },
+  "mp-quant-apt": {
+    topicId: "mp-quant-apt",
+    title: { en: "Age Word Problems & Quantitative Rules", pcm: "Age Sum/Gap & Number Rules" },
+    bigIdea: {
+      en: "When you know the sum S and difference D of two ages, the older age is (S + D) ÷ 2. For symbol rules (a # b), test your rule on BOTH given examples before solving.",
+      pcm: "When you know sum S and gap D, older age na (S + D) ÷ 2. For number pattern, test your rule on both samples first.",
+    },
+    formulaLatex: "x + y = S, \\; x - y = D \\implies x = \\frac{S + D}{2}, \\quad y = \\frac{S - D}{2}",
+    workedExample: {
+      prompt: "Seyi is 6 years older than Tobi. Their ages sum to 24. Find Seyi's age.",
+      steps: [
+        "Add sum + gap: 24 + 6 = 30",
+        "Divide by 2: 30 ÷ 2 = 15 years (Tobi is 9; 15 + 9 = 24).",
+      ],
+    },
+    watchOut: {
+      en: "Never divide the sum by 2 and add the full gap — add (S + D) first, then divide by 2.",
+      pcm: "Add sum and gap first before you divide by 2.",
+    },
+    examBadge: "Common Entrance · SAT Foundations",
+  },
+  "mk-mixture-avg": {
+    topicId: "mk-mixture-avg",
+    title: { en: "Weighted Averages & Mixture Equations", pcm: "Weighted Mean & Mixture Balance" },
+    bigIdea: {
+      en: "Multiply each grade's quantity by its unit price to get total value, then divide by total mass.",
+      pcm: "Multiply each kg by im unit price first, add dem together, then divide by total kg.",
+    },
+    formulaLatex: "\\bar{p} = \\frac{m_1 p_1 + m_2 p_2}{m_1 + m_2}",
+    workedExample: {
+      prompt: "Blend 2 kg rice at ₦1,000/kg with 3 kg at ₦1,500/kg.",
+      steps: [
+        "Total cost = 2(1000) + 3(1500) = ₦6,500",
+        "Mixture price = ₦6,500 ÷ 5 kg = ₦1,300/kg",
+      ],
+    },
+    watchOut: {
+      en: "Unless masses are equal, the mixture price is NOT the simple midpoint (p₁ + p₂)/2.",
+      pcm: "When kg no equal, answer go shift closer to the heavier side.",
+    },
+    examBadge: "WAEC · GMAT · Digital SAT",
+  },
+  "fb-func-comp": {
+    topicId: "fb-func-comp",
+    title: { en: "Composite fg(x) & Inverse Functions f⁻¹(x)", pcm: "Composite & Inverse Functions" },
+    bigIdea: {
+      en: "For fg(k), evaluate the inner function g(k) first and feed that output into f. For f⁻¹(y), set f(x) = y and reverse the operations.",
+      pcm: "For fg(k), work from inside out: find g(k) first, then put am inside f. For f⁻¹(y), solve f(x) = y.",
+    },
+    formulaLatex: "fg(x) = f\\big(g(x)\\big), \\qquad f^{-1}(y) = x \\iff f(x) = y",
+    workedExample: {
+      prompt: "f(x) = 3x − 2, g(x) = x² + 1. Find fg(2).",
+      steps: [
+        "Inner first: g(2) = 2² + 1 = 5",
+        "Outer next: f(5) = 3(5) − 2 = 13",
+      ],
+    },
+    watchOut: {
+      en: "fg(x) means apply g FIRST then f — order matters, and f⁻¹(x) is the inverse function, NOT 1/f(x).",
+      pcm: "Do inner g(x) first, and remember f⁻¹(x) no mean 1 divide by f(x).",
+    },
+    examBadge: "WAEC · IGCSE 0580 · Digital SAT",
+  },
+  "fb-quad-nature": {
+    topicId: "fb-quad-nature",
+    title: { en: "Quadratic Discriminant & Symmetric Roots α, β", pcm: "Discriminant Δ & Roots α + β" },
+    bigIdea: {
+      en: "Equal real roots happen when Δ = b² − 4ac = 0. Without solving for α and β, read α + β = −b/a and αβ = c/a directly.",
+      pcm: "Equal roots mean b² − 4ac = 0. Also α + β = −b/a and αβ = c/a straight from the equation.",
+    },
+    formulaLatex: "\\Delta = b^2 - 4ac = 0, \\quad \\alpha + \\beta = -\\frac{b}{a}, \\quad \\alpha^2 + \\beta^2 = (\\alpha + \\beta)^2 - 2\\alpha\\beta",
+    workedExample: {
+      prompt: "Roots of x² − 5x + 3 = 0 are α, β. Find α² + β².",
+      steps: [
+        "α + β = 5 and αβ = 3",
+        "α² + β² = 5² − 2(3) = 25 − 6 = 19",
+      ],
+    },
+    watchOut: {
+      en: "Watch the sign on α + β = −b/a, and remember α² + β² subtracts 2αβ from (α + β)².",
+      pcm: "Flip sign for α + β = −b/a, and minus 2αβ from (α + β)².",
+    },
+    examBadge: "WAEC Further · IGCSE 0606 · SAT",
+  },
+  "ws-cyclic-tangent": {
+    topicId: "ws-cyclic-tangent",
+    title: { en: "Cyclic Quadrilaterals & Alternate Segment Theorem", pcm: "Cyclic Quad & Tangent-Chord Rule" },
+    bigIdea: {
+      en: "Opposite angles of a cyclic quadrilateral add up to 180°. The angle between a tangent and a chord equals the angle subtended by that chord in the alternate segment.",
+      pcm: "Opposite inside angles of cyclic quad add reach 180°. Tangent-chord angle equal the angle inside the opposite segment.",
+    },
+    formulaLatex: "\\angle A + \\angle C = 180^\\circ, \\qquad \\angle(\\text{tangent, chord}) = \\angle_{\\text{alternate segment}}",
+    workedExample: {
+      prompt: "In cyclic quad ABCD, ∠ABC = 74°. Find ∠ADC.",
+      steps: [
+        "Opposite angles sum to 180°",
+        "∠ADC = 180° − 74° = 106°",
+      ],
+    },
+    watchOut: {
+      en: "All 4 vertices of a cyclic quadrilateral must touch the circumference — do not confuse centre O with a circumference vertex.",
+      pcm: "Confirm say all 4 corners touch circle edge before using 180° rule.",
+    },
+    examBadge: "WAEC Core · Cambridge IGCSE 0580",
+  },
+  "sl-data-suff": {
+    topicId: "sl-data-suff",
+    title: { en: "GMAT Data Sufficiency Strategy", pcm: "Data Sufficiency Logic" },
+    bigIdea: {
+      en: "Test Statement (1) alone first, forgetting Statement (2). Then test Statement (2) alone, forgetting (1). Combine them ONLY if neither works alone!",
+      pcm: "Check (1) alone first, then check (2) alone. Only join both together if neither one fit answer am alone!",
+    },
+    formulaLatex: "\\text{Sufficient} \\iff \\text{Fixes ONE unique answer (no } \\pm \\text{ ambiguity)}",
+    workedExample: {
+      prompt: "Find x. (1) 2x = 10. (2) x² = 25.",
+      steps: [
+        "(1) gives x = 5 uniquely → Sufficient.",
+        "(2) gives x = 5 or x = −5 → Not sufficient alone.",
+      ],
+    },
+    watchOut: {
+      en: "Watch two famous traps: even powers (x² = 16 gives ±4) and scalar-multiple equations (2x + 2y = 20 repeats x + y = 10).",
+      pcm: "Watch two traps: x² = 16 get +4 and −4, and doubled equation no add new info.",
+    },
+    examBadge: "GMAT Quantitative · WAEC Logic",
+  },
+  "cl-work-rate": {
+    topicId: "cl-work-rate",
+    title: { en: "Combined Work & Inlet/Drain Pipe Rates", pcm: "Combined Work & Tank Pipe Rate" },
+    bigIdea: {
+      en: "Add fractions of the job completed per hour (1/a + 1/b), then flip the fraction to get total time. Subtract when a drain works against a tap.",
+      pcm: "Add how much work each person do in 1 hour (1/a + 1/b), then flip answer find time.",
+    },
+    formulaLatex: "\\frac{1}{t_{\\text{together}}} = \\frac{1}{a} + \\frac{1}{b} \\implies t = \\frac{ab}{a + b}",
+    workedExample: {
+      prompt: "Nurse A takes 3 h and Nurse B takes 6 h. Time working together?",
+      steps: [
+        "1/t = 1/3 + 1/6 = 3/6 = 1/2",
+        "t = 2 hours",
+      ],
+    },
+    watchOut: {
+      en: "Two helpers working together ALWAYS finish in less time than the faster helper alone!",
+      pcm: "Two people together must finish faster than the fastest person alone!",
+    },
+    examBadge: "WAEC · GMAT · Digital SAT · IGCSE",
+  },
 };
 
 function defaultFormulaForProblem(problem: GeneratedProblem): string {

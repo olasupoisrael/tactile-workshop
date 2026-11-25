@@ -54,14 +54,14 @@ export function FractionTrayInput({
         className={`rounded-2xl border-2 border-b-4 p-3 sm:p-3.5 flex flex-col gap-3 ${containerToneClass}`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="font-mono text-xs font-bold uppercase text-ink">
+          <span className="font-display font-extrabold text-xs text-ink/75">
             {lang === "pcm"
               ? `Tap ${itemLabel[lang]} slots`
               : `Tap ${itemLabel[lang]} pieces`}
           </span>
           <div className="flex items-center gap-2">
             <span
-              className="rounded-lg border-2 border-ink bg-danfo text-ink px-2.5 py-0.5 font-mono text-base font-bold"
+              className="rounded-xl border-2 border-danfo-lip bg-danfo text-ink px-3 py-0.5 font-mono text-base font-bold"
               data-testid="fraction-count"
             >
               {shadedCount}/{totalCells}
@@ -91,11 +91,11 @@ export function FractionTrayInput({
               whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
               transition={SPRINGS.snap}
               data-testid={`frac-cell-${idx}`}
-              className={`min-w-[44px] min-h-[52px] rounded-xl border-2 border-ink border-b-4 font-mono text-xs font-bold cursor-pointer flex flex-col items-center justify-center gap-0.5 ${on
+              className={`min-w-[44px] min-h-[52px] rounded-xl border-2 border-b-4 font-mono text-xs font-bold cursor-pointer flex flex-col items-center justify-center gap-0.5 ${on
                 ? status === "correct"
-                  ? "bg-leaf text-chalk"
-                  : "bg-danfo text-ink"
-                : "bg-chalk text-ink hover:bg-danfo/30"
+                  ? "border-leaf-lip bg-leaf text-chalk"
+                  : "border-danfo-lip bg-danfo text-ink"
+                : "border-line border-b-line-strong bg-surface text-ink hover:bg-danfo/25"
                 }`}
             >
               {on ? (
@@ -128,7 +128,7 @@ export function FractionTrayInput({
           onClick={() => setSelected(Array.from({ length: totalCells }, () => false))}
           whileTap={reduced ? undefined : { scale: 0.96, y: 1 }}
           transition={SPRINGS.snap}
-          className="min-w-[44px] min-h-[46px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink px-4 py-2 font-mono text-xs font-bold uppercase cursor-pointer disabled:opacity-40 hover:bg-ink hover:text-chalk"
+          className="min-w-[44px] min-h-[48px] rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface text-ink px-4 py-2 font-display font-extrabold text-xs cursor-pointer disabled:opacity-40 hover:bg-danfo/20"
         >
           {lang === "pcm" ? "Reset tray" : "Clear"}
         </motion.button>
@@ -139,7 +139,7 @@ export function FractionTrayInput({
           whileTap={reduced ? undefined : { scale: 0.96, y: 1 }}
           transition={SPRINGS.snap}
           data-testid="submit-answer"
-          className="min-w-[44px] min-h-[46px] rounded-xl border-2 border-ink border-b-4 bg-ink text-danfo px-5 py-2 font-display text-base cursor-pointer disabled:opacity-40 hover:bg-adire hover:text-chalk"
+          className="min-w-[140px] min-h-[48px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-6 py-2 font-display font-extrabold text-base cursor-pointer disabled:opacity-40 hover:bg-adire hover:border-adire-lip"
         >
           {lang === "pcm" ? "Check Tray" : "Check Fraction"}
         </motion.button>

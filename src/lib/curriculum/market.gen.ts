@@ -188,12 +188,12 @@ export function generateMarketProblems(
       topicLabel: { en: "Double or half price", pcm: "Double & half price" },
       prompt: isDouble
         ? {
-            en: `One cup costs ₦${shown}. How much for 2 cups?`,
-            pcm: `One cup na ₦${shown}. How much for 2 cup?`,
+            en: `One cup of garri costs ₦${shown}. How much do 2 cups cost?`,
+            pcm: `One cup garri na ₦${shown}. How much 2 cups go cost?`,
           }
         : {
-            en: `Full yam costs ₦${shown}. Find half the price.`,
-            pcm: `Full yam na ₦${shown}. Find half price.`,
+            en: `A full yam tuber costs ₦${shown}. What is half of that price?`,
+            pcm: `Full yam na ₦${shown}. Wetin be half of the price?`,
           },
       hint: isDouble
         ? {
@@ -385,8 +385,8 @@ export function generateMarketProblems(
       nerdcTag: "NERDC P4-6 Adding Fractions",
       topicLabel: { en: "Add rice fractions", pcm: "Add grain fraction" },
       prompt: {
-        en: `Mama mixes ${c.a} bag of beans with ${c.b} bag of rice. Total fraction?`,
-        pcm: `Mama join ${c.a} bag beans with ${c.b} bag rice. Total fraction?`,
+        en: `Mama mixes ${c.a} bag of beans with ${c.b} bag of rice. What is the total fraction of a bag?`,
+        pcm: `Mama join ${c.a} bag beans with ${c.b} bag rice. Wetin be the total fraction of a bag?`,
       },
       hint: {
         en: `Give both fractions a common bottom number (denominator) before adding tops.`,
@@ -584,8 +584,8 @@ export function generateMarketProblems(
       nerdcTag: "NERDC JSS Percentage Loss",
       topicLabel: { en: "Percentage loss", pcm: "Market loss %" },
       prompt: {
-        en: `Mama bought plantain crate for ₦${cp} and cleared it at ₦${sp}. Percentage loss?`,
-        pcm: `Mama buy plantain ₦${cp}, sell am quick at ₦${sp}. Find loss percentage.`,
+        en: `Mama bought a plantain crate for ₦${cp} and cleared it at ₦${sp}. What is the percentage loss?`,
+        pcm: `Mama buy plantain crate ₦${cp}, sell am quick at ₦${sp}. Wetin be the percentage loss?`,
       },
       hint: {
         en: `% loss = (Loss ÷ Cost price) × 100.`,
@@ -707,12 +707,12 @@ export function generateMarketProblems(
       topicLabel: { en: "2-year compound stock", pcm: "Compound profit 2yr" },
       prompt: isDepreciation
         ? {
-            en: `₦${principal} generator depreciates ${rate}% per year for 2 years. Value after 2 years?`,
-            pcm: `₦${principal} generator value drop ${rate}% every year for 2 years. New value?`,
+            en: `A ₦${principal} generator depreciates ${rate}% per year for 2 years. What is its value after 2 years?`,
+            pcm: `₦${principal} generator value drop ${rate}% every year for 2 years. Wetin be the value after 2 years?`,
           }
         : {
-            en: `₦${principal} stock grows ${rate}% per year compounded for 2 years. Final value?`,
-            pcm: `₦${principal} goods grow ${rate}% compound every year for 2 years. Final value?`,
+            en: `₦${principal} stock grows ${rate}% per year compounded for 2 years. What is the final value?`,
+            pcm: `₦${principal} goods grow ${rate}% compound every year for 2 years. Wetin be the final value?`,
           },
       hint: isDepreciation
         ? {
@@ -852,8 +852,8 @@ export function generateMarketProblems(
       nerdcTag: "NERDC SSS Commission & Earnings",
       topicLabel: { en: "Sales commission", pcm: "Agent commission pay" },
       prompt: {
-        en: `Agent earns ₦${basePay} base pay plus ${rate}% commission on ₦${sales} sales. Total pay?`,
-        pcm: `Agent collect ₦${basePay} base plus ${rate}% commission on ₦${sales} sales. Total pay?`,
+        en: `An agent earns ₦${basePay} base pay plus ${rate}% commission on ₦${sales} sales. What is the agent's total pay?`,
+        pcm: `Agent collect ₦${basePay} base plus ${rate}% commission on ₦${sales} sales. Wetin be the total pay?`,
       },
       hint: {
         en: `Find ${rate}% of ₦${sales} first, then add ₦${basePay}.`,
@@ -1516,6 +1516,114 @@ export function generateMarketProblems(
     };
   };
 
+  const makeSssMixtureAvg = (): GeneratedProblem => {
+    const mode = rng.int(0, 1);
+    if (mode === 0) {
+      const m1 = rng.pick([2, 3] as const);
+      const m2 = 5 - m1;
+      const p1 = rng.pick([800, 1000, 1200] as const);
+      const step = rng.pick([100, 150, 200] as const);
+      const p2 = p1 + 5 * step;
+      const totalCost = m1 * p1 + m2 * p2;
+      const avgPrice = totalCost / 5;
+      return {
+        instanceId: nextId("mk-mix"),
+        worldId,
+        hostId,
+        band,
+        track: "core",
+        topicId: "mk-mixture-avg",
+        nerdcTag: "WAEC / GMAT / SAT — Mixtures & Weighted Averages",
+        topicLabel: { en: "Mixtures & weighted mean", pcm: "Mixture & average price" },
+        prompt: {
+          en: `Mama blends ${m1} kg of rice at ₦${p1}/kg with ${m2} kg of Ofada rice at ₦${p2}/kg. What is the mixture price per kg?`,
+          pcm: `Mama mix ${m1} kg rice at ₦${p1}/kg with ${m2} kg Ofada rice at ₦${p2}/kg. Wetin be price per kg of the mix?`,
+        },
+        hint: {
+          en: `Compute total cost (${m1}×₦${p1} + ${m2}×₦${p2}), then divide by total mass (${m1 + m2} kg).`,
+          pcm: `Find full cost (${m1}×₦${p1} + ${m2}×₦${p2}), then divide by ${m1 + m2} kg.`,
+        },
+        workingSteps: {
+          en: [
+            `Total value = (${m1} × ₦${p1}) + (${m2} × ₦${p2}) = ₦${totalCost}.`,
+            `Weighted price = ₦${totalCost} ÷ 5 kg = ₦${avgPrice}/kg.`,
+          ],
+          pcm: [
+            `Total value = ₦${totalCost} for 5 kg.`,
+            `Price per kg = ₦${totalCost} ÷ 5 = ₦${avgPrice}.`,
+          ],
+        },
+        rightReaction: {
+          en: `₦${avgPrice}/kg exact! Weighted average accounts for unequal weights.`,
+          pcm: `₦${avgPrice}/kg sharp! Weighted mean clean.`,
+        },
+        wrongReaction: {
+          en: `Do not simply average ₦${p1} and ₦${p2}; weight each price by its mass first.`,
+          pcm: `No just average two prices; multiply each price by kg first.`,
+        },
+        diagram: {
+          kind: "market-crate",
+          items: [
+            { label: { en: `${m1} kg Grade A`, pcm: `${m1} kg Grade A` }, value: `₦${p1}/kg`, accent: "danfo" },
+            { label: { en: `${m2} kg Ofada`, pcm: `${m2} kg Ofada` }, value: `₦${p2}/kg`, accent: "leaf" },
+          ],
+        },
+        interaction: { kind: "keypad", answer: String(avgPrice), unit: "₦" },
+        displayAnswer: `₦${avgPrice}`,
+      };
+    }
+
+    const cases = [
+      { m1: 6, p1: 200, p2: 500, target: 300, ans: 3 },
+      { m1: 8, p1: 200, p2: 500, target: 300, ans: 4 },
+      { m1: 6, p1: 200, p2: 500, target: 350, ans: 6 },
+      { m1: 4, p1: 200, p2: 500, target: 400, ans: 8 },
+      { m1: 5, p1: 300, p2: 600, target: 400, ans: 2.5 },
+      { m1: 6, p1: 300, p2: 600, target: 400, ans: 3 },
+      { m1: 5, p1: 300, p2: 600, target: 450, ans: 5 },
+    ] as const;
+    const clean = cases.filter((c) => Number.isInteger(c.ans));
+    const c = rng.pick(clean);
+    return {
+      instanceId: nextId("mk-mixx"),
+      worldId,
+      hostId,
+      band,
+      track: "core",
+      topicId: "mk-mixture-avg",
+      nerdcTag: "WAEC / GMAT / SAT — Mixture Ratio Equations",
+      topicLabel: { en: "Mixtures & weighted mean", pcm: "Mixture & average price" },
+      prompt: {
+        en: `How many kg of ₦${c.p2}/kg garri must be mixed with ${c.m1} kg of ₦${c.p1}/kg garri to get a blend worth ₦${c.target}/kg?`,
+        pcm: `How many kg of ₦${c.p2}/kg garri Mama go mix with ${c.m1} kg of ₦${c.p1}/kg garri to get ₦${c.target}/kg blend?`,
+      },
+      hint: {
+        en: `Set total cost ${c.p1}(${c.m1}) + ${c.p2}x equal to ${c.target}(${c.m1} + x) and solve for x.`,
+        pcm: `Set ${c.p1}×${c.m1} + ${c.p2}x = ${c.target}(${c.m1} + x), solve for x.`,
+      },
+      workingSteps: {
+        en: [
+          `${c.p1 * c.m1} + ${c.p2}x = ${c.target * c.m1} + ${c.target}x.`,
+          `${c.p2 - c.target}x = ${(c.target - c.p1) * c.m1} => x = ${c.ans} kg.`,
+        ],
+        pcm: [
+          `${c.p2 - c.target}x = ${(c.target - c.p1) * c.m1}.`,
+          `x = ${c.ans} kg.`,
+        ],
+      },
+      rightReaction: {
+        en: `${c.ans} kg exact! Classic WAEC, SAT & GMAT mixture equation solved.`,
+        pcm: `${c.ans} kg sharp! Mixture algebra lock.`,
+      },
+      wrongReaction: {
+        en: `Equate (${c.p2} − ${c.target})x = (${c.target} − ${c.p1}) × ${c.m1} so gains and drops balance.`,
+        pcm: `Balance price gap: (${c.p2} − ${c.target})x = (${c.target} − ${c.p1}) × ${c.m1}.`,
+      },
+      interaction: { kind: "keypad", answer: String(c.ans), unit: "kg" },
+      displayAnswer: `${c.ans} kg`,
+    };
+  };
+
   const bank: Record<ClassBand, Record<string, () => GeneratedProblem>> = {
     p1_3: {
       "mk-tray-frac": makeP1Fraction,
@@ -1539,6 +1647,7 @@ export function generateMarketProblems(
       "mk-compound-pct": makeSssCompound,
       "mk-vat-reverse": makeSssVat,
       "mk-commission-pct": makeSssCommission,
+      "mk-mixture-avg": makeSssMixtureAvg,
       "mk-indices-log": makeSssIndicesLog,
       "mk-surds-rational": makeSssSurds,
     },
@@ -1548,6 +1657,7 @@ export function generateMarketProblems(
     "mk-compound-pct": "core",
     "mk-vat-reverse": "core",
     "mk-commission-pct": "core",
+    "mk-mixture-avg": "core",
     "mk-indices-log": "further",
     "mk-surds-rational": "further",
   };

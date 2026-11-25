@@ -42,8 +42,8 @@ export function generateSolarLabProblems(
       nerdcTag: "NERDC P1-3 Place Value (H, T, U)",
       topicLabel: { en: "Battery cell place value", pcm: "Hundreds, tens, units" },
       prompt: {
-        en: `${hundreds} hundreds, ${tens} tens, ${ones} units of cells. Total cells?`,
-        pcm: `${hundreds} hundred, ${tens} tens, ${ones} unit cells. Write total number.`,
+        en: `A solar rack has ${hundreds} hundreds, ${tens} tens, ${ones} units of cells. How many cells is that in total?`,
+        pcm: `Rack get ${hundreds} hundred, ${tens} tens, ${ones} unit cells. How many cells be the total?`,
       },
       hint: {
         en: `Put Hundreds, Tens, and Units digits in order.`,
@@ -270,8 +270,8 @@ export function generateSolarLabProblems(
       nerdcTag: "NERDC P4-6 Lowest Common Multiple (LCM)",
       topicLabel: { en: "Inverter blink LCM", pcm: "Two light blink LCM" },
       prompt: {
-        en: `Light A blinks every ${a} s and Light B every ${b} s. Together again in?`,
-        pcm: `Light A blink every ${a} s, Light B every ${b} s. When two light blink same time again?`,
+        en: `Light A blinks every ${a} s and Light B every ${b} s. After how many seconds will they blink together again?`,
+        pcm: `Light A blink every ${a} s, Light B every ${b} s. After how many seconds dem go blink together again?`,
       },
       hint: {
         en: `List multiples of ${a} and ${b} until you hit the first match.`,
@@ -329,8 +329,8 @@ export function generateSolarLabProblems(
       nerdcTag: "NERDC P4-6 Highest Common Factor (HCF)",
       topicLabel: { en: "Pack solar kits (HCF)", pcm: "Largest pack (HCF)" },
       prompt: {
-        en: `Pack ${a} bulbs and ${b} wires equally with no spare. Greatest pack count?`,
-        pcm: `Share ${a} bulb and ${b} wire inside equal pack, nothing remain. Biggest pack count?`,
+        en: `Pack ${a} bulbs and ${b} wires equally into identical kits with no spare. What is the greatest number of kits?`,
+        pcm: `Share ${a} bulbs and ${b} wires inside equal kits, nothing remain. Wetin be the biggest kit count?`,
       },
       hint: {
         en: `Find the highest factor dividing both ${a} and ${b} cleanly.`,
@@ -1141,8 +1141,8 @@ export function generateSolarLabProblems(
       nerdcTag: "NERDC SSS Probability as Exact Fraction",
       topicLabel: { en: "Probability fraction", pcm: "Chance fraction (a/b)" },
       prompt: {
-        en: `Crate holds ${c.k} 12V cells and ${other} 24V cells. Probability of picking 12V? (Enter a/b)`,
-        pcm: `Crate get ${c.k} 12V cell and ${other} 24V cell. Probability to pick 12V? (Type a/b)`,
+        en: `A crate holds ${c.k} 12V cells and ${other} 24V cells. What is the probability of picking a 12V cell? (Enter a/b)`,
+        pcm: `Crate get ${c.k} 12V cells and ${other} 24V cells. Wetin be the probability to pick 12V cell? (Type a/b)`,
       },
       hint: {
         en: `Add both groups to find total cells, then write favourable over total.`,
@@ -1253,8 +1253,8 @@ export function generateSolarLabProblems(
         nerdcTag: "NERDC Further Maths — Combinations (ⁿCᵣ)",
         topicLabel: { en: "Permutations & combinations", pcm: "Further: ⁿPᵣ & ⁿCᵣ" },
         prompt: {
-          en: `Select a team of ${c.r} sensors from ${c.n} (order ignores). Compute ^${c.n}C_${c.r}.`,
-          pcm: `Pick ${c.r} sensor from ${c.n} (order no matter). Find ^${c.n}C_${c.r}.`,
+          en: `Select a team of ${c.r} sensors from ${c.n} (order does not matter). Compute ^${c.n}C_${c.r}.`,
+          pcm: `Pick ${c.r} sensors from ${c.n} (order no matter). Find ^${c.n}C_${c.r}.`,
         },
         hint: {
           en: `Use ⁿCᵣ = n! / (r!(n − r)!). Divide ^${c.n}P_${c.r} by ${c.r}!.`,
@@ -1753,6 +1753,214 @@ export function generateSolarLabProblems(
     };
   };
 
+  const makeSssDataSuff = (): GeneratedProblem => {
+    const OPT_1 = {
+      en: "(1) alone is sufficient, (2) alone is not",
+      pcm: "(1) alone reach, (2) alone no reach",
+    };
+    const OPT_2 = {
+      en: "(2) alone is sufficient, (1) alone is not",
+      pcm: "(2) alone reach, (1) alone no reach",
+    };
+    const OPT_BOTH = {
+      en: "Both (1) and (2) together are sufficient",
+      pcm: "Both (1) and (2) join together reach",
+    };
+    const OPT_NEITHER = {
+      en: "Neither statement is sufficient, even together",
+      pcm: "Even if you join both, dem still no reach",
+    };
+
+    const mode = rng.int(0, 3);
+    if (mode === 0) {
+      const k = rng.pick([4, 5, 6, 7] as const);
+      const { options: opts, correctId } = buildChoices(rng, OPT_1, [
+        OPT_2,
+        OPT_BOTH,
+        OPT_NEITHER,
+      ]);
+      return {
+        instanceId: nextId("sl-ds1"),
+        worldId,
+        hostId,
+        band,
+        track: "core",
+        topicId: "sl-data-suff",
+        nerdcTag: "WAEC / GMAT / SAT — Data Sufficiency Reasoning",
+        topicLabel: { en: "GMAT data sufficiency", pcm: "Data sufficiency logic" },
+        prompt: {
+          en: `Data Sufficiency — What is the exact value of x? (1) 2x + 3 = ${2 * k + 3}. (2) x² = ${k * k}.`,
+          pcm: `Data Sufficiency — Wetin be the exact value of x? (1) 2x + 3 = ${2 * k + 3}. (2) x² = ${k * k}.`,
+        },
+        hint: {
+          en: `Test each statement separately: does x² = ${k * k} give ONE unique value, or both +${k} and −${k}?`,
+          pcm: `Check each one alone: x² = ${k * k} fit be +${k} or −${k}, so e no give single answer.`,
+        },
+        workingSteps: {
+          en: [
+            `Statement (1) gives 2x = ${2 * k} => x = ${k} uniquely (sufficient).`,
+            `Statement (2) gives x = ${k} or x = −${k} (two values, not sufficient).`,
+          ],
+          pcm: [
+            `(1) give single answer x = ${k} (sufficient).`,
+            `(2) give +${k} or −${k} (no reach alone).`,
+          ],
+        },
+        rightReaction: {
+          en: `Spot-on GMAT logic! x² = ${k * k} hides ±${k}, whereas (1) pins down x = ${k}.`,
+          pcm: `GMAT logic sharp! (1) alone lock x = ${k} clean.`,
+        },
+        wrongReaction: {
+          en: `Watch the classic GMAT trap: x² = ${k * k} allows BOTH +${k} and −${k}, so (2) alone is insufficient.`,
+          pcm: `Watch trap: x² = ${k * k} fit be +${k} or −${k}, so (2) alone no reach.`,
+        },
+        interaction: { kind: "choice", options: opts, correctId },
+        displayAnswer: OPT_1.en,
+      };
+    }
+
+    if (mode === 1) {
+      const a = rng.pick([3, 4, 5] as const);
+      const b = rng.pick([6, 7, 8] as const);
+      const { options: opts, correctId } = buildChoices(rng, OPT_2, [
+        OPT_1,
+        OPT_BOTH,
+        OPT_NEITHER,
+      ]);
+      return {
+        instanceId: nextId("sl-ds2"),
+        worldId,
+        hostId,
+        band,
+        track: "core",
+        topicId: "sl-data-suff",
+        nerdcTag: "WAEC / GMAT / SAT — Data Sufficiency Linear Bundles",
+        topicLabel: { en: "GMAT data sufficiency", pcm: "Data sufficiency logic" },
+        prompt: {
+          en: `Data Sufficiency — Find p + q. (1) 2p = ${2 * a}. (2) 3p + 3q = ${3 * (a + b)}.`,
+          pcm: `Data Sufficiency — Find p + q. (1) 2p = ${2 * a}. (2) 3p + 3q = ${3 * (a + b)}.`,
+        },
+        hint: {
+          en: `Can you divide Statement (2) directly by 3 to get p + q without needing p alone?`,
+          pcm: `Divide (2) by 3 straight — e give p + q = ${a + b} without needing (1)!`,
+        },
+        workingSteps: {
+          en: [
+            `Statement (1) gives p = ${a} but tells nothing about q (not sufficient).`,
+            `Statement (2) divided by 3 gives p + q = ${a + b} directly (sufficient alone).`,
+          ],
+          pcm: [
+            `(1) no mention q at all.`,
+            `Divide (2) by 3 => p + q = ${a + b} straight!`,
+          ],
+        },
+        rightReaction: {
+          en: `Clean GMAT deduction! Statement (2) alone yields p + q = ${a + b} by dividing by 3.`,
+          pcm: `Deduction sharp! (2) alone give p + q = ${a + b}.`,
+        },
+        wrongReaction: {
+          en: `You do NOT need both statements — dividing 3p + 3q = ${3 * (a + b)} by 3 already gives p + q!`,
+          pcm: `No join both when (2) alone divide by 3 don give p + q!`,
+        },
+        interaction: { kind: "choice", options: opts, correctId },
+        displayAnswer: OPT_2.en,
+      };
+    }
+
+    if (mode === 2) {
+      const x = rng.pick([6, 7, 9] as const);
+      const y = rng.pick([2, 3, 4] as const);
+      const { options: opts, correctId } = buildChoices(rng, OPT_BOTH, [
+        OPT_1,
+        OPT_2,
+        OPT_NEITHER,
+      ]);
+      return {
+        instanceId: nextId("sl-dsb"),
+        worldId,
+        hostId,
+        band,
+        track: "core",
+        topicId: "sl-data-suff",
+        nerdcTag: "WAEC / GMAT / SAT — Data Sufficiency Simultaneous Systems",
+        topicLabel: { en: "GMAT data sufficiency", pcm: "Data sufficiency logic" },
+        prompt: {
+          en: `Data Sufficiency — What is current x? (1) x + y = ${x + y}. (2) x − y = ${x - y}.`,
+          pcm: `Data Sufficiency — Wetin be current x? (1) x + y = ${x + y}. (2) x − y = ${x - y}.`,
+        },
+        hint: {
+          en: `Each equation alone has two unknowns, while adding (1) and (2) eliminates y.`,
+          pcm: `One line alone get two unknowns, but adding (1) + (2) comot y.`,
+        },
+        workingSteps: {
+          en: [
+            `Neither (1) nor (2) alone fixes x because y can vary.`,
+            `Together: add (1) + (2) => 2x = ${2 * x} => x = ${x} uniquely.`,
+          ],
+          pcm: [
+            `Alone, each line get two letters.`,
+            `Join both: 2x = ${2 * x} => x = ${x}.`,
+          ],
+        },
+        rightReaction: {
+          en: `Both together sufficient! Two independent linear equations fix x = ${x}.`,
+          pcm: `Both join together reach! x = ${x} lock.`,
+        },
+        wrongReaction: {
+          en: `One equation with two variables cannot fix x alone, while both independent lines solve x = ${x}.`,
+          pcm: `One line alone no fit solve two letters; join (1) and (2) together.`,
+        },
+        interaction: { kind: "choice", options: opts, correctId },
+        displayAnswer: OPT_BOTH.en,
+      };
+    }
+
+    const s = rng.pick([10, 12, 15] as const);
+    const { options: opts, correctId } = buildChoices(rng, OPT_NEITHER, [
+      OPT_1,
+      OPT_2,
+      OPT_BOTH,
+    ]);
+    return {
+      instanceId: nextId("sl-dsn"),
+      worldId,
+      hostId,
+      band,
+      track: "core",
+      topicId: "sl-data-suff",
+      nerdcTag: "WAEC / GMAT / SAT — Data Sufficiency Dependent Equations",
+      topicLabel: { en: "GMAT data sufficiency", pcm: "Data sufficiency logic" },
+      prompt: {
+        en: `Data Sufficiency — What is the value of x? (1) x + y = ${s}. (2) 2x + 2y = ${2 * s}.`,
+        pcm: `Data Sufficiency — Wetin be x? (1) x + y = ${s}. (2) 2x + 2y = ${2 * s}.`,
+      },
+      hint: {
+        en: `Divide Statement (2) by 2 — does it give new information, or the exact same equation as (1)?`,
+        pcm: `Divide (2) by 2 — na the exact same line as (1)!`,
+      },
+      workingSteps: {
+        en: [
+          `Dividing (2) by 2 gives x + y = ${s}, identical to Statement (1).`,
+          `Even together, infinitely many pairs (x, y) satisfy x + y = ${s}.`,
+        ],
+        pcm: [
+          `(2) na just 2 × (1), no new info.`,
+          `Plenty x and y still fit, so neither reach.`,
+        ],
+      },
+      rightReaction: {
+        en: `Sharp eye! Dependent equations carry zero new information, so neither is sufficient.`,
+        pcm: `Eye sharp! Same equation twice no fit lock x.`,
+      },
+      wrongReaction: {
+        en: `Always check if two equations are multiples of each other: 2x + 2y = ${2 * s} is just 2(x + y = ${s}).`,
+        pcm: `2x + 2y = ${2 * s} na just double of x + y = ${s}, so e no solve x.`,
+      },
+      interaction: { kind: "choice", options: opts, correctId },
+      displayAnswer: OPT_NEITHER.en,
+    };
+  };
+
   const bank: Record<ClassBand, Record<string, () => GeneratedProblem>> = {
     p1_3: {
       "sl-place-value": makeP1PlaceValue,
@@ -1776,6 +1984,7 @@ export function generateSolarLabProblems(
       "sl-venn-sets": makeSssVenn,
       "sl-matrix-det": makeSssMatrix,
       "sl-prob-grid": makeSssProbGrid,
+      "sl-data-suff": makeSssDataSuff,
       "sl-perm-comb": makeSssPermComb,
       "sl-matrix-inv": makeSssMatrixInv,
       "sl-logic-truth": makeSssLogicTruth,
@@ -1786,6 +1995,7 @@ export function generateSolarLabProblems(
     "sl-venn-sets": "core",
     "sl-matrix-det": "core",
     "sl-prob-grid": "core",
+    "sl-data-suff": "core",
     "sl-perm-comb": "further",
     "sl-matrix-inv": "further",
     "sl-logic-truth": "further",

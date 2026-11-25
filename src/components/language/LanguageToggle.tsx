@@ -35,7 +35,7 @@ export function LanguageToggle({ compact = false }: { compact?: boolean }) {
               setUiLanguage(e.target.value);
             }
           }}
-          className="appearance-none rounded-xl border-2 border-b-4 border-ink bg-chalk text-ink pl-2.5 pr-7 py-1 min-h-[36px] font-mono text-xs font-bold cursor-pointer hover:bg-danfo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire"
+          className="appearance-none rounded-xl border-2 border-b-4 border-line border-b-line-strong bg-surface text-ink pl-2.5 pr-7 py-1 min-h-[36px] font-display font-extrabold text-xs cursor-pointer hover:bg-danfo/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire"
         >
           {UI_LANGUAGES.map((code) => (
             <option key={code} value={code}>
@@ -79,10 +79,10 @@ export function LanguageToggle({ compact = false }: { compact?: boolean }) {
             key={code}
             value={code}
             data-testid={`language-toggle-${code}`}
-            className={`rounded-xl border-2 border-b-4 border-ink px-2.5 py-1.5 min-h-[36px] font-mono text-xs font-bold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${
+            className={`rounded-xl border-2 border-b-4 px-2.5 py-1.5 min-h-[36px] font-display font-extrabold text-xs cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${
               active
-                ? "bg-adire text-chalk"
-                : "bg-chalk text-ink hover:bg-danfo"
+                ? "border-adire-lip bg-adire text-chalk"
+                : "border-line border-b-line-strong bg-surface text-ink hover:bg-danfo/25"
             }`}
           >
             {UI_LANGUAGE_LABELS[code]}

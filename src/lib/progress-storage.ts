@@ -64,7 +64,7 @@ export const CLASS_BAND_META: Record<ClassBand, ClassBandMeta> = {
     label: { en: "Primary 1-3", pcm: "Primary 1-3" },
     track: { en: "Foundations · Ages 6-8", pcm: "Foundations · Ages 6-8" },
     avatarSize: "child",
-    maxWords: 12,
+    maxWords: 18,
   },
   p4_6: {
     id: "p4_6",
@@ -72,7 +72,7 @@ export const CLASS_BAND_META: Record<ClassBand, ClassBandMeta> = {
     label: { en: "Primary 4-6", pcm: "Primary 4-6" },
     track: { en: "Common Entrance · Ages 9-11", pcm: "Common Entrance · Ages 9-11" },
     avatarSize: "child",
-    maxWords: 18,
+    maxWords: 26,
   },
   jss: {
     id: "jss",
@@ -80,7 +80,7 @@ export const CLASS_BAND_META: Record<ClassBand, ClassBandMeta> = {
     label: { en: "JSS 1-3", pcm: "JSS 1-3" },
     track: { en: "BECE Track · Ages 12-14", pcm: "BECE Track · Ages 12-14" },
     avatarSize: "adult",
-    maxWords: 25,
+    maxWords: 34,
   },
   sss: {
     id: "sss",
@@ -88,7 +88,7 @@ export const CLASS_BAND_META: Record<ClassBand, ClassBandMeta> = {
     label: { en: "SSS 1-3", pcm: "SSS 1-3" },
     track: { en: "WAEC Track · Ages 15-17", pcm: "WAEC Track · Ages 15-17" },
     avatarSize: "adult",
-    maxWords: 25,
+    maxWords: 40,
   },
 };
 

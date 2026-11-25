@@ -92,16 +92,16 @@ export function ConceptPrimerModal({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={still ? undefined : { opacity: 0, y: 12, scale: 0.98 }}
             transition={SPRINGS.panel}
-            className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border-2 border-ink border-b-4 bg-chalk text-ink p-4 sm:p-6 flex flex-col gap-4"
+            className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface text-ink p-4 sm:p-6 flex flex-col gap-4"
           >
-            <div className="flex items-start justify-between gap-3 border-b-2 border-ink/15 pb-3">
+            <div className="flex items-start justify-between gap-3 border-b-2 border-line pb-3">
               <div className="flex flex-col gap-1 min-w-0">
-                <span className="w-fit rounded-full border-2 border-ink bg-danfo text-ink px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase">
+                <span className="w-fit rounded-full border border-danfo-lip bg-danfo/30 text-ink px-2.5 py-0.5 font-display font-extrabold text-[11px]">
                   {primer.examBadge}
                 </span>
                 <h2
                   id="concept-primer-title"
-                  className="font-display text-lg sm:text-2xl leading-tight"
+                  className="font-display font-black text-lg sm:text-2xl leading-tight"
                 >
                   {primer.title[lang]}
                 </h2>
@@ -112,8 +112,10 @@ export function ConceptPrimerModal({
                   type="button"
                   onClick={handleListen}
                   aria-pressed={speaking}
-                  className={`min-h-[44px] rounded-xl border-2 border-ink px-3 py-1.5 font-mono text-xs font-bold uppercase cursor-pointer ${
-                    speaking ? "bg-adire text-chalk" : "bg-chalk text-ink hover:bg-danfo"
+                  className={`min-h-[44px] rounded-xl border-2 border-b-4 px-3 py-1.5 font-display font-extrabold text-xs cursor-pointer ${
+                    speaking
+                      ? "border-adire-lip bg-adire text-chalk"
+                      : "border-danfo-lip bg-danfo text-ink hover:bg-ankara hover:border-ankara-lip"
                   }`}
                 >
                   {speaking ? copy.stopListeningLabel : copy.listenLabel}
@@ -128,17 +130,17 @@ export function ConceptPrimerModal({
                   }}
                   aria-label="Close concept guide"
                   data-testid="concept-primer-close"
-                  className="min-h-[44px] min-w-[44px] rounded-xl border-2 border-ink bg-chalk text-ink font-mono text-sm font-bold cursor-pointer hover:bg-ink hover:text-danfo"
+                  className="min-h-[44px] min-w-[44px] rounded-xl border-2 border-line border-b-4 border-b-line-strong bg-surface-soft text-ink font-display font-extrabold text-sm cursor-pointer hover:bg-danfo/25"
                 >
-                  X
+                  ✕
                 </button>
               </div>
             </div>
 
             {/* Big Idea */}
-            <div className="rounded-xl border-2 border-ink bg-danfo/20 p-3.5 flex flex-col gap-1">
-              <span className="font-mono text-[11px] font-bold uppercase text-ink/75">
-                Big Idea
+            <div className="rounded-2xl border-2 border-danfo-lip bg-danfo/15 p-3.5 flex flex-col gap-1">
+              <span className="font-display font-extrabold text-xs text-ink/75">
+                Why It Works
               </span>
               <p className="text-sm sm:text-base font-bold leading-snug">
                 <MathText text={primer.bigIdea[lang]} />
@@ -146,18 +148,18 @@ export function ConceptPrimerModal({
             </div>
 
             {/* Key Formula in KaTeX */}
-            <div className="rounded-xl border-2 border-ink bg-adire text-chalk p-4 flex flex-col gap-2">
-              <span className="font-mono text-[11px] font-bold uppercase text-danfo">
+            <div className="rounded-2xl border-2 border-adire-lip bg-adire text-chalk p-4 flex flex-col gap-2">
+              <span className="font-display font-extrabold text-xs text-danfo">
                 Key Formula / Rule
               </span>
-              <div className="bg-chalk text-ink rounded-lg border-2 border-ink px-3 py-3 text-center overflow-x-auto">
+              <div className="bg-surface text-ink rounded-xl border border-line px-3 py-3 text-center overflow-x-auto">
                 <MathFormula latex={primer.formulaLatex} displayMode />
               </div>
             </div>
 
             {/* Worked Example */}
-            <div className="rounded-xl border-2 border-ink bg-chalk p-3.5 flex flex-col gap-2">
-              <span className="font-mono text-[11px] font-bold uppercase text-ink/75">
+            <div className="rounded-2xl border-2 border-line bg-surface-soft p-3.5 flex flex-col gap-2">
+              <span className="font-display font-extrabold text-xs text-adire">
                 Worked Example
               </span>
               <p className="text-sm font-bold">
@@ -166,10 +168,10 @@ export function ConceptPrimerModal({
               <ol className="flex flex-col gap-1.5">
                 {primer.workedExample.steps.map((step, idx) => (
                   <li key={idx} className="flex items-start gap-2 text-sm">
-                    <span className="w-5 h-5 rounded-full border-2 border-ink bg-leaf text-chalk font-mono text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                    <span className="w-5 h-5 rounded-full bg-leaf text-chalk font-mono text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                       {idx + 1}
                     </span>
-                    <span className="leading-snug">
+                    <span className="leading-snug font-bold">
                       <MathText text={step} />
                     </span>
                   </li>
@@ -178,9 +180,9 @@ export function ConceptPrimerModal({
             </div>
 
             {/* Exam Watch-out */}
-            <div className="rounded-xl border-2 border-ink border-l-8 border-l-laterite bg-chalk p-3 flex flex-col gap-0.5">
-              <span className="font-mono text-[11px] font-bold uppercase text-laterite">
-                Common Mistake to Avoid
+            <div className="rounded-2xl border-2 border-line border-l-8 border-l-laterite bg-surface-soft p-3.5 flex flex-col gap-0.5">
+              <span className="font-display font-extrabold text-xs text-laterite">
+                Common Exam Trap to Avoid
               </span>
               <p className="text-sm font-bold">
                 <MathText text={primer.watchOut[lang]} />
@@ -195,7 +197,7 @@ export function ConceptPrimerModal({
                   setSpeaking(false);
                   onClose();
                 }}
-                className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-ink text-danfo px-5 py-2 font-display text-sm uppercase cursor-pointer hover:bg-adire hover:text-chalk"
+                className="min-h-[48px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-6 py-2 font-display font-extrabold text-sm cursor-pointer hover:bg-adire hover:border-adire-lip"
               >
                 Got it — Back to Question
               </button>

@@ -137,7 +137,7 @@ export function SettingsMenu({
             <div className="flex flex-col gap-2">
               <span
                 id="settings-lang-label"
-                className="font-mono text-xs font-bold uppercase text-ink/75"
+                className="font-display font-extrabold text-xs text-ink/75"
               >
                 Language
               </span>
@@ -160,9 +160,9 @@ export function SettingsMenu({
                       key={code}
                       value={code}
                       data-testid={`language-toggle-${code}`}
-                      className={`min-h-[44px] rounded-xl border-2 border-ink border-b-4 px-3 py-2 font-mono text-xs font-bold text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${active
-                        ? "bg-adire text-chalk"
-                        : "bg-chalk text-ink hover:bg-danfo/35"
+                      className={`min-h-[44px] rounded-xl border-2 border-b-4 px-3 py-2 font-display font-extrabold text-xs text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${active
+                        ? "border-adire-lip bg-adire text-chalk"
+                        : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-danfo/25"
                         }`}
                     >
                       {UI_LANGUAGE_LABELS[code]}
@@ -173,12 +173,12 @@ export function SettingsMenu({
             </div>
 
             {/* Sound & Speech Toggle */}
-            <div className="border-t-2 border-ink/15 pt-3 flex items-center justify-between gap-3">
+            <div className="border-t border-line pt-3 flex items-center justify-between gap-3">
               <div className="flex flex-col min-w-0">
-                <span className="font-mono text-xs font-bold uppercase text-ink">
+                <span className="font-display font-extrabold text-xs text-ink">
                   {copy.soundLabel}
                 </span>
-                <span className="text-xs text-ink/70 truncate">
+                <span className="text-xs text-ink/65 truncate">
                   {audioOn ? copy.soundOn : copy.soundOff}
                 </span>
               </div>
@@ -190,9 +190,9 @@ export function SettingsMenu({
                 onClick={() => setAudioPreference(audioOn ? "off" : "on")}
                 whileTap={motionEnabled ? { y: 2 } : undefined}
                 transition={SPRINGS.snap}
-                className={`min-h-[44px] min-w-[76px] rounded-xl border-2 border-ink border-b-4 px-3.5 py-2 font-mono text-xs font-bold uppercase cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${audioOn
-                  ? "bg-leaf text-chalk hover:bg-ink hover:text-danfo"
-                  : "bg-chalk text-ink hover:bg-danfo"
+                className={`min-h-[44px] min-w-[76px] rounded-xl border-2 border-b-4 px-3.5 py-2 font-display font-extrabold text-xs cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${audioOn
+                  ? "border-leaf-lip bg-leaf text-chalk"
+                  : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-danfo/25"
                   }`}
               >
                 {audioOn ? "On" : "Off"}
@@ -200,12 +200,12 @@ export function SettingsMenu({
             </div>
 
             {/* Auto-Read Questions Toggle (Early Readers & Accessibility) */}
-            <div className="border-t-2 border-ink/15 pt-2.5 flex items-center justify-between gap-3">
+            <div className="border-t border-line pt-2.5 flex items-center justify-between gap-3">
               <div className="flex flex-col min-w-0">
-                <span className="font-mono text-xs font-bold uppercase text-ink">
+                <span className="font-display font-extrabold text-xs text-ink">
                   Read Questions
                 </span>
-                <span className="text-xs text-ink/70 truncate">
+                <span className="text-xs text-ink/65 truncate">
                   {autoReadPref === "auto"
                     ? "Auto on P1–3 (when sound on)"
                     : autoReadPref === "on"
@@ -228,11 +228,11 @@ export function SettingsMenu({
                 }}
                 whileTap={motionEnabled ? { y: 2 } : undefined}
                 transition={SPRINGS.snap}
-                className={`min-h-[44px] min-w-[82px] rounded-xl border-2 border-ink border-b-4 px-2.5 py-2 font-mono text-[11px] font-bold uppercase cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${autoReadPref === "on"
-                  ? "bg-leaf text-chalk"
+                className={`min-h-[44px] min-w-[82px] rounded-xl border-2 border-b-4 px-2.5 py-2 font-display font-extrabold text-xs cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${autoReadPref === "on"
+                  ? "border-leaf-lip bg-leaf text-chalk"
                   : autoReadPref === "auto"
-                    ? "bg-danfo text-ink"
-                    : "bg-chalk text-ink hover:bg-danfo"
+                    ? "border-danfo-lip bg-danfo text-ink"
+                    : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-danfo/25"
                   }`}
               >
                 {autoReadPref === "auto" ? "P1–3" : autoReadPref === "on" ? "All" : "Off"}
@@ -240,12 +240,12 @@ export function SettingsMenu({
             </div>
 
             {/* Motion On/Off Toggle */}
-            <div className="border-t-2 border-ink/15 pt-3 flex items-center justify-between gap-3">
+            <div className="border-t border-line pt-3 flex items-center justify-between gap-3">
               <div className="flex flex-col">
-                <span className="font-mono text-xs font-bold uppercase text-ink">
+                <span className="font-display font-extrabold text-xs text-ink">
                   Motion
                 </span>
-                <span className="text-xs text-ink/70">
+                <span className="text-xs text-ink/65">
                   {animationsOn ? "Springs active" : "Reduced motion"}
                 </span>
               </div>
@@ -259,9 +259,9 @@ export function SettingsMenu({
                 }
                 whileTap={motionEnabled ? { y: 2 } : undefined}
                 transition={SPRINGS.snap}
-                className={`min-h-[44px] min-w-[76px] rounded-xl border-2 border-ink border-b-4 px-3.5 py-2 font-mono text-xs font-bold uppercase cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${animationsOn
-                  ? "bg-leaf text-chalk hover:bg-ink hover:text-danfo"
-                  : "bg-chalk text-ink hover:bg-danfo"
+                className={`min-h-[44px] min-w-[76px] rounded-xl border-2 border-b-4 px-3.5 py-2 font-display font-extrabold text-xs cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${animationsOn
+                  ? "border-leaf-lip bg-leaf text-chalk"
+                  : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-danfo/25"
                   }`}
               >
                 {animationsOn ? "On" : "Off"}
@@ -269,7 +269,7 @@ export function SettingsMenu({
             </div>
 
             {/* Learners, Progress, Teacher Drill & Level Check */}
-            <div className="border-t-2 border-ink/15 pt-2.5 grid grid-cols-2 gap-1.5">
+            <div className="border-t border-line pt-2.5 grid grid-cols-2 gap-1.5">
               <button
                 type="button"
                 data-testid="settings-profiles-btn"
@@ -277,7 +277,7 @@ export function SettingsMenu({
                   setOpen(false);
                   setProfilesOpen(true);
                 }}
-                className="min-h-[40px] rounded-xl border-2 border-ink bg-chalk text-ink px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase cursor-pointer hover:bg-danfo"
+                className="min-h-[40px] rounded-xl border border-line-strong bg-surface-soft text-ink px-2.5 py-1.5 font-display font-extrabold text-xs cursor-pointer hover:bg-danfo/25"
               >
                 Learners ({profilesStore.profiles.length})
               </button>
@@ -286,7 +286,7 @@ export function SettingsMenu({
                 prefetch={false}
                 data-testid="settings-report-link"
                 onClick={() => setOpen(false)}
-                className="min-h-[40px] rounded-xl border-2 border-ink bg-danfo text-ink px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase inline-flex items-center justify-center hover:bg-ink hover:text-danfo"
+                className="min-h-[40px] rounded-xl border border-danfo-lip bg-danfo text-ink px-2.5 py-1.5 font-display font-extrabold text-xs inline-flex items-center justify-center hover:bg-ankara"
               >
                 {copy.progressReport}
               </Link>
@@ -295,7 +295,7 @@ export function SettingsMenu({
                 prefetch={false}
                 data-testid="settings-drill-link"
                 onClick={() => setOpen(false)}
-                className="min-h-[40px] rounded-xl border-2 border-ink bg-chalk text-ink px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase inline-flex items-center justify-center hover:bg-danfo"
+                className="min-h-[40px] rounded-xl border border-line-strong bg-surface-soft text-ink px-2.5 py-1.5 font-display font-extrabold text-xs inline-flex items-center justify-center hover:bg-danfo/25"
               >
                 Teacher Drill
               </Link>
@@ -304,7 +304,7 @@ export function SettingsMenu({
                 prefetch={false}
                 data-testid="settings-classroom-link"
                 onClick={() => setOpen(false)}
-                className="min-h-[40px] rounded-xl border-2 border-ink bg-chalk text-ink px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase inline-flex items-center justify-center hover:bg-danfo"
+                className="min-h-[40px] rounded-xl border border-line-strong bg-surface-soft text-ink px-2.5 py-1.5 font-display font-extrabold text-xs inline-flex items-center justify-center hover:bg-danfo/25"
               >
                 Classrooms
               </Link>
@@ -313,7 +313,7 @@ export function SettingsMenu({
                 prefetch={false}
                 data-testid="settings-diagnostic-link"
                 onClick={() => setOpen(false)}
-                className="min-h-[40px] rounded-xl border-2 border-ink bg-chalk text-ink px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase inline-flex items-center justify-center hover:bg-danfo"
+                className="min-h-[40px] rounded-xl border border-line-strong bg-surface-soft text-ink px-2.5 py-1.5 font-display font-extrabold text-xs inline-flex items-center justify-center hover:bg-danfo/25"
               >
                 3-Min Check
               </Link>
@@ -322,7 +322,7 @@ export function SettingsMenu({
                 prefetch={false}
                 data-testid="settings-daily-link"
                 onClick={() => setOpen(false)}
-                className="min-h-[40px] rounded-xl border-2 border-ink bg-ankara text-ink px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase inline-flex items-center justify-center hover:bg-ink hover:text-danfo"
+                className="min-h-[40px] rounded-xl border border-ankara-lip bg-ankara text-ink px-2.5 py-1.5 font-display font-extrabold text-xs inline-flex items-center justify-center hover:bg-danfo"
               >
                 Daily Sabi
               </Link>
@@ -331,7 +331,7 @@ export function SettingsMenu({
                 prefetch={false}
                 data-testid="settings-worksheet-link"
                 onClick={() => setOpen(false)}
-                className="min-h-[40px] rounded-xl border-2 border-ink bg-chalk text-ink px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase inline-flex items-center justify-center hover:bg-danfo"
+                className="min-h-[40px] rounded-xl border border-line-strong bg-surface-soft text-ink px-2.5 py-1.5 font-display font-extrabold text-xs inline-flex items-center justify-center hover:bg-danfo/25"
               >
                 Worksheets
               </Link>
@@ -340,7 +340,7 @@ export function SettingsMenu({
                 prefetch={false}
                 data-testid="settings-guide-link"
                 onClick={() => setOpen(false)}
-                className="min-h-[40px] rounded-xl border-2 border-ink bg-chalk text-ink px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase inline-flex items-center justify-center hover:bg-danfo"
+                className="min-h-[40px] rounded-xl border border-line-strong bg-surface-soft text-ink px-2.5 py-1.5 font-display font-extrabold text-xs inline-flex items-center justify-center hover:bg-danfo/25"
               >
                 How to Use
               </Link>
@@ -352,7 +352,7 @@ export function SettingsMenu({
                     void promptInstall();
                     setOpen(false);
                   }}
-                  className="col-span-2 min-h-[40px] rounded-xl border-2 border-ink bg-adire text-chalk px-3 py-1.5 font-mono text-[11px] font-bold uppercase cursor-pointer hover:bg-ink hover:text-danfo"
+                  className="col-span-2 min-h-[40px] rounded-xl border border-adire-lip bg-adire text-chalk px-3 py-1.5 font-display font-extrabold text-xs cursor-pointer hover:bg-ink hover:text-danfo"
                 >
                   {copy.installApp}
                 </button>
@@ -360,16 +360,16 @@ export function SettingsMenu({
             </div>
 
             {/* Device & Offline Availability Pill */}
-            <div className="border-t-2 border-ink/15 pt-2 flex items-center justify-between gap-2">
+            <div className="border-t border-line pt-2 flex items-center justify-between gap-2">
               <span
-                className={`rounded-full border-2 border-ink px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase ${isOnline ? "bg-danfo/35 text-ink" : "bg-ink text-danfo"
+                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${isOnline ? "border-leaf-lip bg-leaf/15 text-ink" : "border-danfo-lip bg-danfo/30 text-ink"
                   }`}
                 data-testid="network-status-pill"
               >
                 {isOnline ? copy.offlineReady : copy.offlineNow}
               </span>
-              <span className="font-mono text-[10px] font-bold uppercase text-ink/65">
-                Device saved
+              <span className="text-[11px] font-bold text-ink/55">
+                Saved locally
               </span>
             </div>
           </motion.div>

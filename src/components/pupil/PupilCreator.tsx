@@ -574,8 +574,11 @@ export function PupilCreator() {
                   data-testid={`pupil-mobile-tab-${tab.id}`}
                   onClick={() => setMobileTab(tab.id)}
                   onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                  className={`min-h-[44px] rounded-xl border-2 border-ink border-b-4 px-2 py-1.5 font-mono text-[11px] font-bold uppercase text-center leading-tight cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${active ? "bg-ink text-danfo" : "bg-chalk text-ink hover:bg-danfo/30"
-                    }`}
+                  className={`min-h-[44px] rounded-xl border-2 border-b-4 px-2 py-1.5 font-display font-extrabold text-xs text-center leading-tight cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${
+                    active
+                      ? "border-adire-lip bg-adire text-chalk"
+                      : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-danfo/25"
+                  }`}
                 >
                   {tab.label}
                 </button>
@@ -592,12 +595,12 @@ export function PupilCreator() {
             }
           >
             {/* 1. School Portal + Class Tier (No leaky 4-band flat grid) */}
-            <div className="lg:order-1 flex flex-col gap-3 rounded-xl border-2 border-ink bg-danfo/15 p-3.5">
+            <div className="lg:order-1 flex flex-col gap-3 rounded-2xl border-2 border-line bg-surface-soft p-3.5">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <span id="label-class-band" className="font-display text-base">
+                <span id="label-class-band" className="font-display font-extrabold text-base">
                   {copy.stepPortal}
                 </span>
-                <span className="font-mono text-xs font-bold text-ink/80">
+                <span className="font-mono text-xs font-bold text-ink/70">
                   {bandMeta.track[lang]}
                 </span>
               </div>
@@ -615,13 +618,14 @@ export function PupilCreator() {
                   }}
                   whileTap={motionEnabled ? { y: 2 } : undefined}
                   transition={SPRINGS.snap}
-                  className={`rounded-xl border-2 border-ink border-b-4 px-3.5 py-2.5 text-left cursor-pointer ${isPrimary
-                    ? "bg-danfo text-ink"
-                    : "bg-chalk text-ink hover:bg-danfo/30"
-                    }`}
+                  className={`rounded-xl border-2 border-b-4 px-3.5 py-2.5 text-left cursor-pointer ${
+                    isPrimary
+                      ? "border-danfo-lip bg-danfo text-ink"
+                      : "border-line border-b-line-strong bg-surface text-ink hover:bg-danfo/25"
+                  }`}
                 >
-                  <div className="font-display text-sm">{copy.primarySchool}</div>
-                  <div className="font-mono text-[11px] font-bold opacity-85">
+                  <div className="font-display font-extrabold text-sm">{copy.primarySchool}</div>
+                  <div className="text-[11px] font-bold opacity-85">
                     {copy.primarySub}
                   </div>
                 </motion.button>
@@ -637,13 +641,14 @@ export function PupilCreator() {
                   }}
                   whileTap={motionEnabled ? { y: 2 } : undefined}
                   transition={SPRINGS.snap}
-                  className={`rounded-xl border-2 border-ink border-b-4 px-3.5 py-2.5 text-left cursor-pointer ${!isPrimary
-                    ? "bg-adire text-chalk"
-                    : "bg-chalk text-ink hover:bg-adire/15"
-                    }`}
+                  className={`rounded-xl border-2 border-b-4 px-3.5 py-2.5 text-left cursor-pointer ${
+                    !isPrimary
+                      ? "border-adire-lip bg-adire text-chalk"
+                      : "border-line border-b-line-strong bg-surface text-ink hover:bg-adire/10"
+                  }`}
                 >
-                  <div className="font-display text-sm">{copy.secondarySchool}</div>
-                  <div className="font-mono text-[11px] font-bold opacity-85">
+                  <div className="font-display font-extrabold text-sm">{copy.secondarySchool}</div>
+                  <div className="text-[11px] font-bold opacity-85">
                     {copy.secondarySub}
                   </div>
                 </motion.button>
@@ -651,7 +656,7 @@ export function PupilCreator() {
 
               {/* Active Portal's 2 Class Tiers */}
               <div className="flex flex-col gap-1.5">
-                <span className="font-mono text-[11px] font-bold uppercase text-ink/75">
+                <span className="font-display font-extrabold text-xs text-ink/70">
                   {copy.classLevelLabel}
                 </span>
                 <ToggleGroup.Root
@@ -675,11 +680,14 @@ export function PupilCreator() {
                         key={bandId}
                         value={bandId}
                         data-testid={`band-${bandId}`}
-                        className={`${toggleButtonBase} flex flex-col items-start gap-0.5 text-left ${selected ? "bg-ink text-danfo" : "bg-chalk text-ink hover:bg-danfo/30"
-                          }`}
+                        className={`${toggleButtonBase} flex flex-col items-start gap-0.5 text-left ${
+                          selected
+                            ? "border-adire-lip bg-adire text-chalk"
+                            : "bg-surface text-ink hover:bg-danfo/25"
+                        }`}
                       >
-                        <span className="font-display text-sm">{meta.short}</span>
-                        <span className="font-mono text-[10px] font-bold opacity-85">
+                        <span className="font-display font-extrabold text-sm">{meta.short}</span>
+                        <span className="text-[10px] font-bold opacity-85">
                           {meta.track[lang]}
                         </span>
                       </ToggleGroup.Item>
@@ -691,7 +699,7 @@ export function PupilCreator() {
               {/* SSS Syllabus Track Focus */}
               {progress.classBand === "sss" && (
                 <div className="flex flex-col gap-1.5 pt-1">
-                  <span className="font-mono text-[11px] font-bold uppercase text-ink/75">
+                  <span className="font-display font-extrabold text-xs text-ink/70">
                     {copy.sssTrackLabel}
                   </span>
                   <div className="flex flex-wrap gap-1.5">
@@ -699,16 +707,19 @@ export function PupilCreator() {
                       const active = progress.secondaryFocus === opt.id;
                       const activeClass =
                         opt.id === "further"
-                          ? "bg-ankara text-ink"
-                          : "bg-adire text-chalk";
+                          ? "border-ankara-lip bg-ankara text-ink"
+                          : "border-adire-lip bg-adire text-chalk";
                       return (
                         <button
                           key={opt.id}
                           type="button"
                           aria-pressed={active}
                           onClick={() => setSecondaryFocus(opt.id)}
-                          className={`min-h-[44px] flex-1 rounded-xl border-2 border-ink border-b-4 px-2.5 py-1.5 font-mono text-xs font-bold cursor-pointer ${active ? activeClass : "bg-chalk text-ink hover:bg-danfo/30"
-                            }`}
+                          className={`min-h-[44px] flex-1 rounded-xl border-2 border-b-4 px-2.5 py-1.5 font-display font-extrabold text-xs cursor-pointer ${
+                            active
+                              ? activeClass
+                              : "border-line border-b-line-strong bg-surface text-ink hover:bg-danfo/25"
+                          }`}
                         >
                           {opt.label}
                         </button>
@@ -722,10 +733,10 @@ export function PupilCreator() {
             {/* 8. Nickname (inside School & Name tab on mobile; order-4 near Save on desktop) */}
             <div className="lg:order-4 flex flex-col gap-1.5">
               <div className="flex items-baseline justify-between gap-2">
-                <label htmlFor="pupil-nickname" className="font-display text-base">
+                <label htmlFor="pupil-nickname" className="font-display font-extrabold text-base">
                   {copy.stepNickname}
                 </label>
-                <span className="font-mono text-xs font-bold text-ink/75">
+                <span className="font-mono text-xs font-bold text-ink/70">
                   {draft.nickname.length}/{MAX_NICKNAME_LENGTH}
                 </span>
               </div>
@@ -745,9 +756,9 @@ export function PupilCreator() {
                       .slice(0, MAX_NICKNAME_LENGTH),
                   })
                 }
-                className="scroll-mt-60 w-full rounded-xl border-2 border-ink bg-chalk px-3.5 py-2.5 text-base font-bold text-ink placeholder:text-ink/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire"
+                className="scroll-mt-60 w-full rounded-xl border-2 border-line-strong bg-surface-soft px-3.5 py-2.5 text-base font-bold text-ink placeholder:text-ink/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire"
               />
-              <p className="text-xs text-ink/80">{copy.nicknameHint}</p>
+              <p className="text-xs text-ink/70">{copy.nicknameHint}</p>
             </div>
           </div>
 
@@ -785,11 +796,14 @@ export function PupilCreator() {
                       key={g}
                       value={g}
                       data-testid={`gender-${g}`}
-                      className={`${toggleButtonBase} flex items-center justify-between ${selected ? "bg-ink text-danfo" : "bg-chalk text-ink hover:bg-danfo/30"
-                        }`}
+                      className={`${toggleButtonBase} flex items-center justify-between ${
+                        selected
+                          ? "border-adire-lip bg-adire text-chalk"
+                          : "bg-surface-soft text-ink hover:bg-danfo/25"
+                      }`}
                     >
                       <span>{GENDER_LABELS[g][lang].label}</span>
-                      <span className="font-mono text-[11px] font-bold uppercase">
+                      <span className="text-[11px] font-bold opacity-85">
                         {g === "girl" ? "Skirt" : "Shorts"}
                       </span>
                     </ToggleGroup.Item>
@@ -801,10 +815,10 @@ export function PupilCreator() {
             {/* 3. Skin Tone (1-6) */}
             <div className="flex flex-col gap-2">
               <div className="flex items-baseline justify-between gap-2">
-                <span id="label-skin" className="font-display text-base">
+                <span id="label-skin" className="font-display font-extrabold text-base">
                   {copy.stepSkin}
                 </span>
-                <span className="font-mono text-xs font-bold text-ink/75">
+                <span className="font-mono text-xs font-bold text-ink/70">
                   Skin {draft.skin} of 6
                 </span>
               </div>
@@ -825,13 +839,15 @@ export function PupilCreator() {
                       key={s}
                       value={String(s)}
                       aria-label={`Skin ${s}`}
-                      className={`h-11 rounded-xl border-2 border-ink border-b-4 flex items-center justify-center font-mono text-xs font-bold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${selected ? "ring-2 ring-ink ring-offset-2 ring-offset-chalk" : ""
-                        }`}
+                      className={`h-11 rounded-xl border-2 border-line-strong border-b-4 flex items-center justify-center font-mono text-xs font-bold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${
+                        selected ? "ring-2 ring-adire ring-offset-2 ring-offset-surface" : ""
+                      }`}
                       style={{ backgroundColor: v(skinKey(s)) }}
                     >
                       <span
-                        className={`rounded-lg px-1.5 py-0.5 ${selected ? "bg-ink text-danfo" : "bg-chalk text-ink"
-                          }`}
+                        className={`rounded-lg px-1.5 py-0.5 ${
+                          selected ? "bg-adire text-chalk" : "bg-surface text-ink"
+                        }`}
                       >
                         {s}
                       </span>
@@ -843,7 +859,7 @@ export function PupilCreator() {
 
             {/* 4. Hairstyle (all 6) */}
             <div className="flex flex-col gap-2">
-              <span id="label-hair" className="font-display text-base">
+              <span id="label-hair" className="font-display font-extrabold text-base">
                 {copy.stepHair}
               </span>
               <ToggleGroup.Root
@@ -863,8 +879,11 @@ export function PupilCreator() {
                     <ToggleGroup.Item
                       key={hair}
                       value={hair}
-                      className={`${toggleButtonBase} px-2 sm:px-3 text-center sm:text-left text-xs sm:text-sm ${selected ? "bg-ink text-danfo" : "bg-chalk text-ink hover:bg-danfo/30"
-                        }`}
+                      className={`${toggleButtonBase} px-2 sm:px-3 text-center sm:text-left text-xs sm:text-sm ${
+                        selected
+                          ? "border-adire-lip bg-adire text-chalk"
+                          : "bg-surface-soft text-ink hover:bg-danfo/25"
+                      }`}
                     >
                       {HAIR_LABELS[hair]}
                     </ToggleGroup.Item>
@@ -885,12 +904,13 @@ export function PupilCreator() {
             {/* 5. Optional Headwear + Hard-Hat Lock/Unlock Badge + Colour */}
             <div className="flex flex-col gap-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span id="label-headwear" className="font-display text-base">
+                <span id="label-headwear" className="font-display font-extrabold text-base">
                   {copy.stepHeadwear}
                 </span>
                 <span
-                  className={`rounded-full border border-ink px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase inline-flex items-center gap-1 ${hardHatUnlocked ? "bg-leaf text-chalk" : "bg-danfo/30 text-ink"
-                    }`}
+                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold inline-flex items-center gap-1 ${
+                    hardHatUnlocked ? "bg-leaf text-chalk" : "bg-danfo/30 text-ink"
+                  }`}
                 >
                   {hardHatUnlocked ? <CheckIcon /> : <LockIcon />}
                   <span>
@@ -921,8 +941,11 @@ export function PupilCreator() {
               >
                 <ToggleGroup.Item
                   value="none"
-                  className={`${toggleButtonBase} ${!draft.headwear ? "bg-ink text-danfo" : "bg-chalk text-ink hover:bg-danfo/30"
-                    }`}
+                  className={`${toggleButtonBase} ${
+                    !draft.headwear
+                      ? "border-adire-lip bg-adire text-chalk"
+                      : "bg-surface-soft text-ink hover:bg-danfo/25"
+                  }`}
                 >
                   {copy.none}
                 </ToggleGroup.Item>
@@ -935,12 +958,13 @@ export function PupilCreator() {
                       value={hw}
                       disabled={locked}
                       title={locked ? copy.hardHatLock : undefined}
-                      className={`${toggleButtonBase} inline-flex items-center gap-1.5 ${locked
-                        ? "bg-chalk text-ink/50 cursor-not-allowed"
-                        : selected
-                          ? "bg-ink text-danfo"
-                          : "bg-chalk text-ink hover:bg-danfo/30"
-                        }`}
+                      className={`${toggleButtonBase} inline-flex items-center gap-1.5 ${
+                        locked
+                          ? "bg-surface-soft text-ink/45 cursor-not-allowed"
+                          : selected
+                            ? "border-adire-lip bg-adire text-chalk"
+                            : "bg-surface-soft text-ink hover:bg-danfo/25"
+                      }`}
                     >
                       {locked && <LockIcon />}
                       <span>{HEADWEAR_LABELS[hw]}</span>
@@ -950,8 +974,8 @@ export function PupilCreator() {
               </ToggleGroup.Root>
 
               {draft.headwear && (
-                <div className="pl-3 border-l-4 border-ink flex flex-col gap-1.5">
-                  <span id="label-hw-color" className="font-mono text-xs font-bold uppercase">
+                <div className="pl-3 border-l-4 border-adire flex flex-col gap-1.5">
+                  <span id="label-hw-color" className="font-display font-extrabold text-xs text-ink/75">
                     {HEADWEAR_LABELS[draft.headwear]} colour
                   </span>
                   <ToggleGroup.Root
@@ -972,11 +996,14 @@ export function PupilCreator() {
                           key={tok}
                           value={tok}
                           aria-label={`${HEADWEAR_LABELS[draft.headwear!]} ${TOKEN_LABELS[tok]}`}
-                          className={`rounded-xl px-2.5 py-1 border-2 border-ink border-b-4 font-mono text-xs font-bold flex items-center gap-1.5 cursor-pointer ${selected ? "bg-ink text-danfo" : "bg-chalk text-ink hover:bg-danfo/25"
-                            }`}
+                          className={`rounded-xl px-2.5 py-1 border-2 border-b-4 text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
+                            selected
+                              ? "border-adire-lip bg-adire text-chalk"
+                              : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-danfo/25"
+                          }`}
                         >
                           <span
-                            className="inline-block w-3.5 h-3.5 rounded-full border border-ink"
+                            className="inline-block w-3.5 h-3.5 rounded-full border border-ink/40"
                             style={{ backgroundColor: v(tok) }}
                             aria-hidden="true"
                           />
@@ -991,7 +1018,7 @@ export function PupilCreator() {
 
             {/* 6. Optional Glasses */}
             <div className="flex flex-col gap-2">
-              <span id="label-glasses" className="font-display text-base">
+              <span id="label-glasses" className="font-display font-extrabold text-base">
                 {copy.stepGlasses}
               </span>
               <ToggleGroup.Root
@@ -1006,19 +1033,21 @@ export function PupilCreator() {
               >
                 <ToggleGroup.Item
                   value="none"
-                  className={`${toggleButtonBase} ${draft.face !== "glasses"
-                    ? "bg-ink text-danfo"
-                    : "bg-chalk text-ink hover:bg-danfo/30"
-                    }`}
+                  className={`${toggleButtonBase} ${
+                    draft.face !== "glasses"
+                      ? "border-adire-lip bg-adire text-chalk"
+                      : "bg-surface-soft text-ink hover:bg-danfo/25"
+                  }`}
                 >
                   {copy.noGlasses}
                 </ToggleGroup.Item>
                 <ToggleGroup.Item
                   value="glasses"
-                  className={`${toggleButtonBase} ${draft.face === "glasses"
-                    ? "bg-ink text-danfo"
-                    : "bg-chalk text-ink hover:bg-danfo/30"
-                    }`}
+                  className={`${toggleButtonBase} ${
+                    draft.face === "glasses"
+                      ? "border-adire-lip bg-adire text-chalk"
+                      : "bg-surface-soft text-ink hover:bg-danfo/25"
+                  }`}
                 >
                   {copy.glasses}
                 </ToggleGroup.Item>
@@ -1028,10 +1057,10 @@ export function PupilCreator() {
             {/* 6b. Outfit Style (Nigerian & STEM Studio Wardrobe) */}
             <div className="flex flex-col gap-2">
               <div className="flex items-baseline justify-between gap-2">
-                <span id="label-outfit-style" className="font-display text-base">
+                <span id="label-outfit-style" className="font-display font-extrabold text-base">
                   {lang === "pcm" ? "6b. Cloth Style" : "6b. Outfit Style"}
                 </span>
-                <span className="font-mono text-xs font-bold text-ink/75">
+                <span className="text-xs font-bold text-ink/70">
                   {OUTFIT_LABELS[draft.outfit ?? "school-uniform"]}
                 </span>
               </div>
@@ -1055,8 +1084,11 @@ export function PupilCreator() {
                       key={outfitId}
                       value={outfitId}
                       data-testid={`outfit-${outfitId}`}
-                      className={`${toggleButtonBase} ${selected ? "bg-ink text-danfo" : "bg-chalk text-ink hover:bg-danfo/30"
-                        }`}
+                      className={`${toggleButtonBase} ${
+                        selected
+                          ? "border-adire-lip bg-adire text-chalk"
+                          : "bg-surface-soft text-ink hover:bg-danfo/25"
+                      }`}
                     >
                       {OUTFIT_LABELS[outfitId]}
                     </ToggleGroup.Item>
@@ -1068,10 +1100,10 @@ export function PupilCreator() {
             {/* 6c. Carry Gear / Prop */}
             <div className="flex flex-col gap-2">
               <div className="flex items-baseline justify-between gap-2">
-                <span id="label-prop" className="font-display text-base">
+                <span id="label-prop" className="font-display font-extrabold text-base">
                   {lang === "pcm" ? "6c. Hand Gear" : "6c. Study Gear"}
                 </span>
-                <span className="font-mono text-xs font-bold text-ink/75">
+                <span className="text-xs font-bold text-ink/70">
                   {PROP_LABELS[draft.prop ?? "school-bag"]}
                 </span>
               </div>
@@ -1095,8 +1127,11 @@ export function PupilCreator() {
                       key={propId}
                       value={propId}
                       data-testid={`prop-${propId}`}
-                      className={`${toggleButtonBase} ${selected ? "bg-ink text-danfo" : "bg-chalk text-ink hover:bg-danfo/30"
-                        }`}
+                      className={`${toggleButtonBase} ${
+                        selected
+                          ? "border-adire-lip bg-adire text-chalk"
+                          : "bg-surface-soft text-ink hover:bg-danfo/25"
+                      }`}
                     >
                       {PROP_LABELS[propId]}
                     </ToggleGroup.Item>
@@ -1108,10 +1143,10 @@ export function PupilCreator() {
             {/* 7. Uniform Colour (all 7 palette tokens) */}
             <div className="flex flex-col gap-2">
               <div className="flex items-baseline justify-between gap-2">
-                <span id="label-uniform" className="font-display text-base">
+                <span id="label-uniform" className="font-display font-extrabold text-base">
                   {copy.stepUniform}
                 </span>
-                <span className="font-mono text-xs font-bold text-ink/75">
+                <span className="text-xs font-bold text-ink/70">
                   {TOKEN_LABELS[draft.outfitColor]}
                 </span>
               </div>
@@ -1132,13 +1167,14 @@ export function PupilCreator() {
                     <ToggleGroup.Item
                       key={tok}
                       value={tok}
-                      className={`rounded-xl border-2 border-ink border-b-4 px-2.5 py-1.5 font-mono text-xs font-bold flex items-center gap-2 cursor-pointer ${selected
-                        ? "bg-ink text-danfo ring-2 ring-ink ring-offset-2 ring-offset-chalk"
-                        : "bg-chalk text-ink hover:bg-danfo/30"
-                        }`}
+                      className={`rounded-xl border-2 border-b-4 px-2.5 py-1.5 text-xs font-bold flex items-center gap-2 cursor-pointer ${
+                        selected
+                          ? "border-adire-lip bg-adire text-chalk ring-2 ring-adire ring-offset-2 ring-offset-surface"
+                          : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-danfo/25"
+                      }`}
                     >
                       <span
-                        className="inline-block w-4 h-4 rounded-lg border-2 border-ink"
+                        className="inline-block w-4 h-4 rounded-lg border border-ink/40"
                         style={{ backgroundColor: v(tok) }}
                         aria-hidden="true"
                       />

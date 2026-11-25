@@ -33,8 +33,8 @@ export function generateTailorProblems(
         nerdcTag: "NERDC P1-3 Length Subtraction (cm)",
         topicLabel: { en: "Cut Ankara cloth", pcm: "Cut Ankara cloth" },
         prompt: {
-          en: `Cloth is ${a} cm. Aunty cuts ${b} cm. How much left?`,
-          pcm: `Cloth na ${a} cm. Aunty cut ${b} cm. Wetin remain?`,
+          en: `A piece of cloth is ${a} cm long, and Aunty cuts off ${b} cm. How many cm are left?`,
+          pcm: `Cloth na ${a} cm long, and Aunty cut ${b} cm comot. How many cm remain?`,
         },
         hint: {
           en: `Take away ${b} from ${a}.`,
@@ -73,8 +73,8 @@ export function generateTailorProblems(
       nerdcTag: "NERDC P1-3 Length Addition (cm)",
       topicLabel: { en: "Join Ankara strips", pcm: "Join Ankara cloth" },
       prompt: {
-        en: `Join ${a} cm and ${b} cm of cloth. Total length?`,
-        pcm: `Join ${a} cm plus ${b} cm cloth. Total cm?`,
+        en: `Aunty joins ${a} cm and ${b} cm of cloth end-to-end. What is the total length in cm?`,
+        pcm: `Aunty join ${a} cm plus ${b} cm cloth. Wetin be the total length in cm?`,
       },
       hint: {
         en: `Add ${a} and ${b} together.`,
@@ -162,8 +162,8 @@ export function generateTailorProblems(
       nerdcTag: "NERDC P1-3 Multiplication Arrays",
       topicLabel: { en: "Shirt button rows", pcm: "Count shirt buttons" },
       prompt: {
-        en: `Card holds ${rows} rows of ${cols} buttons. Total buttons?`,
-        pcm: `Card get ${rows} rows of ${cols} buttons. Total buttons?`,
+        en: `A card holds ${rows} rows of ${cols} buttons. How many buttons are on the card in total?`,
+        pcm: `Card get ${rows} rows of ${cols} buttons. How many buttons dey on top the card?`,
       },
       hint: {
         en: `Multiply ${rows} × ${cols}.`,
@@ -200,8 +200,8 @@ export function generateTailorProblems(
         nerdcTag: "NERDC P1-3 Doubling Lengths",
         topicLabel: { en: "Double ribbon trim", pcm: "Double ribbon length" },
         prompt: {
-          en: `One sleeve needs ${n} cm ribbon. How much for 2 sleeves?`,
-          pcm: `One hand need ${n} cm ribbon. Two hands need?`,
+          en: `One sleeve needs ${n} cm of ribbon. How many cm of ribbon are needed for 2 sleeves?`,
+          pcm: `One sleeve need ${n} cm ribbon. How many cm 2 sleeves go need?`,
         },
         hint: {
           en: `Add ${n} + ${n}.`,
@@ -234,8 +234,8 @@ export function generateTailorProblems(
       nerdcTag: "NERDC P1-3 Halving Lengths",
       topicLabel: { en: "Half ribbon trim", pcm: "Half ribbon length" },
       prompt: {
-        en: `Cut a ${full} cm ribbon in half. Each piece length?`,
-        pcm: `Share ${full} cm ribbon into two equal parts. Each?`,
+        en: `Aunty cuts a ${full} cm ribbon into two equal halves. What is the length of each piece?`,
+        pcm: `Aunty share ${full} cm ribbon into two equal parts. Wetin be the length of each part?`,
       },
       hint: {
         en: `Divide ${full} by 2.`,
@@ -276,8 +276,8 @@ export function generateTailorProblems(
       nerdcTag: "NERDC P4-6 Decimal Addition (Metres)",
       topicLabel: { en: "Decimal fabric metres", pcm: "Add decimal cloth" },
       prompt: {
-        en: `Top needs ${aStr} m of Ankara and wrapper needs ${bStr} m. Total metres?`,
-        pcm: `Top take ${aStr} m Ankara and wrapper take ${bStr} m. Total metres?`,
+        en: `A top needs ${aStr} m of Ankara and a wrapper needs ${bStr} m. How many metres are needed in total?`,
+        pcm: `Top take ${aStr} m Ankara and wrapper take ${bStr} m. How many metres dem need altogether?`,
       },
       hint: {
         en: `Line up the decimal points: ${aStr} + ${bStr}.`,
@@ -323,8 +323,8 @@ export function generateTailorProblems(
       nerdcTag: "NERDC P4-6 Scale Drawings",
       topicLabel: { en: "Pattern scale drawing", pcm: "Pattern paper scale" },
       prompt: {
-        en: `Sketch scale is 1 cm : ${scale} cm. Pattern line is ${draw} cm. Real cloth length?`,
-        pcm: `Paper scale na 1 cm : ${scale} cm. Drawing line na ${draw} cm. Real length?`,
+        en: `On a sketch with scale 1 cm : ${scale} cm, a pattern line is ${draw} cm. What is the real cloth length in cm?`,
+        pcm: `Paper scale na 1 cm : ${scale} cm, and drawing line na ${draw} cm. Wetin be the real cloth length in cm?`,
       },
       hint: {
         en: `Multiply drawing length ${draw} by scale ${scale}.`,
@@ -585,8 +585,8 @@ export function generateTailorProblems(
       nerdcTag: "NERDC JSS Enlargement Linear Scale",
       topicLabel: { en: "Enlargement linear scale", pcm: "Scale up pattern side" },
       prompt: {
-        en: `A ${side} cm collar pattern is enlarged by scale factor ${k}. New collar length?`,
-        pcm: `${side} cm collar pattern enlarge by scale factor ${k}. New length?`,
+        en: `A ${side} cm collar pattern is enlarged by scale factor ${k}. What is the new collar length in cm?`,
+        pcm: `${side} cm collar pattern enlarge by scale factor ${k}. Wetin be the new length in cm?`,
       },
       hint: {
         en: `Multiply original length ${side} by scale factor ${k}.`,
@@ -623,8 +623,8 @@ export function generateTailorProblems(
       nerdcTag: "NERDC JSS Volume of a Cone",
       topicLabel: { en: "Cone hat volume", pcm: "Cone volume (⅓πr²h)" },
       prompt: {
-        en: `Conical straw hat has radius ${r} cm and height ${h} cm. Volume using π = 22/7?`,
-        pcm: `Cone hat get radius ${r} cm and height ${h} cm. Find volume (π = 22/7).`,
+        en: `A conical straw hat has radius ${r} cm and height ${h} cm. Find its volume using π = 22/7.`,
+        pcm: `Cone hat get radius ${r} cm and height ${h} cm. Find the volume using π = 22/7.`,
       },
       hint: {
         en: `Use V = (1/3)πr²h with π = 22/7.`,
@@ -686,8 +686,8 @@ export function generateTailorProblems(
       nerdcTag: "NERDC JSS Rotation About Origin",
       topicLabel: { en: "Origin rotation 90°/180°", pcm: "Turn pattern 90°/180°" },
       prompt: {
-        en: `Rotate pin P(${x}, ${y}) by ${degLabel} about the origin (0, 0). Image P'?`,
-        pcm: `Turn pin P(${x}, ${y}) by ${degLabel} round origin (0, 0). Find P'.`,
+        en: `Rotate point P(${x}, ${y}) by ${degLabel} about the origin (0, 0). What are the coordinates of image P'?`,
+        pcm: `Turn point P(${x}, ${y}) by ${degLabel} round origin (0, 0). Wetin be the coordinates of P'?`,
       },
       hint: {
         en: is90
@@ -795,8 +795,8 @@ export function generateTailorProblems(
         nerdcTag: "WAEC Core Cone & Frustum Surface Area",
         topicLabel: { en: "Cone & frustum curved area", pcm: "Cone & frustum area" },
         prompt: {
-          en: `Lamp shade frustum has radii ${rBig} cm and ${rSmall} cm, slant ${l} cm. Curved area (π = 22/7)?`,
-          pcm: `Frustum shade get radii ${rBig} cm and ${rSmall} cm, slant ${l} cm. Curved area (π = 22/7)?`,
+          en: `A lamp-shade frustum has radii ${rBig} cm and ${rSmall} cm and slant height ${l} cm. Find its curved surface area (π = 22/7).`,
+          pcm: `Frustum shade get radii ${rBig} cm and ${rSmall} cm, slant ${l} cm. Find the curved surface area (π = 22/7).`,
         },
         hint: {
           en: `Curved area of frustum = π(R + r)l.`,
@@ -839,8 +839,8 @@ export function generateTailorProblems(
       nerdcTag: "WAEC Core Curved Surface Area of Cone",
       topicLabel: { en: "Cone & frustum curved area", pcm: "Cone & frustum area" },
       prompt: {
-        en: `Conical dress cap has base radius ${r} cm and slant height ${l} cm. Curved area (π = 22/7)?`,
-        pcm: `Cone cap get radius ${r} cm and slant height ${l} cm. Curved area (π = 22/7)?`,
+        en: `A conical dress cap has base radius ${r} cm and slant height ${l} cm. Find its curved surface area (π = 22/7).`,
+        pcm: `Cone cap get base radius ${r} cm and slant height ${l} cm. Find the curved surface area (π = 22/7).`,
       },
       hint: {
         en: `Use curved surface area CSA = πrl.`,
@@ -884,8 +884,8 @@ export function generateTailorProblems(
         nerdcTag: "WAEC Core Longitude & Time Zones",
         topicLabel: { en: "Earth longitude & time", pcm: "Longitude & time diff" },
         prompt: {
-          en: `City A is at ${lonA}°E and City B is at ${lonB}°E. Time difference in hours (15° = 1 h)?`,
-          pcm: `City A dey ${lonA}°E, City B dey ${lonB}°E. Time difference in hours (15° = 1 h)?`,
+          en: `City A is at ${lonA}°E and City B is at ${lonB}°E. What is the time difference in hours (15° = 1 h)?`,
+          pcm: `City A dey ${lonA}°E and City B dey ${lonB}°E. Wetin be the time difference in hours (15° = 1 h)?`,
         },
         hint: {
           en: `Subtract longitudes on the same side, then divide by 15°.`,
@@ -931,8 +931,8 @@ export function generateTailorProblems(
       nerdcTag: "WAEC Core Earth Geometry Latitude Angle",
       topicLabel: { en: "Earth longitude & time", pcm: "Latitude angle diff" },
       prompt: {
-        en: `Town P is at ${lat1}°N and Town Q is at ${lat2}°S on the same meridian. Angular difference?`,
-        pcm: `Town P dey ${lat1}°N, Town Q dey ${lat2}°S on same meridian. Angle difference?`,
+        en: `Town P is at ${lat1}°N and Town Q is at ${lat2}°S on the same meridian. What is the angular difference between them?`,
+        pcm: `Town P dey ${lat1}°N and Town Q dey ${lat2}°S on same meridian. Wetin be the angle difference between dem?`,
       },
       hint: {
         en: `North and South are opposite sides of the Equator, so ADD them.`,
@@ -1046,8 +1046,8 @@ export function generateTailorProblems(
       nerdcTag: "WAEC Further Maths: Linear Programming",
       topicLabel: { en: "Linear programming max", pcm: "Further: Linear prog" },
       prompt: {
-        en: `Profit P = ${p}x + ${q}y at vertices (0,${v1[1]}), (${v2[0]},${v2[1]}), (${v3[0]},0). Maximum P in ₦?`,
-        pcm: `Profit P = ${p}x + ${q}y for corners (0,${v1[1]}), (${v2[0]},${v2[1]}), (${v3[0]},0). Highest P (₦)?`,
+        en: `Evaluate profit P = ${p}x + ${q}y at feasible corners (0,${v1[1]}), (${v2[0]},${v2[1]}), and (${v3[0]},0). What is the maximum profit P in ₦?`,
+        pcm: `Check profit P = ${p}x + ${q}y for corners (0,${v1[1]}), (${v2[0]},${v2[1]}), and (${v3[0]},0). Wetin be the highest profit P in ₦?`,
       },
       hint: {
         en: `Evaluate P = ${p}x + ${q}y at all three corner points and pick the highest.`,

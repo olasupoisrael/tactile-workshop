@@ -66,22 +66,22 @@ export function VisualDiagram({
     case "route-strip": {
       return (
         <figure
-          className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-2.5 sm:p-3.5 flex flex-col gap-3 m-0"
+          className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface-soft p-3 sm:p-3.5 flex flex-col gap-3 m-0"
           data-testid="diagram-route-strip"
         >
           <figcaption className="sr-only">{description}</figcaption>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="rounded-lg bg-ink text-danfo px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase">
+            <span className="rounded-lg bg-adire/10 text-adire px-2.5 py-0.5 font-display font-extrabold text-xs">
               {lang === "pcm" ? "Bus Route" : "Route Map"}
             </span>
             <div className="flex flex-wrap items-center gap-1.5">
               {diagram.speedLabel && (
-                <span className="rounded-full border-2 border-ink bg-adire text-chalk px-2.5 py-0.5 font-mono text-[11px] font-bold">
+                <span className="rounded-full border border-adire-lip bg-adire text-chalk px-2.5 py-0.5 font-mono text-[11px] font-bold">
                   {diagram.speedLabel}
                 </span>
               )}
               {diagram.kmMarks && (
-                <span className="rounded-full border-2 border-ink bg-danfo text-ink px-2.5 py-0.5 font-mono text-xs font-bold">
+                <span className="rounded-full border border-danfo-lip bg-danfo/35 text-ink px-2.5 py-0.5 font-mono text-xs font-bold">
                   {diagram.kmMarks.join(" · ")}
                 </span>
               )}
@@ -95,19 +95,19 @@ export function VisualDiagram({
               return (
                 <div
                   key={`${stop}-${idx}`}
-                  className={`rounded-xl border-2 border-ink border-b-4 px-1.5 sm:px-2 py-2 text-center flex flex-col items-center gap-1 font-mono text-xs font-bold min-w-0 ${active
-                    ? "bg-danfo text-ink"
+                  className={`rounded-xl border-2 border-b-4 px-1.5 sm:px-2 py-2 text-center flex flex-col items-center gap-1 font-display font-bold text-xs min-w-0 ${active
+                    ? "border-danfo-lip bg-danfo text-ink"
                     : passed
-                      ? "bg-leaf text-chalk"
-                      : "bg-chalk text-ink"
+                      ? "border-leaf-lip bg-leaf text-chalk"
+                      : "border-line border-b-line-strong bg-surface text-ink"
                     }`}
                 >
                   <span
-                    className={`rounded-full w-5 h-5 flex items-center justify-center text-[10px] border border-ink ${active
+                    className={`rounded-full w-5 h-5 flex items-center justify-center font-mono text-[10px] font-bold ${active
                       ? "bg-ink text-danfo"
                       : passed
-                        ? "bg-chalk text-ink"
-                        : "bg-ink/10 text-ink"
+                        ? "bg-surface text-ink"
+                        : "bg-surface-soft text-ink/75"
                       }`}
                   >
                     {idx + 1}
@@ -166,7 +166,7 @@ export function VisualDiagram({
 
       return (
         <div
-          className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-3 flex flex-col gap-2"
+          className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface-soft p-3 flex flex-col gap-2"
           data-testid="diagram-coord-grid"
         >
           <svg
@@ -250,10 +250,10 @@ export function VisualDiagram({
           </svg>
 
           <div className="flex flex-wrap items-center justify-center gap-2 font-mono text-xs font-bold">
-            <span className="rounded-lg border-2 border-ink bg-danfo text-ink px-2.5 py-0.5">
+            <span className="rounded-lg border-2 border-danfo-lip bg-danfo text-ink px-2.5 py-0.5">
               A({x1}, {y1})
             </span>
-            <span className="rounded-lg border-2 border-ink bg-leaf text-chalk px-2.5 py-0.5">
+            <span className="rounded-lg border-2 border-leaf-lip bg-leaf text-chalk px-2.5 py-0.5">
               B({x2}, {y2})
             </span>
           </div>
@@ -263,11 +263,11 @@ export function VisualDiagram({
 
     case "market-crate": {
       const bgMap = {
-        danfo: "bg-danfo text-ink",
-        leaf: "bg-leaf text-chalk",
-        ankara: "bg-ankara text-ink",
-        laterite: "bg-laterite text-chalk",
-        adire: "bg-adire text-chalk",
+        danfo: "border-danfo-lip bg-danfo text-ink",
+        leaf: "border-leaf-lip bg-leaf text-chalk",
+        ankara: "border-ankara-lip bg-ankara text-ink",
+        laterite: "border-laterite-lip bg-laterite text-chalk",
+        adire: "border-adire-lip bg-adire text-chalk",
       } as const;
       return (
         <figure
@@ -279,9 +279,9 @@ export function VisualDiagram({
             {diagram.items.map((item, idx) => (
               <div
                 key={idx}
-                className={`rounded-xl border-2 border-ink border-b-4 px-3.5 py-2.5 flex items-baseline justify-between gap-2 ${bgMap[item.accent]}`}
+                className={`rounded-xl border-2 border-b-4 px-3.5 py-2.5 flex items-baseline justify-between gap-2 ${bgMap[item.accent]}`}
               >
-                <span className="font-mono text-xs font-bold uppercase">{item.label[lang]}</span>
+                <span className="font-display font-extrabold text-xs">{item.label[lang]}</span>
                 <span className="font-mono text-base font-bold">{item.value}</span>
               </div>
             ))}
@@ -294,7 +294,7 @@ export function VisualDiagram({
       const maxVal = Math.max(1, ...diagram.bars.map((b) => b.value));
       return (
         <figure
-          className="m-0 rounded-2xl border-2 border-ink border-b-4 bg-chalk p-3 sm:p-3.5 flex flex-col gap-2.5"
+          className="m-0 rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface-soft p-3 sm:p-3.5 flex flex-col gap-2.5"
           data-testid="diagram-bar-chart"
         >
           <figcaption className="sr-only">{description}</figcaption>
@@ -308,9 +308,9 @@ export function VisualDiagram({
                 className="grid grid-cols-[minmax(48px,68px)_minmax(0,1fr)_auto] items-center gap-2 sm:gap-2.5 font-mono text-xs font-bold"
               >
                 <span className="truncate min-w-0">{bar.label}</span>
-                <div className="rounded-xl border-2 border-ink bg-chalk h-7 p-0.5 min-w-0">
+                <div className="rounded-xl border border-line-strong bg-surface h-7 p-0.5 min-w-0">
                   <div
-                    className={`h-full rounded-lg border border-ink ${barBg}`}
+                    className={`h-full rounded-lg ${barBg}`}
                     style={{ width: `${pct}%` }}
                   />
                 </div>
@@ -327,7 +327,7 @@ export function VisualDiagram({
     case "shape-measure": {
       return (
         <div
-          className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-3"
+          className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface-soft p-3"
           data-testid="diagram-shape-measure"
         >
           <svg
@@ -728,23 +728,23 @@ export function VisualDiagram({
     case "place-blocks": {
       return (
         <figure
-          className="m-0 rounded-2xl border-2 border-ink border-b-4 bg-chalk p-3 sm:p-3.5 flex flex-wrap gap-2.5 sm:gap-3 items-stretch justify-center font-mono text-xs font-bold"
+          className="m-0 rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface-soft p-3 sm:p-3.5 flex flex-wrap gap-2.5 sm:gap-3 items-stretch justify-center font-mono text-xs font-bold"
           data-testid="diagram-place-blocks"
         >
           <figcaption className="sr-only">{description}</figcaption>
           {diagram.hundreds !== undefined && (
-            <div className="rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-3.5 py-2.5 text-center min-w-[84px] sm:min-w-[96px] flex flex-col justify-between gap-1">
+            <div className="rounded-xl border-2 border-danfo-lip border-b-4 bg-danfo text-ink px-3.5 py-2.5 text-center min-w-[84px] sm:min-w-[96px] flex flex-col justify-between gap-1">
               <div className="text-2xl leading-none">{diagram.hundreds}</div>
-              <div className="text-[10px] uppercase tracking-wide">HUNDREDS (×100)</div>
+              <div className="text-[10px] tracking-wide">Hundreds (×100)</div>
             </div>
           )}
-          <div className="rounded-xl border-2 border-ink border-b-4 bg-adire text-chalk px-3.5 py-2.5 text-center min-w-[84px] sm:min-w-[96px] flex flex-col justify-between gap-1">
+          <div className="rounded-xl border-2 border-adire-lip border-b-4 bg-adire text-chalk px-3.5 py-2.5 text-center min-w-[84px] sm:min-w-[96px] flex flex-col justify-between gap-1">
             <div className="text-2xl leading-none">{diagram.tens}</div>
-            <div className="text-[10px] uppercase tracking-wide">TENS (×10)</div>
+            <div className="text-[10px] tracking-wide">Tens (×10)</div>
           </div>
-          <div className="rounded-xl border-2 border-ink border-b-4 bg-leaf text-chalk px-3.5 py-2.5 text-center min-w-[84px] sm:min-w-[96px] flex flex-col justify-between gap-1">
+          <div className="rounded-xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-3.5 py-2.5 text-center min-w-[84px] sm:min-w-[96px] flex flex-col justify-between gap-1">
             <div className="text-2xl leading-none">{diagram.ones}</div>
-            <div className="text-[10px] uppercase tracking-wide">UNITS (×1)</div>
+            <div className="text-[10px] tracking-wide">Units (×1)</div>
           </div>
         </figure>
       );
@@ -753,7 +753,7 @@ export function VisualDiagram({
     case "venn-2": {
       return (
         <div
-          className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-3"
+          className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface-soft p-3"
           data-testid="diagram-venn-2"
         >
           <svg
@@ -820,16 +820,16 @@ export function VisualDiagram({
     case "matrix-2x2": {
       return (
         <figure
-          className="m-0 rounded-2xl border-2 border-ink border-b-4 bg-chalk p-3 sm:p-4 flex items-center justify-center gap-2 sm:gap-3 font-mono text-base sm:text-lg font-bold max-w-full overflow-x-auto"
+          className="m-0 rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface-soft p-3 sm:p-4 flex items-center justify-center gap-2 sm:gap-3 font-mono text-base sm:text-lg font-bold max-w-full overflow-x-auto"
           data-testid="diagram-matrix-2x2"
         >
           <figcaption className="sr-only">{description}</figcaption>
-          <span className="rounded-lg bg-ink text-danfo px-2.5 py-1 text-sm shrink-0">M =</span>
-          <div className="border-l-4 border-r-4 border-ink rounded-lg px-2.5 sm:px-4 py-2 grid grid-cols-2 gap-2 sm:gap-3 text-center">
-            <span className="rounded-lg bg-danfo/30 border border-ink/30 px-2.5 sm:px-3 py-1">{diagram.a}</span>
-            <span className="rounded-lg bg-adire/10 border border-ink/20 px-2.5 sm:px-3 py-1">{diagram.b}</span>
-            <span className="rounded-lg bg-adire/10 border border-ink/20 px-2.5 sm:px-3 py-1">{diagram.c}</span>
-            <span className="rounded-lg bg-danfo/30 border border-ink/30 px-2.5 sm:px-3 py-1">{diagram.d}</span>
+          <span className="rounded-lg bg-adire text-chalk px-2.5 py-1 text-sm shrink-0">M =</span>
+          <div className="border-l-4 border-r-4 border-ink rounded-lg bg-surface px-2.5 sm:px-4 py-2 grid grid-cols-2 gap-2 sm:gap-3 text-center">
+            <span className="rounded-lg bg-danfo/30 border border-danfo-lip px-2.5 sm:px-3 py-1">{diagram.a}</span>
+            <span className="rounded-lg bg-adire/10 border border-line-strong px-2.5 sm:px-3 py-1">{diagram.b}</span>
+            <span className="rounded-lg bg-adire/10 border border-line-strong px-2.5 sm:px-3 py-1">{diagram.c}</span>
+            <span className="rounded-lg bg-danfo/30 border border-danfo-lip px-2.5 sm:px-3 py-1">{diagram.d}</span>
           </div>
         </figure>
       );
@@ -838,18 +838,18 @@ export function VisualDiagram({
     case "sequence-tiles": {
       return (
         <figure
-          className="m-0 rounded-2xl border-2 border-ink border-b-4 bg-chalk p-3.5 flex flex-wrap items-center justify-center gap-2"
+          className="m-0 rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface-soft p-3.5 flex flex-wrap items-center justify-center gap-2"
           data-testid="diagram-sequence-tiles"
         >
           <figcaption className="sr-only">{description}</figcaption>
           {diagram.terms.map((t, i) => (
             <span
               key={i}
-              className={`rounded-xl border-2 border-ink border-b-4 px-3.5 py-2 font-mono text-sm sm:text-base font-bold ${t === "?"
-                ? "bg-danfo text-ink"
+              className={`rounded-xl border-2 border-b-4 px-3.5 py-2 font-mono text-sm sm:text-base font-bold ${t === "?"
+                ? "border-danfo-lip bg-danfo text-ink"
                 : t === "..."
-                  ? "bg-chalk text-ink/75 border-dashed"
-                  : "bg-chalk text-ink"
+                  ? "border-line-strong bg-surface text-ink/75 border-dashed"
+                  : "border-line border-b-line-strong bg-surface text-ink"
                 }`}
             >
               {t}
@@ -891,19 +891,19 @@ export function VisualDiagram({
       }
 
       const pillClass = {
-        danfo: "bg-danfo text-ink border-solid",
-        ankara: "bg-ankara text-ink border-dashed",
-        leaf: "bg-leaf text-chalk border-solid",
-        adire: "bg-adire text-chalk border-dotted",
+        danfo: "border-danfo-lip bg-danfo text-ink border-solid",
+        ankara: "border-ankara-lip bg-ankara text-ink border-dashed",
+        leaf: "border-leaf-lip bg-leaf text-chalk border-solid",
+        adire: "border-adire-lip bg-adire text-chalk border-dotted",
       } as const;
       const vectorDash = [undefined, "7 3", "3 3", "10 3 2 3"] as const;
 
       return (
         <div
-          className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-3 flex flex-col gap-2.5"
+          className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface-soft p-3 flex flex-col gap-2.5"
           data-testid="diagram-vector-grid"
         >
-          <div className="rounded-xl border-2 border-ink bg-chalk p-1.5">
+          <div className="rounded-xl border border-line bg-surface p-1.5">
             <svg
               viewBox="0 0 280 168"
               className="w-full max-w-sm mx-auto h-40"
@@ -1005,7 +1005,7 @@ export function VisualDiagram({
             {diagram.vectors.map((vec, idx) => (
               <span
                 key={`${vec.label}-pill-${idx}`}
-                className={`inline-flex items-center gap-1.5 rounded-lg border-2 border-ink px-2.5 py-1 font-mono text-xs font-bold ${pillClass[vec.accent]}`}
+                className={`inline-flex items-center gap-1.5 rounded-lg border-2 px-2.5 py-1 font-mono text-xs font-bold ${pillClass[vec.accent]}`}
               >
                 <span aria-hidden="true">{["—", "--", "··", "—·"][idx % 4]}</span>
                 {vec.label} = ({vec.dx}, {vec.dy})
@@ -1095,19 +1095,19 @@ export function VisualDiagram({
 
       return (
         <div
-          className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-3 flex flex-col gap-2.5"
+          className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface-soft p-3 flex flex-col gap-2.5"
           data-testid="diagram-calculus-curve"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="rounded-lg border-2 border-ink bg-adire text-chalk px-2.5 py-0.5 font-mono text-xs font-bold">
+            <span className="rounded-lg border border-adire-lip bg-adire text-chalk px-2.5 py-0.5 font-mono text-xs font-bold">
               {diagram.fnLabel}
             </span>
-            <span className={`rounded-full border-2 border-ink px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase ${modeBadge.cls}`}>
+            <span className={`rounded-full px-2.5 py-0.5 font-display font-extrabold text-[11px] ${modeBadge.cls}`}>
               {modeBadge.label}
             </span>
           </div>
 
-          <div className="rounded-xl border-2 border-ink bg-chalk p-1.5">
+          <div className="rounded-xl border border-line bg-surface p-1.5">
             <svg
               viewBox="0 0 280 156"
               className="w-full max-w-sm mx-auto h-40"
@@ -1221,7 +1221,7 @@ export function VisualDiagram({
           </div>
 
           {diagram.note && (
-            <div className="rounded-lg border-2 border-ink bg-danfo/35 px-3 py-1.5 font-mono text-xs font-bold text-ink">
+            <div className="rounded-xl border border-danfo-lip bg-danfo/25 px-3 py-1.5 font-mono text-xs font-bold text-ink">
               {diagram.note}
             </div>
           )}
@@ -1235,7 +1235,7 @@ export function VisualDiagram({
 
       return (
         <div
-          className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-3 flex flex-col gap-2"
+          className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface-soft p-3 flex flex-col gap-2"
           data-testid="diagram-force-diagram"
         >
           <svg
@@ -1335,8 +1335,8 @@ export function VisualDiagram({
           </svg>
 
           {diagram.accelLabel && (
-            <div className="rounded-xl border-2 border-ink bg-adire text-chalk px-3 py-1.5 font-mono text-xs font-bold flex items-center justify-between gap-2">
-              <span className="uppercase opacity-80">Motion</span>
+            <div className="rounded-xl border border-adire-lip bg-adire text-chalk px-3 py-1.5 font-mono text-xs font-bold flex items-center justify-between gap-2">
+              <span className="opacity-85">Motion</span>
               <span>{diagram.accelLabel}</span>
             </div>
           )}

@@ -436,12 +436,12 @@ function verifyTopicMath(p: GeneratedProblem) {
       break;
     }
     case "mp-kinematics-suvat": {
-      if (prompt.includes("Velocity after")) {
-        const m = prompt.match(/u\s*=\s*(\d+).*a\s*=\s*(\d+).*after\s+(\d+)\s+s/);
+      if (/velocity at\s+\d+\s+s/i.test(prompt)) {
+        const m = prompt.match(/u\s*=\s*(\d+).*a\s*=\s*(\d+).*at\s+(\d+)\s+s/i);
         expect(m).not.toBeNull();
         const v = Number(m![1]) + Number(m![2]) * Number(m![3]);
         expect(checkProblemAnswer(p, String(v))).toBe(true);
-      } else if (prompt.includes("Distance s covered?")) {
+      } else if (/distance s covered/i.test(prompt)) {
         const m = prompt.match(/u\s*=\s*(\d+).*a\s*=\s*([+-−]?\d+).*for\s+(\d+)\s+s/);
         expect(m).not.toBeNull();
         const u = Number(m![1]);
@@ -1125,6 +1125,113 @@ function verifyTopicMath(p: GeneratedProblem) {
           expect(Number.isInteger(y)).toBe(true);
           expect(checkProblemAnswer(p, String(m[3] === "x" ? x : y))).toBe(true);
         }
+      }
+      break;
+    }
+    case "mp-quant-apt": {
+      const age = prompt.match(/(\d+)\s+years older.*add up to\s+(\d+)\s+years/);
+      if (age) {
+        const older = (Number(age[2]) + Number(age[1])) / 2;
+        expect(Number.isInteger(older)).toBe(true);
+        expect(checkProblemAnswer(p, String(older))).toBe(true);
+      } else {
+        const rule = prompt.match(/\(2 # 3\)\s*=\s*(\d+).*find\s+\((\d+)\s*#\s*(\d+)\)/);
+        expect(rule).not.toBeNull();
+        const c = Number(rule![1]) - 6;
+        const ans = Number(rule![2]) * Number(rule![3]) + c;
+        expect(checkProblemAnswer(p, String(ans))).toBe(true);
+      }
+      break;
+    }
+    case "mk-mixture-avg": {
+      const blend = prompt.match(/blends\s+(\d+)\s*kg.*₦(\d+)\/kg with\s+(\d+)\s*kg.*₦(\d+)\/kg/);
+      if (blend) {
+        const [m1, p1, m2, p2] = [Number(blend[1]), Number(blend[2]), Number(blend[3]), Number(blend[4])];
+        const avg = (m1 * p1 + m2 * p2) / (m1 + m2);
+        expect(Number.isInteger(avg)).toBe(true);
+        expect(checkProblemAnswer(p, String(avg))).toBe(true);
+      } else {
+        const req = prompt.match(/₦(\d+)\/kg garri must be mixed with\s+(\d+)\s*kg of ₦(\d+)\/kg.*₦(\d+)\/kg/);
+        expect(req).not.toBeNull();
+        const [p2, m1, p1, target] = [Number(req![1]), Number(req![2]), Number(req![3]), Number(req![4])];
+        const x = ((target - p1) * m1) / (p2 - target);
+        expect(Number.isInteger(x)).toBe(true);
+        expect(checkProblemAnswer(p, String(x))).toBe(true);
+      }
+      break;
+    }
+    case "fb-func-comp": {
+      if (prompt.includes("fg(")) {
+        const m = prompt.match(/f\(x\)\s*=\s*(\d+)x\s*([+-−])\s*(\d+)\s+and\s+g\(x\)\s*=\s*x²\s*\+\s*(\d+).*fg\((\d+)\)/);
+        expect(m).not.toBeNull();
+        const a = Number(m![1]);
+        const b = (m![2] === "+" ? 1 : -1) * Number(m![3]);
+        const c = Number(m![4]);
+        const k = Number(m![5]);
+        expect(checkProblemAnswer(p, String(a * (k * k + c) + b))).toBe(true);
+      } else {
+        const m = prompt.match(/f\(x\)\s*=\s*(\d+)x\s*([+-−])\s*(\d+).*f⁻¹\((\d+)\)/);
+        expect(m).not.toBeNull();
+        const a = Number(m![1]);
+        const b = (m![2] === "+" ? 1 : -1) * Number(m![3]);
+        const y = Number(m![4]);
+        expect(checkProblemAnswer(p, String((y - b) / a))).toBe(true);
+      }
+      break;
+    }
+    case "fb-quad-nature": {
+      if (prompt.includes("equal real roots")) {
+        const m = prompt.match(/(\d*)x²\s*−\s*(\d+)x\s*\+\s*k\s*=\s*0/);
+        expect(m).not.toBeNull();
+        const a = m![1] ? Number(m![1]) : 1;
+        const b = Number(m![2]);
+        expect(checkProblemAnswer(p, String((b * b) / (4 * a)))).toBe(true);
+      } else {
+        const m = prompt.match(/x²\s*−\s*(\d+)x\s*\+\s*(\d+)\s*=\s*0/);
+        expect(m).not.toBeNull();
+        const s = Number(m![1]);
+        const prod = Number(m![2]);
+        expect(checkProblemAnswer(p, String(s * s - 2 * prod))).toBe(true);
+      }
+      break;
+    }
+    case "ws-cyclic-tangent": {
+      if (prompt.includes("cyclic quadrilateral")) {
+        const m = prompt.match(/∠ABC\s*=\s*(\d+)°/);
+        expect(m).not.toBeNull();
+        expect(checkProblemAnswer(p, String(180 - Number(m![1])))).toBe(true);
+      } else {
+        const m = prompt.match(/at\s+(\d+)°/);
+        expect(m).not.toBeNull();
+        expect(checkProblemAnswer(p, String(180 - 2 * Number(m![1])))).toBe(true);
+      }
+      break;
+    }
+    case "sl-data-suff": {
+      expect(p.interaction.kind).toBe("choice");
+      if (prompt.includes("x² =")) {
+        expect(p.displayAnswer).toBe("(1) alone is sufficient, (2) alone is not");
+      } else if (prompt.includes("Find p + q")) {
+        expect(p.displayAnswer).toBe("(2) alone is sufficient, (1) alone is not");
+      } else if (prompt.includes("x − y =")) {
+        expect(p.displayAnswer).toBe("Both (1) and (2) together are sufficient");
+      } else {
+        expect(p.displayAnswer).toBe("Neither statement is sufficient, even together");
+      }
+      break;
+    }
+    case "cl-work-rate": {
+      const work = prompt.match(/in\s+(\d+)\s+hours alone, while Nurse B takes\s+(\d+)\s+hours/);
+      if (work) {
+        const a = Number(work[1]);
+        const b = Number(work[2]);
+        expect(checkProblemAnswer(p, String((a * b) / (a + b)))).toBe(true);
+      } else {
+        const pipe = prompt.match(/in\s+(\d+)\s+hours, while an open drain empties it in\s+(\d+)\s+hours/);
+        expect(pipe).not.toBeNull();
+        const f = Number(pipe![1]);
+        const d = Number(pipe![2]);
+        expect(checkProblemAnswer(p, String((f * d) / (d - f)))).toBe(true);
       }
       break;
     }

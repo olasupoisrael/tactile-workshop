@@ -240,23 +240,23 @@ export function ExamCbtRunner({
         data-testid="cbt-results-card"
         className="mx-auto max-w-4xl w-full px-3 sm:px-6 py-5 flex flex-col gap-5"
       >
-        <div className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-4 sm:p-6 flex flex-col gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-ink/15 pb-4">
+        <div className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 sm:p-6 flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-line pb-4">
             <div className="flex flex-col gap-1">
-              <span className="w-fit rounded-full border-2 border-ink bg-adire text-chalk px-3 py-0.5 font-mono text-xs font-bold uppercase">
+              <span className="w-fit rounded-full bg-adire text-chalk px-3 py-0.5 font-display font-extrabold text-xs">
                 {spec.title} · Completed
               </span>
-              <h2 className="font-display text-2xl sm:text-3xl">
+              <h2 className="font-display font-black text-2xl sm:text-3xl">
                 Score: {results.correctCount} / {results.items.length} ({results.pct}%)
               </h2>
-              <p className="font-mono text-xs font-bold text-ink/75">
+              <p className="font-mono text-xs font-bold text-ink/70">
                 Time used: {formatTimer(results.timeUsed)} · {CLASS_BAND_META[band].label[lang]}
               </p>
             </div>
-            <div className="rounded-2xl border-2 border-ink border-b-4 bg-danfo text-ink px-5 py-3 text-center">
-              <div className="font-mono text-[11px] font-bold uppercase">Estimated Grade</div>
-              <div className="font-display text-3xl leading-none mt-1">{results.grade.code}</div>
-              <div className="font-mono text-[11px] font-bold mt-1">{results.grade.remark}</div>
+            <div className="rounded-2xl border-2 border-danfo-lip border-b-4 bg-danfo text-ink px-5 py-3 text-center">
+              <div className="text-[11px] font-extrabold text-ink/75">Estimated Grade</div>
+              <div className="font-display font-black text-3xl leading-none mt-1">{results.grade.code}</div>
+              <div className="text-[11px] font-bold mt-1">{results.grade.remark}</div>
             </div>
           </div>
 
@@ -264,20 +264,20 @@ export function ExamCbtRunner({
             <button
               type="button"
               onClick={startFreshCbt}
-              className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-4 py-2 font-display text-sm uppercase cursor-pointer hover:bg-ankara"
+              className="min-h-[48px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-5 py-2 font-display font-extrabold text-sm cursor-pointer hover:bg-adire hover:border-adire-lip"
             >
               Take New CBT Paper
             </button>
             <button
               type="button"
               onClick={onExitToPractice}
-              className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink px-4 py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-danfo"
+              className="min-h-[48px] rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface-soft text-ink px-4 py-2 font-display font-extrabold text-xs cursor-pointer hover:bg-danfo/25"
             >
               {copy.practiceMode}
             </button>
             <Link
               href="/report"
-              className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-adire text-chalk px-4 py-2 font-mono text-xs font-bold uppercase inline-flex items-center hover:bg-ink hover:text-danfo"
+              className="min-h-[48px] rounded-2xl border-2 border-adire-lip border-b-4 bg-adire text-chalk px-4 py-2 font-display font-extrabold text-xs inline-flex items-center hover:bg-ink hover:text-danfo"
             >
               {copy.progressReport}
             </Link>
@@ -286,8 +286,8 @@ export function ExamCbtRunner({
 
         {/* Question-by-Question Review */}
         <div className="flex flex-col gap-3">
-          <h3 className="font-display text-lg sm:text-xl">
-            Full Paper Review & Worked Solutions
+          <h3 className="font-display font-black text-lg sm:text-xl">
+            Full Paper Review &amp; Worked Solutions
           </h3>
           {results.items.map(({ problem, index, raw, correct, diagnosis }) => {
             const sourceWorld =
@@ -298,16 +298,16 @@ export function ExamCbtRunner({
             return (
               <article
                 key={problem.instanceId}
-                className={`rounded-2xl border-2 border-ink border-b-4 bg-chalk p-4 flex flex-col gap-2.5 ${
+                className={`rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 flex flex-col gap-2.5 ${
                   correct ? "border-l-8 border-l-leaf" : "border-l-8 border-l-laterite"
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-mono text-xs font-bold uppercase">
+                  <span className="font-display font-extrabold text-xs text-adire">
                     Q{index + 1} · {problem.topicLabel[lang]}
                   </span>
                   <span
-                    className={`rounded-full border-2 border-ink px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase ${
+                    className={`rounded-full px-2.5 py-0.5 font-display font-extrabold text-[11px] ${
                       correct ? "bg-leaf text-chalk" : "bg-laterite text-chalk"
                     }`}
                   >
@@ -325,12 +325,12 @@ export function ExamCbtRunner({
                 </div>
 
                 {diagnosis && (
-                  <p className="rounded-lg border-2 border-ink/30 bg-danfo/20 px-3 py-2 text-xs sm:text-sm font-bold">
+                  <p className="rounded-xl border border-danfo-lip bg-danfo/20 px-3 py-2 text-xs sm:text-sm font-bold">
                     Diagnosis ({diagnosis.label[lang]}): {diagnosis.explanation[lang]}
                   </p>
                 )}
 
-                <ol className="flex flex-col gap-1 border-t border-ink/15 pt-2 text-xs sm:text-sm">
+                <ol className="flex flex-col gap-1 border-t border-line pt-2 text-xs sm:text-sm">
                   {problem.workingSteps[lang].map((step, sIdx) => (
                     <li key={sIdx} className="font-mono">
                       {sIdx + 1}. <MathText text={step} />
@@ -342,7 +342,7 @@ export function ExamCbtRunner({
                   <div className="pt-1">
                     <Link
                       href={`${sourceWorld.route}?topic=${encodeURIComponent(problem.topicId)}`}
-                      className="min-h-[44px] rounded-xl border-2 border-ink bg-danfo text-ink px-3.5 py-2 font-mono text-xs font-bold uppercase inline-flex items-center hover:bg-ink hover:text-danfo"
+                      className="min-h-[44px] rounded-xl border-2 border-danfo-lip border-b-4 bg-danfo text-ink px-3.5 py-2 font-display font-extrabold text-xs inline-flex items-center hover:bg-ankara"
                     >
                       Drill {problem.topicLabel[lang]} (5 Qs) &rarr;
                     </Link>
@@ -362,9 +362,9 @@ export function ExamCbtRunner({
       className="mx-auto max-w-6xl w-full px-3 sm:px-6 py-4 flex flex-col gap-4"
     >
       {/* Top CBT Control Bar */}
-      <div className="rounded-2xl border-2 border-ink border-b-4 bg-adire text-chalk p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-2xl border-2 border-adire-lip border-b-4 bg-adire text-chalk p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col gap-0.5">
-          <span className="font-mono text-[11px] font-bold uppercase text-danfo">
+          <span className="font-display font-extrabold text-xs text-danfo">
             {spec.title}
           </span>
           <span className="font-mono text-xs font-bold">
@@ -377,8 +377,10 @@ export function ExamCbtRunner({
             role="timer"
             aria-live={isLowTime ? "polite" : "off"}
             data-testid="cbt-timer"
-            className={`min-h-[44px] rounded-xl border-2 border-ink px-3.5 py-2 font-mono text-base font-bold inline-flex items-center ${
-              isLowTime ? "bg-laterite text-chalk" : "bg-danfo text-ink"
+            className={`min-h-[44px] rounded-xl border-2 px-3.5 py-2 font-mono text-base font-bold inline-flex items-center ${
+              isLowTime
+                ? "border-laterite-lip bg-laterite text-chalk"
+                : "border-danfo-lip bg-danfo text-ink"
             }`}
           >
             {formatTimer(secondsLeft)}
@@ -386,7 +388,7 @@ export function ExamCbtRunner({
           <button
             type="button"
             onClick={() => setPaused((p) => !p)}
-            className="min-h-[44px] rounded-xl border-2 border-chalk/50 bg-ink/40 text-chalk px-3 py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-danfo hover:text-ink"
+            className="min-h-[44px] rounded-xl border border-chalk/35 bg-ink/35 text-chalk px-3 py-2 font-display font-extrabold text-xs cursor-pointer hover:bg-danfo hover:text-ink"
           >
             {paused ? "Resume" : "Pause"}
           </button>
@@ -395,10 +397,10 @@ export function ExamCbtRunner({
             onClick={() => setShowScratchpad((s) => !s)}
             aria-pressed={showScratchpad}
             data-testid="cbt-scratchpad-btn"
-            className={`min-h-[44px] rounded-xl border-2 px-3 py-2 font-mono text-xs font-bold uppercase cursor-pointer ${
+            className={`min-h-[44px] rounded-xl border px-3 py-2 font-display font-extrabold text-xs cursor-pointer ${
               showScratchpad
-                ? "border-ink bg-danfo text-ink"
-                : "border-chalk/50 bg-ink/40 text-chalk hover:bg-danfo hover:text-ink"
+                ? "border-danfo-lip bg-danfo text-ink"
+                : "border-chalk/35 bg-ink/35 text-chalk hover:bg-danfo hover:text-ink"
             }`}
           >
             {copy.scratchpad}
@@ -409,10 +411,10 @@ export function ExamCbtRunner({
               onClick={() => setShowFormulas((f) => !f)}
               aria-pressed={showFormulas}
               data-testid="cbt-formula-btn"
-              className={`min-h-[44px] rounded-xl border-2 px-3 py-2 font-mono text-xs font-bold uppercase cursor-pointer ${
+              className={`min-h-[44px] rounded-xl border px-3 py-2 font-display font-extrabold text-xs cursor-pointer ${
                 showFormulas
-                  ? "border-ink bg-danfo text-ink"
-                  : "border-chalk/50 bg-ink/40 text-chalk hover:bg-danfo hover:text-ink"
+                  ? "border-danfo-lip bg-danfo text-ink"
+                  : "border-chalk/35 bg-ink/35 text-chalk hover:bg-danfo hover:text-ink"
               }`}
             >
               Formulas
@@ -422,7 +424,7 @@ export function ExamCbtRunner({
             type="button"
             data-testid="cbt-submit-btn"
             onClick={() => setConfirmSubmitOpen(true)}
-            className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-leaf text-chalk px-4 py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-danfo hover:text-ink"
+            className="min-h-[44px] rounded-xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-4 py-2 font-display font-extrabold text-xs cursor-pointer hover:bg-danfo hover:text-ink"
           >
             Submit Paper
           </button>
@@ -433,11 +435,11 @@ export function ExamCbtRunner({
       {showFormulas && (
         <section
           aria-label="Formula reference sheet"
-          className="rounded-2xl border-2 border-ink bg-chalk p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"
+          className="rounded-2xl border-2 border-line bg-surface p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"
         >
           {QUICK_FORMULAS.map((f) => (
-            <div key={f.label} className="rounded-xl border-2 border-ink/25 bg-danfo/15 p-3">
-              <div className="font-mono text-[11px] font-bold uppercase text-ink/75 mb-1.5">
+            <div key={f.label} className="rounded-xl border border-line-strong bg-surface-soft p-3">
+              <div className="font-display font-extrabold text-xs text-adire mb-1.5">
                 {f.label}
               </div>
               <MathFormula latex={f.latex} />
@@ -451,7 +453,7 @@ export function ExamCbtRunner({
         <div
           role="alertdialog"
           aria-label="Confirm paper submission"
-          className="rounded-2xl border-2 border-ink border-b-4 bg-danfo text-ink p-4 flex flex-wrap items-center justify-between gap-3"
+          className="rounded-2xl border-2 border-danfo-lip border-b-4 bg-danfo/30 text-ink p-4 flex flex-wrap items-center justify-between gap-3"
         >
           <p className="font-bold text-sm">
             {answeredCount < questions.length
@@ -463,14 +465,14 @@ export function ExamCbtRunner({
               type="button"
               data-testid="cbt-confirm-submit"
               onClick={finalizeExam}
-              className="min-h-[44px] rounded-xl border-2 border-ink bg-leaf text-chalk px-4 py-2 font-mono text-xs font-bold uppercase cursor-pointer"
+              className="min-h-[44px] rounded-xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-4 py-2 font-display font-extrabold text-xs cursor-pointer"
             >
               Yes, Grade Now
             </button>
             <button
               type="button"
               onClick={() => setConfirmSubmitOpen(false)}
-              className="min-h-[44px] rounded-xl border-2 border-ink bg-chalk text-ink px-4 py-2 font-mono text-xs font-bold uppercase cursor-pointer"
+              className="min-h-[44px] rounded-xl border-2 border-line border-b-4 border-b-line-strong bg-surface text-ink px-4 py-2 font-display font-extrabold text-xs cursor-pointer"
             >
               Keep Working
             </button>
@@ -482,15 +484,15 @@ export function ExamCbtRunner({
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_270px] gap-4 items-start">
         <div className="flex flex-col gap-3 min-w-0">
           {paused ? (
-            <div className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-8 text-center flex flex-col items-center gap-3">
-              <h2 className="font-display text-2xl">Exam Paused</h2>
-              <p className="text-sm text-ink/80">
+            <div className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-8 text-center flex flex-col items-center gap-3">
+              <h2 className="font-display font-black text-2xl">Exam Paused</h2>
+              <p className="text-sm text-ink/75">
                 Question hidden while timer is paused. Tap Resume when ready.
               </p>
               <button
                 type="button"
                 onClick={() => setPaused(false)}
-                className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-5 py-2 font-display text-sm uppercase cursor-pointer"
+                className="min-h-[48px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-6 py-2 font-display font-extrabold text-sm cursor-pointer"
               >
                 Resume Exam
               </button>
@@ -642,12 +644,12 @@ export function ExamCbtRunner({
                 </div>
 
                 {/* Prev / Next Navigation */}
-                <div className="flex items-center justify-between gap-2 border-t-2 border-ink/15 pt-3">
+                <div className="flex items-center justify-between gap-2 border-t-2 border-line pt-3">
                   <button
                     type="button"
                     disabled={idx === 0}
                     onClick={() => setIdx((i) => Math.max(0, i - 1))}
-                    className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink px-4 py-2 font-mono text-xs font-bold uppercase cursor-pointer disabled:opacity-40 hover:bg-danfo"
+                    className="min-h-[44px] rounded-xl border-2 border-line border-b-4 border-b-line-strong bg-surface-soft text-ink px-4 py-2 font-display font-extrabold text-xs cursor-pointer disabled:opacity-40 hover:bg-danfo/25"
                   >
                     &larr; Previous
                   </button>
@@ -656,7 +658,7 @@ export function ExamCbtRunner({
                       type="button"
                       data-testid="cbt-next-btn"
                       onClick={() => setIdx((i) => Math.min(questions.length - 1, i + 1))}
-                      className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-ink text-danfo px-5 py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-adire hover:text-chalk"
+                      className="min-h-[44px] rounded-xl border-2 border-adire-lip border-b-4 bg-adire text-chalk px-5 py-2 font-display font-extrabold text-xs cursor-pointer hover:bg-ink hover:text-danfo"
                     >
                       Next &rarr;
                     </button>
@@ -664,7 +666,7 @@ export function ExamCbtRunner({
                     <button
                       type="button"
                       onClick={() => setConfirmSubmitOpen(true)}
-                      className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-leaf text-chalk px-5 py-2 font-mono text-xs font-bold uppercase cursor-pointer"
+                      className="min-h-[44px] rounded-xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-5 py-2 font-display font-extrabold text-xs cursor-pointer"
                     >
                       Finish &amp; Grade
                     </button>

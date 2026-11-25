@@ -101,20 +101,21 @@ export function BalanceScaleInput({
         className={`rounded-2xl border-2 border-b-4 p-3 sm:p-3.5 flex flex-col gap-2.5 ${containerToneClass}`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs font-bold">
-          <span className="rounded-lg border border-ink bg-chalk px-2 py-0.5">
+          <span className="rounded-lg border border-line-strong bg-surface px-2.5 py-1">
             LEFT: {coeffLeft === 1 ? "" : `${coeffLeft}×`}
             {guess} {fixedStr} = {leftWeight}
           </span>
           <span
-            className={`rounded-full border-2 border-ink px-2.5 py-0.5 text-[11px] uppercase inline-flex items-center gap-1 ${
-              isLevel ? "bg-leaf text-chalk" : "bg-danfo text-ink border-dashed"
-            }`}
+            className={`rounded-full border-2 px-2.5 py-0.5 text-[11px] inline-flex items-center gap-1 ${isLevel
+              ? "border-leaf-lip bg-leaf text-chalk"
+              : "border-danfo-lip bg-danfo text-ink border-dashed"
+              }`}
           >
             <span aria-hidden="true">{isLevel ? "✓" : diff > 0 ? "▼" : "▲"}</span>
             <span>{balanceStatusLabel}</span>
           </span>
           <div className="flex items-center gap-1.5">
-            <span className="rounded-lg border border-ink bg-adire text-chalk px-2 py-0.5">
+            <span className="rounded-lg border border-adire-lip bg-adire text-chalk px-2.5 py-1">
               RIGHT: {fixedRight}
             </span>
             <InputFeedbackBadge status={status} still={reduced} />
@@ -204,7 +205,7 @@ export function BalanceScaleInput({
             whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
             transition={SPRINGS.snap}
             data-testid="balance-dec"
-            className="min-w-[48px] min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink font-mono text-xl font-bold cursor-pointer disabled:opacity-40 hover:bg-danfo shrink-0"
+            className="min-w-[48px] min-h-[48px] rounded-xl border-2 border-line border-b-4 border-b-line-strong bg-surface text-ink font-mono text-xl font-bold cursor-pointer disabled:opacity-40 hover:bg-danfo/25 shrink-0"
             aria-label={`Decrease ${variableLabel}`}
           >
             −
@@ -218,7 +219,7 @@ export function BalanceScaleInput({
             aria-valuemax={maxGuess}
             aria-valuetext={`${variableLabel} = ${guess}${unit ? ` ${unit}` : ""}, left pan ${leftWeight}, right pan ${fixedRight}, ${balanceStatusLabel}`}
             onKeyDown={handleSpinKeyDown}
-            className="min-h-[48px] min-w-0 flex-1 max-w-[164px] rounded-xl border-2 border-ink border-b-4 bg-ink text-danfo px-3 py-2 font-mono text-base font-bold flex items-center justify-center text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire"
+            className="min-h-[48px] min-w-0 flex-1 max-w-[164px] rounded-xl border-2 border-adire-lip border-b-4 bg-adire text-chalk px-3 py-2 font-mono text-base font-bold flex items-center justify-center text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire"
           >
             {variableLabel} = {guess}
             {unit ? ` ${unit}` : ""}
@@ -230,7 +231,7 @@ export function BalanceScaleInput({
             whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
             transition={SPRINGS.snap}
             data-testid="balance-inc"
-            className="min-w-[48px] min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink font-mono text-xl font-bold cursor-pointer disabled:opacity-40 hover:bg-danfo shrink-0"
+            className="min-w-[48px] min-h-[48px] rounded-xl border-2 border-line border-b-4 border-b-line-strong bg-surface text-ink font-mono text-xl font-bold cursor-pointer disabled:opacity-40 hover:bg-danfo/25 shrink-0"
             aria-label={`Increase ${variableLabel}`}
           >
             +
@@ -246,7 +247,7 @@ export function BalanceScaleInput({
           whileTap={reduced ? undefined : { scale: 0.96, y: 1 }}
           transition={SPRINGS.snap}
           data-testid="submit-answer"
-          className="w-full sm:w-auto min-w-[44px] min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-ink text-danfo px-5 py-2 font-display text-base cursor-pointer disabled:opacity-40 hover:bg-adire hover:text-chalk"
+          className="w-full sm:w-auto min-w-[140px] min-h-[48px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-6 py-2 font-display font-extrabold text-base cursor-pointer disabled:opacity-40 hover:bg-adire hover:border-adire-lip"
         >
           {lang === "pcm" ? "Lock Balance" : "Check Balance"}
         </motion.button>

@@ -55,10 +55,10 @@ export function BinarySwitchInput({
         <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs font-bold">
           <span>
             BASE-2:{" "}
-            <strong className="text-base">{binaryString}₂</strong>
+            <strong className="text-base text-adire">{binaryString}₂</strong>
           </span>
           <div className="flex items-center gap-2">
-            <span className="rounded-lg border-2 border-ink bg-ink text-danfo px-2.5 py-0.5 text-sm">
+            <span className="rounded-xl border-2 border-adire-lip bg-adire text-chalk px-3 py-0.5 text-sm">
               = {decimalValue} W
             </span>
             <InputFeedbackBadge status={status} still={reduced} />
@@ -89,18 +89,20 @@ export function BinarySwitchInput({
                 whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
                 transition={SPRINGS.snap}
                 data-testid={`bin-bit-${weight}`}
-                className={`min-w-[44px] min-h-[64px] rounded-xl border-2 border-ink border-b-4 py-2.5 px-1 flex flex-col items-center justify-center gap-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${isOn ? "bg-leaf text-chalk" : "bg-chalk text-ink hover:bg-danfo/30"
+                className={`min-w-[44px] min-h-[64px] rounded-xl border-2 border-b-4 py-2.5 px-1 flex flex-col items-center justify-center gap-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${isOn
+                    ? "border-leaf-lip bg-leaf text-chalk"
+                    : "border-line border-b-line-strong bg-surface text-ink hover:bg-danfo/25"
                   }`}
               >
                 <span
-                  className={`w-4 h-1.5 rounded-full border border-ink ${isOn ? "bg-danfo" : "bg-ink/20"
+                  className={`w-4 h-1.5 rounded-full ${isOn ? "bg-danfo" : "bg-ink/20"
                     }`}
                   aria-hidden="true"
                 />
                 <span className="font-mono text-xl font-bold leading-none">
                   {isOn ? "1" : "0"}
                 </span>
-                <span className="font-mono text-[11px] font-bold uppercase">
+                <span className="font-mono text-[11px] font-bold">
                   {weight} W
                 </span>
               </motion.button>
@@ -116,7 +118,7 @@ export function BinarySwitchInput({
           onClick={() => setOnFlags(bits.map(() => false))}
           whileTap={reduced ? undefined : { scale: 0.96, y: 1 }}
           transition={SPRINGS.snap}
-          className="min-w-[44px] min-h-[46px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink px-4 py-2 font-mono text-xs font-bold uppercase cursor-pointer disabled:opacity-40 hover:bg-ink hover:text-chalk"
+          className="min-w-[44px] min-h-[48px] rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface text-ink px-4 py-2 font-display font-extrabold text-xs cursor-pointer disabled:opacity-40 hover:bg-danfo/20"
         >
           {lang === "pcm" ? "Reset switches" : "Reset"}
         </motion.button>
@@ -127,7 +129,7 @@ export function BinarySwitchInput({
           whileTap={reduced ? undefined : { scale: 0.96, y: 1 }}
           transition={SPRINGS.snap}
           data-testid="submit-answer"
-          className="min-w-[44px] min-h-[46px] rounded-xl border-2 border-ink border-b-4 bg-ink text-danfo px-5 py-2 font-display text-base cursor-pointer disabled:opacity-40 hover:bg-adire hover:text-chalk"
+          className="min-w-[140px] min-h-[48px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-6 py-2 font-display font-extrabold text-base cursor-pointer disabled:opacity-40 hover:bg-adire hover:border-adire-lip"
         >
           {lang === "pcm" ? "Power Bus" : "Check Switches"}
         </motion.button>

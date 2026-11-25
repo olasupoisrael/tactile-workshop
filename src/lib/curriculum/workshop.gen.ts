@@ -93,8 +93,8 @@ export function generateWorkshopProblems(
       nerdcTag: "NERDC P1-3 2D Shape Properties",
       topicLabel: { en: "2D truss frames", pcm: "Count shape sides" },
       prompt: {
-        en: `We weld ${count} separate ${chosen.name} frames. Total sides?`,
-        pcm: `We weld ${count} separate ${chosen.name}. How many sides?`,
+        en: `We weld ${count} separate ${chosen.name} frames. How many sides are there in total?`,
+        pcm: `We weld ${count} separate ${chosen.name} frames. How many sides dem get altogether?`,
       },
       hint: {
         en: `Each ${chosen.name} uses ${chosen.sides} sides.`,
@@ -138,8 +138,8 @@ export function generateWorkshopProblems(
         nerdcTag: "NERDC P1-3 Measuring Length (cm)",
         topicLabel: { en: "Cut timber length", pcm: "Measure cut wood" },
         prompt: {
-          en: `Plank is ${a} cm. Ada cuts ${b} cm off. How much left?`,
-          pcm: `Plank na ${a} cm. Ada cut ${b} cm comot. How much remain?`,
+          en: `A plank is ${a} cm long, and Ada cuts ${b} cm off. How many cm are left?`,
+          pcm: `Plank na ${a} cm long, and Ada cut ${b} cm comot. How many cm remain?`,
         },
         hint: {
           en: `Take ${b} cm away from ${a} cm.`,
@@ -178,8 +178,8 @@ export function generateWorkshopProblems(
       nerdcTag: "NERDC P1-3 Joining Lengths (cm)",
       topicLabel: { en: "Join timber lengths", pcm: "Join plank cm" },
       prompt: {
-        en: `Join ${a} cm plank with ${b} cm plank. Total cm?`,
-        pcm: `Join ${a} cm wood with ${b} cm wood. Total cm?`,
+        en: `Ada joins a ${a} cm plank with a ${b} cm plank. What is the total length in cm?`,
+        pcm: `Ada join ${a} cm wood with ${b} cm wood. Wetin be the total length in cm?`,
       },
       hint: {
         en: `Add ${a} and ${b} together.`,
@@ -368,8 +368,8 @@ export function generateWorkshopProblems(
       nerdcTag: "NERDC P4-6 Compound L-Shape Perimeter",
       topicLabel: { en: "L-shape deck perimeter", pcm: "L-shape edge distance" },
       prompt: {
-        en: `L-deck sides around: ${bigL}m, ${bigW}m, ${armL}m, ${cutW}m, ${cutL}m, ${armW}m. Total perimeter?`,
-        pcm: `L-deck sides round: ${bigL}m, ${bigW}m, ${armL}m, ${cutW}m, ${cutL}m, ${armW}m. Total perimeter?`,
+        en: `An L-shaped deck has side lengths ${bigL} m, ${bigW} m, ${armL} m, ${cutW} m, ${cutL} m, and ${armW} m. Find its total perimeter.`,
+        pcm: `L-shape deck get side lengths ${bigL} m, ${bigW} m, ${armL} m, ${cutW} m, ${cutL} m, and ${armW} m. Find the total perimeter.`,
       },
       hint: {
         en: `Add all 6 outer edge lengths cleanly around the L-shape.`,
@@ -860,8 +860,8 @@ export function generateWorkshopProblems(
         nerdcTag: "NERDC SSS Trigonometry — Sine 30°",
         topicLabel: { en: "Mast elevation trig", pcm: "SOHCAHTOA height" },
         prompt: {
-          en: `A ${hyp} m guy-wire runs from ground to mast top at 30° elevation (sin 30° = 0.5). Mast height?`,
-          pcm: `Wire of ${hyp} m climb from ground go pole top at 30° (sin 30° = 0.5). Pole height?`,
+          en: `A ${hyp} m guy-wire runs from the ground to a mast top at 30° elevation (sin 30° = 0.5). What is the mast height?`,
+          pcm: `Wire of ${hyp} m climb from ground go pole top at 30° (sin 30° = 0.5). Wetin be the pole height?`,
         },
         hint: {
           en: `Use sin(30°) = opposite / hypotenuse = h / ${hyp}.`,
@@ -917,8 +917,8 @@ export function generateWorkshopProblems(
       nerdcTag: "NERDC SSS Trigonometry & Angle of Elevation",
       topicLabel: { en: "Mast elevation trig", pcm: "SOHCAHTOA height" },
       prompt: {
-        en: `From ${opp} m away on flat ground, top of mast has 45° elevation. Height?`,
-        pcm: `Stay ${opp} m from pole, look up at 45° angle. Find pole height.`,
+        en: `From ${opp} m away on flat ground, the top of a mast has a 45° angle of elevation. Find the mast height.`,
+        pcm: `From ${opp} m away on flat ground, pole top get 45° elevation. Find the pole height.`,
       },
       hint: {
         en: `tan(45°) = opposite / adjacent = h / ${opp}.`,
@@ -982,77 +982,77 @@ export function generateWorkshopProblems(
       topicLabel: { en: "Sector arc & area", pcm: "Circle sector arc & area" },
       prompt: isArea
         ? {
-            en: `Metal plate sector has radius ${c.r} cm and angle ${c.theta}°. Using π = 22/7, find sector area.`,
-            pcm: `Plate sector get radius ${c.r} cm and angle ${c.theta}°. Take π = 22/7, find area.`,
-          }
+          en: `Metal plate sector has radius ${c.r} cm and angle ${c.theta}°. Using π = 22/7, find sector area.`,
+          pcm: `Plate sector get radius ${c.r} cm and angle ${c.theta}°. Take π = 22/7, find area.`,
+        }
         : isPerim
           ? {
-              en: `Steel sector has radius ${c.r} cm and angle ${c.theta}°. Using π = 22/7, find total perimeter.`,
-              pcm: `Steel sector get radius ${c.r} cm and angle ${c.theta}°. Take π = 22/7, find full perimeter.`,
-            }
+            en: `Steel sector has radius ${c.r} cm and angle ${c.theta}°. Using π = 22/7, find total perimeter.`,
+            pcm: `Steel sector get radius ${c.r} cm and angle ${c.theta}°. Take π = 22/7, find full perimeter.`,
+          }
           : {
-              en: `Curved steel arch sector has radius ${c.r} cm and angle ${c.theta}°. Using π = 22/7, find arc length.`,
-              pcm: `Curved arch sector get radius ${c.r} cm and angle ${c.theta}°. Take π = 22/7, find arc length.`,
-            },
+            en: `Curved steel arch sector has radius ${c.r} cm and angle ${c.theta}°. Using π = 22/7, find arc length.`,
+            pcm: `Curved arch sector get radius ${c.r} cm and angle ${c.theta}°. Take π = 22/7, find arc length.`,
+          },
       hint: isArea
         ? {
-            en: `Use Area = (θ/360) × πr² with π = 22/7.`,
-            pcm: `Use (θ/360) × (22/7) × r².`,
-          }
+          en: `Use Area = (θ/360) × πr² with π = 22/7.`,
+          pcm: `Use (θ/360) × (22/7) × r².`,
+        }
         : isPerim
           ? {
-              en: `Sector perimeter = curved arc length + 2r.`,
-              pcm: `Find curved arc length first, then add 2 × radius (${2 * c.r} cm).`,
-            }
+            en: `Sector perimeter = curved arc length + 2r.`,
+            pcm: `Find curved arc length first, then add 2 × radius (${2 * c.r} cm).`,
+          }
           : {
-              en: `Use Arc length = (θ/360) × 2πr with π = 22/7.`,
-              pcm: `Use (θ/360) × 2 × (22/7) × r.`,
-            },
+            en: `Use Arc length = (θ/360) × 2πr with π = 22/7.`,
+            pcm: `Use (θ/360) × 2 × (22/7) × r.`,
+          },
       workingSteps: isArea
         ? {
+          en: [
+            `Fraction of circle = ${c.theta}/360 = 1/${360 / c.theta}.`,
+            `Area = (1/${360 / c.theta}) × (22/7) × ${c.r} × ${c.r} = ${c.ans} cm².`,
+          ],
+          pcm: [
+            `Circle part = ${c.theta}/360 = 1/${360 / c.theta}.`,
+            `Area = (1/${360 / c.theta}) × (22/7) × ${c.r}² = ${c.ans} cm².`,
+          ],
+        }
+        : isPerim
+          ? {
+            en: [
+              `Arc = (${c.theta}/360) × 2 × (22/7) × ${c.r} = ${c.arc} cm.`,
+              `Perimeter = ${c.arc} + 2(${c.r}) = ${c.arc} + ${2 * c.r} = ${c.ans} cm.`,
+            ],
+            pcm: [
+              `Curved arc = ${c.arc} cm.`,
+              `Perimeter = ${c.arc} + ${2 * c.r} = ${c.ans} cm.`,
+            ],
+          }
+          : {
             en: [
               `Fraction of circle = ${c.theta}/360 = 1/${360 / c.theta}.`,
-              `Area = (1/${360 / c.theta}) × (22/7) × ${c.r} × ${c.r} = ${c.ans} cm².`,
+              `Arc = (1/${360 / c.theta}) × 2 × (22/7) × ${c.r} = ${c.ans} cm.`,
             ],
             pcm: [
               `Circle part = ${c.theta}/360 = 1/${360 / c.theta}.`,
-              `Area = (1/${360 / c.theta}) × (22/7) × ${c.r}² = ${c.ans} cm².`,
+              `Arc = (1/${360 / c.theta}) × 2 × (22/7) × ${c.r} = ${c.ans} cm.`,
             ],
-          }
-        : isPerim
-          ? {
-              en: [
-                `Arc = (${c.theta}/360) × 2 × (22/7) × ${c.r} = ${c.arc} cm.`,
-                `Perimeter = ${c.arc} + 2(${c.r}) = ${c.arc} + ${2 * c.r} = ${c.ans} cm.`,
-              ],
-              pcm: [
-                `Curved arc = ${c.arc} cm.`,
-                `Perimeter = ${c.arc} + ${2 * c.r} = ${c.ans} cm.`,
-              ],
-            }
-          : {
-              en: [
-                `Fraction of circle = ${c.theta}/360 = 1/${360 / c.theta}.`,
-                `Arc = (1/${360 / c.theta}) × 2 × (22/7) × ${c.r} = ${c.ans} cm.`,
-              ],
-              pcm: [
-                `Circle part = ${c.theta}/360 = 1/${360 / c.theta}.`,
-                `Arc = (1/${360 / c.theta}) × 2 × (22/7) × ${c.r} = ${c.ans} cm.`,
-              ],
-            },
+          },
       rightReaction: {
         en: `${c.ans} ${isArea ? "cm²" : "cm"} curved template cut cleanly!`,
         pcm: `${c.ans} ${isArea ? "cm²" : "cm"} confirm! Arch template fit.`,
       },
       wrongReaction: isPerim
         ? {
-            en: `Remember sector perimeter includes both straight radii (+ 2r = ${2 * c.r} cm) plus the arc.`,
-            pcm: `Add the two straight radius sides (+ ${2 * c.r} cm) join the curved arc.`,
-          }
+          en: `Remember sector perimeter includes both straight radii (+ 2r = ${2 * c.r} cm) plus the arc.`,
+          pcm: `Add the two straight radius sides (+ ${2 * c.r} cm) join the curved arc.`,
+        }
         : {
-            en: `Multiply full circle ${isArea ? "area πr²" : "circumference 2πr"} by ${c.theta}/360.`,
-            pcm: `Times full circle by ${c.theta}/360.`,
-          },
+          en: `Multiply full circle ${isArea ? "area πr²" : "circumference 2πr"} by ${c.theta}/360.`,
+          pcm: `Times full circle by ${c.theta}/360.`,
+        },
       diagram: {
         kind: "shape-measure",
         shape: "sector",
@@ -1293,8 +1293,8 @@ export function generateWorkshopProblems(
         nerdcTag: "NERDC Further Maths — Dynamics & Velocity",
         topicLabel: { en: "Forces, tension & F = ma", pcm: "Further: Forces & F = ma" },
         prompt: {
-          en: `A ${m} kg crate starts from rest under ${pull} N pull against ${drag} N friction. Speed after ${t} s?`,
-          pcm: `Crate of ${m} kg start from rest with ${pull} N pull against ${drag} N friction. Speed after ${t} s?`,
+          en: `Winch pulls ${m} kg crate with ${pull} N against ${drag} N friction from rest for ${t} s. What is its speed at ${t} s?`,
+          pcm: `Winch pull ${m} kg crate with ${pull} N against ${drag} N friction from rest for ${t} s. Wetin be the speed at ${t} s?`,
         },
         hint: {
           en: `First find acceleration a = (pull − friction) / m, then compute v = at.`,
@@ -1394,8 +1394,8 @@ export function generateWorkshopProblems(
       nerdcTag: "NERDC Further Maths — Static Equilibrium of Forces",
       topicLabel: { en: "Forces, tension & F = ma", pcm: "Further: Forces & F = ma" },
       prompt: {
-        en: `Beam rests in horizontal equilibrium (a = 0). Left forces are ${f1} N and ${f2} N. Right tension T?`,
-        pcm: `Beam dey balance (a = 0). Left force na ${f1} N and ${f2} N. Find right cable T.`,
+        en: `A beam rests in horizontal equilibrium (a = 0). Left forces are ${f1} N and ${f2} N. Find the right cable tension T.`,
+        pcm: `Beam dey balance (a = 0). Left forces na ${f1} N and ${f2} N. Find the right cable tension T.`,
       },
       hint: {
         en: `In static equilibrium, total right force T equals total left force.`,
@@ -1431,6 +1431,103 @@ export function generateWorkshopProblems(
     };
   };
 
+  const makeSssCyclicTangent = (): GeneratedProblem => {
+    const mode = rng.int(0, 1);
+    if (mode === 0) {
+      const angB = rng.pick([68, 74, 82, 96, 105, 112, 118] as const);
+      const angD = 180 - angB;
+      return {
+        instanceId: nextId("ws-cyc"),
+        worldId,
+        hostId,
+        band,
+        track: "core",
+        topicId: "ws-cyclic-tangent",
+        nerdcTag: "WAEC / IGCSE 0580 — Cyclic Quadrilaterals",
+        topicLabel: { en: "Cyclic quads & tangents", pcm: "Cyclic quad & tangent" },
+        prompt: {
+          en: `ABCD is a cyclic quadrilateral inscribed in a circle. Given ∠ABC = ${angB}°, find the opposite angle ∠ADC.`,
+          pcm: `ABCD na cyclic quadrilateral inside circle. If ∠ABC = ${angB}°, find the opposite angle ∠ADC.`,
+        },
+        hint: {
+          en: `Opposite interior angles of a cyclic quadrilateral are supplementary (they add up to 180°).`,
+          pcm: `Opposite inside angles of cyclic quad always add reach 180°.`,
+        },
+        workingSteps: {
+          en: [
+            `Cyclic quadrilateral rule: ∠ABC + ∠ADC = 180°.`,
+            `∠ADC = 180° − ${angB}° = ${angD}°.`,
+          ],
+          pcm: [
+            `∠ABC + ∠ADC = 180°.`,
+            `∠ADC = 180° − ${angB}° = ${angD}°.`,
+          ],
+        },
+        rightReaction: {
+          en: `${angD}° exact! Opposite angles of a cyclic quad sum to 180°.`,
+          pcm: `${angD}° sharp! Cyclic quad rule confirm.`,
+        },
+        wrongReaction: {
+          en: `Opposite angles in a cyclic quadrilateral are NOT equal unless 90°; subtract ${angB}° from 180°.`,
+          pcm: `Comot ${angB}° from 180° for opposite cyclic quad angle.`,
+        },
+        diagram: {
+          kind: "shape-measure",
+          shape: "circle-chord",
+          labels: [`∠ABC = ${angB}°`, "∠ADC = ?"],
+        },
+        interaction: { kind: "keypad", answer: String(angD), unit: "deg" },
+        displayAnswer: `${angD}°`,
+      };
+    }
+
+    const theta = rng.pick([35, 40, 48, 52, 55, 62] as const);
+    const ans = 180 - 2 * theta;
+    return {
+      instanceId: nextId("ws-tan"),
+      worldId,
+      hostId,
+      band,
+      track: "core",
+      topicId: "ws-cyclic-tangent",
+      nerdcTag: "WAEC / IGCSE 0580 — Alternate Segment Theorem",
+      topicLabel: { en: "Cyclic quads & tangents", pcm: "Cyclic quad & tangent" },
+      prompt: {
+        en: `Tangent PT meets chord TA at ${theta}°. Point B lies in the alternate segment with TA = TB. Find ∠ATB.`,
+        pcm: `Tangent PT meet chord TA at ${theta}°. Point B dey alternate segment with TA = TB. Find ∠ATB.`,
+      },
+      hint: {
+        en: `By the alternate segment theorem ∠TBA = ${theta}°. Since TA = TB, ∠TAB = ${theta}° too; use triangle sum 180°.`,
+        pcm: `Alternate segment give ∠TBA = ${theta}°. Since TA = TB, ∠TAB = ${theta}° too; minus 2×${theta}° from 180°.`,
+      },
+      workingSteps: {
+        en: [
+          `Alternate segment: ∠TBA = ∠PTA = ${theta}°. Isosceles TA = TB gives ∠TAB = ${theta}°.`,
+          `In △TAB: ∠ATB = 180° − (${theta}° + ${theta}°) = ${ans}°.`,
+        ],
+        pcm: [
+          `∠TBA = ${theta}° and ∠TAB = ${theta}°.`,
+          `∠ATB = 180° − ${2 * theta}° = ${ans}°.`,
+        ],
+      },
+      rightReaction: {
+        en: `${ans}°! Alternate segment + isosceles triangle theorem combined cleanly.`,
+        pcm: `${ans}° confirm! Tangent-chord theorem sharp.`,
+      },
+      wrongReaction: {
+        en: `First set ∠TBA = ${theta}° (alternate segment), use TA = TB so ∠TAB = ${theta}°, then subtract both from 180°.`,
+        pcm: `Both base angles na ${theta}°, so do 180° − ${2 * theta}°.`,
+      },
+      diagram: {
+        kind: "shape-measure",
+        shape: "circle-chord",
+        labels: [`∠PTA = ${theta}°`, "TA = TB, ∠ATB = ?"],
+      },
+      interaction: { kind: "keypad", answer: String(ans), unit: "deg" },
+      displayAnswer: `${ans}°`,
+    };
+  };
+
   const bank: Record<ClassBand, Record<string, () => GeneratedProblem>> = {
     p1_3: {
       "ws-perim-box": makeP1Perim,
@@ -1452,6 +1549,7 @@ export function generateWorkshopProblems(
     },
     sss: {
       "ws-circle-thm": makeSssCircle,
+      "ws-cyclic-tangent": makeSssCyclicTangent,
       "ws-trig-elev": makeSssTrig,
       "ws-sector-arc": makeSssSectorArc,
       "ws-cosine-rule": makeSssCosineRule,
@@ -1461,6 +1559,7 @@ export function generateWorkshopProblems(
 
   const sssTracks: Record<string, MathTrack> = {
     "ws-circle-thm": "core",
+    "ws-cyclic-tangent": "core",
     "ws-trig-elev": "core",
     "ws-sector-arc": "core",
     "ws-cosine-rule": "further",

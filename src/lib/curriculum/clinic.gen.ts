@@ -34,8 +34,8 @@ export function generateClinicProblems(
         nerdcTag: "NERDC P1-3 Temperature Reading",
         topicLabel: { en: "Clinic thermometer", pcm: "Check fever meter" },
         prompt: {
-          en: `Body heat starts at ${start}°C and rises ${delta}°C. New reading?`,
-          pcm: `Heat start ${start}°C, e go up ${delta}°C. New reading?`,
+          en: `Body temperature starts at ${start}°C and rises by ${delta}°C. What is the new reading?`,
+          pcm: `Body heat start at ${start}°C, e climb by ${delta}°C. Wetin be the new reading?`,
         },
         hint: {
           en: `Add ${start} + ${delta}.`,
@@ -67,8 +67,8 @@ export function generateClinicProblems(
       nerdcTag: "NERDC P1-3 Temperature Drop",
       topicLabel: { en: "Clinic thermometer", pcm: "Check fever drop" },
       prompt: {
-        en: `Fever is ${fever}°C and drops ${delta}°C. New reading?`,
-        pcm: `Fever na ${fever}°C, e drop ${delta}°C. New reading?`,
+        en: `A patient's fever is ${fever}°C and drops by ${delta}°C. What is the new reading?`,
+        pcm: `Fever na ${fever}°C, e drop by ${delta}°C. Wetin be the new reading?`,
       },
       hint: {
         en: `Subtract ${delta} from ${fever}.`,
@@ -104,8 +104,8 @@ export function generateClinicProblems(
       nerdcTag: "NERDC P1-3 Liquid Dosage (mL)",
       topicLabel: { en: "Daily syrup spoons", pcm: "Syrup dose (mL)" },
       prompt: {
-        en: `Take ${dose} mL syrup ${times} times today. Total mL?`,
-        pcm: `Drink ${dose} mL syrup ${times} times today. Total mL?`,
+        en: `A child takes ${dose} mL of syrup ${times} times today. How many mL is that in total?`,
+        pcm: `Pikin drink ${dose} mL syrup ${times} times today. How many mL be the total?`,
       },
       hint: {
         en: `Multiply ${dose} × ${times}.`,
@@ -141,8 +141,8 @@ export function generateClinicProblems(
       nerdcTag: "NERDC P1-3 Mass Addition (kg)",
       topicLabel: { en: "Clinic supply weights", pcm: "Weigh clinic packs" },
       prompt: {
-        en: `Packs weigh ${a} kg and ${b} kg. Total weight?`,
-        pcm: `Box weigh ${a} kg and ${b} kg. Total kg?`,
+        en: `Two clinic supply packs weigh ${a} kg and ${b} kg. What is their total weight in kg?`,
+        pcm: `Two clinic box weigh ${a} kg and ${b} kg. Wetin be the total weight in kg?`,
       },
       hint: {
         en: `Add ${a} + ${b}.`,
@@ -312,8 +312,8 @@ export function generateClinicProblems(
       nerdcTag: "NERDC P4-6 24-Hour Time Intervals",
       topicLabel: { en: "Medicine schedule clock", pcm: "Next dose time" },
       prompt: {
-        en: `First tablet is taken at ${fmt(startH)}. Take next one after ${stepH} hours. What time?`,
-        pcm: `First tablet na ${fmt(startH)}. Next one na after ${stepH} hours. Which time?`,
+        en: `The first tablet is taken at ${fmt(startH)}, and the next dose is ${stepH} hours later. At what time is the next dose?`,
+        pcm: `First tablet na ${fmt(startH)}, and next dose na after ${stepH} hours. Which time next dose go be?`,
       },
       hint: {
         en: `Add ${stepH} hours onto ${fmt(startH)}.`,
@@ -398,8 +398,8 @@ export function generateClinicProblems(
       nerdcTag: "NERDC JSS Inverse Variation",
       topicLabel: { en: "Inverse variation shift", pcm: "Inverse variation" },
       prompt: {
-        en: `${c.n1} nurses sort clinic files in ${c.h1} hours. At the same rate, hours for ${c.n2} nurses?`,
-        pcm: `${c.n1} nurses sort files in ${c.h1} hours. How many hours for ${c.n2} nurses?`,
+        en: `${c.n1} nurses sort clinic files in ${c.h1} hours. At the same rate, how many hours will ${c.n2} nurses take?`,
+        pcm: `${c.n1} nurses sort files in ${c.h1} hours. At same rate, how many hours ${c.n2} nurses go take?`,
       },
       hint: {
         en: `More nurses take less time: keep product n × h = ${k} constant.`,
@@ -555,8 +555,8 @@ export function generateClinicProblems(
         nerdcTag: "NERDC JSS Hire Purchase",
         topicLabel: { en: "Hire purchase & tax", pcm: "Hire purchase & tax" },
         prompt: {
-          en: `Clinic monitor cash price is ₦${cash}. Hire purchase: ₦${deposit} deposit + ${months} × ₦${monthly}. Extra paid?`,
-          pcm: `Monitor cash price na ₦${cash}. Hire purchase: ₦${deposit} deposit + ${months} × ₦${monthly}. Extra paid?`,
+          en: `A clinic monitor costs ₦${cash} cash, or ₦${deposit} deposit plus ${months} × ₦${monthly} on hire purchase. How much extra is paid?`,
+          pcm: `Monitor cash price na ₦${cash}, or ₦${deposit} deposit plus ${months} × ₦${monthly} on hire purchase. How much extra dem pay?`,
         },
         hint: {
           en: `Find Hire Purchase = deposit + (${months} × ₦${monthly}), then subtract ₦${cash}.`,
@@ -862,8 +862,8 @@ export function generateClinicProblems(
       nerdcTag: "WAEC Further Maths: Exponential Growth",
       topicLabel: { en: "Exponential growth/decay", pcm: "Further: Exp growth" },
       prompt: {
-        en: `Lab culture of ${base} cells doubles every ${period} h. Cell count after ${totalT} h?`,
-        pcm: `${base} lab cells double every ${period} h. How many cells after ${totalT} h?`,
+        en: `A lab culture of ${base} cells doubles every ${period} h. What is the cell count after ${totalT} h?`,
+        pcm: `${base} lab cells double every ${period} h. Wetin be the cell count after ${totalT} h?`,
       },
       hint: {
         en: `Doubling cycles k = ${totalT} ÷ ${period} = ${steps}. Compute ${base} × 2^${steps}.`,
@@ -975,6 +975,104 @@ export function generateClinicProblems(
     };
   };
 
+  const makeJssWorkRate = (): GeneratedProblem => {
+    const mode = rng.int(0, 1);
+    if (mode === 0) {
+      const pairs = [
+        { a: 3, b: 6, ans: 2 },
+        { a: 4, b: 12, ans: 3 },
+        { a: 6, b: 12, ans: 4 },
+        { a: 5, b: 20, ans: 4 },
+        { a: 10, b: 15, ans: 6 },
+        { a: 6, b: 3, ans: 2 },
+      ] as const;
+      const c = rng.pick(pairs);
+      return {
+        instanceId: nextId("cl-wrate"),
+        worldId,
+        hostId,
+        band,
+        topicId: "cl-work-rate",
+        nerdcTag: "NERDC JSS / WAEC / GMAT / SAT — Combined Work Rate",
+        topicLabel: { en: "Combined work & pipe rates", pcm: "Work & tank rate" },
+        prompt: {
+          en: `Nurse A prepares a ward in ${c.a} hours alone, while Nurse B takes ${c.b} hours alone. Working together, how many hours will they take?`,
+          pcm: `Nurse A arrange ward in ${c.a} hours alone, while Nurse B take ${c.b} hours alone. If dem work together, how many hours e go take?`,
+        },
+        hint: {
+          en: `Add their hourly work rates: 1/t = 1/${c.a} + 1/${c.b}, or compute (${c.a} × ${c.b}) ÷ (${c.a} + ${c.b}).`,
+          pcm: `Add rate per hour: 1/t = 1/${c.a} + 1/${c.b}, so t = (${c.a}×${c.b}) ÷ (${c.a}+${c.b}).`,
+        },
+        workingSteps: {
+          en: [
+            `Combined rate per hour = 1/${c.a} + 1/${c.b} = (${c.a + c.b}) / (${c.a * c.b}) = 1/${c.ans}.`,
+            `Time together t = ${c.ans} hours.`,
+          ],
+          pcm: [
+            `1/t = 1/${c.a} + 1/${c.b} = 1/${c.ans}.`,
+            `Together time t = ${c.ans} hours.`,
+          ],
+        },
+        rightReaction: {
+          en: `${c.ans} hours! Adding hourly rates beats adding times every time.`,
+          pcm: `${c.ans} hours sharp! Combined rate formula lock.`,
+        },
+        wrongReaction: {
+          en: `Never add or average ${c.a} and ${c.b} — working together must take LESS than ${Math.min(c.a, c.b)} hours!`,
+          pcm: `No add ${c.a} + ${c.b} — two people together must finish faster than ${Math.min(c.a, c.b)} hours!`,
+        },
+        interaction: { kind: "keypad", answer: String(c.ans), unit: "hours" },
+        displayAnswer: `${c.ans} hours`,
+      };
+    }
+
+    const tanks = [
+      { fill: 4, drain: 12, ans: 6 },
+      { fill: 3, drain: 6, ans: 6 },
+      { fill: 4, drain: 6, ans: 12 },
+      { fill: 6, drain: 18, ans: 9 },
+      { fill: 8, drain: 24, ans: 12 },
+    ] as const;
+    const c = rng.pick(tanks);
+    return {
+      instanceId: nextId("cl-pipe"),
+      worldId,
+      hostId,
+      band,
+      topicId: "cl-work-rate",
+      nerdcTag: "NERDC JSS / WAEC / GMAT — Inlet & Drain Tank Rates",
+      topicLabel: { en: "Combined work & pipe rates", pcm: "Work & tank rate" },
+      prompt: {
+        en: `A tap fills a clinic tank in ${c.fill} hours, while an open drain empties it in ${c.drain} hours. With both open, how many hours to fill the tank?`,
+        pcm: `Tap fill clinic tank in ${c.fill} hours, while open drain empty am in ${c.drain} hours. If both open, how many hours tank go take full?`,
+      },
+      hint: {
+        en: `Subtract the drain rate from the fill rate: 1/t = 1/${c.fill} − 1/${c.drain}.`,
+        pcm: `Minus drain rate from fill rate: 1/t = 1/${c.fill} − 1/${c.drain}.`,
+      },
+      workingSteps: {
+        en: [
+          `Net hourly fill fraction = 1/${c.fill} − 1/${c.drain} = 1/${c.ans}.`,
+          `Time to fill tank = ${c.ans} hours.`,
+        ],
+        pcm: [
+          `Net rate = 1/${c.fill} − 1/${c.drain} = 1/${c.ans}.`,
+          `Full tank time = ${c.ans} hours.`,
+        ],
+      },
+      rightReaction: {
+        en: `${c.ans} hours! Net rate 1/${c.fill} − 1/${c.drain} handled cleanly.`,
+        pcm: `${c.ans} hours confirm! Tap minus drain rate clean.`,
+      },
+      wrongReaction: {
+        en: `Since the drain removes water, subtract rates: 1/t = 1/${c.fill} − 1/${c.drain}.`,
+        pcm: `Drain dey comot water, so use 1/${c.fill} − 1/${c.drain}.`,
+      },
+      interaction: { kind: "keypad", answer: String(c.ans), unit: "hours" },
+      displayAnswer: `${c.ans} hours`,
+    };
+  };
+
   const makersByBand: Record<ClassBand, Record<string, () => GeneratedProblem>> = {
     p1_3: {
       "cl-temp-read": makeP1Temp,
@@ -990,6 +1088,7 @@ export function generateClinicProblems(
     },
     jss: {
       "cl-inverse-var": makeJssInverseVar,
+      "cl-work-rate": makeJssWorkRate,
       "cl-grouped-mean": makeJssGroupedMean,
       "cl-cum-freq": makeJssCumFreq,
       "cl-hire-tax": makeJssHireTax,

@@ -11,6 +11,9 @@ import {
 
 const BANNED_RE = /\b(welcome|great job|awesome|good job|nice work|click here)\b/i;
 const EMOJI_RE = /\p{Extended_Pictographic}/u;
+// Guard against clipped telegraphic question stems (e.g. "Velocity after 5 s?", "Next bus?")
+const CLIPPED_STEM_RE =
+  /\.\s*(?:Next bus|Velocity after \d+\s*s|Speed after \d+\s*s|Distance s(?: covered)?|Average speed|Total (?:fare|sides|buttons|mL|weight|fraction|distance|pay|metres|cm|length)|Right tension T|New reading|Extra paid|Arrival time|How far left|Greatest pack count|Together again in|Each piece length|Real cloth length|New collar length|Image P'|Maximum P in ₦|Mast height|Height|Cell count after \d+\s*h)\?$/i;
 
 function wordCount(text: string): number {
   return text.trim().split(/\s+/).filter(Boolean).length;
@@ -59,6 +62,10 @@ function assertValidProblem(
         `[${expectedWorldId}/${expectedBand}/${problem.topicId}/${lang}] "${line}" exceeded ${cap} words`,
       ).toBeLessThanOrEqual(cap);
     }
+    expect(
+      CLIPPED_STEM_RE.test(problem.prompt[lang]),
+      `Clipped telegraphic prompt in [${problem.topicId}/${lang}]: "${problem.prompt[lang]}"`,
+    ).toBe(false);
   }
 
   const correctVal = getCorrectSubmission(problem);
