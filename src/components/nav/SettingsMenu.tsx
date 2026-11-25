@@ -5,6 +5,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type JSX } from "react";
 import { createPortal } from "react-dom";
+import Link from "next/link";
 import * as ToggleGroup from "@radix-ui/react-toggle-group";
 import { AnimatePresence, motion } from "motion/react";
 import { AdultGateModal } from "@/components/nav/AdultGateModal";
@@ -138,11 +139,9 @@ export function SettingsMenu({
       if (!el) return;
       setPlacement(computePlacement(el.getBoundingClientRect()));
     };
-    const raf = window.requestAnimationFrame(place);
     window.addEventListener("resize", place);
     window.addEventListener("scroll", place, true);
     return () => {
-      window.cancelAnimationFrame(raf);
       window.removeEventListener("resize", place);
       window.removeEventListener("scroll", place, true);
     };
@@ -188,38 +187,8 @@ export function SettingsMenu({
     };
   }, [open]);
 
-  function applyRoleSwitch(nextRole: UserRole) {
-    setUserRole(nextRole);
-    setOpen(false);
-    if (typeof window !== "undefined") {
-      const dest =
-        nextRole === "parent"
-          ? "/parent"
-          : nextRole === "teacher"
-            ? "/classroom"
-            : "/";
-      if (window.location.pathname !== dest) {
-        window.location.assign(dest);
-      }
-    }
-  }
-
-  function handleRoleClick(nextRole: UserRole) {
-    if (nextRole === rolePrefs.role) {
-      applyRoleSwitch(nextRole);
-      return;
-    }
-    if (
-      rolePrefs.role === "learner" &&
-      nextRole !== "learner" &&
-      rolePrefs.parentPin.length === 4
-    ) {
-      setOpen(false);
-      setPendingRole(nextRole);
-      return;
-    }
-    applyRoleSwitch(nextRole);
-  }
+  const pinLockActive =
+    rolePrefs.role === "learner" && rolePrefs.parentPin.length === 4;
 
   const triggerToneClass =
     tone === "dark"
@@ -247,7 +216,7 @@ export function SettingsMenu({
         }}
         whileTap={motionEnabled ? { y: 2 } : undefined}
         transition={SPRINGS.snap}
-        className={`w-11 h-11 rounded-full border-2 border-b-4 inline-flex items-center justify-center cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 ${triggerToneClass}`}
+        className={`w-11 h-11 rounded-full border-2 border-b-4 inline-flex items-center justify-center cursor-pointer touch-manipulation shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 ${triggerToneClass}`}
       >
         <GearIcon className="w-5 h-5" />
       </motion.button>
@@ -467,44 +436,77 @@ export function SettingsMenu({
                   </motion.button>
                 </div>
 
-                {/* Switch Learner + Role Workspace Mode (Learner / Parent / Teacher) */}
+                {/* Switch Learner + Instant SPA Role Workspace Links */}
                 <div className="border-t border-line pt-2.5 flex flex-col gap-2">
-                  <button
-                    type="button"
-                    data-testid="settings-profiles-btn"
-                    onClick={() => {
-                      setOpen(false);
-                      setProfilesOpen(true);
-                    }}
-                    className="min-h-[40px] rounded-xl border-2 border-line-strong bg-surface-soft text-ink px-3 py-1.5 font-display font-extrabold text-xs cursor-pointer hover:bg-danfo/25"
-                  >
-                    Switch / Add Learner ({profilesStore.profiles.length})
-                  </button>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      data-testid="settings-profiles-btn"
+                      onClick={() => {
+                        setOpen(false);
+                        setProfilesOpen(true);
+                      }}
+                      className="min-h-[42px] rounded-xl border-2 border-line-strong bg-surface-soft text-ink px-2.5 py-1.5 font-display font-extrabold text-xs cursor-pointer touch-manipulation hover:bg-danfo/25"
+                    >
+                      Learners ({profilesStore.profiles.length})
+                    </button>
+                    <Link
+                      href="/pupil"
+                      data-testid="settings-avatar-studio-link"
+                      onClick={() => setOpen(false)}
+                      className="min-h-[42px] rounded-xl border-2 border-danfo-lip bg-danfo/25 text-ink px-2.5 py-1.5 font-display font-extrabold text-xs inline-flex items-center justify-center touch-manipulation hover:bg-danfo"
+                    >
+                      Avatar Studio
+                    </Link>
+                  </div>
 
                   <div className="grid grid-cols-3 gap-1" role="group" aria-label="Workspace mode">
                     {(
                       [
-                        { id: "learner" as const, label: "Student" },
-                        { id: "parent" as const, label: "Parent" },
-                        { id: "teacher" as const, label: "Teacher" },
+                        { id: "learner" as const, label: "Student", href: "/" },
+                        { id: "parent" as const, label: "Parent", href: "/parent" },
+                        { id: "teacher" as const, label: "Teacher", href: "/classroom" },
                       ] as const
                     ).map((item) => {
                       const active = rolePrefs.role === item.id;
+                      const itemClass = `min-h-[40px] rounded-xl border px-2 py-1 font-display font-extrabold text-[11px] inline-flex items-center justify-center cursor-pointer touch-manipulation ${
+                        active
+                          ? "border-danfo-lip bg-danfo text-ink"
+                          : "border-line bg-surface-soft text-ink/80 hover:text-ink"
+                      }`;
+
+                      if (pinLockActive && item.id !== "learner") {
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            aria-pressed={active}
+                            data-testid={`settings-role-${item.id}`}
+                            onClick={() => {
+                              setOpen(false);
+                              setPendingRole(item.id);
+                            }}
+                            className={itemClass}
+                          >
+                            {item.label}
+                          </button>
+                        );
+                      }
+
                       return (
-                        <button
+                        <Link
                           key={item.id}
-                          type="button"
-                          aria-pressed={active}
+                          href={item.href}
+                          aria-current={active ? "page" : undefined}
                           data-testid={`settings-role-${item.id}`}
-                          onClick={() => handleRoleClick(item.id)}
-                          className={`min-h-[38px] rounded-xl border px-2 py-1 font-display font-extrabold text-[11px] cursor-pointer ${
-                            active
-                              ? "border-danfo-lip bg-danfo text-ink"
-                              : "border-line bg-surface-soft text-ink/80 hover:text-ink"
-                          }`}
+                          onClick={() => {
+                            setUserRole(item.id);
+                            setOpen(false);
+                          }}
+                          className={itemClass}
                         >
                           {item.label}
-                        </button>
+                        </Link>
                       );
                     })}
                   </div>
@@ -517,7 +519,7 @@ export function SettingsMenu({
                         void promptInstall();
                         setOpen(false);
                       }}
-                      className="min-h-[40px] rounded-xl border border-adire-lip bg-adire text-chalk px-3 py-1.5 font-display font-extrabold text-xs cursor-pointer hover:bg-ink hover:text-danfo"
+                      className="min-h-[40px] rounded-xl border border-adire-lip bg-adire text-chalk px-3 py-1.5 font-display font-extrabold text-xs cursor-pointer touch-manipulation hover:bg-ink hover:text-danfo"
                     >
                       {copy.installApp}
                     </button>
@@ -555,11 +557,12 @@ export function SettingsMenu({
           open={Boolean(pendingRole)}
           expectedPin={rolePrefs.parentPin}
           destinationLabel={pendingRole === "parent" ? "Parent Hub" : "Teacher Studio"}
+          destinationHref={pendingRole === "parent" ? "/parent" : "/classroom"}
           onClose={() => setPendingRole(null)}
           onUnlock={() => {
             const target = pendingRole;
             setPendingRole(null);
-            applyRoleSwitch(target);
+            setUserRole(target);
           }}
         />
       )}

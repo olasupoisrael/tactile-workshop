@@ -23,9 +23,8 @@ export function MeHubTabs({ active }: { active: "report" | "pupil" }) {
           <Link
             key={tab.id}
             href={tab.href}
-            prefetch={false}
             aria-current={isCurrent ? "page" : undefined}
-            className={`min-h-[44px] rounded-xl px-3 py-2 font-display font-extrabold text-xs sm:text-sm text-center inline-flex items-center justify-center ${
+            className={`min-h-[44px] rounded-xl px-3 py-2 font-display font-extrabold text-xs sm:text-sm text-center inline-flex items-center justify-center touch-manipulation ${
               isCurrent
                 ? "bg-danfo text-ink border-b-2 border-danfo-lip"
                 : "text-ink/70 hover:bg-surface-soft hover:text-ink"
@@ -82,9 +81,8 @@ export function TeacherHubTabs({
           <Link
             key={tab.id}
             href={tab.href}
-            prefetch={false}
             aria-current={isCurrent ? "page" : undefined}
-            className={`min-h-[44px] rounded-xl px-2 sm:px-3 py-2 font-display font-extrabold text-xs sm:text-sm text-center inline-flex items-center justify-center ${
+            className={`min-h-[44px] rounded-xl px-2 sm:px-3 py-2 font-display font-extrabold text-xs sm:text-sm text-center inline-flex items-center justify-center touch-manipulation ${
               isCurrent
                 ? "bg-adire text-chalk border-b-2 border-adire-lip"
                 : "text-ink/70 hover:bg-surface-soft hover:text-ink"

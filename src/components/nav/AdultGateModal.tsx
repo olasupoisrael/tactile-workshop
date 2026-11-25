@@ -5,25 +5,25 @@
 
 import { useId, useState } from "react";
 import { createPortal } from "react-dom";
+import { useRouter } from "next/navigation";
 
-export function AdultGateModal({
-  open,
+function AdultGateDialogInner({
   expectedPin,
   destinationLabel,
+  destinationHref,
   onUnlock,
   onClose,
 }: {
-  open: boolean;
   expectedPin: string;
   destinationLabel: string;
+  destinationHref?: string;
   onUnlock: () => void;
   onClose: () => void;
 }) {
+  const router = useRouter();
   const inputId = useId();
   const [pin, setPin] = useState("");
   const [error, setError] = useState(false);
-
-  if (!open || typeof document === "undefined") return null;
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -31,6 +31,9 @@ export function AdultGateModal({
       setPin("");
       setError(false);
       onUnlock();
+      if (destinationHref) {
+        router.push(destinationHref);
+      }
       return;
     }
     setError(true);
@@ -94,14 +97,14 @@ export function AdultGateModal({
               setError(false);
               onClose();
             }}
-            className="min-h-[44px] rounded-xl border-2 border-line bg-surface-soft px-4 py-2 font-display font-bold text-xs cursor-pointer hover:bg-danfo/20"
+            className="min-h-[44px] rounded-xl border-2 border-line bg-surface-soft px-4 py-2 font-display font-bold text-xs cursor-pointer touch-manipulation hover:bg-danfo/20"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={pin.length !== 4}
-            className="min-h-[44px] rounded-xl border-2 border-adire-lip border-b-4 bg-adire text-chalk px-5 py-2 font-display font-extrabold text-xs cursor-pointer disabled:opacity-45"
+            className="min-h-[44px] rounded-xl border-2 border-adire-lip border-b-4 bg-adire text-chalk px-5 py-2 font-display font-extrabold text-xs cursor-pointer touch-manipulation disabled:opacity-45"
           >
             Unlock
           </button>
@@ -109,5 +112,32 @@ export function AdultGateModal({
       </form>
     </div>,
     document.body,
+  );
+}
+
+export function AdultGateModal({
+  open,
+  expectedPin,
+  destinationLabel,
+  destinationHref,
+  onUnlock,
+  onClose,
+}: {
+  open: boolean;
+  expectedPin: string;
+  destinationLabel: string;
+  destinationHref?: string;
+  onUnlock: () => void;
+  onClose: () => void;
+}) {
+  if (!open || typeof document === "undefined") return null;
+  return (
+    <AdultGateDialogInner
+      expectedPin={expectedPin}
+      destinationLabel={destinationLabel}
+      destinationHref={destinationHref}
+      onUnlock={onUnlock}
+      onClose={onClose}
+    />
   );
 }

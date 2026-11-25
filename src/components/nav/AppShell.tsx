@@ -258,20 +258,8 @@ export function AppShell({
         ? teacherNavItems
         : learnerNavItems;
 
-  function navigateTo(dest: string) {
-    if (typeof window !== "undefined" && window.location.pathname !== dest) {
-      window.location.assign(dest);
-    }
-  }
-
-  function requestAdultWorkspace(target: "parent" | "teacher") {
-    if (effectiveMode === "learner" && rolePrefs.parentPin.length === 4) {
-      setGateTarget(target);
-      return;
-    }
-    setUserRole(target);
-    navigateTo(target === "parent" ? "/parent" : "/classroom");
-  }
+  const pinLockActive =
+    effectiveMode === "learner" && rolePrefs.parentPin.length === 4;
 
   return (
     <div className="min-h-screen bg-canvas text-ink flex flex-col lg:flex-row">
@@ -299,17 +287,14 @@ export function AppShell({
               <span className="font-display font-extrabold text-xs text-adire">
                 {effectiveMode === "parent" ? "Parent Mode" : "Teacher Studio"}
               </span>
-              <button
-                type="button"
+              <Link
+                href="/"
                 data-testid="switch-to-learner-btn"
-                onClick={() => {
-                  setUserRole("learner");
-                  navigateTo("/");
-                }}
-                className="rounded-lg bg-adire text-chalk px-2.5 py-1 font-display font-extrabold text-[11px] cursor-pointer hover:bg-ink"
+                onClick={() => setUserRole("learner")}
+                className="rounded-lg bg-adire text-chalk px-2.5 py-1 font-display font-extrabold text-[11px] touch-manipulation hover:bg-ink"
               >
                 Student View
-              </button>
+              </Link>
             </div>
           )}
 
@@ -324,10 +309,9 @@ export function AppShell({
                 <Link
                   key={item.key}
                   href={item.href}
-                  prefetch={item.key === "learn" ? undefined : false}
                   data-testid={`nav-rail-${item.key}`}
                   aria-current={isActive ? "page" : undefined}
-                  className={`min-h-[48px] rounded-2xl px-3.5 py-2.5 flex items-center gap-3 font-display font-extrabold text-sm tracking-tight ${
+                  className={`min-h-[48px] rounded-2xl px-3.5 py-2.5 flex items-center gap-3 font-display font-extrabold text-sm tracking-tight touch-manipulation ${
                     isActive
                       ? "bg-danfo/20 text-ink border-2 border-danfo-lip"
                       : "text-ink/75 border-2 border-surface hover:bg-surface-soft hover:text-ink"
@@ -344,8 +328,7 @@ export function AppShell({
         <div className="flex flex-col gap-2 pt-4 border-t-2 border-line">
           <Link
             href="/pupil"
-            prefetch={false}
-            className="min-h-[48px] rounded-2xl border-2 border-line bg-surface-soft px-3 py-2 flex items-center gap-2.5 hover:border-line-strong"
+            className="min-h-[48px] rounded-2xl border-2 border-line bg-surface-soft px-3 py-2 flex items-center gap-2.5 touch-manipulation hover:border-line-strong"
           >
             <AvatarBadge person={pupilPerson} size={32} ring="ink" bg="danfo" mood="happy" still />
             <div className="min-w-0 flex-1">
@@ -360,22 +343,45 @@ export function AppShell({
 
           {effectiveMode === "learner" && (
             <div className="grid grid-cols-2 gap-1.5">
-              <button
-                type="button"
-                data-testid="rail-parent-btn"
-                onClick={() => requestAdultWorkspace("parent")}
-                className="min-h-[36px] rounded-xl border border-line bg-surface-soft px-2.5 py-1 font-display font-bold text-[11px] text-ink/75 cursor-pointer hover:border-line-strong hover:text-ink"
-              >
-                Parents
-              </button>
-              <button
-                type="button"
-                data-testid="rail-teacher-btn"
-                onClick={() => requestAdultWorkspace("teacher")}
-                className="min-h-[36px] rounded-xl border border-line bg-surface-soft px-2.5 py-1 font-display font-bold text-[11px] text-ink/75 cursor-pointer hover:border-line-strong hover:text-ink"
-              >
-                Teachers
-              </button>
+              {pinLockActive ? (
+                <>
+                  <button
+                    type="button"
+                    data-testid="rail-parent-btn"
+                    onClick={() => setGateTarget("parent")}
+                    className="min-h-[36px] rounded-xl border border-line bg-surface-soft px-2.5 py-1 font-display font-bold text-[11px] text-ink/75 cursor-pointer touch-manipulation hover:border-line-strong hover:text-ink"
+                  >
+                    Parents
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="rail-teacher-btn"
+                    onClick={() => setGateTarget("teacher")}
+                    className="min-h-[36px] rounded-xl border border-line bg-surface-soft px-2.5 py-1 font-display font-bold text-[11px] text-ink/75 cursor-pointer touch-manipulation hover:border-line-strong hover:text-ink"
+                  >
+                    Teachers
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link
+                    href="/parent"
+                    data-testid="rail-parent-btn"
+                    onClick={() => setUserRole("parent")}
+                    className="min-h-[36px] rounded-xl border border-line bg-surface-soft px-2.5 py-1 font-display font-bold text-[11px] text-ink/75 inline-flex items-center justify-center touch-manipulation hover:border-line-strong hover:text-ink"
+                  >
+                    Parents
+                  </Link>
+                  <Link
+                    href="/classroom"
+                    data-testid="rail-teacher-btn"
+                    onClick={() => setUserRole("teacher")}
+                    className="min-h-[36px] rounded-xl border border-line bg-surface-soft px-2.5 py-1 font-display font-bold text-[11px] text-ink/75 inline-flex items-center justify-center touch-manipulation hover:border-line-strong hover:text-ink"
+                  >
+                    Teachers
+                  </Link>
+                </>
+              )}
             </div>
           )}
 
@@ -402,7 +408,11 @@ export function AppShell({
       <header className="lg:hidden sticky top-0 z-30 bg-surface/95 border-b-2 border-line px-3 py-2 print:hidden">
         <div className="mx-auto max-w-3xl flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <Link href="/" aria-label="SabiMaths Home" className="shrink-0">
+            <Link
+              href={effectiveMode === "parent" ? "/parent" : effectiveMode === "teacher" ? "/classroom" : "/"}
+              aria-label="SabiMaths Home"
+              className="shrink-0 touch-manipulation"
+            >
               <BrandLogo size={30} variant="dark" />
             </Link>
             {topSlot ? (
@@ -420,16 +430,14 @@ export function AppShell({
 
           <div className="flex items-center gap-1.5 shrink-0">
             {effectiveMode !== "learner" ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setUserRole("learner");
-                  navigateTo("/");
-                }}
-                className="min-h-[34px] rounded-full bg-adire text-chalk px-3 py-1 font-display font-extrabold text-xs cursor-pointer"
+              <Link
+                href="/"
+                data-testid="mobile-student-view-btn"
+                onClick={() => setUserRole("learner")}
+                className="min-h-[34px] rounded-full bg-adire text-chalk px-3 py-1 font-display font-extrabold text-xs inline-flex items-center touch-manipulation"
               >
                 Student View
-              </button>
+              </Link>
             ) : (
               <span className="rounded-full bg-danfo/25 px-2.5 py-1 font-display font-extrabold text-xs text-ink">
                 {progress.streakDays}d
@@ -437,9 +445,8 @@ export function AppShell({
             )}
             <Link
               href="/pupil"
-              prefetch={false}
               aria-label="Customise Avatar"
-              className="rounded-full"
+              className="rounded-full touch-manipulation"
             >
               <AvatarBadge person={pupilPerson} size={34} ring="ink" bg="danfo" mood="happy" still />
             </Link>
@@ -478,10 +485,9 @@ export function AppShell({
             <Link
               key={item.key}
               href={item.href}
-              prefetch={item.key === "learn" ? undefined : false}
               data-testid={`bottom-nav-${item.key}`}
               aria-current={isActive ? "page" : undefined}
-              className={`min-h-[52px] rounded-xl py-1 px-1 flex flex-col items-center justify-center gap-0.5 font-display font-extrabold text-[11px] leading-tight ${
+              className={`min-h-[52px] rounded-xl py-1 px-1 flex flex-col items-center justify-center gap-0.5 font-display font-extrabold text-[11px] leading-tight touch-manipulation ${
                 isActive
                   ? "bg-danfo/25 text-ink"
                   : "text-ink/65 hover:text-ink"
@@ -499,12 +505,12 @@ export function AppShell({
           open={Boolean(gateTarget)}
           expectedPin={rolePrefs.parentPin}
           destinationLabel={gateTarget === "parent" ? "Parent Hub" : "Teacher Studio"}
+          destinationHref={gateTarget === "parent" ? "/parent" : "/classroom"}
           onClose={() => setGateTarget(null)}
           onUnlock={() => {
             const target = gateTarget;
             setGateTarget(null);
             setUserRole(target);
-            navigateTo(target === "parent" ? "/parent" : "/classroom");
           }}
         />
       )}
