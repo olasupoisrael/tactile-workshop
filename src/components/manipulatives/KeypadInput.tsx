@@ -3,6 +3,7 @@
 
 import { useId, useState } from "react";
 import { motion } from "motion/react";
+import { MathText } from "@/components/math/MathText";
 import { SPRINGS } from "@/config/motion";
 import type { Language } from "@/lib/language-prefs";
 import {
@@ -91,7 +92,7 @@ export function KeypadInput({
         />
         {unit && (
           <span className="min-h-[48px] rounded-xl border-2 border-danfo-lip bg-danfo/30 text-ink px-3.5 flex items-center font-mono text-sm font-bold shrink-0">
-            {unit}
+            <MathText text={unit} />
           </span>
         )}
         <InputFeedbackBadge status={status} still={reduced} />

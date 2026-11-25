@@ -47,9 +47,17 @@ type PopoverPlacement = {
   maxHeight: number;
 };
 
-const POPOVER_WIDTH = 288;
+const POPOVER_WIDTH = 292;
 const VIEWPORT_GAP = 12;
 const PREFERRED_MIN_HEIGHT = 360;
+
+const DEFAULT_PLACEMENT: PopoverPlacement = {
+  side: "below",
+  left: VIEWPORT_GAP,
+  width: POPOVER_WIDTH,
+  top: 64,
+  maxHeight: 480,
+};
 
 const subscribeNoop = () => () => { };
 const getClientSnapshot = () => true;
@@ -59,18 +67,19 @@ function computePlacement(rect: DOMRect): PopoverPlacement {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   const width = Math.min(POPOVER_WIDTH, vw - VIEWPORT_GAP * 2);
-  // Prefer right-aligning to the trigger; fall back to left-aligning when that would
-  // push the panel off the left edge (e.g. the gear in the desktop left rail).
-  let left = rect.right - width;
-  if (left < VIEWPORT_GAP) left = rect.left;
-  left = Math.max(VIEWPORT_GAP, Math.min(left, vw - width - VIEWPORT_GAP));
+  // Right-align to the trigger when space permits; clamp inside viewport so bottom-left
+  // sidebar triggers align cleanly to the left margin instead of clipping off-screen.
+  const left = Math.max(
+    VIEWPORT_GAP,
+    Math.min(rect.right - width, vw - width - VIEWPORT_GAP),
+  );
 
   const spaceBelow = vh - rect.bottom - VIEWPORT_GAP - 8;
   const spaceAbove = rect.top - VIEWPORT_GAP - 8;
   if (spaceBelow >= PREFERRED_MIN_HEIGHT || spaceBelow >= spaceAbove) {
-    return { side: "below", left, width, top: rect.bottom + 8, maxHeight: Math.max(160, spaceBelow) };
+    return { side: "below", left, width, top: rect.bottom + 8, maxHeight: Math.max(180, spaceBelow) };
   }
-  return { side: "above", left, width, bottom: vh - rect.top + 8, maxHeight: Math.max(160, spaceAbove) };
+  return { side: "above", left, width, bottom: vh - rect.top + 8, maxHeight: Math.max(180, spaceAbove) };
 }
 
 function GearIcon({ className = "w-5 h-5" }: { className?: string }) {
@@ -107,26 +116,24 @@ export function SettingsMenu({
   // lesson header). Render the popover in a body portal with fixed coordinates so
   // it always opens fully on-screen: flips upward when there is no room below and
   // clamps horizontally inside the viewport.
-  const placeFromTrigger = () => {
-    const trigger = triggerRef.current;
-    if (!trigger) return;
-    setPlacement(computePlacement(trigger.getBoundingClientRect()));
-  };
-
   useEffect(() => {
     if (!open) return;
     const place = () => {
-      const trigger = triggerRef.current;
-      if (!trigger) return;
-      setPlacement(computePlacement(trigger.getBoundingClientRect()));
+      const el = triggerRef.current ?? rootRef.current;
+      if (!el) return;
+      setPlacement(computePlacement(el.getBoundingClientRect()));
     };
+    const raf = window.requestAnimationFrame(place);
     window.addEventListener("resize", place);
     window.addEventListener("scroll", place, true);
     return () => {
+      window.cancelAnimationFrame(raf);
       window.removeEventListener("resize", place);
       window.removeEventListener("scroll", place, true);
     };
   }, [open]);
+
+  const activePlacement = placement ?? DEFAULT_PLACEMENT;
 
   const uiLang = useUiLanguage();
   const copy = UI_COPY[uiLang];
@@ -182,8 +189,10 @@ export function SettingsMenu({
         aria-expanded={open}
         aria-haspopup="dialog"
         data-testid="settings-menu-trigger"
-        onClick={() => {
-          if (!open) placeFromTrigger();
+        onClick={(e) => {
+          if (!open) {
+            setPlacement(computePlacement(e.currentTarget.getBoundingClientRect()));
+          }
           setOpen((prev) => !prev);
         }}
         whileTap={motionEnabled ? { y: 2 } : undefined}
@@ -196,30 +205,30 @@ export function SettingsMenu({
       {isClient &&
         createPortal(
           <AnimatePresence>
-            {open && placement && (
+            {open && (
               <motion.div
                 ref={popoverRef}
                 role="dialog"
                 aria-label="Settings"
                 data-testid="settings-menu-popover"
-                data-placement={placement.side}
+                data-placement={activePlacement.side}
                 initial={
                   motionEnabled
-                    ? { opacity: 0, y: placement.side === "below" ? -6 : 6, scale: 0.97 }
+                    ? { opacity: 0, y: activePlacement.side === "below" ? -6 : 6, scale: 0.97 }
                     : false
                 }
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={motionEnabled ? { opacity: 0, scale: 0.98 } : undefined}
                 transition={SPRINGS.panel}
                 style={{
-                  left: placement.left,
-                  width: placement.width,
-                  maxHeight: placement.maxHeight,
-                  ...(placement.side === "below"
-                    ? { top: placement.top }
-                    : { bottom: placement.bottom }),
+                  left: activePlacement.left,
+                  width: activePlacement.width,
+                  maxHeight: activePlacement.maxHeight,
+                  ...(activePlacement.side === "below"
+                    ? { top: activePlacement.top }
+                    : { bottom: activePlacement.bottom }),
                 }}
-                className="fixed z-[60] overflow-y-auto rounded-2xl border-2 border-line bg-surface text-ink p-3.5 flex flex-col gap-2.5 shadow-lg"
+                className="fixed z-50 overflow-y-auto rounded-2xl border-2 border-line-strong bg-surface text-ink p-3.5 flex flex-col gap-2.5 shadow-xl"
               >
                 {/* Language Picker */}
                 <div className="flex flex-col gap-2">

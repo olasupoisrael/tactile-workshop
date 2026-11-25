@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { motion } from "motion/react";
+import { MathText } from "@/components/math/MathText";
 import { SPRINGS } from "@/config/motion";
 import { v } from "@/config/palette";
 import type { Language } from "@/lib/language-prefs";
@@ -222,7 +223,14 @@ export function BalanceScaleInput({
             className="min-h-[48px] min-w-0 flex-1 max-w-[164px] rounded-xl border-2 border-adire-lip border-b-4 bg-adire text-chalk px-3 py-2 font-mono text-base font-bold flex items-center justify-center text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire"
           >
             {variableLabel} = {guess}
-            {unit ? ` ${unit}` : ""}
+            {unit ? (
+              <>
+                {" "}
+                <MathText text={unit} />
+              </>
+            ) : (
+              ""
+            )}
           </div>
           <motion.button
             type="button"

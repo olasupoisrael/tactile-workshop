@@ -42,7 +42,7 @@ export function generateSolarLabProblems(
       nerdcTag: "NERDC P1-3 Place Value (H, T, U)",
       topicLabel: { en: "Battery cell place value", pcm: "Hundreds, tens, units" },
       prompt: {
-        en: `A solar rack has ${hundreds} hundreds, ${tens} tens, ${ones} units of cells. How many cells is that in total?`,
+        en: `A solar rack has ${hundreds} hundreds, ${tens} tens, ${ones} units. How many cells are there in total?`,
         pcm: `Rack get ${hundreds} hundred, ${tens} tens, ${ones} unit cells. How many cells be the total?`,
       },
       hint: {

@@ -853,7 +853,7 @@ export function VisualDiagram({
                   : "border-line border-b-line-strong bg-surface text-ink"
                 }`}
             >
-              {t}
+              {t === "?" || t === "..." ? t : <MathText text={String(t)} />}
             </span>
           ))}
         </figure>
@@ -1101,7 +1101,7 @@ export function VisualDiagram({
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="rounded-lg border border-adire-lip bg-adire text-chalk px-2.5 py-0.5 font-mono text-xs font-bold">
-              {diagram.fnLabel}
+              <MathText text={diagram.fnLabel} />
             </span>
             <span className={`rounded-full px-2.5 py-0.5 font-display font-extrabold text-[11px] ${modeBadge.cls}`}>
               {modeBadge.label}
@@ -1338,7 +1338,9 @@ export function VisualDiagram({
           {diagram.accelLabel && (
             <div className="rounded-xl border border-adire-lip bg-adire text-chalk px-3 py-1.5 font-mono text-xs font-bold flex items-center justify-between gap-2">
               <span className="opacity-85">Motion</span>
-              <span>{diagram.accelLabel}</span>
+              <span>
+                <MathText text={diagram.accelLabel} />
+              </span>
             </div>
           )}
         </div>

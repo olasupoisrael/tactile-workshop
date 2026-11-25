@@ -564,7 +564,7 @@ export function DailyChallengeView() {
                     {lastOutcome.correct ? "Spot on!" : "Not quite — see how it works"}
                   </span>
                   <span className="rounded-lg bg-danfo text-ink px-2.5 py-0.5 font-mono text-xs font-bold">
-                    Answer: {lastOutcome.answer}
+                    Answer: <MathText text={lastOutcome.answer} />
                   </span>
                 </div>
                 <ol className="rounded-2xl border-2 border-line bg-surface text-ink p-3.5 flex flex-col gap-1.5 text-xs sm:text-sm font-bold">

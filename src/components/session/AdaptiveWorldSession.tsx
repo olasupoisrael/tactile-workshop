@@ -227,6 +227,7 @@ function ChoiceOptionButton({
   disabled,
   still,
   feedback,
+  isPendingSelected,
   isLastSelected,
   wasTriedWrong,
   onSelect,
@@ -237,6 +238,7 @@ function ChoiceOptionButton({
   disabled: boolean;
   still: boolean;
   feedback: InputFeedbackState;
+  isPendingSelected: boolean;
   isLastSelected: boolean;
   wasTriedWrong: boolean;
   onSelect: (id: string) => void;
@@ -271,11 +273,19 @@ function ChoiceOptionButton({
     ? "border-leaf border-b-leaf-lip border-solid bg-leaf/12 text-ink"
     : wasTriedWrong
       ? "border-laterite border-b-laterite-lip border-dashed bg-laterite/10 text-ink disabled:opacity-75"
-      : "border-line border-b-line-strong border-solid bg-surface text-ink hover:bg-danfo/15 hover:border-danfo-lip disabled:opacity-50";
+      : isPendingSelected
+        ? "border-adire border-b-adire-lip border-solid bg-adire/10 text-ink"
+        : "border-line border-b-line-strong border-solid bg-surface text-ink hover:bg-danfo/15 hover:border-danfo-lip disabled:opacity-50";
 
   const optionLetter = String.fromCharCode(65 + index);
   const optionAriaLabel = `Option ${optionLetter}: ${text}${
-    isSelectedCorrect ? " — Correct" : wasTriedWrong ? " — Wrong try" : ""
+    isSelectedCorrect
+      ? " — Correct"
+      : wasTriedWrong
+        ? " — Wrong try"
+        : isPendingSelected
+          ? " — Selected"
+          : ""
   }`;
 
   return (
@@ -284,13 +294,19 @@ function ChoiceOptionButton({
       type="button"
       disabled={disabled}
       aria-label={optionAriaLabel}
-      aria-pressed={isSelectedCorrect || isLastSelected}
+      aria-pressed={isSelectedCorrect || isPendingSelected || isLastSelected}
       onClick={() => onSelect(optionId)}
       whileTap={still || disabled ? undefined : { scale: 0.98, y: 1 }}
       transition={SPRINGS.snap}
       data-testid={`choice-opt-${index}`}
       data-feedback-state={
-        isSelectedCorrect ? "correct" : wasTriedWrong ? "wrong" : "idle"
+        isSelectedCorrect
+          ? "correct"
+          : wasTriedWrong
+            ? "wrong"
+            : isPendingSelected
+              ? "selected"
+              : "idle"
       }
       className={`min-h-[56px] rounded-2xl border-2 border-b-4 px-4 py-3 text-left font-bold text-base flex items-center justify-between gap-3 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${cardClass}`}
     >
@@ -301,7 +317,9 @@ function ChoiceOptionButton({
               ? "border-leaf-lip bg-leaf text-chalk"
               : wasTriedWrong
                 ? "border-laterite-lip bg-laterite text-chalk"
-                : "border-line-strong bg-surface-soft text-ink"
+                : isPendingSelected
+                  ? "border-adire-lip bg-adire text-chalk"
+                  : "border-line-strong bg-surface-soft text-ink"
           }`}
         >
           {optionLetter}
@@ -398,7 +416,9 @@ function WorldSessionRunner({
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [cbtMode, setCbtMode] = useState(Boolean(initialCbtMode));
   const [conceptOpen, setConceptOpen] = useState(false);
+  const [formulaPeekOpen, setFormulaPeekOpen] = useState(false);
   const [scratchpadOpen, setScratchpadOpen] = useState(false);
+  const [selectedChoiceId, setSelectedChoiceId] = useState<string | null>(null);
   const [roundNumber, setRoundNumber] = useState(0);
   const [queue, setQueue] = useState<QueueItem[]>(() => {
     const initial = generateWorldSession(worldId, band, {
@@ -534,7 +554,9 @@ function WorldSessionRunner({
     setHintTier(0);
     setLastDiagnosis(null);
     setShowSolvedWorking(false);
+    setFormulaPeekOpen(false);
     setSheetOpen(false);
+    setSelectedChoiceId(null);
     setLastSubmittedChoiceId(null);
     setWrongChoiceIds([]);
     setInputFeedback((prev) => ({ status: "idle", nonce: prev.nonce }));
@@ -619,6 +641,7 @@ function WorldSessionRunner({
       setWrongChoiceIds((prev) =>
         prev.includes(submissionId) ? prev : [...prev, submissionId],
       );
+      setSelectedChoiceId(null);
     }
 
     const nextMisses = missCountOnCurrent + 1;
@@ -664,6 +687,7 @@ function WorldSessionRunner({
     setHintTier(0);
     setLastDiagnosis(null);
     setShowSolvedWorking(false);
+    setFormulaPeekOpen(false);
     setFirstTryWins(0);
     setRecycledCount(0);
     setComboStreak(0);
@@ -671,6 +695,7 @@ function WorldSessionRunner({
     setInputFeedback({ status: "idle", nonce: 0 });
     setSheetOpen(false);
     setAttemptSeed(0);
+    setSelectedChoiceId(null);
     setLastSubmittedChoiceId(null);
     setWrongChoiceIds([]);
     setStartWorldMastery(worldMastery);
@@ -785,12 +810,110 @@ function WorldSessionRunner({
     });
   }
 
+  function handleChoiceTap(optId: string) {
+    if (qState === "solved" || qState === "showing-working") return;
+    if (wrongChoiceIds.includes(optId)) return;
+    if (selectedChoiceId === optId) {
+      handleAnswerSubmission(optId);
+      return;
+    }
+    setSelectedChoiceId(optId);
+  }
+
+  // Desktop keyboard shortcuts: 1-4 / A-D select choices, H toggles Hint, F toggles Quick Rule,
+  // Enter submits the selected choice or advances when FeedbackSheet is open.
+  useEffect(() => {
+    if (sessionDone || cbtMode || switcherOpen || conceptOpen) return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) {
+        return;
+      }
+
+      if (sheetOpen && qState !== "idle") {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          if (qState === "missed-once") {
+            setSheetOpen(false);
+            setInputFeedback((prev) => ({ status: "idle", nonce: prev.nonce }));
+          } else {
+            advanceToNextStep();
+          }
+        }
+        return;
+      }
+
+      if (!currentProblem || qState === "solved" || qState === "showing-working") return;
+
+      const lower = e.key.toLowerCase();
+      if (lower === "h") {
+        e.preventDefault();
+        setHintTier((prev) => (prev === 0 ? 1 : 0));
+        return;
+      }
+      if (lower === "f" && activePrimer) {
+        e.preventDefault();
+        setFormulaPeekOpen((prev) => !prev);
+        return;
+      }
+
+      if (currentProblem.interaction.kind === "choice") {
+        const opts = currentProblem.interaction.options;
+        const digitIdx = ["1", "2", "3", "4"].indexOf(e.key);
+        const letterIdx = ["a", "b", "c", "d"].indexOf(lower);
+        const idx = digitIdx !== -1 ? digitIdx : letterIdx;
+        if (idx >= 0 && idx < opts.length) {
+          const picked = opts[idx]!;
+          if (!wrongChoiceIds.includes(picked.id)) {
+            e.preventDefault();
+            setSelectedChoiceId(picked.id);
+          }
+          return;
+        }
+        if (e.key === "Enter" && selectedChoiceId) {
+          e.preventDefault();
+          handleAnswerSubmission(selectedChoiceId);
+        }
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    activePrimer,
+    cbtMode,
+    conceptOpen,
+    currentProblem,
+    qState,
+    selectedChoiceId,
+    sessionDone,
+    sheetOpen,
+    switcherOpen,
+    wrongChoiceIds,
+  ]);
+
+  const showStickyActionBar =
+    !(worldId === "exam-hall" && cbtMode) &&
+    !sessionDone &&
+    Boolean(currentProblem) &&
+    !sheetOpen &&
+    qState !== "solved" &&
+    qState !== "showing-working";
+
   return (
     <main
       id="main-content"
       tabIndex={-1}
       className={`min-h-screen bg-canvas text-ink flex flex-col overflow-x-clip focus:outline-none ${
-        sheetOpen && !sessionDone ? "pb-48 lg:pb-0" : ""
+        sheetOpen && !sessionDone
+          ? "pb-48"
+          : showStickyActionBar
+            ? "pb-28"
+            : ""
       }`}
     >
       {/* Calm Duolingo Full-Focus Lesson Header */}
@@ -922,7 +1045,7 @@ function WorldSessionRunner({
           onExitToPractice={() => setCbtMode(false)}
         />
       ) : (
-        <div className="mx-auto max-w-5xl w-full flex-1 px-3 py-4 sm:p-6 grid grid-cols-1 lg:grid-cols-[minmax(0,1.35fr)_minmax(272px,0.65fr)] gap-4 sm:gap-6 items-start">
+        <div className="mx-auto max-w-3xl w-full flex-1 px-3 py-4 sm:px-6 sm:py-6 flex flex-col gap-4">
           <section className="flex flex-col gap-4 min-w-0">
             {sessionDone ? (
               <RoundScorecard
@@ -967,12 +1090,21 @@ function WorldSessionRunner({
                     data-topic-id={currentProblem.topicId}
                     className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 sm:p-6 flex flex-col gap-4"
                   >
-                    {/* Subtle Topic Metadata Strip */}
+                    {/* Subtle Topic + International Exam Crossover Metadata Strip */}
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="rounded-full bg-adire/10 text-adire px-3 py-0.5 font-display font-extrabold text-xs">
                           {currentProblem.topicLabel[lang]}
                         </span>
+
+                        {activePrimer && (
+                          <span
+                            data-testid="exam-crossover-pill"
+                            className="rounded-full border border-line-strong bg-surface-soft text-ink/80 px-2.5 py-0.5 text-[11px] font-bold"
+                          >
+                            {activePrimer.examBadge}
+                          </span>
+                        )}
 
                         {requestedTopic && (
                           <Link
@@ -1011,7 +1143,7 @@ function WorldSessionRunner({
                       </span>
                     </div>
 
-                    {/* Duolingo-style Host Avatar + Speech Bubble + Read Aloud */}
+                    {/* Host Avatar + Speech Bubble + Read Aloud */}
                     <div className="flex items-start gap-3">
                       <AvatarBadge
                         who={meta.hostId}
@@ -1059,6 +1191,53 @@ function WorldSessionRunner({
                         </motion.button>
                       </div>
                     </div>
+
+                    {/* Brilliant / Khan 1-Tap Inline Quick Rule & KaTeX Formula Peek */}
+                    <AnimatePresence initial={false}>
+                      {formulaPeekOpen && activePrimer && (
+                        <motion.div
+                          key="inline-formula-peek"
+                          initial={still ? false : { opacity: 0, y: -6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={still ? undefined : { opacity: 0, y: -6 }}
+                          transition={SPRINGS.panel}
+                          data-testid="inline-formula-peek"
+                          className="rounded-2xl border-2 border-adire-lip bg-adire/8 p-3.5 sm:p-4 flex flex-col gap-2.5"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-display font-extrabold text-xs text-adire">
+                              Quick Rule · {activePrimer.title[lang]}
+                            </span>
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                data-testid="concept-guide-btn"
+                                onClick={() => setConceptOpen(true)}
+                                className="min-h-[36px] rounded-xl border-2 border-adire-lip bg-adire text-chalk px-3 py-1 text-xs font-extrabold cursor-pointer hover:bg-ink hover:text-danfo"
+                              >
+                                Worked Example
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setFormulaPeekOpen(false)}
+                                aria-label="Hide quick rule"
+                                className="min-h-[36px] rounded-xl border border-line-strong bg-surface px-2.5 py-1 text-xs font-extrabold text-ink cursor-pointer hover:bg-danfo/25"
+                              >
+                                Hide
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="rounded-xl border border-line-strong bg-surface px-3.5 py-2.5 text-center overflow-x-auto">
+                            <MathFormula latex={activePrimer.formulaLatex} displayMode />
+                          </div>
+
+                          <p className="text-xs sm:text-sm font-bold text-ink/85 leading-snug">
+                            <MathText text={activePrimer.bigIdea[lang]} />
+                          </p>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
 
                     {mathCue && (
                       <p
@@ -1164,81 +1343,15 @@ function WorldSessionRunner({
                               disabled={qState === "solved" || qState === "showing-working"}
                               still={still}
                               feedback={inputFeedback}
+                              isPendingSelected={selectedChoiceId === opt.id}
                               isLastSelected={lastSubmittedChoiceId === opt.id}
                               wasTriedWrong={wrongChoiceIds.includes(opt.id)}
-                              onSelect={handleAnswerSubmission}
+                              onSelect={handleChoiceTap}
                             />
                           ))}
                         </div>
                       )}
                     </div>
-
-                    {/* Calm Help Strip: Hint, Concept Guide, Scratchpad */}
-                    {qState !== "solved" && qState !== "showing-working" && (
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t-2 border-line">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <motion.button
-                            type="button"
-                            data-testid="hint-toggle-btn"
-                            aria-expanded={showHint}
-                            aria-controls="session-hint-box"
-                            onClick={() => setHintTier((prev) => (prev === 0 ? 1 : 0))}
-                            whileTap={still ? undefined : { scale: 0.96, y: 1 }}
-                            transition={SPRINGS.snap}
-                            className={`min-h-[44px] rounded-xl border-2 border-b-4 px-3.5 py-1.5 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer ${
-                              showHint
-                                ? "border-danfo-lip bg-danfo text-ink"
-                                : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-danfo/20"
-                            }`}
-                          >
-                            <HintBulbIcon className="w-3.5 h-3.5" />
-                            <span>{showHint ? copy.hideHint : copy.showHint}</span>
-                          </motion.button>
-
-                          {activePrimer && (
-                            <motion.button
-                              type="button"
-                              data-testid="concept-guide-btn"
-                              onClick={() => setConceptOpen(true)}
-                              whileTap={still ? undefined : { scale: 0.96, y: 1 }}
-                              transition={SPRINGS.snap}
-                              className="min-h-[44px] rounded-xl border-2 border-adire-lip border-b-4 bg-adire text-chalk px-3.5 py-1.5 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer hover:bg-ink hover:text-danfo"
-                            >
-                              <span>{copy.conceptGuide}</span>
-                            </motion.button>
-                          )}
-
-                          <motion.button
-                            type="button"
-                            data-testid="scratchpad-toggle-btn"
-                            aria-pressed={scratchpadOpen}
-                            onClick={() => setScratchpadOpen((prev) => !prev)}
-                            whileTap={still ? undefined : { scale: 0.96, y: 1 }}
-                            transition={SPRINGS.snap}
-                            className={`min-h-[44px] rounded-xl border-2 border-b-4 px-3.5 py-1.5 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer ${
-                              scratchpadOpen
-                                ? "border-ink-lip bg-ink text-danfo"
-                                : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-danfo/20"
-                            }`}
-                          >
-                            <span>{copy.scratchpad}</span>
-                          </motion.button>
-                        </div>
-
-                        {qState === "missed-once" && !sheetOpen && (
-                          <motion.button
-                            type="button"
-                            onClick={() => recycleCurrentMistake(missCountOnCurrent + 1)}
-                            whileTap={still ? undefined : { scale: 0.96, y: 1 }}
-                            transition={SPRINGS.snap}
-                            data-testid="show-working-btn"
-                            className="min-h-[44px] rounded-xl border-2 border-ankara-lip border-b-4 bg-ankara text-ink px-4 py-1.5 text-xs font-extrabold cursor-pointer hover:bg-ink hover:text-danfo"
-                          >
-                            {copy.showWorking}
-                          </motion.button>
-                        )}
-                      </div>
-                    )}
 
                     {/* 3-Tier Graduated Hint Ladder */}
                     <AnimatePresence initial={false}>
@@ -1360,13 +1473,66 @@ function WorldSessionRunner({
             )}
           </section>
 
-          {/* Desktop Companion Stage (hidden on narrow phones so mobile stays 100% distraction-free) */}
-          <aside className="hidden lg:flex sticky top-20 flex-col gap-4">
-            <div className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface overflow-hidden flex flex-col">
-              <div className="border-b-2 border-line px-4 py-3 flex items-center justify-between gap-2 bg-surface">
-                <span className="font-display font-extrabold text-sm truncate">
-                  {hostPerson.name}
-                </span>
+          {/* Compact Companion & Mastery Strip (centered below active card so 100% of focus stays on the problem) */}
+          <aside className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface overflow-hidden flex flex-col sm:flex-row sm:items-stretch">
+            <div
+              className={`px-4 pt-3 pb-0 sm:py-2 flex items-end justify-center gap-2 shrink-0 ${STAGE_BG[worldId]}`}
+              data-testid="session-cast-stage"
+            >
+              <Avatar
+                who={meta.hostId}
+                pose={hostPose}
+                mood={hostMood}
+                height={112}
+                className="h-[112px] w-auto"
+                still={still}
+              />
+              <Avatar
+                person={pupilPerson}
+                pose={pupilPose}
+                mood={pupilMood}
+                height={bandMeta.avatarSize === "adult" ? 108 : 94}
+                className={
+                  bandMeta.avatarSize === "adult"
+                    ? "h-[108px] w-auto"
+                    : "h-[94px] w-auto"
+                }
+                still={still}
+              />
+            </div>
+
+            <div className="flex-1 min-w-0 p-3.5 flex flex-col justify-between gap-2.5 border-t-2 sm:border-t-0 sm:border-l-2 border-line">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-display font-extrabold text-xs text-adire">
+                    {hostPerson.name} · Study Coach
+                  </div>
+                  <p className="text-xs font-bold text-ink/85 leading-snug mt-0.5">
+                    {sessionDone ? (
+                      <span>{getCastLine(meta.hostId, "sessionDone", uiLang, roundNumber)}</span>
+                    ) : qState === "solved" && currentProblem ? (
+                      <span>
+                        {getCastLine(
+                          meta.hostId,
+                          comboStreak >= 3 ? "streak" : "right",
+                          uiLang,
+                          attemptSeed,
+                        )}
+                      </span>
+                    ) : qState === "missed-once" && currentProblem ? (
+                      <span>{getCastLine(meta.hostId, "wrong", uiLang, attemptSeed)}</span>
+                    ) : qState === "showing-working" && currentProblem ? (
+                      <span>
+                        {lang === "pcm"
+                          ? `${hostPerson.name}: Follow the working; Fix-it round question dey wait.`
+                          : `${hostPerson.name}: Follow the working; a Fix-it round variant awaits.`}
+                      </span>
+                    ) : (
+                      <span>{getCastLine(meta.hostId, "greeting", uiLang, roundNumber)}</span>
+                    )}
+                  </p>
+                </div>
+
                 <button
                   type="button"
                   data-testid="session-hear-host-btn"
@@ -1387,80 +1553,146 @@ function WorldSessionRunner({
                         : attemptSeed;
                     speakCastLine(meta.hostId, activeKind, uiLang, activeSeed);
                   }}
-                  className="min-h-[38px] rounded-full border-2 border-line-strong bg-surface-soft text-ink px-3 py-1 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer hover:bg-danfo/30"
+                  className="shrink-0 min-h-[38px] rounded-full border-2 border-line-strong bg-surface-soft text-ink px-3 py-1 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer hover:bg-danfo/30"
                 >
                   <SpeakerIcon className="w-3.5 h-3.5" />
                   <span>{copy.listenLabel}</span>
                 </button>
               </div>
 
-              <div
-                className={`p-4 min-h-[228px] flex items-end justify-center gap-3 ${STAGE_BG[worldId]}`}
-                data-testid="session-cast-stage"
-              >
-                <Avatar
-                  who={meta.hostId}
-                  pose={hostPose}
-                  mood={hostMood}
-                  height={196}
-                  className="h-[196px] w-auto"
-                  still={still}
-                />
-                <Avatar
-                  person={pupilPerson}
-                  pose={pupilPose}
-                  mood={pupilMood}
-                  height={bandMeta.avatarSize === "adult" ? 190 : 160}
-                  className={
-                    bandMeta.avatarSize === "adult"
-                      ? "h-[190px] w-auto"
-                      : "h-[160px] w-auto"
-                  }
-                  still={still}
-                />
-              </div>
-
-              <div className="border-t-2 border-line p-3.5 bg-surface text-xs font-bold text-ink/85 leading-snug">
-                {sessionDone ? (
-                  <span>{getCastLine(meta.hostId, "sessionDone", uiLang, roundNumber)}</span>
-                ) : qState === "solved" && currentProblem ? (
-                  <span>
-                    {getCastLine(
-                      meta.hostId,
-                      comboStreak >= 3 ? "streak" : "right",
-                      uiLang,
-                      attemptSeed,
-                    )}
-                  </span>
-                ) : qState === "missed-once" && currentProblem ? (
-                  <span>{getCastLine(meta.hostId, "wrong", uiLang, attemptSeed)}</span>
-                ) : qState === "showing-working" && currentProblem ? (
-                  <span>
-                    {lang === "pcm"
-                      ? `${hostPerson.name}: Follow the working; Fix-it round question dey wait.`
-                      : `${hostPerson.name}: Follow the working; a Fix-it round variant awaits.`}
-                  </span>
-                ) : (
-                  <span>{getCastLine(meta.hostId, "greeting", uiLang, roundNumber)}</span>
-                )}
-              </div>
-            </div>
-
-            <div className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-3 grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-xl bg-surface-soft p-2.5">
-                <div className="text-ink/60 font-bold text-[11px]">Streak</div>
-                <div className="font-display font-black text-base">{progress.streakDays}d</div>
-              </div>
-              <div className="rounded-xl bg-surface-soft p-2.5">
-                <div className="text-ink/60 font-bold text-[11px]">Topic</div>
-                <div className="font-display font-black text-base">{currentTopicMastery}%</div>
-              </div>
-              <div className="rounded-xl bg-surface-soft p-2.5">
-                <div className="text-ink/60 font-bold text-[11px]">World</div>
-                <div className="font-display font-black text-base">{worldMastery}%</div>
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="rounded-xl bg-surface-soft px-2.5 py-1.5">
+                  <div className="text-ink/60 font-bold text-[11px]">Streak</div>
+                  <div className="font-display font-black text-sm">{progress.streakDays}d</div>
+                </div>
+                <div className="rounded-xl bg-surface-soft px-2.5 py-1.5">
+                  <div className="text-ink/60 font-bold text-[11px]">Topic</div>
+                  <div className="font-display font-black text-sm">{currentTopicMastery}%</div>
+                </div>
+                <div className="rounded-xl bg-surface-soft px-2.5 py-1.5">
+                  <div className="text-ink/60 font-bold text-[11px]">World</div>
+                  <div className="font-display font-black text-sm">{worldMastery}%</div>
+                </div>
               </div>
             </div>
           </aside>
+        </div>
+      )}
+
+      {/* Sticky Bottom Lesson Action Bar (Duolingo + Brilliant Hybrid) */}
+      {showStickyActionBar && currentProblem && (
+        <div
+          data-testid="lesson-bottom-bar"
+          className="fixed bottom-0 inset-x-0 z-20 border-t-2 border-line bg-surface px-3 py-2.5 sm:px-6"
+        >
+          <div className="mx-auto max-w-3xl flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <motion.button
+                type="button"
+                data-testid="hint-toggle-btn"
+                aria-expanded={showHint}
+                aria-controls="session-hint-box"
+                onClick={() => setHintTier((prev) => (prev === 0 ? 1 : 0))}
+                whileTap={still ? undefined : { scale: 0.96, y: 1 }}
+                transition={SPRINGS.snap}
+                className={`min-h-[44px] rounded-xl border-2 border-b-4 px-3 py-1.5 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer ${
+                  showHint
+                    ? "border-danfo-lip bg-danfo text-ink"
+                    : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-danfo/20"
+                }`}
+              >
+                <HintBulbIcon className="w-3.5 h-3.5" />
+                <span>{showHint ? copy.hideHint : copy.showHint}</span>
+              </motion.button>
+
+              {activePrimer && (
+                <motion.button
+                  type="button"
+                  data-testid="quick-rule-btn"
+                  aria-expanded={formulaPeekOpen}
+                  onClick={() => setFormulaPeekOpen((prev) => !prev)}
+                  whileTap={still ? undefined : { scale: 0.96, y: 1 }}
+                  transition={SPRINGS.snap}
+                  className={`min-h-[44px] rounded-xl border-2 border-b-4 px-3 py-1.5 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer ${
+                    formulaPeekOpen
+                      ? "border-adire-lip bg-adire text-chalk"
+                      : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-adire/12"
+                  }`}
+                >
+                  <span>Quick Rule</span>
+                </motion.button>
+              )}
+
+              {activePrimer && !formulaPeekOpen && (
+                <motion.button
+                  type="button"
+                  data-testid="concept-guide-btn"
+                  onClick={() => setConceptOpen(true)}
+                  whileTap={still ? undefined : { scale: 0.96, y: 1 }}
+                  transition={SPRINGS.snap}
+                  className="hidden sm:inline-flex min-h-[44px] rounded-xl border-2 border-adire-lip border-b-4 bg-adire text-chalk px-3 py-1.5 text-xs font-extrabold items-center gap-1.5 cursor-pointer hover:bg-ink hover:text-danfo"
+                >
+                  <span>{copy.conceptGuide}</span>
+                </motion.button>
+              )}
+
+              <motion.button
+                type="button"
+                data-testid="scratchpad-toggle-btn"
+                aria-pressed={scratchpadOpen}
+                onClick={() => setScratchpadOpen((prev) => !prev)}
+                whileTap={still ? undefined : { scale: 0.96, y: 1 }}
+                transition={SPRINGS.snap}
+                className={`min-h-[44px] rounded-xl border-2 border-b-4 px-3 py-1.5 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer ${
+                  scratchpadOpen
+                    ? "border-ink-lip bg-ink text-danfo"
+                    : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-danfo/20"
+                }`}
+              >
+                <span>{copy.scratchpad}</span>
+              </motion.button>
+
+              {qState === "missed-once" && (
+                <motion.button
+                  type="button"
+                  onClick={() => recycleCurrentMistake(missCountOnCurrent + 1)}
+                  whileTap={still ? undefined : { scale: 0.96, y: 1 }}
+                  transition={SPRINGS.snap}
+                  data-testid="show-working-btn"
+                  className="min-h-[44px] rounded-xl border-2 border-ankara-lip border-b-4 bg-ankara text-ink px-3.5 py-1.5 text-xs font-extrabold cursor-pointer hover:bg-ink hover:text-danfo"
+                >
+                  {copy.showWorking}
+                </motion.button>
+              )}
+            </div>
+
+            {currentProblem.interaction.kind === "choice" && (
+              <div className="flex items-center gap-2.5 ml-auto">
+                <span className="hidden md:inline font-mono text-[11px] font-bold text-ink/50">
+                  Keys: 1–4 · H · F · Enter
+                </span>
+                <motion.button
+                  type="button"
+                  data-testid="check-choice-btn"
+                  disabled={!selectedChoiceId}
+                  onClick={() => {
+                    if (selectedChoiceId) {
+                      handleAnswerSubmission(selectedChoiceId);
+                    }
+                  }}
+                  whileTap={still || !selectedChoiceId ? undefined : { scale: 0.96, y: 1 }}
+                  transition={SPRINGS.snap}
+                  className={`min-h-[46px] min-w-[136px] rounded-2xl border-2 border-b-4 px-5 py-2 font-display font-extrabold text-sm sm:text-base cursor-pointer ${
+                    selectedChoiceId
+                      ? "border-leaf-lip bg-leaf text-chalk hover:bg-adire hover:border-adire-lip"
+                      : "border-line border-b-line-strong bg-surface-soft text-ink/45 cursor-not-allowed"
+                  }`}
+                >
+                  {lang === "pcm" ? "Check Am" : "Check Answer"}
+                </motion.button>
+              </div>
+            )}
+          </div>
         </div>
       )}
 

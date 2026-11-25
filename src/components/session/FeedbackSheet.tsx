@@ -275,7 +275,7 @@ export function FeedbackSheet({
 
                 {isCorrect && (
                   <span className="rounded-lg bg-danfo text-ink px-2 py-0.5 font-mono text-xs font-bold">
-                    {displayAnswer}
+                    <MathText text={displayAnswer} />
                   </span>
                 )}
 
@@ -381,7 +381,7 @@ export function FeedbackSheet({
                     {totalSteps > 1 ? ` · ${visibleStepCount}/${totalSteps}` : ""}
                   </span>
                   <span className="rounded-lg bg-danfo/30 text-ink px-2.5 py-0.5 font-mono text-xs font-bold">
-                    {copy.answerPrefix}: {displayAnswer}
+                    {copy.answerPrefix}: <MathText text={displayAnswer} />
                   </span>
                 </div>
                 <ol className="flex flex-col gap-1.5 text-xs sm:text-sm font-bold">

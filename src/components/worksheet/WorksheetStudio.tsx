@@ -396,7 +396,7 @@ export function WorksheetStudio() {
                         Q{item.number} · {item.problem.topicLabel.en}
                       </span>
                       <span className="rounded-lg bg-leaf text-chalk px-2 py-0.5 font-mono text-xs font-bold">
-                        {item.problem.displayAnswer}
+                        <MathText text={item.problem.displayAnswer} />
                       </span>
                     </div>
                     {showWorkingInKey && item.problem.workingSteps.en.length > 0 && (

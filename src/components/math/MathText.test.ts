@@ -26,9 +26,11 @@ describe("MathText caret and subscript typesetting", () => {
     ["Write 0.00032 as 3.2 × 10^-4.", ["10^-4"]],
     ["Then use Tₙ = ar^(n−1).", ["ar^(n−1)"]],
     ["Rewrite log_b(M) = k as M = b^k.", ["log_b", "b^k"]],
-    ["Multiply ^5C₂ by ^4C₂.", ["^5", "^4"]],
+    ["Multiply ^5C₂ by ^4C₂.", ["^5C₂", "^4C₂"]],
+    ["Compute ^6P_2 and ^6C_3.", ["^6P_2", "^6C_3"]],
+    ["Evaluate ∫₀^4 (3x²) dx.", ["∫₀^4", "3x²"]],
     ["Find T_7 of the sequence.", ["T_7"]],
-    ["(2³)^(2/3) = 2².", ["(2³)^(2/3)"]],
+    ["(2³)^(2/3) = 2².", ["(2³)^(2/3)", "2²"]],
   ])("typesets %s", (text, expected) => {
     expect(typesetTokens(text)).toEqual(expect.arrayContaining(expected));
     expect(proseOnly(text)).not.toMatch(/\^/);

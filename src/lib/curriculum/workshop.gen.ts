@@ -709,7 +709,7 @@ export function generateWorkshopProblems(
       topicLabel: { en: "Similar truss scaling", pcm: "Similar triangle scale" },
       prompt: {
         en: `Two roof trusses are similar. Small has base ${b1} m, height ${h1} m. Large base is ${b2} m. Find height.`,
-        pcm: `Two roof triangle similar. Small get base ${b1} m, height ${h1} m. Big base na ${b2} m. Height?`,
+        pcm: `Two roof triangle similar. Small get base ${b1} m, height ${h1} m. Big base na ${b2} m. Wetin be big height?`,
       },
       hint: {
         en: `Find scale factor ${b2} ÷ ${b1}, then multiply small height ${h1} by it.`,

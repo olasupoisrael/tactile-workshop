@@ -4,7 +4,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { PALETTE } from "@/config/palette";
+import { PALETTE, UI_SURFACES } from "@/config/palette";
 
 type Stroke = {
   color: string;
@@ -35,8 +35,8 @@ export function ScratchpadDrawer({
     if (!ctx) return;
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    // Faint notebook grid dots in ink/15
-    ctx.fillStyle = PALETTE.chalk;
+    // Clean daylight paper grid in subtle ink/8
+    ctx.fillStyle = UI_SURFACES.surface;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     ctx.strokeStyle = PALETTE.ink;
@@ -110,20 +110,21 @@ export function ScratchpadDrawer({
     <section
       aria-label="Rough work scratchpad"
       data-testid="scratchpad-drawer"
-      className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-3 sm:p-4 flex flex-col gap-2.5"
+      className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-3 sm:p-4 flex flex-col gap-2.5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-mono text-xs font-bold uppercase text-ink">
-          {title} — Finger / Mouse Canvas
+        <span className="font-display font-extrabold text-xs text-ink">
+          {title} · Finger / Mouse Canvas
         </span>
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             aria-pressed={penColor === "ink"}
             onClick={() => setPenColor("ink")}
-            className={`min-h-[44px] min-w-[44px] rounded-lg border-2 border-ink px-2.5 py-1 font-mono text-[11px] font-bold uppercase cursor-pointer ${
-              penColor === "ink" ? "bg-ink text-danfo" : "bg-chalk text-ink"
-            }`}
+            className={`min-h-[40px] min-w-[44px] rounded-xl border-2 px-2.5 py-1 font-display text-xs font-extrabold cursor-pointer ${penColor === "ink"
+              ? "border-ink-lip bg-ink text-danfo"
+              : "border-line bg-surface-soft text-ink hover:bg-danfo/20"
+              }`}
           >
             Ink
           </button>
@@ -131,9 +132,10 @@ export function ScratchpadDrawer({
             type="button"
             aria-pressed={penColor === "adire"}
             onClick={() => setPenColor("adire")}
-            className={`min-h-[44px] min-w-[44px] rounded-lg border-2 border-ink px-2.5 py-1 font-mono text-[11px] font-bold uppercase cursor-pointer ${
-              penColor === "adire" ? "bg-adire text-chalk" : "bg-chalk text-ink"
-            }`}
+            className={`min-h-[40px] min-w-[44px] rounded-xl border-2 px-2.5 py-1 font-display text-xs font-extrabold cursor-pointer ${penColor === "adire"
+              ? "border-adire-lip bg-adire text-chalk"
+              : "border-line bg-surface-soft text-ink hover:bg-danfo/20"
+              }`}
           >
             Blue
           </button>
@@ -141,7 +143,7 @@ export function ScratchpadDrawer({
             type="button"
             disabled={strokes.length === 0}
             onClick={() => setStrokes((prev) => prev.slice(0, -1))}
-            className="min-h-[44px] min-w-[44px] rounded-lg border-2 border-ink bg-chalk text-ink px-2.5 py-1 font-mono text-[11px] font-bold uppercase cursor-pointer disabled:opacity-40"
+            className="min-h-[40px] min-w-[44px] rounded-xl border-2 border-line bg-surface-soft text-ink px-2.5 py-1 font-display text-xs font-extrabold cursor-pointer hover:bg-danfo/20 disabled:opacity-40"
           >
             Undo
           </button>
@@ -152,7 +154,7 @@ export function ScratchpadDrawer({
               setStrokes([]);
               setNotes("");
             }}
-            className="min-h-[44px] min-w-[44px] rounded-lg border-2 border-ink bg-chalk text-ink px-2.5 py-1 font-mono text-[11px] font-bold uppercase cursor-pointer hover:bg-danfo disabled:opacity-40"
+            className="min-h-[40px] min-w-[44px] rounded-xl border-2 border-line bg-surface-soft text-ink px-2.5 py-1 font-display text-xs font-extrabold cursor-pointer hover:bg-danfo/30 disabled:opacity-40"
           >
             Clear
           </button>
@@ -160,7 +162,7 @@ export function ScratchpadDrawer({
             type="button"
             onClick={onClose}
             aria-label="Hide scratchpad"
-            className="min-h-[44px] min-w-[44px] rounded-lg border-2 border-ink bg-chalk text-ink px-2.5 py-1 font-mono text-[11px] font-bold uppercase cursor-pointer hover:bg-ink hover:text-danfo"
+            className="min-h-[40px] min-w-[44px] rounded-xl border-2 border-line-strong bg-surface-soft text-ink px-2.5 py-1 font-display text-xs font-extrabold cursor-pointer hover:bg-ink hover:text-danfo"
           >
             Hide
           </button>
@@ -175,7 +177,7 @@ export function ScratchpadDrawer({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        className="w-full h-44 sm:h-52 rounded-xl border-2 border-ink touch-none cursor-crosshair bg-chalk"
+        className="w-full h-44 sm:h-52 rounded-xl border-2 border-line-strong touch-none cursor-crosshair bg-surface"
       />
 
       <div className="flex flex-col gap-1">
@@ -189,7 +191,7 @@ export function ScratchpadDrawer({
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           placeholder="Optional typed rough work (e.g. 2x + 5 = 17 => 2x = 12)"
-          className="min-h-[44px] w-full rounded-xl border-2 border-ink bg-chalk px-3 py-2 font-mono text-xs font-bold text-ink placeholder:text-ink/50"
+          className="min-h-[44px] w-full rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 font-mono text-xs font-bold text-ink placeholder:text-ink/50 focus-visible:outline-2 focus-visible:outline-adire"
         />
       </div>
     </section>

@@ -33,7 +33,7 @@ export function generateTailorProblems(
         nerdcTag: "NERDC P1-3 Length Subtraction (cm)",
         topicLabel: { en: "Cut Ankara cloth", pcm: "Cut Ankara cloth" },
         prompt: {
-          en: `A piece of cloth is ${a} cm long, and Aunty cuts off ${b} cm. How many cm are left?`,
+          en: `A cloth roll is ${a} cm long. Aunty cuts off ${b} cm. How many cm are left?`,
           pcm: `Cloth na ${a} cm long, and Aunty cut ${b} cm comot. How many cm remain?`,
         },
         hint: {

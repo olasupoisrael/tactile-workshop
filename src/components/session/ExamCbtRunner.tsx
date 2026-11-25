@@ -318,13 +318,17 @@ export function ExamCbtRunner({
                 </p>
 
                 <div className="flex flex-wrap gap-3 font-mono text-xs font-bold">
-                  <span>Your answer: {formatSubmittedChoice(problem, raw, lang)}</span>
-                  <span className="text-leaf">Correct: {problem.displayAnswer}</span>
+                  <span>
+                    Your answer: <MathText text={formatSubmittedChoice(problem, raw, lang)} />
+                  </span>
+                  <span className="text-leaf">
+                    Correct: <MathText text={problem.displayAnswer} />
+                  </span>
                 </div>
 
                 {diagnosis && (
                   <p className="rounded-xl border border-danfo-lip bg-danfo/20 px-3 py-2 text-xs sm:text-sm font-bold">
-                    Diagnosis ({diagnosis.label[lang]}): {diagnosis.explanation[lang]}
+                    Diagnosis ({diagnosis.label[lang]}): <MathText text={diagnosis.explanation[lang]} />
                   </p>
                 )}
 

@@ -51,25 +51,71 @@ export function MathFormula({
 
 /**
  * Converts common math shorthand inside plain problem text (e.g. S_∞, x², dy/dx, √13,
- * =>, ⁿPᵣ, ⁿCᵣ, A⁻¹, $...$) into crisp KaTeX fragments while keeping prose untouched.
- *
- * Caret / underscore shorthand is typeset as real super- and subscripts, so learners
- * never see raw "a^2", "2^(2x − 1)", "10^-3", "^5C₂", "T_7" or "log_2(x)":
- *   a^2 → a², (1/2)^3 → (½)³, 2^(2x − 1) → 2 with "2x − 1" raised, T_7 → T₇.
+ * =>, ⁿPᵣ, ⁿCᵣ, ^5C₂, ^5P_2, ∫₀^4, A⁻¹, a^2, 2^(2x − 1), $...$) into crisp KaTeX fragments
+ * while keeping surrounding prose untouched.
  */
+const PERM_COMB_TOKEN = String.raw`\^\d+[PC](?:_\d+|[₀-₉]+)`;
+const INTEGRAL_TOKEN = String.raw`∫(?:_[A-Za-z0-9]+|[₀-₉]+)\^(?:\{[^{}\n]{1,20}\}|\([^()\n]{1,20}\)|[-−]?[A-Za-z0-9]+)`;
+const NTH_ROOT_POWER_TOKEN = String.raw`\(ⁿ√[A-Za-z0-9]+\)\^(?:\([^()\n]{1,20}\)|[A-Za-z0-9]+)`;
 const CARET_TOKEN =
-  String.raw`(?:\([^()\n]{1,40}\)|[A-Za-z0-9.]+)?\^(?:\{[^{}\n]{1,40}\}|\([^()\n]{1,40}\)|[-−]?\d+(?:\.\d+)?|[A-Za-z](?![A-Za-z]))`;
+  String.raw`(?:\([^()\n]{1,40}\)|[A-Za-z0-9.₀-₉⁰-⁹]+)?\^(?:\{[^{}\n]{1,40}\}|\([^()\n]{1,40}\)|[-−]?\d+(?:\.\d+)?|[A-Za-z](?![A-Za-z]))`;
 const SUBSCRIPT_TOKEN =
   String.raw`(?:log_[A-Za-z0-9]+|\b[A-Za-z]_(?:\{[^{}\n]{1,20}\}|\d+|[a-z](?![A-Za-z])))`;
+const UNICODE_SCRIPT_TOKEN =
+  String.raw`(?:[A-Za-z0-9]+[²³⁴⁵⁶⁷⁸⁹⁰]+|\b[A-Za-z][₀₁₂₃₄₅₆₇₈₉ₙᵣ]+)`;
 
 const MATH_SEGMENT_RE = new RegExp(
-  String.raw`(\$\$[^$]+\$\$|\$[^$]+\$|dy\/dx|d²y\/dx²|S_∞|ⁿPᵣ|ⁿCᵣ|A⁻¹|√\d+|√\([^)]+\)|${CARET_TOKEN}|${SUBSCRIPT_TOKEN}|[a-zA-Z]²|[a-zA-Z]³|=>|->)`,
+  String.raw`(\$\$[^$]+\$\$|\$[^$]+\$|dy\/dx|d²y\/dx²|S_∞|ⁿPᵣ|ⁿCᵣ|A⁻¹|${PERM_COMB_TOKEN}|${INTEGRAL_TOKEN}|${NTH_ROOT_POWER_TOKEN}|√\d+|√\([^)]+\)|${CARET_TOKEN}|${SUBSCRIPT_TOKEN}|${UNICODE_SCRIPT_TOKEN}|=>|->)`,
   "g",
 );
 
-const CARET_SPLIT_RE = /^(\([^()\n]{1,40}\)|[A-Za-z0-9.]+)?\^(.+)$/;
+const CARET_SPLIT_RE = /^(\([^()\n]{1,40}\)|[A-Za-z0-9.₀-₉⁰-⁹]+)?\^(.+)$/;
 const SUBSCRIPT_SPLIT_RE = /^([A-Za-z]+)_(.+)$/;
-const LATEX_SAFE_RE = /^[A-Za-z0-9.+\-−×÷·/*=, ()]*$/;
+const LATEX_SAFE_RE = /^[A-Za-z0-9.+\-−×÷·/*=, ()⁰¹²³⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆₇₈₉ₙᵣ]*$/;
+
+const UNICODE_SUP_MAP: Record<string, string> = {
+  "⁰": "0",
+  "¹": "1",
+  "²": "2",
+  "³": "3",
+  "⁴": "4",
+  "⁵": "5",
+  "⁶": "6",
+  "⁷": "7",
+  "⁸": "8",
+  "⁹": "9",
+};
+
+const UNICODE_SUB_MAP: Record<string, string> = {
+  "₀": "0",
+  "₁": "1",
+  "₂": "2",
+  "₃": "3",
+  "₄": "4",
+  "₅": "5",
+  "₆": "6",
+  "₇": "7",
+  "₈": "8",
+  "₉": "9",
+  "ₙ": "n",
+  "ᵣ": "r",
+};
+
+function normalizeUnicodeScripts(input: string): string {
+  return input
+    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (seq) => {
+      const digits = Array.from(seq)
+        .map((ch) => UNICODE_SUP_MAP[ch] ?? ch)
+        .join("");
+      return `^{${digits}}`;
+    })
+    .replace(/[₀₁₂₃₄₅₆₇₈₉ₙᵣ]+/g, (seq) => {
+      const chars = Array.from(seq)
+        .map((ch) => UNICODE_SUB_MAP[ch] ?? ch)
+        .join("");
+      return `_{${chars}}`;
+    });
+}
 
 function stripWrapper(raw: string): string {
   if (
@@ -84,7 +130,7 @@ function stripWrapper(raw: string): string {
 /** Returns a KaTeX-safe version of a plain fragment, or null if it holds glyphs KaTeX may not know. */
 function plainToLatex(raw: string): string | null {
   if (!LATEX_SAFE_RE.test(raw)) return null;
-  return raw
+  return normalizeUnicodeScripts(raw)
     .replace(/−/g, "-")
     .replace(/×/g, "\\times ")
     .replace(/÷/g, "\\div ")
@@ -128,12 +174,30 @@ function segmentToLatex(token: string): string {
   if (token === "ⁿCᵣ") return "{}^{n}C_{r}";
   if (token === "A⁻¹") return "A^{-1}";
   if (token === "=>" || token === "->") return "\\Rightarrow";
+  const permComb = /^\^(\d+)([PC])(?:_(\d+)|([₀-₉]+))$/.exec(token);
+  if (permComb) {
+    const sub = permComb[3] ?? Array.from(permComb[4]!).map((c) => UNICODE_SUB_MAP[c] ?? c).join("");
+    return `{}^{${permComb[1]}}${permComb[2]}_{${sub}}`;
+  }
+  const integral = /^∫(?:_([A-Za-z0-9]+)|([₀-₉]+))\^(.+)$/.exec(token);
+  if (integral) {
+    const low = integral[1] ?? Array.from(integral[2]!).map((c) => UNICODE_SUB_MAP[c] ?? c).join("");
+    const high = plainToLatex(stripWrapper(integral[3]!)) ?? stripWrapper(integral[3]!);
+    return `\\int_{${low}}^{${high}}`;
+  }
+  const nthRootPow = /^\(ⁿ√([A-Za-z0-9]+)\)\^(.+)$/.exec(token);
+  if (nthRootPow) {
+    const exp = plainToLatex(stripWrapper(nthRootPow[2]!)) ?? stripWrapper(nthRootPow[2]!);
+    return `(\\sqrt[n]{${nthRootPow[1]}})^{${exp}}`;
+  }
   if (token.startsWith("√(") && token.endsWith(")")) {
-    return `\\sqrt{${token.slice(2, -1)}}`;
+    const inner = plainToLatex(token.slice(2, -1)) ?? token.slice(2, -1);
+    return `\\sqrt{${inner}}`;
   }
   if (token.startsWith("√")) return `\\sqrt{${token.slice(1)}}`;
-  if (token.endsWith("²") && token.length === 2) return `${token[0]}^2`;
-  if (token.endsWith("³") && token.length === 2) return `${token[0]}^3`;
+  if (/[⁰¹²³⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆₇₈₉ₙᵣ]/.test(token)) {
+    return normalizeUnicodeScripts(token);
+  }
   return token;
 }
 
@@ -159,8 +223,14 @@ export function parseMathText(text: string): MathPart[] {
       out.push({ kind: "text", value: text.slice(lastIndex, match.index) });
     }
 
-    const scriptParts =
-      token.startsWith("$") || token === "S_∞" ? null : splitScriptToken(token);
+    const isSpecializedToken =
+      token.startsWith("$") ||
+      token === "S_∞" ||
+      token.startsWith("∫") ||
+      token.startsWith("(ⁿ√") ||
+      /^\^\d+[PC]/.test(token);
+
+    const scriptParts = isSpecializedToken ? null : splitScriptToken(token);
     if (scriptParts) {
       const latex = scriptToLatex(scriptParts);
       const html = latex ? renderKatexSafe(latex, false) : "";
