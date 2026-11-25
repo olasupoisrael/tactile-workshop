@@ -298,18 +298,16 @@ export function ExamCbtRunner({
             return (
               <article
                 key={problem.instanceId}
-                className={`rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 flex flex-col gap-2.5 ${
-                  correct ? "border-l-8 border-l-leaf" : "border-l-8 border-l-laterite"
-                }`}
+                className={`rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 flex flex-col gap-2.5 ${correct ? "border-l-8 border-l-leaf" : "border-l-8 border-l-laterite"
+                  }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-display font-extrabold text-xs text-adire">
                     Q{index + 1} · {problem.topicLabel[lang]}
                   </span>
                   <span
-                    className={`rounded-full px-2.5 py-0.5 font-display font-extrabold text-[11px] ${
-                      correct ? "bg-leaf text-chalk" : "bg-laterite text-chalk"
-                    }`}
+                    className={`rounded-full px-2.5 py-0.5 font-display font-extrabold text-[11px] ${correct ? "bg-leaf text-chalk" : "bg-laterite text-chalk"
+                      }`}
                   >
                     {correct ? "Correct" : raw === undefined ? "Skipped" : "Incorrect"}
                   </span>
@@ -377,11 +375,10 @@ export function ExamCbtRunner({
             role="timer"
             aria-live={isLowTime ? "polite" : "off"}
             data-testid="cbt-timer"
-            className={`min-h-[44px] rounded-xl border-2 px-3.5 py-2 font-mono text-base font-bold inline-flex items-center ${
-              isLowTime
-                ? "border-laterite-lip bg-laterite text-chalk"
-                : "border-danfo-lip bg-danfo text-ink"
-            }`}
+            className={`min-h-[44px] rounded-xl border-2 px-3.5 py-2 font-mono text-base font-bold inline-flex items-center ${isLowTime
+              ? "border-laterite-lip bg-laterite text-chalk"
+              : "border-danfo-lip bg-danfo text-ink"
+              }`}
           >
             {formatTimer(secondsLeft)}
           </div>
@@ -397,11 +394,10 @@ export function ExamCbtRunner({
             onClick={() => setShowScratchpad((s) => !s)}
             aria-pressed={showScratchpad}
             data-testid="cbt-scratchpad-btn"
-            className={`min-h-[44px] rounded-xl border px-3 py-2 font-display font-extrabold text-xs cursor-pointer ${
-              showScratchpad
-                ? "border-danfo-lip bg-danfo text-ink"
-                : "border-chalk/35 bg-ink/35 text-chalk hover:bg-danfo hover:text-ink"
-            }`}
+            className={`min-h-[44px] rounded-xl border px-3 py-2 font-display font-extrabold text-xs cursor-pointer ${showScratchpad
+              ? "border-danfo-lip bg-danfo text-ink"
+              : "border-chalk/35 bg-ink/35 text-chalk hover:bg-danfo hover:text-ink"
+              }`}
           >
             {copy.scratchpad}
           </button>
@@ -411,11 +407,10 @@ export function ExamCbtRunner({
               onClick={() => setShowFormulas((f) => !f)}
               aria-pressed={showFormulas}
               data-testid="cbt-formula-btn"
-              className={`min-h-[44px] rounded-xl border px-3 py-2 font-display font-extrabold text-xs cursor-pointer ${
-                showFormulas
-                  ? "border-danfo-lip bg-danfo text-ink"
-                  : "border-chalk/35 bg-ink/35 text-chalk hover:bg-danfo hover:text-ink"
-              }`}
+              className={`min-h-[44px] rounded-xl border px-3 py-2 font-display font-extrabold text-xs cursor-pointer ${showFormulas
+                ? "border-danfo-lip bg-danfo text-ink"
+                : "border-chalk/35 bg-ink/35 text-chalk hover:bg-danfo hover:text-ink"
+                }`}
             >
               Formulas
             </button>
@@ -519,11 +514,10 @@ export function ExamCbtRunner({
                     onClick={() =>
                       setFlagged((prev) => ({ ...prev, [idx]: !prev[idx] }))
                     }
-                    className={`min-h-[44px] rounded-xl border-2 px-3 py-1.5 font-display font-extrabold text-xs cursor-pointer ${
-                      flagged[idx]
-                        ? "border-danfo-lip bg-danfo text-ink"
-                        : "border-line bg-surface-soft text-ink hover:bg-danfo/25"
-                    }`}
+                    className={`min-h-[44px] rounded-xl border-2 px-3 py-1.5 font-display font-extrabold text-xs cursor-pointer ${flagged[idx]
+                      ? "border-danfo-lip bg-danfo text-ink"
+                      : "border-line bg-surface-soft text-ink hover:bg-danfo/25"
+                      }`}
                   >
                     {flagged[idx] ? "Flagged" : "Flag for Review"}
                   </button>
@@ -555,18 +549,16 @@ export function ExamCbtRunner({
                             onClick={() =>
                               setAnswers((prev) => ({ ...prev, [idx]: opt.id }))
                             }
-                            className={`min-h-[54px] rounded-2xl border-2 border-b-4 px-4 py-3 text-left font-bold text-base flex items-center gap-3 cursor-pointer ${
-                              selected
-                                ? "border-adire-lip bg-adire text-chalk"
-                                : "border-line border-b-line-strong bg-surface text-ink hover:bg-danfo/15 hover:border-danfo-lip"
-                            }`}
+                            className={`min-h-[54px] rounded-2xl border-2 border-b-4 px-4 py-3 text-left font-bold text-base flex items-center gap-3 cursor-pointer ${selected
+                              ? "border-adire-lip bg-adire text-chalk"
+                              : "border-line border-b-line-strong bg-surface text-ink hover:bg-danfo/15 hover:border-danfo-lip"
+                              }`}
                           >
                             <span
-                              className={`w-8 h-8 rounded-xl border-2 font-mono text-xs font-bold flex items-center justify-center shrink-0 ${
-                                selected
-                                  ? "border-danfo-lip bg-danfo text-ink"
-                                  : "border-line-strong bg-surface-soft text-ink"
-                              }`}
+                              className={`w-8 h-8 rounded-xl border-2 font-mono text-xs font-bold flex items-center justify-center shrink-0 ${selected
+                                ? "border-danfo-lip bg-danfo text-ink"
+                                : "border-line-strong bg-surface-soft text-ink"
+                                }`}
                             >
                               {String.fromCharCode(65 + oIdx)}
                             </span>
@@ -710,15 +702,14 @@ export function ExamCbtRunner({
                   onClick={() => setIdx(qIdx)}
                   aria-label={`Question ${qIdx + 1}${isAnswered ? ", answered" : ""}${isFlagged ? ", flagged" : ""}`}
                   aria-current={isCurrent ? "step" : undefined}
-                  className={`min-h-[44px] rounded-xl border-2 font-mono text-xs font-bold cursor-pointer ${
-                    isCurrent
-                      ? "border-adire-lip bg-adire text-chalk"
-                      : isFlagged
-                        ? "border-danfo-lip border-dashed bg-danfo text-ink"
-                        : isAnswered
-                          ? "border-leaf-lip bg-leaf text-chalk"
-                          : "border-line bg-surface-soft text-ink hover:bg-danfo/25"
-                  }`}
+                  className={`min-h-[44px] rounded-xl border-2 font-mono text-xs font-bold cursor-pointer ${isCurrent
+                    ? "border-adire-lip bg-adire text-chalk"
+                    : isFlagged
+                      ? "border-danfo-lip border-dashed bg-danfo text-ink"
+                      : isAnswered
+                        ? "border-leaf-lip bg-leaf text-chalk"
+                        : "border-line bg-surface-soft text-ink hover:bg-danfo/25"
+                    }`}
                 >
                   {qIdx + 1}
                 </button>

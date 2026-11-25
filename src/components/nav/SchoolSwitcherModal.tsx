@@ -247,9 +247,8 @@ function SchoolSwitcherContent({
           {/* Primary School Card */}
           <section
             data-testid="switcher-portal-primary"
-            className={`rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface-soft p-4 flex flex-col justify-between gap-4 ${
-              activePortal === "primary" ? "ring-2 ring-danfo ring-offset-2 ring-offset-surface" : ""
-            }`}
+            className={`rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface-soft p-4 flex flex-col justify-between gap-4 ${activePortal === "primary" ? "ring-2 ring-danfo ring-offset-2 ring-offset-surface" : ""
+              }`}
           >
             <div className="flex flex-col gap-3">
               <div className="rounded-xl border-2 border-danfo-lip bg-danfo text-ink p-3 flex items-center gap-3">
@@ -293,11 +292,10 @@ function SchoolSwitcherContent({
                         onClick={() => setPrimaryBand(bandId)}
                         whileTap={motionEnabled ? { y: 2 } : undefined}
                         transition={SPRINGS.snap}
-                        className={`rounded-xl border-2 border-b-4 px-3 py-2 text-left cursor-pointer ${
-                          selected
-                            ? "border-adire-lip bg-adire text-chalk"
-                            : "border-line border-b-line-strong bg-surface text-ink hover:bg-danfo/25"
-                        }`}
+                        className={`rounded-xl border-2 border-b-4 px-3 py-2 text-left cursor-pointer ${selected
+                          ? "border-adire-lip bg-adire text-chalk"
+                          : "border-line border-b-line-strong bg-surface text-ink hover:bg-danfo/25"
+                          }`}
                       >
                         <div className="font-display font-extrabold text-sm">{meta.short}</div>
                         <div className="text-[11px] font-bold opacity-85">
@@ -331,11 +329,10 @@ function SchoolSwitcherContent({
           {/* Secondary Study Studio Card */}
           <section
             data-testid="switcher-portal-secondary"
-            className={`rounded-2xl border-2 border-adire-lip border-b-4 bg-adire text-chalk p-4 flex flex-col justify-between gap-4 ${
-              activePortal === "secondary"
-                ? "ring-2 ring-danfo ring-offset-2 ring-offset-surface"
-                : ""
-            }`}
+            className={`rounded-2xl border-2 border-adire-lip border-b-4 bg-adire text-chalk p-4 flex flex-col justify-between gap-4 ${activePortal === "secondary"
+              ? "ring-2 ring-danfo ring-offset-2 ring-offset-surface"
+              : ""
+              }`}
           >
             <div className="flex flex-col gap-3">
               <div className="rounded-xl border border-chalk/25 bg-ink/35 text-chalk p-3 flex items-center gap-3">
@@ -381,11 +378,10 @@ function SchoolSwitcherContent({
                         onClick={() => setSecondaryBand(bandId)}
                         whileTap={motionEnabled ? { y: 2 } : undefined}
                         transition={SPRINGS.snap}
-                        className={`rounded-xl border-2 border-b-4 px-3 py-2 text-left cursor-pointer ${
-                          selected
-                            ? "border-danfo-lip bg-danfo text-ink"
-                            : "border-chalk/30 bg-ink/30 text-chalk hover:bg-ink/50"
-                        }`}
+                        className={`rounded-xl border-2 border-b-4 px-3 py-2 text-left cursor-pointer ${selected
+                          ? "border-danfo-lip bg-danfo text-ink"
+                          : "border-chalk/30 bg-ink/30 text-chalk hover:bg-ink/50"
+                          }`}
                       >
                         <div className="font-display font-extrabold text-sm">{meta.short}</div>
                         <div className="text-[11px] font-bold opacity-85">
@@ -418,11 +414,10 @@ function SchoolSwitcherContent({
                           onClick={() => setFocus(opt.id)}
                           whileTap={motionEnabled ? { y: 2 } : undefined}
                           transition={SPRINGS.snap}
-                          className={`min-h-[44px] flex-1 rounded-xl border-2 px-2.5 py-1.5 font-display font-extrabold text-xs cursor-pointer ${
-                            selected
-                              ? activeClass
-                              : "border-chalk/30 bg-ink/30 text-chalk hover:bg-ink/55"
-                          }`}
+                          className={`min-h-[44px] flex-1 rounded-xl border-2 px-2.5 py-1.5 font-display font-extrabold text-xs cursor-pointer ${selected
+                            ? activeClass
+                            : "border-chalk/30 bg-ink/30 text-chalk hover:bg-ink/55"
+                            }`}
                         >
                           {opt.label}
                         </motion.button>
