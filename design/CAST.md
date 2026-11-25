@@ -177,7 +177,8 @@ Rive for walk cycles and bendy limbs. Regional skins and scenes (Kano grain mark
 
 ## 10. Where things live
 
-- `src/config/palette.ts`: the palette tokens from section 2
+- `src/config/palette.ts`: the character/brand palette tokens (`PALETTE`) plus daylight UI surface & 3D button-lip tokens (`UI_SURFACES`)
+- `src/components/nav/AppShell.tsx`: persistent Duolingo-style navigation shell (Left Rail on desktop, 5-tab Bottom Bar on mobile)
 - `src/components/brand/BrandLogo.tsx`: official Sabi Slash geometric brand mark
 - `src/components/avatar/`: `Avatar.tsx`, `parts/`, `poses.ts`, `people.ts`, `pivots.ts`
 - `src/app/dev/parts/`: the parts sheet (development only, excluded from robots/sitemap)

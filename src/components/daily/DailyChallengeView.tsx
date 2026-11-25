@@ -4,7 +4,6 @@
 "use client";
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import Link from "next/link";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { BalanceScaleInput } from "@/components/manipulatives/BalanceScaleInput";
@@ -14,7 +13,7 @@ import { KeypadInput } from "@/components/manipulatives/KeypadInput";
 import { NairaTrayInput } from "@/components/manipulatives/NairaTrayInput";
 import { VisualDiagram } from "@/components/manipulatives/VisualDiagram";
 import { MathText } from "@/components/math/MathText";
-import { SettingsMenu } from "@/components/nav/SettingsMenu";
+import { AppShell } from "@/components/nav/AppShell";
 import { ScratchpadDrawer } from "@/components/session/ScratchpadDrawer";
 import { trackLearningEvent } from "@/lib/analytics";
 import { WORLD_META_MAP, checkProblemAnswer } from "@/lib/curriculum";
@@ -48,7 +47,7 @@ import {
   useAudioEnabled,
 } from "@/lib/speech-prefs";
 
-const noopSub = () => () => {};
+const noopSub = () => () => { };
 function useWatDateClient(): string {
   return useSyncExternalStore(noopSub, () => getWatDateKey(), () => "2026-11-20");
 }
@@ -185,11 +184,11 @@ export function DailyChallengeView() {
 
   const shareText = savedRecord
     ? buildDailyShareText({
-        record: savedRecord,
-        streakDays: Math.max(1, dailyState.streakDays),
-        pupilName: pupilPerson.name,
-        siteUrl: typeof window === "undefined" ? undefined : window.location.origin,
-      })
+      record: savedRecord,
+      streakDays: Math.max(1, dailyState.streakDays),
+      pupilName: pupilPerson.name,
+      siteUrl: typeof window === "undefined" ? undefined : window.location.origin,
+    })
     : "";
 
   async function handleCopyShare() {
@@ -204,34 +203,42 @@ export function DailyChallengeView() {
   }
 
   return (
-    <main id="main-content" tabIndex={-1} className="min-h-screen bg-chalk text-ink flex flex-col">
-      <header className="border-b-4 border-ink bg-danfo text-ink">
-        <div className="mx-auto max-w-4xl px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
-          <Link
-            href="/"
-            className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-chalk px-3 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 hover:bg-ink hover:text-danfo"
-          >
-            <span aria-hidden="true">&larr;</span> Map
-          </Link>
-          <div className="flex items-center gap-2 min-w-0">
-            <BrandLogo size={28} variant="dark" className="shrink-0" />
-            <div className="min-w-0">
-              <p className="font-mono text-[10px] font-bold uppercase leading-none text-ink/75">
-                Day {edition} · {dateKey} (WAT)
-              </p>
-              <h1 className="font-display text-base sm:text-xl tracking-tight truncate">
-                Daily Sabi Challenge
-              </h1>
-            </div>
+    <AppShell active="daily">
+      <div className="mx-auto max-w-3xl w-full px-3 sm:px-6 py-4 sm:py-6 flex flex-col gap-4">
+        {/* Clean Daylight Masthead */}
+        <div className="rounded-2xl border-2 border-adire-lip border-b-4 bg-adire text-chalk p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-extrabold text-danfo">
+              Day {edition} · {dateKey} (WAT)
+            </p>
+            <h1 className="font-display font-black text-xl sm:text-2xl tracking-tight">
+              Daily Sabi Challenge
+            </h1>
+            <p className="text-xs sm:text-sm text-chalk/85 mt-0.5">
+              3 fresh Nigerian maths puzzles every day. Keep your streak alive!
+            </p>
           </div>
-          <SettingsMenu tone="light" />
-        </div>
-      </header>
 
-      <div className="mx-auto max-w-3xl w-full px-3 sm:px-6 py-5 flex flex-col gap-4">
-        {/* Track Selector + Daily Streak + Midnight Countdown */}
-        <section className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
-          <div role="group" aria-label="Daily challenge level" className="inline-flex rounded-xl border-2 border-ink bg-chalk p-0.5 gap-1">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold">
+            <span
+              data-testid="daily-streak-pill"
+              className="rounded-full bg-danfo text-ink px-3 py-1"
+            >
+              Streak: {dailyState.streakDays}d
+            </span>
+            <span className="rounded-full border border-chalk/30 bg-ink/30 text-chalk px-3 py-1 font-mono">
+              Next in {secondsLeft === null ? "--:--:--" : formatCountdownClock(secondsLeft)}
+            </span>
+          </div>
+        </div>
+
+        {/* Track Selector */}
+        <section className="rounded-2xl border-2 border-line bg-surface p-2 flex flex-wrap items-center justify-between gap-2">
+          <div
+            role="group"
+            aria-label="Daily challenge level"
+            className="grid grid-cols-2 w-full sm:w-auto gap-1"
+          >
             {(
               [
                 { id: "primary", label: "Primary (P1–6)" },
@@ -244,52 +251,49 @@ export function DailyChallengeView() {
                 aria-pressed={track === opt.id}
                 data-testid={`daily-track-${opt.id}`}
                 onClick={() => switchTrack(opt.id)}
-                className={`min-h-[44px] rounded-lg px-3 py-1.5 font-mono text-xs font-bold uppercase cursor-pointer ${
-                  track === opt.id
-                    ? "bg-ink text-danfo"
-                    : "bg-chalk text-ink hover:bg-danfo/30"
-                }`}
+                className={`min-h-[44px] rounded-xl px-4 py-1.5 font-display font-extrabold text-xs sm:text-sm cursor-pointer ${track === opt.id
+                  ? "bg-danfo text-ink border-b-2 border-danfo-lip"
+                  : "bg-surface-soft text-ink/75 hover:text-ink"
+                  }`}
               >
                 {opt.label}
               </button>
             ))}
           </div>
-
-          <div className="flex flex-wrap items-center gap-2 font-mono text-xs font-bold uppercase">
-            <span
-              data-testid="daily-streak-pill"
-              className="rounded-full border-2 border-ink bg-danfo text-ink px-3 py-1"
-            >
-              Streak: {dailyState.streakDays}d
-            </span>
-            <span className="rounded-full border-2 border-ink bg-adire text-chalk px-3 py-1">
-              Next in {secondsLeft === null ? "--:--:--" : formatCountdownClock(secondsLeft)}
-            </span>
-          </div>
+          <span className="hidden sm:inline text-xs font-bold text-ink/60 px-2">
+            Same 3 questions for every learner today
+          </span>
         </section>
 
         {showCompleteCard && savedRecord ? (
           <section
             data-testid="daily-scorecard"
-            className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-5 sm:p-6 flex flex-col gap-5"
+            className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-5 sm:p-6 flex flex-col gap-5"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-ink/15 pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-line pb-4">
               <div className="flex items-center gap-3">
                 <BrandLogo size={48} variant="dark" className="shrink-0" />
                 <div>
-                  <span className="inline-block rounded-full border-2 border-ink bg-leaf text-chalk px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase">
+                  <span className="inline-block rounded-full bg-leaf text-chalk px-3 py-0.5 text-xs font-extrabold">
                     Daily Sabi Complete · Day {edition}
                   </span>
-                  <h2 className="font-display text-2xl sm:text-3xl mt-1">
+                  <h2 className="font-display font-black text-2xl sm:text-3xl mt-1">
                     {savedRecord.score} / {savedRecord.total} Correct
                   </h2>
-                  <p className="font-mono text-xs font-bold text-ink/75">
+                  <p className="text-xs font-bold text-ink/70">
                     {track === "primary" ? "Primary (P1–6)" : "Secondary (JSS–SSS)"} ·{" "}
                     {pupilPerson.name} · Streak {Math.max(1, dailyState.streakDays)}d
                   </p>
                 </div>
               </div>
-              <AvatarBadge person={pupilPerson} size={60} ring="ink" bg="danfo" mood="happy" still={still} />
+              <AvatarBadge
+                person={pupilPerson}
+                size={60}
+                ring="ink"
+                bg="danfo"
+                mood="happy"
+                still={still}
+              />
             </div>
 
             {/* 3 World Stamp Results */}
@@ -300,16 +304,26 @@ export function DailyChallengeView() {
                 return (
                   <div
                     key={`${wid}-${idx}`}
-                    className={`rounded-xl border-2 border-ink p-3 flex items-center gap-2.5 ${
-                      ok ? "bg-leaf text-chalk" : "bg-laterite text-chalk"
-                    }`}
+                    className={`rounded-2xl border-2 p-3 flex items-center gap-2.5 ${ok
+                      ? "border-leaf-lip bg-leaf text-chalk"
+                      : "border-laterite-lip bg-laterite text-chalk"
+                      }`}
                   >
-                    <AvatarBadge who={meta.hostId} size={40} ring="ink" bg="chalk" mood={ok ? "happy" : "determined"} still={still} />
+                    <AvatarBadge
+                      who={meta.hostId}
+                      size={40}
+                      ring="ink"
+                      bg="chalk"
+                      mood={ok ? "happy" : "determined"}
+                      still={still}
+                    />
                     <div className="min-w-0">
-                      <p className="font-mono text-[10px] font-bold uppercase">
+                      <p className="text-[11px] font-extrabold opacity-90">
                         Stop {idx + 1} · {ok ? "Solved" : "Missed"}
                       </p>
-                      <p className="font-display text-sm truncate">{meta.title.en}</p>
+                      <p className="font-display font-extrabold text-sm truncate">
+                        {meta.title.en}
+                      </p>
                     </div>
                   </div>
                 );
@@ -319,7 +333,7 @@ export function DailyChallengeView() {
             {/* Shareable Card Preview */}
             <pre
               data-testid="daily-share-preview"
-              className="rounded-xl border-2 border-ink bg-danfo/20 p-3.5 font-mono text-xs leading-relaxed whitespace-pre-wrap break-words"
+              className="rounded-2xl border-2 border-line bg-surface-soft p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap break-words"
             >
               {shareText}
             </pre>
@@ -331,7 +345,7 @@ export function DailyChallengeView() {
                 target="_blank"
                 rel="noopener noreferrer"
                 data-testid="daily-whatsapp-share"
-                className="min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-leaf text-chalk px-5 py-2.5 font-display text-sm uppercase inline-flex items-center justify-center hover:bg-ink hover:text-danfo"
+                className="min-h-[48px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-5 py-2.5 font-display font-extrabold text-sm inline-flex items-center justify-center hover:bg-ink hover:text-danfo"
               >
                 Share on WhatsApp
               </a>
@@ -339,14 +353,14 @@ export function DailyChallengeView() {
                 type="button"
                 data-testid="daily-copy-btn"
                 onClick={handleCopyShare}
-                className="min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-4 py-2.5 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-ankara"
+                className="min-h-[48px] rounded-2xl border-2 border-danfo-lip border-b-4 bg-danfo text-ink px-4 py-2.5 font-display font-extrabold text-sm cursor-pointer hover:bg-ankara hover:border-ankara-lip"
               >
                 {copied ? "Copied!" : "Copy Result Card"}
               </button>
               <button
                 type="button"
                 onClick={() => switchTrack(track === "primary" ? "secondary" : "primary")}
-                className="min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-adire text-chalk px-4 py-2.5 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-ink hover:text-danfo"
+                className="min-h-[48px] rounded-2xl border-2 border-adire-lip border-b-4 bg-adire text-chalk px-4 py-2.5 font-display font-extrabold text-sm cursor-pointer hover:bg-ink hover:text-danfo"
               >
                 Try {track === "primary" ? "Secondary" : "Primary"} Challenge
               </button>
@@ -358,7 +372,7 @@ export function DailyChallengeView() {
                   setLastOutcome(null);
                   setReplaying(true);
                 }}
-                className="min-h-[48px] rounded-xl border-2 border-ink bg-chalk text-ink px-4 py-2.5 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-danfo/35"
+                className="min-h-[48px] rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface-soft text-ink px-4 py-2.5 font-display font-extrabold text-sm cursor-pointer hover:bg-danfo/25"
               >
                 Replay Today
               </button>
@@ -367,24 +381,24 @@ export function DailyChallengeView() {
         ) : activeQuestion && activeMeta ? (
           <section
             data-testid="daily-active-card"
-            className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-4 sm:p-6 flex flex-col gap-4"
+            className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 sm:p-6 flex flex-col gap-4"
           >
             {/* 3-Segment Daily Progress Dots */}
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
                 <AvatarBadge
                   who={activeMeta.hostId}
-                  size={44}
+                  size={46}
                   ring="ink"
                   bg="danfo"
                   mood={lastOutcome ? (lastOutcome.correct ? "happy" : "determined") : "happy"}
                   still={still}
                 />
                 <div className="min-w-0">
-                  <p className="font-mono text-[11px] font-bold uppercase text-ink/70">
+                  <p className="text-xs font-bold text-ink/65">
                     Question {stepIdx + 1} of {questions.length} · {activeMeta.title[lang]}
                   </p>
-                  <p className="font-mono text-xs font-bold text-adire truncate">
+                  <p className="font-display font-extrabold text-sm text-adire truncate">
                     {activeQuestion.problem.topicLabel[lang]}
                   </p>
                 </div>
@@ -398,15 +412,14 @@ export function DailyChallengeView() {
                   return (
                     <span
                       key={idx}
-                      className={`w-7 h-7 rounded-full border-2 border-ink font-mono text-xs font-bold inline-flex items-center justify-center ${
-                        done
-                          ? ok
-                            ? "bg-leaf text-chalk"
-                            : "bg-laterite text-chalk"
-                          : active
-                            ? "bg-danfo text-ink"
-                            : "bg-chalk text-ink/60"
-                      }`}
+                      className={`w-8 h-8 rounded-full border-2 font-mono text-xs font-bold inline-flex items-center justify-center ${done
+                        ? ok
+                          ? "border-leaf-lip bg-leaf text-chalk"
+                          : "border-laterite-lip bg-laterite text-chalk"
+                        : active
+                          ? "border-danfo-lip bg-danfo text-ink"
+                          : "border-line bg-surface-soft text-ink/55"
+                        }`}
                     >
                       {idx + 1}
                     </span>
@@ -415,7 +428,7 @@ export function DailyChallengeView() {
               </div>
             </div>
 
-            <h2 className="font-display text-lg sm:text-2xl leading-snug">
+            <h2 className="font-display font-extrabold text-lg sm:text-2xl leading-snug">
               <MathText text={activeQuestion.problem.prompt[lang]} />
             </h2>
 
@@ -430,7 +443,7 @@ export function DailyChallengeView() {
                 onClick={() =>
                   speakText(buildProblemSpeechScript(activeQuestion.problem, lang), { uiLang })
                 }
-                className="min-h-[44px] rounded-full border-2 border-ink bg-chalk text-ink px-3.5 py-1.5 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-danfo"
+                className="min-h-[44px] rounded-xl border-2 border-danfo-lip border-b-4 bg-danfo text-ink px-3.5 py-1.5 font-display font-extrabold text-xs cursor-pointer hover:bg-ankara hover:border-ankara-lip"
               >
                 Listen
               </button>
@@ -438,9 +451,10 @@ export function DailyChallengeView() {
                 type="button"
                 aria-pressed={scratchpadOpen}
                 onClick={() => setScratchpadOpen((prev) => !prev)}
-                className={`min-h-[44px] rounded-full border-2 border-ink px-3.5 py-1.5 font-mono text-xs font-bold uppercase cursor-pointer ${
-                  scratchpadOpen ? "bg-ink text-danfo" : "bg-chalk text-ink hover:bg-danfo"
-                }`}
+                className={`min-h-[44px] rounded-xl border-2 border-b-4 px-3.5 py-1.5 font-display font-extrabold text-xs cursor-pointer ${scratchpadOpen
+                  ? "border-ink-lip bg-ink text-danfo"
+                  : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-danfo/20"
+                  }`}
               >
                 Scratchpad
               </button>
@@ -465,9 +479,9 @@ export function DailyChallengeView() {
                         type="button"
                         data-testid={`daily-choice-${idx}`}
                         onClick={() => handleAnswer(opt.id)}
-                        className="min-h-[52px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink px-4 py-2.5 text-left font-bold flex items-center gap-3 cursor-pointer hover:bg-danfo"
+                        className="min-h-[54px] rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface text-ink px-4 py-2.5 text-left font-bold flex items-center gap-3 cursor-pointer hover:bg-danfo/15 hover:border-danfo-lip"
                       >
-                        <span className="w-7 h-7 rounded-full border-2 border-ink bg-danfo text-ink font-mono text-xs font-bold inline-flex items-center justify-center shrink-0">
+                        <span className="w-8 h-8 rounded-xl border-2 border-line-strong bg-surface-soft text-ink font-mono text-xs font-bold inline-flex items-center justify-center shrink-0">
                           {String.fromCharCode(65 + idx)}
                         </span>
                         <span className="text-sm sm:text-base">
@@ -540,22 +554,23 @@ export function DailyChallengeView() {
             {lastOutcome && (
               <div
                 data-testid="daily-step-feedback"
-                className={`rounded-2xl border-2 border-ink border-b-4 p-4 flex flex-col gap-3 ${
-                  lastOutcome.correct ? "bg-leaf text-chalk" : "bg-laterite text-chalk"
-                }`}
+                className={`rounded-2xl border-2 border-b-4 p-4 flex flex-col gap-3 ${lastOutcome.correct
+                  ? "border-leaf-lip bg-leaf text-chalk"
+                  : "border-laterite-lip bg-laterite text-chalk"
+                  }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-display text-lg">
+                  <span className="font-display font-extrabold text-lg">
                     {lastOutcome.correct ? "Spot on!" : "Not quite — see how it works"}
                   </span>
-                  <span className="rounded-lg border-2 border-ink bg-danfo text-ink px-2.5 py-0.5 font-mono text-xs font-bold">
+                  <span className="rounded-lg bg-danfo text-ink px-2.5 py-0.5 font-mono text-xs font-bold">
                     Answer: {lastOutcome.answer}
                   </span>
                 </div>
-                <ol className="rounded-xl border-2 border-ink bg-chalk text-ink p-3 flex flex-col gap-1.5 text-xs sm:text-sm font-bold">
+                <ol className="rounded-2xl border-2 border-line bg-surface text-ink p-3.5 flex flex-col gap-1.5 text-xs sm:text-sm font-bold">
                   {lastOutcome.working.map((line, i) => (
                     <li key={i} className="flex items-start gap-2">
-                      <span className="w-5 h-5 rounded-full border-2 border-ink bg-danfo text-ink font-mono text-[11px] font-bold inline-flex items-center justify-center shrink-0">
+                      <span className="w-5 h-5 rounded-full bg-danfo text-ink font-mono text-[11px] font-bold inline-flex items-center justify-center shrink-0">
                         {i + 1}
                       </span>
                       <span>
@@ -568,7 +583,7 @@ export function DailyChallengeView() {
                   type="button"
                   data-testid="daily-next-btn"
                   onClick={handleNextStep}
-                  className="self-end min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-5 py-2.5 font-display text-base uppercase cursor-pointer hover:bg-chalk"
+                  className="self-end min-h-[48px] rounded-2xl border-2 border-danfo-lip border-b-4 bg-danfo text-ink px-5 py-2.5 font-display font-extrabold text-base cursor-pointer hover:bg-surface"
                 >
                   {stepIdx + 1 >= questions.length ? "See Daily Card" : "Next Question"}
                 </button>
@@ -577,6 +592,6 @@ export function DailyChallengeView() {
           </section>
         ) : null}
       </div>
-    </main>
+    </AppShell>
   );
 }

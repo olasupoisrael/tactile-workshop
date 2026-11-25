@@ -48,18 +48,18 @@ export function SessionProgressBar({
   const doneCount = segments.filter((s) => s.done).length;
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] font-bold uppercase">
+    <div className="flex flex-col gap-1.5 w-full">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
         <div className="flex flex-wrap items-center gap-1.5 min-w-0">
           {isFixItRound ? (
             <span
               data-testid="fix-it-round-badge"
-              className="rounded-full border-2 border-ink bg-ankara text-ink px-2.5 py-0.5 text-[10px] font-bold uppercase"
+              className="rounded-full border border-ankara-lip bg-ankara text-ink px-2.5 py-0.5 text-[11px] font-extrabold"
             >
               Fix-it round
             </span>
           ) : contextLabel ? (
-            <span className={isDark ? "text-chalk/85 truncate" : "text-ink/80 truncate"}>
+            <span className={isDark ? "text-chalk/85 truncate" : "text-ink/70 truncate"}>
               {contextLabel}
             </span>
           ) : null}
@@ -73,7 +73,7 @@ export function SessionProgressBar({
               animate={{ scale: 1, y: 0 }}
               transition={still ? { duration: 0 } : SPRINGS.snap}
               data-testid="session-combo-badge"
-              className="rounded-full border-2 border-ink bg-danfo text-ink px-2 py-0.5 inline-flex items-center gap-1 text-[10px] font-bold"
+              className="rounded-full border border-danfo-lip bg-danfo/30 text-ink px-2.5 py-0.5 inline-flex items-center gap-1 text-[11px] font-extrabold"
             >
               <StreakBoltIcon className="w-3 h-3 text-ankara" />
               <span>{comboStreak}x</span>
@@ -81,9 +81,9 @@ export function SessionProgressBar({
           )}
           <span
             data-testid="session-progress-label"
-            className={isDark ? "text-danfo" : "text-ink"}
+            className={`font-mono text-[11px] font-bold ${isDark ? "text-danfo" : "text-ink/75"}`}
           >
-            {sessionDone ? "ROUND COMPLETE" : `${stepIdx + 1} / ${segments.length}`}
+            {sessionDone ? "Complete" : `${stepIdx + 1} / ${segments.length}`}
           </span>
         </div>
       </div>
@@ -105,11 +105,11 @@ export function SessionProgressBar({
         {segments.map((seg) => {
           const trackBg = seg.isReview
             ? isDark
-              ? "bg-ankara/30 border-dashed"
-              : "bg-ankara/20 border-dashed"
+              ? "bg-ankara/30 border-dashed border-ankara"
+              : "bg-ankara/15 border-dashed border-ankara-lip"
             : isDark
-              ? "bg-chalk/20 border-solid"
-              : "bg-chalk border-solid";
+              ? "bg-chalk/20 border-solid border-chalk/30"
+              : "bg-surface-soft border-solid border-line-strong";
 
           const fillColor = seg.done
             ? "bg-leaf"
@@ -117,12 +117,12 @@ export function SessionProgressBar({
               ? "bg-ankara"
               : "bg-danfo";
 
-          const targetScale = seg.done ? 1 : seg.current ? 0.36 : 0;
+          const targetScale = seg.done ? 1 : seg.current ? 0.38 : 0;
 
           return (
             <div
               key={seg.key}
-              className={`${isDark ? "h-2.5 border" : "h-3 border-2"} rounded-full border-ink overflow-hidden ${trackBg}`}
+              className={`h-3.5 border rounded-full overflow-hidden ${trackBg}`}
             >
               <motion.div
                 initial={still ? false : { scaleX: 0 }}

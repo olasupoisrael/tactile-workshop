@@ -7,7 +7,6 @@
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand/BrandLogo";
-import { ClassroomDashboard } from "@/components/classroom/ClassroomDashboard";
 import { BalanceScaleInput } from "@/components/manipulatives/BalanceScaleInput";
 import { BinarySwitchInput } from "@/components/manipulatives/BinarySwitchInput";
 import { FractionTrayInput } from "@/components/manipulatives/FractionTrayInput";
@@ -15,6 +14,8 @@ import { KeypadInput } from "@/components/manipulatives/KeypadInput";
 import { NairaTrayInput } from "@/components/manipulatives/NairaTrayInput";
 import { VisualDiagram } from "@/components/manipulatives/VisualDiagram";
 import { MathText } from "@/components/math/MathText";
+import { AppShell } from "@/components/nav/AppShell";
+import { TeacherHubTabs } from "@/components/nav/HubTabs";
 import { SettingsMenu } from "@/components/nav/SettingsMenu";
 import { ScratchpadDrawer } from "@/components/session/ScratchpadDrawer";
 import {
@@ -53,7 +54,7 @@ import {
 } from "@/lib/supabase-cloud";
 
 function subscribeSearch(cb: () => void): () => void {
-  if (typeof window === "undefined") return () => { };
+  if (typeof window === "undefined") return () => {};
   window.addEventListener("popstate", cb);
   return () => window.removeEventListener("popstate", cb);
 }
@@ -104,7 +105,6 @@ function TeacherHomeworkBuilder({
   const search = useSearchQuery();
   const savedClassCode = useSavedClassCodeClient();
   const region = useRegionPack();
-  const [teacherTab, setTeacherTab] = useState<"builder" | "classroom">("builder");
   const [band, setBand] = useState<ClassBand>("sss");
   const [worldId, setWorldId] = useState<WorldId>("football");
   const [topicId, setTopicId] = useState<string>("");
@@ -150,7 +150,7 @@ function TeacherHomeworkBuilder({
   const whatsappInvite = [
     `SabiMaths Homework: ${cfg.title || worldMeta.title.en}`,
     `Level: ${region.bandTrackLabel[band]} · ${count} questions${timerMinutes > 0 ? ` · ${timerMinutes} min` : ""}`,
-    `Set #${seed} (works offline once opened).`,
+    `Set ${seed} (works offline once opened).`,
     `Start here: ${shareUrl}`,
   ].join("\n");
 
@@ -165,257 +165,223 @@ function TeacherHomeworkBuilder({
   }
 
   return (
-    <main id="main-content" tabIndex={-1} className="min-h-screen bg-chalk text-ink flex flex-col">
-      <header className="border-b-4 border-ink bg-adire text-chalk">
-        <div className="mx-auto max-w-4xl px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
-          <Link
-            href="/"
-            className="min-h-[44px] rounded-xl border-2 border-chalk/50 bg-ink/40 text-chalk px-3 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 hover:bg-danfo hover:text-ink"
-          >
-            <span aria-hidden="true">&larr;</span> Map
-          </Link>
-          <div className="flex items-center gap-2 min-w-0">
-            <BrandLogo size={26} variant="danfo" className="shrink-0" />
-            <h1 className="font-display text-base sm:text-xl tracking-tight truncate">
-              Teacher Homework Builder
+    <AppShell active="teachers">
+      <div className="mx-auto max-w-4xl w-full px-3 sm:px-6 py-4 sm:py-6 flex flex-col gap-5">
+        <TeacherHubTabs active="drill" />
+
+        <section
+          data-testid="homework-builder-card"
+          className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 sm:p-6 flex flex-col gap-4"
+        >
+          <div>
+            <span className="inline-block rounded-full border border-danfo-lip bg-danfo/30 text-ink px-3 py-0.5 text-xs font-extrabold">
+              Zero Login · WhatsApp Native
+            </span>
+            <h1 className="font-display font-black text-xl sm:text-2xl mt-1">
+              Build a Shareable Class Drill
             </h1>
+            <p className="text-sm text-ink/75 mt-1">
+              Every student who opens your link gets the exact same numbered questions (Set {seed})
+              offline and sends back a verified score receipt.
+            </p>
           </div>
-          <SettingsMenu tone="dark" />
-        </div>
-      </header>
 
-      <div className="mx-auto max-w-4xl w-full px-3 sm:px-6 pt-5 flex items-center justify-center gap-2">
-        <button
-          type="button"
-          aria-pressed={teacherTab === "builder"}
-          data-testid="teacher-tab-builder"
-          onClick={() => setTeacherTab("builder")}
-          className={`min-h-[44px] rounded-xl border-2 border-ink border-b-4 px-4 py-2 font-mono text-xs font-bold uppercase cursor-pointer ${teacherTab === "builder" ? "bg-danfo text-ink" : "bg-chalk text-ink hover:bg-danfo/30"
-            }`}
-        >
-          Homework Builder
-        </button>
-        <button
-          type="button"
-          aria-pressed={teacherTab === "classroom"}
-          data-testid="teacher-tab-classroom"
-          onClick={() => setTeacherTab("classroom")}
-          className={`min-h-[44px] rounded-xl border-2 border-ink border-b-4 px-4 py-2 font-mono text-xs font-bold uppercase cursor-pointer ${teacherTab === "classroom" ? "bg-adire text-chalk" : "bg-chalk text-ink hover:bg-danfo/30"
-            }`}
-        >
-          Live Classrooms
-        </button>
-      </div>
-
-      {teacherTab === "classroom" ? (
-        <ClassroomDashboard embedded />
-      ) : (
-        <div className="mx-auto max-w-3xl w-full px-3 sm:px-6 py-5 flex flex-col gap-5">
-          <section
-            data-testid="homework-builder-card"
-            className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-4 sm:p-6 flex flex-col gap-4"
-          >
-            <div>
-              <span className="inline-block rounded-full border-2 border-ink bg-danfo text-ink px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase">
-                Zero Login · WhatsApp Native
-              </span>
-              <h2 className="font-display text-xl sm:text-2xl mt-1">
-                Build a Shareable Class Drill
-              </h2>
-              <p className="text-sm text-ink/80 mt-1">
-                Every student who opens your link gets the exact same numbered questions (Set #{seed})
-                offline and sends back a verified score receipt.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor={titleId} className="font-mono text-xs font-bold uppercase">
-                  Assignment Title
-                </label>
-                <input
-                  id={titleId}
-                  name="homework-title"
-                  data-testid="homework-title-input"
-                  type="text"
-                  maxLength={48}
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  className="min-h-[44px] rounded-xl border-2 border-ink bg-chalk px-3 py-2 font-bold text-sm"
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor={classCodeId} className="font-mono text-xs font-bold uppercase">
-                  Live Classroom Code (Optional)
-                </label>
-                <input
-                  id={classCodeId}
-                  name="homework-class-code"
-                  data-testid="homework-class-code-input"
-                  type="text"
-                  maxLength={12}
-                  placeholder="CLS-XXXXXX (auto-logs scores)"
-                  value={classCode}
-                  onChange={(e) => setClassCode(e.target.value.toUpperCase())}
-                  className="min-h-[44px] rounded-xl border-2 border-ink bg-chalk px-3 py-2 font-mono font-bold text-sm uppercase"
-                />
-              </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={titleId} className="text-xs font-extrabold">
+                Assignment Title
+              </label>
+              <input
+                id={titleId}
+                name="homework-title"
+                data-testid="homework-title-input"
+                type="text"
+                maxLength={48}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 font-bold text-sm"
+              />
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <span className="font-mono text-xs font-bold uppercase">Class Level</span>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {CLASS_BANDS.map((b) => (
+              <label htmlFor={classCodeId} className="text-xs font-extrabold">
+                Live Classroom Code (Optional)
+              </label>
+              <input
+                id={classCodeId}
+                name="homework-class-code"
+                data-testid="homework-class-code-input"
+                type="text"
+                maxLength={12}
+                placeholder="CLS-XXXXXX (auto-logs scores)"
+                value={classCode}
+                onChange={(e) => setClassCode(e.target.value.toUpperCase())}
+                className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 font-mono font-bold text-sm uppercase"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <span className="text-xs font-extrabold">Class Level</span>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {CLASS_BANDS.map((b) => (
+                <button
+                  key={b}
+                  type="button"
+                  aria-pressed={band === b}
+                  data-testid={`homework-band-${b}`}
+                  onClick={() => setBand(b)}
+                  className={`min-h-[44px] rounded-xl border-2 border-b-4 px-3 py-2 font-display font-extrabold text-xs cursor-pointer ${
+                    band === b
+                      ? "border-adire-lip bg-adire text-chalk"
+                      : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-danfo/25"
+                  }`}
+                >
+                  {CLASS_BAND_META[b].short}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={worldSelectId} className="text-xs font-extrabold">
+                World / Domain
+              </label>
+              <select
+                id={worldSelectId}
+                name="homework-world"
+                value={worldId}
+                onChange={(e) => {
+                  setWorldId(e.target.value as WorldId);
+                  setTopicId("");
+                }}
+                className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 font-bold text-sm"
+              >
+                {CURRICULUM_WORLDS.map((w) => (
+                  <option key={w.id} value={w.id}>
+                    {w.title.en}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={topicSelectId} className="text-xs font-extrabold">
+                Topic Focus
+              </label>
+              <select
+                id={topicSelectId}
+                name="homework-topic"
+                value={validTopicId}
+                onChange={(e) => setTopicId(e.target.value)}
+                className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 font-bold text-sm"
+              >
+                <option value="">Mixed Topics in {worldMeta.title.en}</option>
+                {availableTopics.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.label.en}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="flex flex-col gap-1.5">
+              <span className="text-xs font-extrabold">Questions</span>
+              <div className="grid grid-cols-4 gap-1.5">
+                {HOMEWORK_COUNTS.map((n) => (
                   <button
-                    key={b}
+                    key={n}
                     type="button"
-                    aria-pressed={band === b}
-                    data-testid={`homework-band-${b}`}
-                    onClick={() => setBand(b)}
-                    className={`min-h-[44px] rounded-xl border-2 border-ink border-b-4 px-3 py-2 font-mono text-xs font-bold cursor-pointer ${band === b ? "bg-adire text-chalk" : "bg-chalk text-ink hover:bg-danfo/30"
-                      }`}
+                    aria-pressed={count === n}
+                    onClick={() => setCount(n)}
+                    className={`min-h-[44px] rounded-xl border-2 font-display font-extrabold text-xs cursor-pointer ${
+                      count === n
+                        ? "border-danfo-lip bg-danfo text-ink"
+                        : "border-line bg-surface-soft text-ink"
+                    }`}
                   >
-                    {CLASS_BAND_META[b].short}
+                    {n}
                   </button>
                 ))}
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor={worldSelectId} className="font-mono text-xs font-bold uppercase">
-                  World / Domain
-                </label>
-                <select
-                  id={worldSelectId}
-                  name="homework-world"
-                  value={worldId}
-                  onChange={(e) => {
-                    setWorldId(e.target.value as WorldId);
-                    setTopicId("");
-                  }}
-                  className="min-h-[44px] rounded-xl border-2 border-ink bg-chalk px-3 py-2 font-bold text-sm"
-                >
-                  {CURRICULUM_WORLDS.map((w) => (
-                    <option key={w.id} value={w.id}>
-                      {w.title.en}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor={topicSelectId} className="font-mono text-xs font-bold uppercase">
-                  Topic Focus
-                </label>
-                <select
-                  id={topicSelectId}
-                  name="homework-topic"
-                  value={validTopicId}
-                  onChange={(e) => setTopicId(e.target.value)}
-                  className="min-h-[44px] rounded-xl border-2 border-ink bg-chalk px-3 py-2 font-bold text-sm"
-                >
-                  <option value="">Mixed Topics in {worldMeta.title.en}</option>
-                  {availableTopics.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.label.en}
-                    </option>
-                  ))}
-                </select>
+            <div className="flex flex-col gap-1.5">
+              <span className="text-xs font-extrabold">Timer</span>
+              <div className="grid grid-cols-3 gap-1.5">
+                {HOMEWORK_TIMERS.map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    aria-pressed={timerMinutes === m}
+                    onClick={() => setTimerMinutes(m)}
+                    className={`min-h-[44px] rounded-xl border-2 font-display font-extrabold text-xs cursor-pointer ${
+                      timerMinutes === m
+                        ? "border-danfo-lip bg-danfo text-ink"
+                        : "border-line bg-surface-soft text-ink"
+                    }`}
+                  >
+                    {m === 0 ? "Untimed" : `${m} min`}
+                  </button>
+                ))}
               </div>
             </div>
+          </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1.5">
-                <span className="font-mono text-xs font-bold uppercase">Questions</span>
-                <div className="grid grid-cols-4 gap-1.5">
-                  {HOMEWORK_COUNTS.map((n) => (
-                    <button
-                      key={n}
-                      type="button"
-                      aria-pressed={count === n}
-                      onClick={() => setCount(n)}
-                      className={`min-h-[44px] rounded-xl border-2 border-ink font-mono text-xs font-bold cursor-pointer ${count === n ? "bg-ink text-danfo" : "bg-chalk text-ink"
-                        }`}
-                    >
-                      {n}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <span className="font-mono text-xs font-bold uppercase">Timer</span>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {HOMEWORK_TIMERS.map((m) => (
-                    <button
-                      key={m}
-                      type="button"
-                      aria-pressed={timerMinutes === m}
-                      onClick={() => setTimerMinutes(m)}
-                      className={`min-h-[44px] rounded-xl border-2 border-ink font-mono text-xs font-bold cursor-pointer ${timerMinutes === m ? "bg-ink text-danfo" : "bg-chalk text-ink"
-                        }`}
-                    >
-                      {m === 0 ? "Untimed" : `${m} min`}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Generated Link Box */}
-            <div className="rounded-xl border-2 border-ink bg-danfo/20 p-3.5 flex flex-col gap-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-xs font-bold uppercase">
-                  Student Link · Set #{seed}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setSeed((s) => ((s * 37 + 193) % 9000) + 1000)}
-                  className="min-h-[36px] rounded-lg border-2 border-ink bg-chalk px-2.5 py-1 font-mono text-[11px] font-bold uppercase cursor-pointer hover:bg-danfo"
-                >
-                  New Numbers
-                </button>
-              </div>
-              <code
-                data-testid="homework-link-preview"
-                className="block rounded-lg border border-ink/30 bg-chalk px-2.5 py-2 font-mono text-xs break-all"
-              >
-                {relativePath}
-              </code>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              <a
-                href={buildWhatsAppUrl(whatsappInvite)}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-testid="homework-whatsapp-share"
-                className="min-h-[48px] flex-1 sm:flex-none rounded-xl border-2 border-ink border-b-4 bg-leaf text-chalk px-5 py-2.5 font-mono text-xs font-bold uppercase inline-flex items-center justify-center hover:bg-ink"
-              >
-                Share to Class WhatsApp
-              </a>
+          {/* Generated Link Box */}
+          <div className="rounded-2xl border-2 border-line bg-surface-soft p-3.5 flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-extrabold">
+                Student Link · Set {seed}
+              </span>
               <button
                 type="button"
-                onClick={handleCopy}
-                className="min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink px-4 py-2.5 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-danfo"
+                onClick={() => setSeed((s) => ((s * 37 + 193) % 9000) + 1000)}
+                className="min-h-[36px] rounded-xl border border-line-strong bg-surface px-3 py-1 text-xs font-extrabold cursor-pointer hover:bg-danfo/30"
               >
-                {copied ? "Link Copied" : "Copy Link"}
-              </button>
-              <button
-                type="button"
-                data-testid="homework-preview-btn"
-                onClick={() => onStartPreview(cfg)}
-                className="min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-4 py-2.5 font-display text-sm uppercase cursor-pointer hover:bg-ankara"
-              >
-                Preview as Student
+                New Numbers
               </button>
             </div>
-          </section>
-        </div>
-      )}
-    </main>
+            <code
+              data-testid="homework-link-preview"
+              className="block rounded-xl border border-line bg-surface px-3 py-2 font-mono text-xs break-all"
+            >
+              {relativePath}
+            </code>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <a
+              href={buildWhatsAppUrl(whatsappInvite)}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="homework-whatsapp-share"
+              className="min-h-[48px] flex-1 sm:flex-none rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-5 py-2.5 font-display font-extrabold text-sm inline-flex items-center justify-center hover:bg-ink"
+            >
+              Share to Class WhatsApp
+            </a>
+            <button
+              type="button"
+              onClick={handleCopy}
+              className="min-h-[48px] rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface-soft text-ink px-4 py-2.5 font-display font-extrabold text-sm cursor-pointer hover:bg-danfo/25"
+            >
+              {copied ? "Link Copied!" : "Copy Link"}
+            </button>
+            <button
+              type="button"
+              data-testid="homework-preview-btn"
+              onClick={() => onStartPreview(cfg)}
+              className="min-h-[48px] rounded-2xl border-2 border-danfo-lip border-b-4 bg-danfo text-ink px-4 py-2.5 font-display font-extrabold text-sm cursor-pointer hover:bg-ankara hover:border-ankara-lip"
+            >
+              Preview as Student
+            </button>
+          </div>
+        </section>
+      </div>
+    </AppShell>
   );
 }
 
@@ -537,34 +503,34 @@ function StudentHomeworkSession({
   }, [submitted, graded, cfg, pupilPerson.name, elapsedSeconds]);
 
   return (
-    <main id="main-content" tabIndex={-1} className="min-h-screen bg-chalk text-ink flex flex-col">
-      <header className="border-b-4 border-ink bg-danfo text-ink">
+    <main id="main-content" tabIndex={-1} className="min-h-screen bg-canvas text-ink flex flex-col">
+      <header className="sticky top-0 z-20 border-b-2 border-line bg-surface text-ink">
         <div className="mx-auto max-w-4xl px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
           {showBuilderReturn ? (
             <button
               type="button"
               onClick={onBackToBuilder}
-              className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-chalk px-3 py-1.5 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-ink hover:text-danfo"
+              className="min-h-[44px] rounded-xl border-2 border-line bg-surface-soft px-3.5 py-1.5 font-display font-extrabold text-xs sm:text-sm cursor-pointer hover:bg-danfo/20"
             >
               &larr; Builder
             </button>
           ) : (
             <Link
               href="/"
-              className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-chalk px-3 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center hover:bg-ink hover:text-danfo"
+              className="min-h-[44px] rounded-xl border-2 border-line bg-surface-soft px-3.5 py-1.5 font-display font-extrabold text-xs sm:text-sm inline-flex items-center hover:bg-danfo/20"
             >
               &larr; Map
             </Link>
           )}
           <div className="flex items-center gap-2 min-w-0">
-            <BrandLogo size={24} variant="dark" className="shrink-0" />
-            <h1 className="font-display text-sm sm:text-lg tracking-tight truncate">
+            <BrandLogo size={26} variant="dark" className="shrink-0" />
+            <h1 className="font-display font-extrabold text-sm sm:text-lg tracking-tight truncate">
               {cfg.title}
             </h1>
           </div>
           <div className="flex items-center gap-2">
             {cfg.timerMinutes > 0 && !submitted && (
-              <span className="rounded-xl border-2 border-ink bg-ink text-danfo px-2.5 py-1.5 font-mono text-xs font-bold">
+              <span className="rounded-xl bg-adire text-chalk px-2.5 py-1.5 font-mono text-xs font-bold">
                 {formatClock(secondsLeft)}
               </span>
             )}
@@ -577,21 +543,21 @@ function StudentHomeworkSession({
         {submitted && graded ? (
           <section
             data-testid="homework-receipt-card"
-            className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-5 flex flex-col gap-4"
+            className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-5 flex flex-col gap-4"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-ink/15 pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-line pb-3">
               <div className="flex items-start gap-3">
                 <BrandLogo size={40} variant="dark" className="shrink-0 mt-0.5" />
                 <div>
-                  <span className="rounded-full border-2 border-ink bg-leaf text-chalk px-2.5 py-0.5 font-mono text-xs font-bold uppercase">
+                  <span className="rounded-full bg-leaf text-chalk px-2.5 py-0.5 font-mono text-xs font-bold">
                     Homework Complete · {graded.receipt.receiptCode}
                   </span>
-                  <h2 className="font-display text-2xl mt-1">
+                  <h2 className="font-display font-black text-2xl mt-1">
                     Score: {graded.correctCount} / {graded.rows.length} (
                     {Math.round((graded.correctCount / Math.max(1, graded.rows.length)) * 100)}%)
                   </h2>
-                  <p className="font-mono text-xs font-bold text-ink/75">
-                    Student: {pupilPerson.name} · Set #{cfg.seed} · Time {formatClock(elapsedSeconds)}
+                  <p className="text-xs font-bold text-ink/70">
+                    Student: {pupilPerson.name} · Set {cfg.seed} · Time {formatClock(elapsedSeconds)}
                   </p>
                 </div>
               </div>
@@ -600,12 +566,13 @@ function StudentHomeworkSession({
             {cfg.classCode && (
               <div
                 data-testid="homework-cloud-sync-status"
-                className={`rounded-xl border-2 border-ink px-3 py-2 font-mono text-xs font-bold ${cloudSubmitState === "synced"
-                  ? "bg-leaf text-chalk"
-                  : cloudSubmitState === "offline"
-                    ? "bg-danfo/30 text-ink"
-                    : "bg-adire text-chalk"
-                  }`}
+                className={`rounded-xl px-3.5 py-2.5 text-xs font-bold ${
+                  cloudSubmitState === "synced"
+                    ? "bg-leaf text-chalk"
+                    : cloudSubmitState === "offline"
+                      ? "bg-danfo/30 text-ink"
+                      : "bg-adire text-chalk"
+                }`}
               >
                 {cloudSubmitState === "synced"
                   ? `Score automatically synced to Live Classroom ${cfg.classCode}.`
@@ -615,7 +582,7 @@ function StudentHomeworkSession({
               </div>
             )}
 
-            <pre className="rounded-xl border-2 border-ink bg-danfo/20 p-3 font-mono text-xs whitespace-pre-wrap">
+            <pre className="rounded-2xl border-2 border-line bg-surface-soft p-3.5 font-mono text-xs whitespace-pre-wrap">
               {graded.receipt.shareText}
             </pre>
 
@@ -625,7 +592,7 @@ function StudentHomeworkSession({
                 target="_blank"
                 rel="noopener noreferrer"
                 data-testid="homework-send-receipt"
-                className="min-h-[48px] flex-1 sm:flex-none rounded-xl border-2 border-ink border-b-4 bg-leaf text-chalk px-5 py-2.5 font-mono text-xs font-bold uppercase inline-flex items-center justify-center hover:bg-ink"
+                className="min-h-[48px] flex-1 sm:flex-none rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-5 py-2.5 font-display font-extrabold text-sm inline-flex items-center justify-center hover:bg-ink"
               >
                 Send Score to Teacher (WhatsApp)
               </a>
@@ -636,11 +603,11 @@ function StudentHomeworkSession({
                     await navigator.clipboard.writeText(graded.receipt.shareText);
                     setCopiedReceipt(true);
                     window.setTimeout(() => setCopiedReceipt(false), 2000);
-                  } catch { }
+                  } catch {}
                 }}
-                className="min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink px-4 py-2.5 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-danfo"
+                className="min-h-[48px] rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface-soft text-ink px-4 py-2.5 font-display font-extrabold text-sm cursor-pointer hover:bg-danfo/25"
               >
-                {copiedReceipt ? "Receipt Copied" : "Copy Receipt"}
+                {copiedReceipt ? "Receipt Copied!" : "Copy Receipt"}
               </button>
             </div>
           </section>
@@ -649,24 +616,27 @@ function StudentHomeworkSession({
             <>
               <section
                 data-testid="homework-student-card"
-                className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-4 sm:p-6 flex flex-col gap-4"
+                className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 sm:p-6 flex flex-col gap-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="rounded-lg bg-ink text-danfo px-2.5 py-0.5 font-mono text-xs font-bold uppercase">
-                    Q{idx + 1} / {questions.length} · Set #{cfg.seed}
+                  <span className="rounded-full bg-adire/10 text-adire px-3 py-0.5 font-display font-extrabold text-xs">
+                    Question {idx + 1} of {questions.length} · Set {cfg.seed}
                   </span>
                   <button
                     type="button"
                     aria-pressed={scratchOpen}
                     onClick={() => setScratchOpen((s) => !s)}
-                    className={`min-h-[40px] rounded-xl border-2 border-ink px-3 py-1 font-mono text-xs font-bold uppercase cursor-pointer ${scratchOpen ? "bg-ink text-danfo" : "bg-chalk text-ink hover:bg-danfo"
-                      }`}
+                    className={`min-h-[40px] rounded-xl border-2 px-3 py-1 font-display font-extrabold text-xs cursor-pointer ${
+                      scratchOpen
+                        ? "border-ink-lip bg-ink text-danfo"
+                        : "border-line bg-surface-soft text-ink hover:bg-danfo/20"
+                    }`}
                   >
                     Scratchpad
                   </button>
                 </div>
 
-                <h2 className="font-display text-lg sm:text-2xl leading-snug">
+                <h2 className="font-display font-extrabold text-lg sm:text-2xl leading-snug">
                   <MathText text={current.prompt[lang]} />
                 </h2>
 
@@ -686,10 +656,19 @@ function StudentHomeworkSession({
                             onClick={() =>
                               setAnswers((prev) => ({ ...prev, [idx]: opt.id }))
                             }
-                            className={`min-h-[54px] rounded-xl border-2 border-ink border-b-4 px-4 py-3 text-left font-bold text-base flex items-center gap-3 cursor-pointer ${selected ? "bg-adire text-chalk" : "bg-chalk text-ink hover:bg-danfo"
-                              }`}
+                            className={`min-h-[54px] rounded-2xl border-2 border-b-4 px-4 py-3 text-left font-bold text-base flex items-center gap-3 cursor-pointer ${
+                              selected
+                                ? "border-adire-lip bg-adire text-chalk"
+                                : "border-line border-b-line-strong bg-surface text-ink hover:bg-danfo/15 hover:border-danfo-lip"
+                            }`}
                           >
-                            <span className="w-8 h-8 rounded-lg border-2 border-ink bg-danfo text-ink font-mono text-xs font-bold flex items-center justify-center shrink-0">
+                            <span
+                              className={`w-8 h-8 rounded-xl border-2 font-mono text-xs font-bold flex items-center justify-center shrink-0 ${
+                                selected
+                                  ? "border-danfo-lip bg-danfo text-ink"
+                                  : "border-line-strong bg-surface-soft text-ink"
+                              }`}
+                            >
                               {String.fromCharCode(65 + oIdx)}
                             </span>
                             <span className="min-w-0 break-words">
@@ -765,14 +744,14 @@ function StudentHomeworkSession({
                   )}
                 </div>
 
-                <div className="flex items-center justify-between gap-2 border-t-2 border-ink/15 pt-3">
+                <div className="flex items-center justify-between gap-2 border-t-2 border-line pt-3">
                   <button
                     type="button"
                     disabled={idx === 0}
                     onClick={() => setIdx((i) => Math.max(0, i - 1))}
-                    className="min-h-[44px] rounded-xl border-2 border-ink bg-chalk text-ink px-4 py-2 font-mono text-xs font-bold uppercase cursor-pointer disabled:opacity-40"
+                    className="min-h-[44px] rounded-2xl border-2 border-line bg-surface-soft text-ink px-4 py-2 font-display font-extrabold text-xs sm:text-sm cursor-pointer disabled:opacity-40"
                   >
-                    &larr; Prev
+                    &larr; Previous
                   </button>
 
                   {idx < questions.length - 1 ? (
@@ -780,7 +759,7 @@ function StudentHomeworkSession({
                       type="button"
                       data-testid="hw-next-btn"
                       onClick={() => setIdx((i) => i + 1)}
-                      className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-ink text-danfo px-5 py-2 font-mono text-xs font-bold uppercase cursor-pointer"
+                      className="min-h-[44px] rounded-2xl border-2 border-danfo-lip border-b-4 bg-danfo text-ink px-5 py-2 font-display font-extrabold text-xs sm:text-sm cursor-pointer"
                     >
                       Next &rarr;
                     </button>
@@ -789,7 +768,7 @@ function StudentHomeworkSession({
                       type="button"
                       data-testid="hw-submit-btn"
                       onClick={finishHomework}
-                      className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-leaf text-chalk px-5 py-2 font-mono text-xs font-bold uppercase cursor-pointer"
+                      className="min-h-[44px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-5 py-2 font-display font-extrabold text-xs sm:text-sm cursor-pointer"
                     >
                       Submit Homework
                     </button>

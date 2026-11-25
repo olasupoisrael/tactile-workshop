@@ -1,7 +1,7 @@
 // src/components/session/AdaptiveWorldSession.tsx
-// Single-focus adaptive learning session for all 8 worlds & 4 NERDC class bands:
-// dual Primary/Secondary portal transformation, procedural problems, interactive
-// manipulatives, mistake recycling, and animated worked solutions.
+// Single-focus Duolingo-style adaptive learning session for all 8 worlds & 4 NERDC class bands:
+// calm distraction-free lesson bar, host speech bubble, interactive manipulatives,
+// mistake recycling, and animated worked solutions.
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -9,7 +9,6 @@ import Link from "next/link";
 import { AnimatePresence, animate, motion } from "motion/react";
 import { Avatar } from "@/components/avatar/Avatar";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
-import { BrandLogo } from "@/components/brand/BrandLogo";
 import { PEOPLE } from "@/components/avatar/people";
 import type { Mood, Pose } from "@/components/avatar/pivots";
 import { BalanceScaleInput } from "@/components/manipulatives/BalanceScaleInput";
@@ -53,6 +52,7 @@ import {
   getWorldTitleForUi,
 } from "@/lib/ui-copy";
 import {
+  CLASS_BANDS,
   CLASS_BAND_META,
   completeSession,
   getRecommendedNextWorld,
@@ -83,7 +83,7 @@ import { SessionProgressBar, type ProgressSegment } from "./SessionProgressBar";
 const URL_QUERY_EVENT = "cast:url-query-change";
 
 function subscribeUrlSearch(cb: () => void): () => void {
-  if (typeof window === "undefined") return () => { };
+  if (typeof window === "undefined") return () => {};
   window.addEventListener("popstate", cb);
   window.addEventListener(URL_QUERY_EVENT, cb);
   return () => {
@@ -112,14 +112,14 @@ const WORLD_BASE_SEED: Record<WorldId, number> = {
 };
 
 const STAGE_BG: Record<WorldId, string> = {
-  "motor-park": "bg-danfo text-ink",
+  "motor-park": "bg-danfo/30 text-ink",
   market: "bg-laterite text-chalk",
   football: "bg-leaf text-chalk",
-  workshop: "bg-ankara text-ink",
+  workshop: "bg-ankara/30 text-ink",
   "solar-lab": "bg-adire text-chalk",
-  tailor: "bg-ankara text-ink",
+  tailor: "bg-ankara/30 text-ink",
   clinic: "bg-leaf text-chalk",
-  "exam-hall": "bg-ink text-chalk",
+  "exam-hall": "bg-adire text-chalk",
 };
 
 const WORLD_ACCENT_TOKEN: Record<WorldId, Token> = {
@@ -130,42 +130,22 @@ const WORLD_ACCENT_TOKEN: Record<WorldId, Token> = {
   "solar-lab": "adire",
   tailor: "ankara",
   clinic: "leaf",
-  "exam-hall": "ink",
+  "exam-hall": "adire",
 };
 
-const PRIMARY_BANDS: readonly ClassBand[] = ["p1_3", "p4_6"];
-const SECONDARY_BANDS: readonly ClassBand[] = ["jss", "sss"];
-
-function ArrowLeftIcon({ className = "w-4 h-4" }: { className?: string }) {
+function CloseXIcon({ className = "w-4 h-4" }: { className?: string }) {
   return (
     <svg
       viewBox="0 0 24 24"
       className={className}
       fill="none"
       stroke="currentColor"
-      strokeWidth={2.5}
+      strokeWidth={2.6}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <path d="M19 12H5M11 6l-6 6 6 6" />
-    </svg>
-  );
-}
-
-function SwitchPortalIcon({ className = "w-3.5 h-3.5" }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2.2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M7 7h11l-3-3M17 17H6l3 3" />
+      <path d="M18 6L6 18M6 6l12 12" />
     </svg>
   );
 }
@@ -244,7 +224,6 @@ function ChoiceOptionButton({
   optionId,
   index,
   text,
-  isPrimary,
   disabled,
   still,
   feedback,
@@ -255,7 +234,6 @@ function ChoiceOptionButton({
   optionId: string;
   index: number;
   text: string;
-  isPrimary: boolean;
   disabled: boolean;
   still: boolean;
   feedback: InputFeedbackState;
@@ -290,14 +268,15 @@ function ChoiceOptionButton({
   }, [feedback.nonce, feedback.status, isLastSelected, still]);
 
   const cardClass = isSelectedCorrect
-    ? "border-leaf border-solid bg-leaf/15 text-ink"
+    ? "border-leaf border-b-leaf-lip border-solid bg-leaf/12 text-ink"
     : wasTriedWrong
-      ? "border-laterite border-dashed bg-laterite/10 text-ink disabled:opacity-75"
-      : "border-ink border-solid bg-chalk text-ink hover:bg-danfo disabled:opacity-50";
+      ? "border-laterite border-b-laterite-lip border-dashed bg-laterite/10 text-ink disabled:opacity-75"
+      : "border-line border-b-line-strong border-solid bg-surface text-ink hover:bg-danfo/15 hover:border-danfo-lip disabled:opacity-50";
 
   const optionLetter = String.fromCharCode(65 + index);
-  const optionAriaLabel = `Option ${optionLetter}: ${text}${isSelectedCorrect ? " — Correct" : wasTriedWrong ? " — Wrong try" : ""
-    }`;
+  const optionAriaLabel = `Option ${optionLetter}: ${text}${
+    isSelectedCorrect ? " — Correct" : wasTriedWrong ? " — Wrong try" : ""
+  }`;
 
   return (
     <motion.button
@@ -307,26 +286,25 @@ function ChoiceOptionButton({
       aria-label={optionAriaLabel}
       aria-pressed={isSelectedCorrect || isLastSelected}
       onClick={() => onSelect(optionId)}
-      whileTap={still || disabled ? undefined : { scale: 0.97, y: 1 }}
+      whileTap={still || disabled ? undefined : { scale: 0.98, y: 1 }}
       transition={SPRINGS.snap}
       data-testid={`choice-opt-${index}`}
       data-feedback-state={
         isSelectedCorrect ? "correct" : wasTriedWrong ? "wrong" : "idle"
       }
-      className={`min-h-[54px] rounded-xl border-2 border-b-4 px-4 py-3 text-left font-bold text-base flex items-center justify-between gap-3 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${cardClass}`}
+      className={`min-h-[56px] rounded-2xl border-2 border-b-4 px-4 py-3 text-left font-bold text-base flex items-center justify-between gap-3 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${cardClass}`}
     >
       <span className="flex items-center gap-3 min-w-0">
         <span
-          className={`w-8 h-8 border-2 border-ink flex items-center justify-center shrink-0 font-mono text-xs font-bold ${isSelectedCorrect
-            ? "rounded-full bg-leaf text-chalk"
-            : wasTriedWrong
-              ? "rounded-full bg-laterite text-chalk"
-              : isPrimary
-                ? "rounded-full bg-danfo text-ink"
-                : "rounded-lg bg-adire text-chalk"
-            }`}
+          className={`w-8 h-8 rounded-xl border-2 flex items-center justify-center shrink-0 font-mono text-xs font-bold ${
+            isSelectedCorrect
+              ? "border-leaf-lip bg-leaf text-chalk"
+              : wasTriedWrong
+                ? "border-laterite-lip bg-laterite text-chalk"
+                : "border-line-strong bg-surface-soft text-ink"
+          }`}
         >
-          {String.fromCharCode(65 + index)}
+          {optionLetter}
         </span>
         <span className="min-w-0 break-words">
           <MathText text={text} />
@@ -339,7 +317,7 @@ function ChoiceOptionButton({
           animate={{ scale: 1 }}
           transition={still ? { duration: 0 } : SPRINGS.snap}
           data-testid={`choice-check-${index}`}
-          className="w-7 h-7 rounded-full border-2 border-ink bg-leaf text-chalk flex items-center justify-center shrink-0"
+          className="w-7 h-7 rounded-full bg-leaf text-chalk flex items-center justify-center shrink-0"
           aria-hidden="true"
         >
           <ChoiceCheckIcon className="w-4 h-4" />
@@ -349,7 +327,7 @@ function ChoiceOptionButton({
       {!isSelectedCorrect && wasTriedWrong && (
         <span
           data-testid={`choice-wrong-${index}`}
-          className="w-7 h-7 rounded-full border-2 border-ink bg-laterite text-chalk flex items-center justify-center shrink-0"
+          className="w-7 h-7 rounded-full bg-laterite text-chalk flex items-center justify-center shrink-0"
           aria-hidden="true"
         >
           <ChoiceWrongIcon className="w-3.5 h-3.5" />
@@ -727,12 +705,6 @@ function WorldSessionRunner({
   const hardHatUnlocked = progress.unlockedStamps.includes("gear:hard-hat");
   const tabletBadgeUnlocked = progress.unlockedStamps.includes("gear:tablet-badge");
 
-  const focusOptions: readonly { id: SecondaryFocus; label: string }[] = [
-    { id: "all", label: "All" },
-    { id: "core", label: "Core" },
-    { id: "further", label: "Further" },
-  ];
-
   const progressSegments: ProgressSegment[] = useMemo(
     () =>
       queue.map((item, idx) => ({
@@ -817,107 +789,33 @@ function WorldSessionRunner({
     <main
       id="main-content"
       tabIndex={-1}
-      className={`min-h-screen bg-chalk text-ink flex flex-col overflow-x-clip focus:outline-none ${sheetOpen && !sessionDone ? "pb-48 lg:pb-0" : ""
-        }`}
+      className={`min-h-screen bg-canvas text-ink flex flex-col overflow-x-clip focus:outline-none ${
+        sheetOpen && !sessionDone ? "pb-48 lg:pb-0" : ""
+      }`}
     >
-      {/* Portal-Specific Header Bar */}
-      {isPrimary ? (
-        <header className="border-b-4 border-ink bg-chalk text-ink">
-          <div className="h-1.5 bg-danfo" />
-          <div className="mx-auto max-w-6xl px-3 py-2 sm:py-3 sm:px-6 flex flex-col gap-1.5 sm:gap-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-                <Link
-                  href="/"
-                  className="min-h-[44px] min-w-[44px] rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-2.5 sm:px-3 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center justify-center gap-1.5 hover:bg-ankara hover:text-ink"
-                >
-                  <BrandLogo size={20} variant="dark" className="shrink-0" />
-                  <ArrowLeftIcon className="w-3.5 h-3.5" />
-                  <span>{copy.backToMap}</span>
-                </Link>
-                <div className="flex items-center gap-2 min-w-0">
-                  <AvatarBadge
-                    who={meta.hostId}
-                    size={36}
-                    ring="ink"
-                    bg="danfo"
-                    mood={hostMood}
-                    still={still}
-                    className="hidden sm:inline-flex"
-                  />
-                  <h1 className="font-display text-lg sm:text-xl text-ink truncate">
-                    {displayWorldTitle}
-                  </h1>
-                </div>
+      {/* Calm Duolingo Full-Focus Lesson Header */}
+      <header className="sticky top-0 z-20 border-b-2 border-line bg-surface text-ink">
+        <div className="mx-auto max-w-5xl px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2.5 sm:gap-4">
+          <Link
+            href="/"
+            aria-label={copy.backToMap}
+            className="min-h-[44px] min-w-[44px] shrink-0 rounded-xl border-2 border-line bg-surface-soft text-ink px-2.5 sm:px-3.5 py-1.5 font-display font-extrabold text-sm inline-flex items-center justify-center gap-1.5 hover:border-line-strong hover:bg-danfo/20"
+          >
+            <CloseXIcon className="w-4 h-4" />
+            <span className="hidden sm:inline truncate max-w-[140px]">
+              {displayWorldTitle}
+            </span>
+          </Link>
+
+          <div className="flex-1 min-w-0 max-w-xl">
+            {worldId === "exam-hall" && cbtMode ? (
+              <div className="text-center font-display font-extrabold text-sm sm:text-base truncate">
+                {displayWorldTitle} · Timed CBT
               </div>
-
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                {/* Primary Sub-toggle ONLY: P1-3 | P4-6 */}
-                <div
-                  role="group"
-                  aria-label="Primary class level"
-                  className="inline-flex rounded-xl border-2 border-ink bg-chalk p-0.5 gap-0.5"
-                >
-                  {PRIMARY_BANDS.map((b) => {
-                    const active = b === band;
-                    return (
-                      <motion.button
-                        key={b}
-                        type="button"
-                        aria-pressed={active}
-                        data-testid={`session-band-${b}`}
-                        onClick={() => {
-                          if (b !== band) setClassBand(b);
-                        }}
-                        whileTap={still ? undefined : { scale: 0.96 }}
-                        transition={SPRINGS.snap}
-                        className={`min-h-[44px] min-w-[44px] rounded-lg px-2.5 py-1 font-mono text-xs font-bold uppercase cursor-pointer ${active
-                          ? "bg-ink text-danfo"
-                          : "bg-chalk text-ink hover:bg-danfo/30"
-                          }`}
-                      >
-                        {CLASS_BAND_META[b].short}
-                      </motion.button>
-                    );
-                  })}
-                </div>
-
-                <motion.button
-                  type="button"
-                  data-testid="open-school-switcher"
-                  onClick={() => setSwitcherOpen(true)}
-                  whileTap={still ? undefined : { scale: 0.96, y: 1 }}
-                  transition={SPRINGS.snap}
-                  className="min-h-[44px] rounded-full border-2 border-ink border-b-4 bg-adire text-chalk px-3 py-1 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer hover:bg-ink hover:text-danfo"
-                >
-                  <SwitchPortalIcon />
-                  <span className="hidden sm:inline">{copy.switchSchool}</span>
-                  <span className="sm:hidden">{copy.schoolShort}</span>
-                </motion.button>
-
-                <SettingsMenu tone="light" />
-
-                <Link
-                  href="/pupil"
-                  className="min-h-[44px] rounded-full border-2 border-ink bg-danfo/25 text-ink pr-2.5 pl-1 py-1 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 hover:bg-danfo"
-                >
-                  <AvatarBadge
-                    person={pupilPerson}
-                    size={28}
-                    ring="ink"
-                    bg="chalk"
-                    mood={pupilMood}
-                    still={still}
-                  />
-                  <span className="hidden sm:inline">{pupilPerson.name}</span>
-                </Link>
-              </div>
-            </div>
-
-            <div className="pt-1 border-t border-ink/15">
+            ) : (
               <SessionProgressBar
                 tone="light"
-                contextLabel={`Primary · ${bandMeta.label[lang]}`}
+                contextLabel={`${displayWorldTitle} · ${bandMeta.short}`}
                 segments={progressSegments}
                 stepIdx={stepIdx}
                 sessionDone={sessionDone}
@@ -925,134 +823,50 @@ function WorldSessionRunner({
                 comboStreak={comboStreak}
                 still={still}
               />
-            </div>
+            )}
           </div>
-        </header>
-      ) : (
-        <header className="border-b-4 border-ink bg-adire text-chalk">
-          <div className="mx-auto max-w-6xl px-3 py-2.5 sm:px-6 flex flex-col gap-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="order-1 flex items-center gap-2 sm:gap-3 min-w-0">
-                <Link
-                  href="/"
-                  className="min-h-[44px] min-w-[44px] shrink-0 rounded-xl border-2 border-chalk bg-ink text-danfo px-2.5 sm:px-3 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center justify-center gap-1.5 hover:bg-danfo hover:text-ink"
-                >
-                  <BrandLogo size={20} variant="danfo" className="shrink-0" />
-                  <ArrowLeftIcon className="w-3.5 h-3.5" />
-                  <span>{copy.backToMap}</span>
-                </Link>
-                <h1 className="font-display text-lg sm:text-xl text-danfo truncate">
-                  {displayWorldTitle}
-                </h1>
-              </div>
 
-              {/* Compact Secondary Tier & SSS Track Controls */}
-              <div className="order-3 sm:order-2 w-full sm:w-auto sm:ml-auto flex items-center">
-                <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border-2 border-chalk/40 bg-ink/40 p-1">
-                  <div
-                    role="group"
-                    aria-label="Secondary tier"
-                    className="inline-flex gap-0.5"
-                  >
-                    {SECONDARY_BANDS.map((b) => {
-                      const active = b === band;
-                      return (
-                        <motion.button
-                          key={b}
-                          type="button"
-                          aria-pressed={active}
-                          data-testid={`session-band-${b}`}
-                          onClick={() => {
-                            if (b !== band) setClassBand(b);
-                          }}
-                          whileTap={still ? undefined : { scale: 0.96 }}
-                          transition={SPRINGS.snap}
-                          className={`min-h-[44px] min-w-[44px] rounded-lg px-2 py-1 font-mono text-[11px] sm:text-xs font-bold uppercase cursor-pointer ${active
-                            ? "bg-danfo text-ink"
-                            : "text-chalk hover:bg-ink/60"
-                            }`}
-                        >
-                          {CLASS_BAND_META[b].short}
-                        </motion.button>
-                      );
-                    })}
-                  </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              data-testid="open-school-switcher"
+              onClick={() => setSwitcherOpen(true)}
+              className={`min-h-[44px] rounded-xl border-2 px-2.5 sm:px-3 py-1 font-display font-extrabold text-xs cursor-pointer ${
+                isPrimary
+                  ? "border-danfo-lip bg-danfo/25 text-ink hover:bg-danfo/45"
+                  : "border-adire-lip bg-adire text-chalk hover:bg-ink"
+              }`}
+            >
+              {bandMeta.short}
+              {band === "sss" && secondaryFocus !== "all"
+                ? ` · ${secondaryFocus === "further" ? "FM" : "Core"}`
+                : ""}
+            </button>
 
-                  {band === "sss" && (
-                    <div
-                      role="group"
-                      aria-label="SSS Syllabus Track"
-                      className="inline-flex gap-0.5 pl-1 border-l border-chalk/25"
-                    >
-                      {focusOptions.map((opt) => {
-                        const active = secondaryFocus === opt.id;
-                        const activeCls =
-                          opt.id === "further"
-                            ? "bg-ankara text-ink"
-                            : "bg-danfo text-ink";
-                        return (
-                          <motion.button
-                            key={opt.id}
-                            type="button"
-                            aria-pressed={active}
-                            data-testid={`session-track-${opt.id}`}
-                            onClick={() => {
-                              if (opt.id !== secondaryFocus) {
-                                setSecondaryFocus(opt.id);
-                              }
-                            }}
-                            whileTap={still ? undefined : { scale: 0.96 }}
-                            transition={SPRINGS.snap}
-                            className={`min-h-[44px] min-w-[44px] rounded-lg px-2 py-1 font-mono text-[11px] sm:text-xs font-bold uppercase cursor-pointer ${active ? activeCls : "text-chalk hover:bg-ink/60"
-                              }`}
-                          >
-                            {opt.label}
-                          </motion.button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="order-2 sm:order-3 shrink-0">
-                <SettingsMenu tone="dark" />
-              </div>
-            </div>
-
-            <div className="pt-1 border-t border-chalk/20">
-              <SessionProgressBar
-                tone="dark"
-                contextLabel={`Secondary · ${bandMeta.label[lang]}${band === "sss" ? ` · ${secondaryFocus.toUpperCase()}` : ""
-                  }`}
-                segments={progressSegments}
-                stepIdx={stepIdx}
-                sessionDone={sessionDone}
-                isFixItRound={Boolean(currentItem?.isReview && !sessionDone)}
-                comboStreak={comboStreak}
-                still={still}
-              />
-            </div>
+            <SettingsMenu tone="light" />
           </div>
-        </header>
-      )}
+        </div>
+      </header>
 
-      {/* Exam Hall Mode Switcher (Practice vs Timed CBT) */}
+      {/* Exam Hall Mode & Quick Level Switcher */}
       {worldId === "exam-hall" && (
-        <div className="border-b-2 border-ink bg-chalk">
-          <div className="mx-auto max-w-6xl px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="border-b-2 border-line bg-surface">
+          <div className="mx-auto max-w-5xl px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
             <div
               role="group"
               aria-label="Exam Hall mode"
-              className="inline-flex rounded-xl border-2 border-ink bg-chalk p-0.5 gap-0.5"
+              className="inline-flex rounded-xl border-2 border-line bg-surface-soft p-0.5 gap-0.5"
             >
               <button
                 type="button"
                 aria-pressed={!cbtMode}
                 data-testid="exam-mode-practice"
                 onClick={() => setCbtMode(false)}
-                className={`min-h-[40px] rounded-lg px-3 py-1 font-mono text-xs font-bold uppercase cursor-pointer ${!cbtMode ? "bg-ink text-danfo" : "bg-chalk text-ink hover:bg-danfo/30"
-                  }`}
+                className={`min-h-[40px] rounded-lg px-3 py-1 font-display font-extrabold text-xs cursor-pointer ${
+                  !cbtMode
+                    ? "bg-danfo text-ink"
+                    : "text-ink/75 hover:text-ink"
+                }`}
               >
                 {copy.practiceMode}
               </button>
@@ -1061,17 +875,37 @@ function WorldSessionRunner({
                 aria-pressed={cbtMode}
                 data-testid="exam-mode-cbt"
                 onClick={() => setCbtMode(true)}
-                className={`min-h-[40px] rounded-lg px-3 py-1 font-mono text-xs font-bold uppercase cursor-pointer ${cbtMode ? "bg-adire text-chalk" : "bg-chalk text-ink hover:bg-danfo/30"
-                  }`}
+                className={`min-h-[40px] rounded-lg px-3 py-1 font-display font-extrabold text-xs cursor-pointer ${
+                  cbtMode
+                    ? "bg-adire text-chalk"
+                    : "text-ink/75 hover:text-ink"
+                }`}
               >
                 {copy.examCbtMode}
               </button>
             </div>
-            <span className="font-mono text-xs font-bold text-ink/75">
-              {cbtMode
-                ? "Timed simulation · Question grid · Full grade review"
-                : "Guided review · Hints & step-by-step coaching"}
-            </span>
+
+            <div
+              role="group"
+              aria-label="Exam class level"
+              className="inline-flex rounded-xl border-2 border-line bg-surface-soft p-0.5 gap-0.5"
+            >
+              {CLASS_BANDS.map((b) => (
+                <button
+                  key={b}
+                  type="button"
+                  aria-pressed={band === b}
+                  onClick={() => setClassBand(b)}
+                  className={`min-h-[38px] rounded-lg px-2.5 py-1 font-display font-extrabold text-xs cursor-pointer ${
+                    band === b
+                      ? "bg-ink text-danfo"
+                      : "text-ink/70 hover:text-ink"
+                  }`}
+                >
+                  {CLASS_BAND_META[b].short}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       )}
@@ -1088,8 +922,8 @@ function WorldSessionRunner({
           onExitToPractice={() => setCbtMode(false)}
         />
       ) : (
-        <div className="mx-auto max-w-6xl w-full flex-1 px-3 py-2.5 sm:p-6 grid grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_minmax(290px,0.75fr)] gap-3 sm:gap-5 items-start">
-          <section className="order-2 lg:order-1 flex flex-col gap-3 sm:gap-4 min-w-0">
+        <div className="mx-auto max-w-5xl w-full flex-1 px-3 py-4 sm:p-6 grid grid-cols-1 lg:grid-cols-[minmax(0,1.35fr)_minmax(272px,0.65fr)] gap-4 sm:gap-6 items-start">
+          <section className="flex flex-col gap-4 min-w-0">
             {sessionDone ? (
               <RoundScorecard
                 worldId={worldId}
@@ -1131,11 +965,12 @@ function WorldSessionRunner({
                     transition={SPRINGS.panel}
                     data-testid="active-problem-card"
                     data-topic-id={currentProblem.topicId}
-                    className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-3.5 sm:p-6 flex flex-col gap-3 sm:gap-4"
+                    className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 sm:p-6 flex flex-col gap-4"
                   >
+                    {/* Subtle Topic Metadata Strip */}
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="rounded-lg bg-ink text-danfo px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase">
+                        <span className="rounded-full bg-adire/10 text-adire px-3 py-0.5 font-display font-extrabold text-xs">
                           {currentProblem.topicLabel[lang]}
                         </span>
 
@@ -1143,7 +978,7 @@ function WorldSessionRunner({
                           <Link
                             href={meta.route}
                             data-testid="focused-drill-badge"
-                            className="rounded-full border-2 border-ink bg-leaf text-chalk px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase hover:bg-ink hover:text-danfo"
+                            className="rounded-full bg-leaf text-chalk px-2.5 py-0.5 text-xs font-extrabold hover:bg-ink hover:text-danfo"
                           >
                             Focused Drill · All Topics
                           </Link>
@@ -1152,42 +987,83 @@ function WorldSessionRunner({
                         {band === "sss" && (
                           <span
                             data-testid="problem-track-badge"
-                            className={`rounded-full border-2 border-ink px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase ${currentProblem.track === "further"
-                              ? "bg-ankara text-ink"
-                              : "bg-danfo text-ink"
-                              }`}
+                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${
+                              currentProblem.track === "further"
+                                ? "bg-ankara text-ink"
+                                : "bg-danfo/30 text-ink"
+                            }`}
                           >
-                            {currentProblem.track === "further" ? "FURTHER MATHS" : "WAEC CORE"}
+                            {currentProblem.track === "further" ? "Further Maths" : "WAEC Core"}
                           </span>
                         )}
 
                         {currentItem.isReview && (
                           <span
                             data-testid="fix-it-round-pill"
-                            className="rounded-full border-2 border-ink bg-laterite text-chalk px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase"
+                            className="rounded-full bg-laterite text-chalk px-2.5 py-0.5 text-[11px] font-extrabold"
                           >
                             {copy.fixItRound}
                           </span>
                         )}
                       </div>
-                      <span className="font-mono text-[11px] font-bold text-ink/75">
+                      <span className="font-mono text-[11px] font-bold text-ink/50">
                         {currentProblem.nerdcTag}
                       </span>
                     </div>
 
-                    <h2
-                      ref={promptHeadingRef}
-                      tabIndex={-1}
-                      className="scroll-mt-32 font-display text-lg sm:text-2xl leading-snug text-ink focus:outline-none"
-                      data-testid="problem-prompt"
-                    >
-                      <MathText text={currentProblem.prompt[lang]} />
-                    </h2>
+                    {/* Duolingo-style Host Avatar + Speech Bubble + Read Aloud */}
+                    <div className="flex items-start gap-3">
+                      <AvatarBadge
+                        who={meta.hostId}
+                        size={52}
+                        ring="ink"
+                        bg={WORLD_ACCENT_TOKEN[worldId]}
+                        mood={hostMood}
+                        still={still}
+                        className="shrink-0 mt-0.5"
+                      />
+
+                      <div className="flex-1 min-w-0 rounded-2xl border-2 border-line bg-surface-soft px-4 py-3.5 flex items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1 flex flex-col gap-1">
+                          <span className="text-xs font-extrabold text-adire">
+                            {hostPerson.name}
+                          </span>
+                          <h2
+                            ref={promptHeadingRef}
+                            tabIndex={-1}
+                            className="scroll-mt-32 font-display font-extrabold text-lg sm:text-xl leading-snug text-ink focus:outline-none"
+                            data-testid="problem-prompt"
+                          >
+                            <MathText text={currentProblem.prompt[lang]} />
+                          </h2>
+                        </div>
+
+                        <motion.button
+                          type="button"
+                          data-testid="listen-problem-btn"
+                          aria-pressed={speakingProblem}
+                          aria-label={speakingProblem ? "Stop reading question" : "Read question aloud"}
+                          onClick={handleToggleProblemSpeech}
+                          whileTap={still ? undefined : { scale: 0.94, y: 1 }}
+                          transition={SPRINGS.snap}
+                          className={`shrink-0 min-h-[44px] min-w-[44px] rounded-full border-2 border-b-4 px-3 py-1.5 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                            speakingProblem
+                              ? "border-adire-lip bg-adire text-chalk"
+                              : "border-danfo-lip bg-danfo text-ink hover:bg-ankara hover:border-ankara-lip"
+                          }`}
+                        >
+                          <SpeakerIcon className="w-4 h-4" />
+                          <span className="hidden sm:inline">
+                            {speakingProblem ? copy.stopListeningLabel : copy.listenLabel}
+                          </span>
+                        </motion.button>
+                      </div>
+                    </div>
 
                     {mathCue && (
                       <p
                         data-testid="problem-lang-cue"
-                        className="rounded-lg border border-ink/35 bg-danfo/20 text-ink px-2.5 py-1 font-mono text-xs font-bold"
+                        className="rounded-xl border border-danfo-lip bg-danfo/15 text-ink px-3 py-1.5 text-xs font-bold"
                       >
                         {copy.mathCueLabel}: {mathCue}
                       </p>
@@ -1197,6 +1073,7 @@ function WorldSessionRunner({
                       <VisualDiagram diagram={currentProblem.diagram} lang={lang} />
                     )}
 
+                    {/* Interactive Answer Area */}
                     <div className="pt-1">
                       {currentProblem.interaction.kind === "naira-tray" && (
                         <NairaTrayInput
@@ -1284,7 +1161,6 @@ function WorldSessionRunner({
                               optionId={opt.id}
                               index={oIdx}
                               text={opt.text[lang]}
-                              isPrimary={isPrimary}
                               disabled={qState === "solved" || qState === "showing-working"}
                               still={still}
                               feedback={inputFeedback}
@@ -1297,9 +1173,9 @@ function WorldSessionRunner({
                       )}
                     </div>
 
-                    {/* Hint Ladder, Concept Guide, Scratchpad & Read-Aloud Controls */}
+                    {/* Calm Help Strip: Hint, Concept Guide, Scratchpad */}
                     {qState !== "solved" && qState !== "showing-working" && (
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t-2 border-ink/15">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t-2 border-line">
                         <div className="flex flex-wrap items-center gap-2">
                           <motion.button
                             type="button"
@@ -1309,10 +1185,11 @@ function WorldSessionRunner({
                             onClick={() => setHintTier((prev) => (prev === 0 ? 1 : 0))}
                             whileTap={still ? undefined : { scale: 0.96, y: 1 }}
                             transition={SPRINGS.snap}
-                            className={`min-h-[44px] rounded-full border-2 border-ink border-b-4 px-3.5 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer ${showHint
-                              ? "bg-danfo text-ink"
-                              : "bg-chalk text-ink hover:bg-danfo/40"
-                              }`}
+                            className={`min-h-[44px] rounded-xl border-2 border-b-4 px-3.5 py-1.5 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer ${
+                              showHint
+                                ? "border-danfo-lip bg-danfo text-ink"
+                                : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-danfo/20"
+                            }`}
                           >
                             <HintBulbIcon className="w-3.5 h-3.5" />
                             <span>{showHint ? copy.hideHint : copy.showHint}</span>
@@ -1325,7 +1202,7 @@ function WorldSessionRunner({
                               onClick={() => setConceptOpen(true)}
                               whileTap={still ? undefined : { scale: 0.96, y: 1 }}
                               transition={SPRINGS.snap}
-                              className="min-h-[44px] rounded-full border-2 border-ink border-b-4 bg-adire text-chalk px-3.5 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer hover:bg-ink hover:text-danfo"
+                              className="min-h-[44px] rounded-xl border-2 border-adire-lip border-b-4 bg-adire text-chalk px-3.5 py-1.5 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer hover:bg-ink hover:text-danfo"
                             >
                               <span>{copy.conceptGuide}</span>
                             </motion.button>
@@ -1338,37 +1215,13 @@ function WorldSessionRunner({
                             onClick={() => setScratchpadOpen((prev) => !prev)}
                             whileTap={still ? undefined : { scale: 0.96, y: 1 }}
                             transition={SPRINGS.snap}
-                            className={`min-h-[44px] rounded-full border-2 border-ink border-b-4 px-3.5 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer ${scratchpadOpen
-                              ? "bg-ink text-danfo"
-                              : "bg-chalk text-ink hover:bg-danfo/40"
-                              }`}
+                            className={`min-h-[44px] rounded-xl border-2 border-b-4 px-3.5 py-1.5 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer ${
+                              scratchpadOpen
+                                ? "border-ink-lip bg-ink text-danfo"
+                                : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-danfo/20"
+                            }`}
                           >
                             <span>{copy.scratchpad}</span>
-                          </motion.button>
-
-                          <motion.button
-                            type="button"
-                            data-testid="listen-problem-btn"
-                            aria-pressed={speakingProblem}
-                            aria-label={speakingProblem ? "Stop reading question" : "Read question aloud"}
-                            onClick={handleToggleProblemSpeech}
-                            whileTap={still ? undefined : { scale: 0.96, y: 1 }}
-                            transition={SPRINGS.snap}
-                            className={`min-h-[44px] min-w-[44px] rounded-full border-2 border-ink border-b-4 px-3.5 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 cursor-pointer ${speakingProblem
-                              ? "bg-adire text-chalk"
-                              : band === "p1_3"
-                                ? "bg-danfo text-ink hover:bg-ankara"
-                                : "bg-chalk text-ink hover:bg-danfo/40"
-                              }`}
-                          >
-                            <SpeakerIcon className="w-3.5 h-3.5" />
-                            <span>
-                              {speakingProblem
-                                ? copy.stopListeningLabel
-                                : band === "p1_3"
-                                  ? `${copy.listenLabel} (Read)`
-                                  : copy.listenLabel}
-                            </span>
                           </motion.button>
                         </div>
 
@@ -1379,7 +1232,7 @@ function WorldSessionRunner({
                             whileTap={still ? undefined : { scale: 0.96, y: 1 }}
                             transition={SPRINGS.snap}
                             data-testid="show-working-btn"
-                            className="min-h-[44px] rounded-full border-2 border-ink border-b-4 bg-ankara text-ink px-4 py-1.5 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-ink hover:text-danfo"
+                            className="min-h-[44px] rounded-xl border-2 border-ankara-lip border-b-4 bg-ankara text-ink px-4 py-1.5 text-xs font-extrabold cursor-pointer hover:bg-ink hover:text-danfo"
                           >
                             {copy.showWorking}
                           </motion.button>
@@ -1398,10 +1251,10 @@ function WorldSessionRunner({
                           exit={still ? undefined : { opacity: 0, y: -6 }}
                           transition={SPRINGS.panel}
                           data-testid="hint-box"
-                          className="rounded-xl border-2 border-ink border-b-4 bg-danfo/35 text-ink p-3.5 flex flex-col gap-2.5 text-sm font-bold"
+                          className="rounded-2xl border-2 border-danfo-lip bg-danfo/20 text-ink p-4 flex flex-col gap-2.5 text-sm font-bold"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="font-mono text-[11px] font-bold uppercase text-ink/75">
+                            <span className="text-xs font-extrabold text-ink/75">
                               {copy.hintPrefix} {hintTier} / 3
                             </span>
                             {hintTier < 3 && (
@@ -1413,7 +1266,7 @@ function WorldSessionRunner({
                                     prev < 3 ? ((prev + 1) as 1 | 2 | 3) : 3,
                                   )
                                 }
-                                className="min-h-[36px] rounded-lg border-2 border-ink bg-chalk text-ink px-2.5 py-1 font-mono text-[11px] font-bold uppercase cursor-pointer hover:bg-ink hover:text-danfo"
+                                className="min-h-[36px] rounded-xl border-2 border-line-strong bg-surface text-ink px-3 py-1 text-xs font-extrabold cursor-pointer hover:bg-danfo"
                               >
                                 {copy.nextHint} &rarr;
                               </button>
@@ -1425,8 +1278,8 @@ function WorldSessionRunner({
                           </p>
 
                           {hintTier >= 2 && currentProblem.workingSteps[lang][0] && (
-                            <div className="rounded-lg border-2 border-ink/30 bg-chalk px-3 py-2 text-xs sm:text-sm">
-                              <span className="font-mono text-[10px] uppercase text-adire block mb-0.5">
+                            <div className="rounded-xl border border-line-strong bg-surface px-3 py-2 text-xs sm:text-sm">
+                              <span className="text-[11px] font-extrabold text-adire block mb-0.5">
                                 Step 1 Setup
                               </span>
                               <MathText text={currentProblem.workingSteps[lang][0]} />
@@ -1434,8 +1287,8 @@ function WorldSessionRunner({
                           )}
 
                           {hintTier >= 3 && activePrimer && (
-                            <div className="rounded-lg border-2 border-ink bg-chalk px-3 py-2 flex flex-col gap-1">
-                              <span className="font-mono text-[10px] uppercase text-leaf">
+                            <div className="rounded-xl border border-line-strong bg-surface px-3 py-2 flex flex-col gap-1">
+                              <span className="text-[11px] font-extrabold text-leaf">
                                 Key Formula / Rule
                               </span>
                               <MathFormula latex={activePrimer.formulaLatex} />
@@ -1485,10 +1338,10 @@ function WorldSessionRunner({
                     diagnosis={
                       lastDiagnosis
                         ? {
-                          label: lastDiagnosis.label[lang],
-                          explanation: lastDiagnosis.explanation[lang],
-                          tip: lastDiagnosis.tip[lang],
-                        }
+                            label: lastDiagnosis.label[lang],
+                            explanation: lastDiagnosis.explanation[lang],
+                            tip: lastDiagnosis.tip[lang],
+                          }
                         : null
                     }
                     showWorking={showSolvedWorking}
@@ -1507,80 +1360,69 @@ function WorldSessionRunner({
             )}
           </section>
 
-          {/* Live Cast & Telemetry Column — full-body <Avatar /> lives here only */}
-          <aside className="order-1 lg:order-2 sticky top-1.5 z-10 lg:top-6 flex flex-col gap-3 lg:gap-4">
-            <div className="rounded-2xl border-2 border-ink border-b-4 bg-chalk overflow-hidden flex flex-row lg:flex-col items-stretch">
-              <div className="hidden lg:flex border-b-2 border-ink px-3.5 py-2.5 items-center justify-between gap-2 bg-chalk">
-                <span className="font-display text-base truncate">{hostPerson.name}</span>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    data-testid="session-hear-host-btn"
-                    aria-label={`Hear ${hostPerson.name} speak`}
-                    onClick={() => {
-                      const activeKind = sessionDone
-                        ? "sessionDone"
-                        : qState === "solved"
-                          ? comboStreak >= 3
-                            ? "streak"
-                            : "right"
-                          : qState === "missed-once" || qState === "showing-working"
-                            ? "wrong"
-                            : "greeting";
-                      const activeSeed =
-                        activeKind === "greeting" || activeKind === "sessionDone"
-                          ? roundNumber
-                          : attemptSeed;
-                      speakCastLine(meta.hostId, activeKind, uiLang, activeSeed);
-                    }}
-                    className="min-h-[44px] min-w-[44px] rounded-full border-2 border-ink bg-chalk text-ink px-2.5 py-1 font-mono text-[11px] font-bold uppercase inline-flex items-center justify-center gap-1 cursor-pointer hover:bg-danfo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire"
-                  >
-                    <SpeakerIcon className="w-3.5 h-3.5" />
-                    <span>{copy.listenLabel}</span>
-                  </button>
-                  <span className="rounded-full border border-ink bg-danfo/30 px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase">
-                    {pupilPerson.name} · {bandMeta.short}
-                  </span>
-                </div>
+          {/* Desktop Companion Stage (hidden on narrow phones so mobile stays 100% distraction-free) */}
+          <aside className="hidden lg:flex sticky top-20 flex-col gap-4">
+            <div className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface overflow-hidden flex flex-col">
+              <div className="border-b-2 border-line px-4 py-3 flex items-center justify-between gap-2 bg-surface">
+                <span className="font-display font-extrabold text-sm truncate">
+                  {hostPerson.name}
+                </span>
+                <button
+                  type="button"
+                  data-testid="session-hear-host-btn"
+                  aria-label={`Hear ${hostPerson.name} speak`}
+                  onClick={() => {
+                    const activeKind = sessionDone
+                      ? "sessionDone"
+                      : qState === "solved"
+                        ? comboStreak >= 3
+                          ? "streak"
+                          : "right"
+                        : qState === "missed-once" || qState === "showing-working"
+                          ? "wrong"
+                          : "greeting";
+                    const activeSeed =
+                      activeKind === "greeting" || activeKind === "sessionDone"
+                        ? roundNumber
+                        : attemptSeed;
+                    speakCastLine(meta.hostId, activeKind, uiLang, activeSeed);
+                  }}
+                  className="min-h-[38px] rounded-full border-2 border-line-strong bg-surface-soft text-ink px-3 py-1 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer hover:bg-danfo/30"
+                >
+                  <SpeakerIcon className="w-3.5 h-3.5" />
+                  <span>{copy.listenLabel}</span>
+                </button>
               </div>
 
               <div
-                className={`px-2 pt-2 pb-1 lg:p-4 min-h-[88px] lg:min-h-[240px] w-[112px] sm:w-[132px] lg:w-auto shrink-0 flex items-end justify-center gap-1 lg:gap-3 ${STAGE_BG[worldId]}`}
+                className={`p-4 min-h-[228px] flex items-end justify-center gap-3 ${STAGE_BG[worldId]}`}
                 data-testid="session-cast-stage"
               >
                 <Avatar
                   who={meta.hostId}
                   pose={hostPose}
                   mood={hostMood}
-                  height={200}
-                  className="h-[78px] w-auto lg:h-[200px]"
+                  height={196}
+                  className="h-[196px] w-auto"
                   still={still}
                 />
                 <Avatar
                   person={pupilPerson}
                   pose={pupilPose}
                   mood={pupilMood}
-                  height={bandMeta.avatarSize === "adult" ? 196 : 164}
+                  height={bandMeta.avatarSize === "adult" ? 190 : 160}
                   className={
                     bandMeta.avatarSize === "adult"
-                      ? "h-[76px] w-auto lg:h-[196px]"
-                      : "h-[64px] w-auto lg:h-[164px]"
+                      ? "h-[190px] w-auto"
+                      : "h-[160px] w-auto"
                   }
                   still={still}
                 />
               </div>
 
-              <div className="border-l-2 lg:border-l-0 lg:border-t-2 border-ink px-2.5 py-2 lg:p-3.5 bg-chalk text-xs sm:text-sm font-bold min-h-[88px] lg:min-h-[76px] flex flex-col justify-center gap-0.5 flex-1 min-w-0">
-                <div className="flex lg:hidden items-center justify-between gap-1.5 font-mono text-[10px] font-bold uppercase text-ink/75">
-                  <span className="truncate">{hostPerson.name}</span>
-                  <span className="shrink-0 rounded-full border border-ink bg-danfo/30 px-1.5 py-0.5 text-ink">
-                    {bandMeta.short}
-                  </span>
-                </div>
+              <div className="border-t-2 border-line p-3.5 bg-surface text-xs font-bold text-ink/85 leading-snug">
                 {sessionDone ? (
-                  <span>
-                    {getCastLine(meta.hostId, "sessionDone", uiLang, roundNumber)}
-                  </span>
+                  <span>{getCastLine(meta.hostId, "sessionDone", uiLang, roundNumber)}</span>
                 ) : qState === "solved" && currentProblem ? (
                   <span>
                     {getCastLine(
@@ -1591,9 +1433,7 @@ function WorldSessionRunner({
                     )}
                   </span>
                 ) : qState === "missed-once" && currentProblem ? (
-                  <span>
-                    {getCastLine(meta.hostId, "wrong", uiLang, attemptSeed)}
-                  </span>
+                  <span>{getCastLine(meta.hostId, "wrong", uiLang, attemptSeed)}</span>
                 ) : qState === "showing-working" && currentProblem ? (
                   <span>
                     {lang === "pcm"
@@ -1601,25 +1441,23 @@ function WorldSessionRunner({
                       : `${hostPerson.name}: Follow the working; a Fix-it round variant awaits.`}
                   </span>
                 ) : (
-                  <span>
-                    {getCastLine(meta.hostId, "greeting", uiLang, roundNumber)}
-                  </span>
+                  <span>{getCastLine(meta.hostId, "greeting", uiLang, roundNumber)}</span>
                 )}
               </div>
             </div>
 
-            <div className="hidden lg:grid rounded-2xl border-2 border-ink border-b-4 bg-chalk p-3 grid-cols-3 gap-2 font-mono text-xs text-center">
-              <div className="rounded-xl border-2 border-ink bg-chalk p-2">
-                <div className="text-ink/70 uppercase text-[10px]">Streak</div>
-                <div className="text-base font-bold">{progress.streakDays}d</div>
+            <div className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-3 grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-xl bg-surface-soft p-2.5">
+                <div className="text-ink/60 font-bold text-[11px]">Streak</div>
+                <div className="font-display font-black text-base">{progress.streakDays}d</div>
               </div>
-              <div className="rounded-xl border-2 border-ink bg-chalk p-2">
-                <div className="text-ink/70 uppercase text-[10px]">Topic</div>
-                <div className="text-base font-bold">{currentTopicMastery}%</div>
+              <div className="rounded-xl bg-surface-soft p-2.5">
+                <div className="text-ink/60 font-bold text-[11px]">Topic</div>
+                <div className="font-display font-black text-base">{currentTopicMastery}%</div>
               </div>
-              <div className="rounded-xl border-2 border-ink bg-chalk p-2">
-                <div className="text-ink/70 uppercase text-[10px]">World</div>
-                <div className="text-base font-bold">{worldMastery}%</div>
+              <div className="rounded-xl bg-surface-soft p-2.5">
+                <div className="text-ink/60 font-bold text-[11px]">World</div>
+                <div className="font-display font-black text-base">{worldMastery}%</div>
               </div>
             </div>
           </aside>

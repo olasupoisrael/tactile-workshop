@@ -183,7 +183,9 @@ export function FeedbackSheet({
           animate={{ opacity: 1, y: 0 }}
           exit={still ? undefined : { opacity: 0, y: 72 }}
           transition={still ? { duration: 0 } : SPRINGS.panel}
-          className={`fixed inset-x-0 bottom-0 z-40 w-full rounded-none border-t-4 border-ink px-3.5 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] lg:static lg:z-auto lg:rounded-2xl lg:border-2 lg:border-b-4 lg:p-4 flex flex-col gap-3 ${isCorrect ? "bg-leaf text-chalk border-solid" : "bg-laterite text-chalk border-dashed"
+          className={`fixed inset-x-0 bottom-0 z-40 w-full rounded-none border-t-4 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:static lg:z-auto lg:rounded-2xl lg:border-2 lg:border-b-4 lg:p-5 flex flex-col gap-3.5 ${isCorrect
+            ? "bg-leaf text-chalk border-leaf-lip border-solid"
+            : "bg-laterite text-chalk border-laterite-lip border-dashed"
             }`}
         >
           <span className="sr-only">
@@ -193,6 +195,7 @@ export function FeedbackSheet({
                 ? "Worked solution shown below."
                 : "Not yet, try again."}
           </span>
+
           {/* Cast reaction row: animated guide & pupil AvatarBadges + cast line + 3+ combo */}
           <div className="flex items-center gap-3 min-w-0">
             <div className="flex items-end shrink-0">
@@ -214,9 +217,7 @@ export function FeedbackSheet({
                       }
                 }
                 transition={
-                  still
-                    ? { duration: 0 }
-                    : { duration: 0.48, ease: "easeOut" }
+                  still ? { duration: 0 } : { duration: 0.48, ease: "easeOut" }
                 }
                 data-testid="feedback-guide-avatar"
               >
@@ -248,9 +249,7 @@ export function FeedbackSheet({
                       }
                 }
                 transition={
-                  still
-                    ? { duration: 0 }
-                    : { duration: 0.45, ease: "easeOut" }
+                  still ? { duration: 0 } : { duration: 0.45, ease: "easeOut" }
                 }
                 className="-ml-3"
                 data-testid="feedback-pupil-avatar"
@@ -269,13 +268,13 @@ export function FeedbackSheet({
 
             <div className="flex-1 min-w-0 flex flex-col gap-1">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="inline-flex items-center gap-1 rounded-full border-2 border-ink bg-chalk text-ink px-2 py-0.5 font-mono text-[10px] font-bold uppercase">
-                  {isCorrect && <CheckIcon className="w-3 h-3 text-leaf" />}
+                <span className="inline-flex items-center gap-1 rounded-full bg-surface text-ink px-2.5 py-0.5 text-xs font-extrabold">
+                  {isCorrect && <CheckIcon className="w-3.5 h-3.5 text-leaf" />}
                   <span>{hostName}</span>
                 </span>
 
                 {isCorrect && (
-                  <span className="rounded-lg border-2 border-ink bg-danfo text-ink px-2 py-0.5 font-mono text-[11px] font-bold">
+                  <span className="rounded-lg bg-danfo text-ink px-2 py-0.5 font-mono text-xs font-bold">
                     {displayAnswer}
                   </span>
                 )}
@@ -286,7 +285,7 @@ export function FeedbackSheet({
                     animate={{ scale: 1 }}
                     transition={still ? { duration: 0 } : SPRINGS.snap}
                     data-testid="feedback-combo-pill"
-                    className="rounded-full border-2 border-ink bg-danfo text-ink px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase inline-flex items-center gap-1"
+                    className="rounded-full bg-danfo text-ink px-2.5 py-0.5 text-xs font-extrabold inline-flex items-center gap-1"
                   >
                     <StreakBoltIcon className="w-3 h-3 text-ankara" />
                     <span>{comboStreak} in a row</span>
@@ -294,14 +293,14 @@ export function FeedbackSheet({
                 )}
 
                 {!isCorrect && !isShowingWorking && (
-                  <span className="inline-flex items-center gap-1 rounded-full border-2 border-ink bg-ankara text-ink px-2 py-0.5 font-mono text-[10px] font-bold uppercase">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-ankara text-ink px-2.5 py-0.5 text-xs font-extrabold">
                     <span aria-hidden="true">✕</span>
                     <span>{copy.notYet}</span>
                   </span>
                 )}
 
                 {isShowingWorking && (
-                  <span className="inline-flex items-center gap-1 rounded-full border-2 border-ink bg-danfo text-ink px-2 py-0.5 font-mono text-[10px] font-bold uppercase">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-danfo text-ink px-2.5 py-0.5 text-xs font-extrabold">
                     <span aria-hidden="true">≡</span>
                     <span>{copy.solution}</span>
                   </span>
@@ -313,9 +312,9 @@ export function FeedbackSheet({
                   aria-pressed={speakingFeedback}
                   aria-label={speakingFeedback ? "Stop reading feedback" : "Read feedback aloud"}
                   data-testid="feedback-listen-btn"
-                  className={`ml-auto min-h-[44px] min-w-[44px] rounded-full border-2 border-ink px-2.5 py-1 font-mono text-[11px] font-bold uppercase inline-flex items-center justify-center gap-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chalk ${speakingFeedback
+                  className={`ml-auto min-h-[44px] min-w-[44px] rounded-full px-3 py-1 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chalk ${speakingFeedback
                     ? "bg-danfo text-ink"
-                    : "bg-chalk/90 text-ink hover:bg-danfo"
+                    : "bg-surface text-ink hover:bg-danfo"
                     }`}
                 >
                   <SpeakerIcon className="w-3.5 h-3.5" />
@@ -325,7 +324,7 @@ export function FeedbackSheet({
 
               <p
                 data-testid="feedback-cast-line"
-                className="font-display text-sm sm:text-base leading-snug text-chalk break-words"
+                className="font-display font-extrabold text-base sm:text-lg leading-snug text-chalk break-words"
               >
                 {castLine}
               </p>
@@ -333,10 +332,10 @@ export function FeedbackSheet({
               {status === "missed-once" && diagnosis ? (
                 <div
                   data-testid="feedback-diagnosis"
-                  className="rounded-lg border border-chalk/35 bg-ink/35 px-2.5 py-2 text-xs text-chalk leading-snug flex flex-col gap-1"
+                  className="rounded-xl border border-chalk/30 bg-ink/35 px-3 py-2 text-xs text-chalk leading-snug flex flex-col gap-1"
                 >
                   <div>
-                    <span className="font-mono font-bold uppercase text-danfo">
+                    <span className="font-bold text-danfo">
                       {diagnosis.label}:{" "}
                     </span>
                     <span className="font-bold">
@@ -348,7 +347,7 @@ export function FeedbackSheet({
                       data-testid="feedback-diagnosis-tip"
                       className="border-t border-chalk/25 pt-1 text-chalk/95"
                     >
-                      <span className="font-mono font-bold uppercase text-danfo">Coach Tip: </span>
+                      <span className="font-bold text-danfo">Coach Tip: </span>
                       <MathText text={diagnosis.tip} />
                     </p>
                   )}
@@ -356,7 +355,7 @@ export function FeedbackSheet({
               ) : (
                 status === "missed-once" &&
                 problemHint && (
-                  <p className="font-sans text-xs font-bold text-chalk/90 leading-snug">
+                  <p className="font-sans text-xs font-bold text-chalk/95 leading-snug">
                     {copy.hintPrefix}: <MathText text={problemHint} />
                   </p>
                 )
@@ -364,7 +363,7 @@ export function FeedbackSheet({
             </div>
           </div>
 
-          {/* Worked steps drawer inside sheet so it stays visible in 360x800 */}
+          {/* Worked steps drawer inside sheet */}
           <AnimatePresence initial={false}>
             {workingOpen && (
               <motion.div
@@ -374,14 +373,14 @@ export function FeedbackSheet({
                 exit={still ? undefined : { opacity: 0, y: 6 }}
                 transition={still ? { duration: 0 } : SPRINGS.panel}
                 data-testid="worked-solution-box"
-                className="rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink p-3 max-h-[34vh] overflow-y-auto flex flex-col gap-2"
+                className="rounded-2xl border-2 border-line bg-surface text-ink p-3.5 max-h-[34vh] overflow-y-auto flex flex-col gap-2"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink pb-1.5">
-                  <span className="rounded-lg bg-ankara text-ink px-2 py-0.5 font-mono text-[11px] font-bold uppercase">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
+                  <span className="rounded-lg bg-ankara/20 text-ink px-2.5 py-0.5 text-xs font-extrabold">
                     {copy.stepWorkingTitle}
                     {totalSteps > 1 ? ` · ${visibleStepCount}/${totalSteps}` : ""}
                   </span>
-                  <span className="rounded-lg border border-ink bg-danfo text-ink px-2 py-0.5 font-mono text-[11px] font-bold">
+                  <span className="rounded-lg bg-danfo/30 text-ink px-2.5 py-0.5 font-mono text-xs font-bold">
                     {copy.answerPrefix}: {displayAnswer}
                   </span>
                 </div>
@@ -391,10 +390,10 @@ export function FeedbackSheet({
                     return (
                       <li
                         key={idx}
-                        className={`flex items-start gap-2 rounded-lg px-1.5 py-1 ${isLatest && totalSteps > 1 ? "bg-danfo/25" : ""
+                        className={`flex items-start gap-2 rounded-xl px-2 py-1.5 ${isLatest && totalSteps > 1 ? "bg-danfo/20" : ""
                           }`}
                       >
-                        <span className="w-5 h-5 rounded-full border-2 border-ink bg-danfo text-ink font-mono text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                        <span className="w-5 h-5 rounded-full bg-danfo text-ink font-mono text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                           {idx + 1}
                         </span>
                         <span className="pt-0.5 min-w-0 flex-1">
@@ -404,7 +403,7 @@ export function FeedbackSheet({
                           type="button"
                           aria-label={`Read step ${idx + 1} aloud`}
                           onClick={() => speakText(`Step ${idx + 1}: ${line}`, { uiLang })}
-                          className="shrink-0 min-h-[32px] min-w-[32px] rounded-lg border border-ink/40 bg-chalk text-ink inline-flex items-center justify-center cursor-pointer hover:bg-danfo"
+                          className="shrink-0 min-h-[32px] min-w-[32px] rounded-lg border border-line-strong bg-surface-soft text-ink inline-flex items-center justify-center cursor-pointer hover:bg-danfo"
                         >
                           <SpeakerIcon className="w-3.5 h-3.5" />
                         </button>
@@ -413,7 +412,7 @@ export function FeedbackSheet({
                   })}
                 </ol>
                 {hasMoreSteps && (
-                  <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-ink/15">
+                  <div className="flex flex-wrap items-center gap-2 pt-1.5 border-t border-line">
                     <button
                       type="button"
                       data-testid="coach-next-step-btn"
@@ -423,7 +422,7 @@ export function FeedbackSheet({
                           [feedbackKey]: Math.min(totalSteps, (prev[feedbackKey] ?? 1) + 1),
                         }))
                       }
-                      className="min-h-[40px] rounded-xl border-2 border-ink bg-adire text-chalk px-3 py-1 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-ink hover:text-danfo"
+                      className="min-h-[40px] rounded-xl border-2 border-adire-lip border-b-4 bg-adire text-chalk px-3.5 py-1 text-xs font-extrabold cursor-pointer hover:bg-ink hover:text-danfo"
                     >
                       Next Step ({visibleStepCount + 1}/{totalSteps})
                     </button>
@@ -436,7 +435,7 @@ export function FeedbackSheet({
                           [feedbackKey]: totalSteps,
                         }))
                       }
-                      className="min-h-[40px] rounded-xl border-2 border-ink bg-chalk text-ink px-3 py-1 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-danfo"
+                      className="min-h-[40px] rounded-xl border-2 border-line-strong bg-surface-soft text-ink px-3.5 py-1 text-xs font-extrabold cursor-pointer hover:bg-danfo/30"
                     >
                       Show All Steps
                     </button>
@@ -446,7 +445,7 @@ export function FeedbackSheet({
             )}
           </AnimatePresence>
 
-          {/* Sheet CTAs: >=44px tap targets, clean on 360px */}
+          {/* Sheet CTAs */}
           <div className="flex flex-wrap items-center justify-end gap-2">
             {isCorrect && (
               <motion.button
@@ -455,7 +454,7 @@ export function FeedbackSheet({
                 whileTap={still ? undefined : { scale: 0.96, y: 1 }}
                 transition={SPRINGS.snap}
                 data-testid="toggle-working-btn"
-                className="min-h-[44px] min-w-[44px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink px-3.5 py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-danfo"
+                className="min-h-[44px] min-w-[44px] rounded-xl border-2 border-line-strong border-b-4 bg-surface text-ink px-4 py-2 text-xs font-extrabold cursor-pointer hover:bg-danfo/25"
               >
                 {showWorking ? copy.hideWorking : copy.showWorking}
               </motion.button>
@@ -468,7 +467,7 @@ export function FeedbackSheet({
                 whileTap={still ? undefined : { scale: 0.96, y: 1 }}
                 transition={SPRINGS.snap}
                 data-testid="show-working-btn"
-                className="min-h-[44px] min-w-[44px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink px-3.5 py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-danfo"
+                className="min-h-[44px] min-w-[44px] rounded-xl border-2 border-line-strong border-b-4 bg-surface text-ink px-4 py-2 text-xs font-extrabold cursor-pointer hover:bg-danfo/25"
               >
                 {copy.showWorking}
               </motion.button>
@@ -481,7 +480,7 @@ export function FeedbackSheet({
                 whileTap={still ? undefined : { scale: 0.96, y: 1 }}
                 transition={SPRINGS.snap}
                 data-testid="try-again-btn"
-                className="flex-1 sm:flex-none min-h-[48px] min-w-[132px] rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-5 py-2.5 font-display text-base inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-chalk"
+                className="flex-1 sm:flex-none min-h-[48px] min-w-[136px] rounded-2xl border-2 border-danfo-lip border-b-4 bg-danfo text-ink px-6 py-2.5 font-display font-extrabold text-base inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-surface"
               >
                 <span>{copy.tryAgain}</span>
               </motion.button>
@@ -492,7 +491,7 @@ export function FeedbackSheet({
                 whileTap={still ? undefined : { scale: 0.96, y: 1 }}
                 transition={SPRINGS.snap}
                 data-testid="next-step-btn"
-                className="flex-1 sm:flex-none min-h-[48px] min-w-[140px] rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-5 py-2.5 font-display text-base inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-chalk"
+                className="flex-1 sm:flex-none min-h-[48px] min-w-[148px] rounded-2xl border-2 border-danfo-lip border-b-4 bg-danfo text-ink px-6 py-2.5 font-display font-extrabold text-base inline-flex items-center justify-center gap-1.5 cursor-pointer hover:bg-surface"
               >
                 <span>{continueLabel}</span>
                 <ArrowRightIcon />

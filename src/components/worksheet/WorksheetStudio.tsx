@@ -5,11 +5,11 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
-import Link from "next/link";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { VisualDiagram } from "@/components/manipulatives/VisualDiagram";
 import { MathText } from "@/components/math/MathText";
-import { SettingsMenu } from "@/components/nav/SettingsMenu";
+import { AppShell } from "@/components/nav/AppShell";
+import { TeacherHubTabs } from "@/components/nav/HubTabs";
 import { APP_NAME } from "@/config/brand";
 import { trackLearningEvent } from "@/lib/analytics";
 import { CURRICULUM_WORLDS, WORLD_META_MAP } from "@/lib/curriculum";
@@ -77,48 +77,31 @@ export function WorksheetStudio() {
   }
 
   return (
-    <main id="main-content" tabIndex={-1} className="min-h-screen bg-chalk text-ink flex flex-col">
-      {/* Screen Header (hidden on print) */}
-      <header className="border-b-4 border-ink bg-adire text-chalk print:hidden">
-        <div className="mx-auto max-w-5xl px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
-          <Link
-            href="/"
-            className="min-h-[44px] rounded-xl border-2 border-chalk/50 bg-ink/40 text-chalk px-3 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 hover:bg-danfo hover:text-ink"
-          >
-            <span aria-hidden="true">&larr;</span> Map
-          </Link>
-          <div className="flex items-center gap-2 min-w-0">
-            <BrandLogo size={28} variant="danfo" className="shrink-0" />
-            <h1 className="font-display text-base sm:text-xl tracking-tight truncate">
-              Printable Maths Worksheets
-            </h1>
-          </div>
-          <SettingsMenu tone="dark" />
-        </div>
-      </header>
+    <AppShell active="teachers">
+      <div className="mx-auto max-w-5xl w-full px-3 sm:px-6 py-4 sm:py-6 flex flex-col gap-5 print:max-w-none print:p-0">
+        <TeacherHubTabs active="worksheet" />
 
-      <div className="mx-auto max-w-5xl w-full px-3 sm:px-6 py-5 flex flex-col gap-5 print:max-w-none print:p-0">
         {/* Controls Panel (hidden on print) */}
         <section
           aria-label="Worksheet builder settings"
           data-testid="worksheet-controls"
-          className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-4 sm:p-5 flex flex-col gap-4 print:hidden"
+          className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 sm:p-5 flex flex-col gap-4 print:hidden"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="inline-block rounded-full border-2 border-ink bg-danfo text-ink px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase">
+              <span className="inline-block rounded-full bg-danfo/30 border border-danfo-lip text-ink px-2.5 py-0.5 text-xs font-extrabold">
                 Teachers &amp; Parents · 100% Offline PDF / Print
               </span>
-              <h2 className="font-display text-lg sm:text-xl mt-1">
+              <h1 className="font-display font-black text-lg sm:text-xl mt-1">
                 Generate a Test Sheet + Teacher Answer Key
-              </h2>
+              </h1>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 data-testid="worksheet-shuffle-btn"
                 onClick={() => setSeed((prev) => ((prev * 1103 + 7919) % 89_000) + 1000)}
-                className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink px-3.5 py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-danfo"
+                className="min-h-[44px] rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface-soft text-ink px-4 py-2 font-display font-extrabold text-xs sm:text-sm cursor-pointer hover:bg-danfo/25"
               >
                 New Question Set (Set {seed})
               </button>
@@ -126,7 +109,7 @@ export function WorksheetStudio() {
                 type="button"
                 data-testid="worksheet-print-btn"
                 onClick={handlePrint}
-                className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-leaf text-chalk px-5 py-2 font-display text-sm uppercase cursor-pointer hover:bg-ink hover:text-danfo"
+                className="min-h-[44px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-5 py-2 font-display font-extrabold text-sm cursor-pointer hover:bg-ink hover:text-danfo"
               >
                 Print / Save PDF
               </button>
@@ -136,7 +119,7 @@ export function WorksheetStudio() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
             {/* Class Band */}
             <div className="flex flex-col gap-1.5">
-              <span className="font-mono text-[11px] font-bold uppercase text-ink/75">
+              <span className="text-xs font-extrabold text-ink/75">
                 Class Level
               </span>
               <div className="grid grid-cols-2 gap-1.5">
@@ -147,9 +130,10 @@ export function WorksheetStudio() {
                     aria-pressed={band === b}
                     data-testid={`worksheet-band-${b}`}
                     onClick={() => setBand(b)}
-                    className={`min-h-[40px] rounded-xl border-2 border-ink font-mono text-xs font-bold cursor-pointer ${
-                      band === b ? "bg-adire text-chalk" : "bg-chalk text-ink hover:bg-danfo/30"
-                    }`}
+                    className={`min-h-[40px] rounded-xl border-2 font-display font-extrabold text-xs cursor-pointer ${band === b
+                      ? "border-adire-lip bg-adire text-chalk"
+                      : "border-line bg-surface-soft text-ink hover:bg-danfo/25"
+                      }`}
                   >
                     {CLASS_BAND_META[b].short}
                   </button>
@@ -161,7 +145,7 @@ export function WorksheetStudio() {
             <div className="flex flex-col gap-1.5">
               <label
                 htmlFor={worldSelectId}
-                className="font-mono text-[11px] font-bold uppercase text-ink/75"
+                className="text-xs font-extrabold text-ink/75"
               >
                 Maths World
               </label>
@@ -170,7 +154,7 @@ export function WorksheetStudio() {
                 name="worksheetWorld"
                 value={worldChoice}
                 onChange={(e) => setWorldChoice(e.target.value as WorksheetWorldChoice)}
-                className="min-h-[44px] rounded-xl border-2 border-ink bg-chalk text-ink px-3 py-2 font-mono text-xs font-bold"
+                className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft text-ink px-3 py-2 text-xs font-bold"
               >
                 <option value="mixed">Mixed Revision (All 8 Worlds)</option>
                 {CURRICULUM_WORLDS.map((w) => (
@@ -188,9 +172,10 @@ export function WorksheetStudio() {
                       type="button"
                       aria-pressed={secondaryFocus === f}
                       onClick={() => setSecondaryFocus(f)}
-                      className={`flex-1 min-h-[36px] rounded-lg border-2 border-ink font-mono text-[10px] font-bold uppercase cursor-pointer ${
-                        secondaryFocus === f ? "bg-ink text-danfo" : "bg-chalk text-ink"
-                      }`}
+                      className={`flex-1 min-h-[36px] rounded-lg border font-display font-extrabold text-[11px] capitalize cursor-pointer ${secondaryFocus === f
+                        ? "border-ink-lip bg-ink text-danfo"
+                        : "border-line bg-surface-soft text-ink"
+                        }`}
                     >
                       {f}
                     </button>
@@ -201,7 +186,7 @@ export function WorksheetStudio() {
 
             {/* Question Count & Answer Key */}
             <div className="flex flex-col gap-1.5">
-              <span className="font-mono text-[11px] font-bold uppercase text-ink/75">
+              <span className="text-xs font-extrabold text-ink/75">
                 Questions &amp; Key
               </span>
               <div className="flex gap-1.5">
@@ -212,9 +197,10 @@ export function WorksheetStudio() {
                     aria-pressed={count === n}
                     data-testid={`worksheet-count-${n}`}
                     onClick={() => setCount(n)}
-                    className={`flex-1 min-h-[44px] rounded-xl border-2 border-ink font-mono text-xs font-bold cursor-pointer ${
-                      count === n ? "bg-danfo text-ink" : "bg-chalk text-ink hover:bg-danfo/30"
-                    }`}
+                    className={`flex-1 min-h-[44px] rounded-xl border-2 font-display font-extrabold text-xs cursor-pointer ${count === n
+                      ? "border-danfo-lip bg-danfo text-ink"
+                      : "border-line bg-surface-soft text-ink hover:bg-danfo/25"
+                      }`}
                   >
                     {n} Qs
                   </button>
@@ -226,9 +212,10 @@ export function WorksheetStudio() {
                   aria-pressed={includeAnswerKey}
                   data-testid="worksheet-answer-key-toggle"
                   onClick={() => setIncludeAnswerKey((v) => !v)}
-                  className={`min-h-[38px] rounded-lg border-2 border-ink px-2.5 py-1 font-mono text-[11px] font-bold uppercase cursor-pointer ${
-                    includeAnswerKey ? "bg-leaf text-chalk" : "bg-chalk text-ink"
-                  }`}
+                  className={`min-h-[38px] rounded-xl border-2 px-2.5 py-1 text-xs font-extrabold cursor-pointer ${includeAnswerKey
+                    ? "border-leaf-lip bg-leaf text-chalk"
+                    : "border-line bg-surface-soft text-ink"
+                    }`}
                 >
                   Answer Key: {includeAnswerKey ? "On" : "Off"}
                 </button>
@@ -237,9 +224,10 @@ export function WorksheetStudio() {
                     type="button"
                     aria-pressed={showWorkingInKey}
                     onClick={() => setShowWorkingInKey((v) => !v)}
-                    className={`min-h-[38px] rounded-lg border-2 border-ink px-2.5 py-1 font-mono text-[11px] font-bold uppercase cursor-pointer ${
-                      showWorkingInKey ? "bg-adire text-chalk" : "bg-chalk text-ink"
-                    }`}
+                    className={`min-h-[38px] rounded-xl border-2 px-2.5 py-1 text-xs font-extrabold cursor-pointer ${showWorkingInKey
+                      ? "border-adire-lip bg-adire text-chalk"
+                      : "border-line bg-surface-soft text-ink"
+                      }`}
                   >
                     Steps: {showWorkingInKey ? "On" : "Off"}
                   </button>
@@ -247,11 +235,11 @@ export function WorksheetStudio() {
               </div>
             </div>
 
-            {/* School & Sheet Title */}
+            {/* School & Sheet Header */}
             <div className="flex flex-col gap-1.5">
               <label
                 htmlFor={schoolInputId}
-                className="font-mono text-[11px] font-bold uppercase text-ink/75"
+                className="text-xs font-extrabold text-ink/75"
               >
                 School &amp; Sheet Header
               </label>
@@ -263,7 +251,7 @@ export function WorksheetStudio() {
                 onChange={(e) => setSchoolName(e.target.value)}
                 placeholder="School name (optional)"
                 maxLength={60}
-                className="min-h-[40px] rounded-xl border-2 border-ink bg-chalk px-3 py-1.5 text-xs font-bold"
+                className="min-h-[40px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-1.5 text-xs font-bold"
               />
               <label htmlFor={titleInputId} className="sr-only">
                 Worksheet title
@@ -276,7 +264,7 @@ export function WorksheetStudio() {
                 onChange={(e) => setWorksheetTitle(e.target.value)}
                 placeholder="Worksheet title"
                 maxLength={60}
-                className="min-h-[40px] rounded-xl border-2 border-ink bg-chalk px-3 py-1.5 text-xs font-bold"
+                className="min-h-[40px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-1.5 text-xs font-bold"
               />
             </div>
           </div>
@@ -285,25 +273,25 @@ export function WorksheetStudio() {
         {/* Printable Student Worksheet Paper */}
         <article
           data-testid="worksheet-paper"
-          className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-5 sm:p-8 flex flex-col gap-5 print:border-none print:rounded-none print:p-0"
+          className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-5 sm:p-8 flex flex-col gap-5 print:border-none print:rounded-none print:p-0"
         >
           {/* Branded Paper Masthead */}
-          <div className="border-b-4 border-ink pb-4 flex flex-col gap-3">
+          <div className="border-b-2 border-ink pb-4 flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <BrandLogo size={42} variant="dark" className="shrink-0" />
                 <div>
-                  <p className="font-mono text-xs font-bold uppercase text-ink/75">
+                  <p className="text-xs font-bold text-ink/70">
                     {schoolName.trim() || `${APP_NAME} · Nigerian Maths Worksheet`}
                   </p>
-                  <h2 className="font-display text-xl sm:text-2xl leading-tight">
+                  <h2 className="font-display font-black text-xl sm:text-2xl leading-tight">
                     {worksheetTitle.trim() || "Class Maths Practice Sheet"}
                   </h2>
                 </div>
               </div>
-              <div className="text-right font-mono text-xs font-bold uppercase">
+              <div className="text-right font-mono text-xs font-bold">
                 <p>{CLASS_BAND_META[band].track.en}</p>
-                <p className="text-ink/75">
+                <p className="text-ink/70">
                   {worldLabel} · Set {seed}
                 </p>
               </div>
@@ -319,20 +307,20 @@ export function WorksheetStudio() {
           </div>
 
           {/* Numbered Questions */}
-          <ol className="flex flex-col gap-5">
+          <ol className="flex flex-col gap-4">
             {items.map((item) => {
               const printNote = describeManipulativeForPrint(item.problem);
               return (
                 <li
                   key={`${item.number}-${item.problem.instanceId}`}
                   data-testid={`worksheet-q-${item.number}`}
-                  className="rounded-xl border-2 border-ink/25 p-4 flex flex-col gap-2.5 break-inside-avoid"
+                  className="rounded-2xl border-2 border-line p-4 flex flex-col gap-2.5 break-inside-avoid print:border-ink/35"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-bold uppercase text-adire">
+                    <span className="font-display font-extrabold text-xs text-adire">
                       Question {item.number} · {item.problem.topicLabel.en}
                     </span>
-                    <span className="font-mono text-[10px] font-bold uppercase text-ink/65">
+                    <span className="text-[11px] font-bold text-ink/60">
                       {item.worldTitle}
                     </span>
                   </div>
@@ -352,7 +340,7 @@ export function WorksheetStudio() {
                       {item.problem.interaction.options.map((opt, idx) => (
                         <div
                           key={opt.id}
-                          className="rounded-lg border border-ink/40 px-3 py-1.5 text-xs sm:text-sm font-bold flex items-center gap-2"
+                          className="rounded-xl border border-line-strong bg-surface-soft px-3 py-2 text-xs sm:text-sm font-bold flex items-center gap-2 print:border-ink/40"
                         >
                           <span className="font-mono font-bold">
                             ({String.fromCharCode(65 + idx)})
@@ -368,7 +356,7 @@ export function WorksheetStudio() {
                       {printNote && (
                         <p className="font-mono text-[11px] font-bold text-ink/75">{printNote}</p>
                       )}
-                      <div className="h-14 rounded-lg border-2 border-dashed border-ink/30 px-3 py-1.5 font-mono text-[10px] font-bold uppercase text-ink/50 flex items-end justify-between">
+                      <div className="h-14 rounded-xl border-2 border-dashed border-line-strong px-3 py-1.5 font-mono text-[10px] font-bold uppercase text-ink/55 flex items-end justify-between print:border-ink/35">
                         <span>Working space</span>
                         <span>Answer: ________________</span>
                       </div>
@@ -383,16 +371,16 @@ export function WorksheetStudio() {
           {includeAnswerKey && (
             <section
               data-testid="worksheet-answer-key"
-              className="mt-4 pt-5 border-t-4 border-ink flex flex-col gap-3 break-before-page"
+              className="mt-4 pt-5 border-t-2 border-ink flex flex-col gap-3 break-before-page"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <BrandLogo size={26} variant="dark" className="shrink-0" />
-                  <h3 className="font-display text-lg sm:text-xl">
+                  <h3 className="font-display font-black text-lg sm:text-xl">
                     Teacher Answer Key · Set {seed}
                   </h3>
                 </div>
-                <span className="rounded-full border-2 border-ink bg-danfo text-ink px-3 py-0.5 font-mono text-[11px] font-bold uppercase">
+                <span className="rounded-full bg-danfo text-ink px-3 py-0.5 text-xs font-extrabold">
                   Keep separate from student copy
                 </span>
               </div>
@@ -401,13 +389,13 @@ export function WorksheetStudio() {
                 {items.map((item) => (
                   <li
                     key={`ans-${item.number}`}
-                    className="rounded-xl border-2 border-ink/30 bg-danfo/15 p-3 flex flex-col gap-1 break-inside-avoid"
+                    className="rounded-2xl border border-line bg-surface-soft p-3 flex flex-col gap-1 break-inside-avoid print:border-ink/35"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-bold uppercase">
+                      <span className="font-display font-extrabold text-xs">
                         Q{item.number} · {item.problem.topicLabel.en}
                       </span>
-                      <span className="rounded-lg border border-ink bg-leaf text-chalk px-2 py-0.5 font-mono text-xs font-bold">
+                      <span className="rounded-lg bg-leaf text-chalk px-2 py-0.5 font-mono text-xs font-bold">
                         {item.problem.displayAnswer}
                       </span>
                     </div>
@@ -427,6 +415,6 @@ export function WorksheetStudio() {
           )}
         </article>
       </div>
-    </main>
+    </AppShell>
   );
 }

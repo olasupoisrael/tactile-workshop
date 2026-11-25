@@ -99,11 +99,11 @@ export function SettingsMenu({
   const triggerToneClass =
     tone === "dark"
       ? open
-        ? "border-ink bg-danfo text-ink focus-visible:outline-chalk"
-        : "border-chalk/45 bg-ink/45 text-chalk hover:bg-danfo hover:text-ink hover:border-ink focus-visible:outline-chalk"
+        ? "border-danfo-lip bg-danfo text-ink focus-visible:outline-chalk"
+        : "border-chalk/35 bg-ink/35 text-chalk hover:bg-danfo hover:text-ink hover:border-danfo-lip focus-visible:outline-chalk"
       : open
-        ? "border-ink bg-danfo text-ink focus-visible:outline-adire"
-        : "border-ink bg-chalk text-ink hover:bg-danfo focus-visible:outline-adire";
+        ? "border-danfo-lip bg-danfo text-ink focus-visible:outline-adire"
+        : "border-line border-b-line-strong bg-surface text-ink hover:bg-surface-soft focus-visible:outline-adire";
 
   return (
     <div ref={rootRef} className={`relative inline-flex ${className}`}>
@@ -131,7 +131,7 @@ export function SettingsMenu({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={motionEnabled ? { opacity: 0, y: -4, scale: 0.98 } : undefined}
             transition={SPRINGS.panel}
-            className="absolute right-0 top-full mt-2 z-50 w-72 max-w-[calc(100vw-1.5rem)] max-h-[calc(100vh-5rem)] overflow-y-auto rounded-2xl border-2 border-ink border-b-4 bg-chalk text-ink p-3 flex flex-col gap-2.5"
+            className="absolute right-0 top-full mt-2 z-50 w-72 max-w-[calc(100vw-1.5rem)] max-h-[calc(100vh-5rem)] overflow-y-auto rounded-2xl border-2 border-line bg-surface text-ink p-3.5 flex flex-col gap-2.5 shadow-lg"
           >
             {/* Language Picker */}
             <div className="flex flex-col gap-2">

@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 /*
- * Palette and radius tokens follow design/CAST.md and scripts/audit-design-tokens.mjs.
- * Tailwind's default colours and arbitrary radii are cleared, so only CAST tokens exist.
+ * Palette, daylight UI surface, and radius tokens follow design/CAST.md and
+ * scripts/audit-design-tokens.mjs. Default Tailwind colours are cleared.
  */
 @theme inline {
   --color-*: initial;
@@ -31,7 +31,20 @@
   --color-skin5: var(--p-skin5);
   --color-skin6: var(--p-skin6);
 
-  --font-display: var(--font-bungee), sans-serif;
+  /* Daylight UI surfaces & 3D tactile button lips */
+  --color-canvas: var(--u-canvas);
+  --color-surface: var(--u-surface);
+  --color-surface-soft: var(--u-surfaceSoft);
+  --color-line: var(--u-line);
+  --color-line-strong: var(--u-lineStrong);
+  --color-danfo-lip: var(--u-danfoLip);
+  --color-leaf-lip: var(--u-leafLip);
+  --color-adire-lip: var(--u-adireLip);
+  --color-ankara-lip: var(--u-ankaraLip);
+  --color-laterite-lip: var(--u-lateriteLip);
+  --color-ink-lip: var(--u-inkLip);
+
+  --font-display: var(--font-nunito), sans-serif;
   --font-sans: var(--font-andika), sans-serif;
   --font-mono: var(--font-jetbrains-mono), monospace;
 }
@@ -42,7 +55,7 @@
 
 html,
 body {
-  background-color: var(--p-chalk);
+  background-color: var(--u-canvas);
   color: var(--p-ink);
   font-family: var(--font-andika), sans-serif;
   margin: 0;

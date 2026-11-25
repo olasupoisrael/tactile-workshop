@@ -6,8 +6,8 @@
 
 import { useId, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { BrandLogo } from "@/components/brand/BrandLogo";
-import { SettingsMenu } from "@/components/nav/SettingsMenu";
+import { AppShell } from "@/components/nav/AppShell";
+import { TeacherHubTabs } from "@/components/nav/HubTabs";
 import {
   CLASS_BANDS,
   CLASS_BAND_META,
@@ -77,7 +77,6 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
       kind: "ok",
       text: `Classroom ${code} created! Share drills with class code ${code}.`,
     });
-    // Automatically open the freshly created classroom dashboard
     const dashRes = await fetchClassroomDashboard({ classCode: code, teacherPin: createPin });
     if (dashRes.ok) {
       setDashboard(dashRes.dashboard);
@@ -98,11 +97,13 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
   }
 
   const content = (
-    <div className="mx-auto max-w-4xl w-full px-3 sm:px-6 py-5 flex flex-col gap-5">
+    <div className="mx-auto max-w-4xl w-full px-3 sm:px-6 py-4 sm:py-6 flex flex-col gap-5">
+      {!embedded && <TeacherHubTabs active="classroom" />}
+
       {!cloudReady && (
-        <div className="rounded-xl border-2 border-ink bg-danfo/30 p-3.5 text-sm font-bold">
+        <div className="rounded-2xl border-2 border-danfo-lip bg-danfo/20 p-4 text-sm font-bold">
           Live cloud classrooms are disabled in this offline-only build. Zero-login WhatsApp drills
-          still work 100% offline.
+          and printable worksheets still work 100% offline.
         </div>
       )}
 
@@ -111,20 +112,22 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
         <form
           onSubmit={handleCreate}
           data-testid="classroom-create-form"
-          className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-4 sm:p-5 flex flex-col gap-3.5"
+          className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 sm:p-5 flex flex-col gap-3.5"
         >
           <div>
-            <span className="inline-block rounded-full border-2 border-ink bg-leaf text-chalk px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase">
+            <span className="inline-block rounded-full bg-leaf text-chalk px-2.5 py-0.5 text-[11px] font-extrabold">
               New School Class · Low PII
             </span>
-            <h2 className="font-display text-lg sm:text-xl mt-1">Create a Live Classroom</h2>
-            <p className="text-xs text-ink/80 mt-0.5">
+            <h1 className="font-display font-black text-lg sm:text-xl mt-1">
+              Create a Live Classroom
+            </h1>
+            <p className="text-xs text-ink/75 mt-0.5">
               Students join by nickname only when opening your drill link — no emails or passwords.
             </p>
           </div>
 
           <div className="flex flex-col gap-1">
-            <label htmlFor={schoolId} className="font-mono text-xs font-bold uppercase">
+            <label htmlFor={schoolId} className="text-xs font-extrabold">
               School Name
             </label>
             <input
@@ -137,12 +140,12 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
               placeholder="e.g. Unity High School, Ikeja"
               value={schoolName}
               onChange={(e) => setSchoolName(e.target.value)}
-              className="min-h-[44px] rounded-xl border-2 border-ink bg-chalk px-3 py-2 text-sm font-bold"
+              className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 text-sm font-bold"
             />
           </div>
 
           <div className="flex flex-col gap-1">
-            <label htmlFor={classNameId} className="font-mono text-xs font-bold uppercase">
+            <label htmlFor={classNameId} className="text-xs font-extrabold">
               Class / Group Name
             </label>
             <input
@@ -155,12 +158,12 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
               placeholder="e.g. SS2A Mathematics"
               value={className}
               onChange={(e) => setClassName(e.target.value)}
-              className="min-h-[44px] rounded-xl border-2 border-ink bg-chalk px-3 py-2 text-sm font-bold"
+              className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 text-sm font-bold"
             />
           </div>
 
           <div className="flex flex-col gap-1">
-            <span className="font-mono text-xs font-bold uppercase">Class Band</span>
+            <span className="text-xs font-extrabold">Class Band</span>
             <div className="grid grid-cols-4 gap-1.5">
               {CLASS_BANDS.map((b) => (
                 <button
@@ -168,8 +171,10 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
                   type="button"
                   aria-pressed={band === b}
                   onClick={() => setBand(b)}
-                  className={`min-h-[44px] rounded-xl border-2 border-ink font-mono text-xs font-bold cursor-pointer ${
-                    band === b ? "bg-adire text-chalk" : "bg-chalk text-ink hover:bg-danfo/30"
+                  className={`min-h-[44px] rounded-xl border-2 font-display font-extrabold text-xs cursor-pointer ${
+                    band === b
+                      ? "border-adire-lip bg-adire text-chalk"
+                      : "border-line bg-surface-soft text-ink hover:bg-danfo/25"
                   }`}
                 >
                   {CLASS_BAND_META[b].short}
@@ -179,7 +184,7 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
           </div>
 
           <div className="flex flex-col gap-1">
-            <label htmlFor={createPinId} className="font-mono text-xs font-bold uppercase">
+            <label htmlFor={createPinId} className="text-xs font-extrabold">
               Teacher Secret PIN (4–12 chars)
             </label>
             <input
@@ -192,7 +197,7 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
               placeholder="Choose a PIN you remember"
               value={createPin}
               onChange={(e) => setCreatePin(e.target.value)}
-              className="min-h-[44px] rounded-xl border-2 border-ink bg-chalk px-3 py-2 text-sm font-bold font-mono"
+              className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 text-sm font-bold font-mono"
             />
           </div>
 
@@ -200,7 +205,7 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
             <p
               role="status"
               data-testid="classroom-create-status"
-              className={`rounded-xl border-2 border-ink px-3 py-2 text-xs font-bold ${
+              className={`rounded-xl px-3 py-2 text-xs font-bold ${
                 createMsg.kind === "ok" ? "bg-leaf text-chalk" : "bg-laterite text-chalk"
               }`}
             >
@@ -212,7 +217,7 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
             type="submit"
             disabled={creating || !cloudReady}
             data-testid="classroom-create-submit"
-            className="min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-4 py-2.5 font-display text-sm uppercase cursor-pointer hover:bg-ankara disabled:opacity-50"
+            className="min-h-[48px] rounded-2xl border-2 border-danfo-lip border-b-4 bg-danfo text-ink px-4 py-2.5 font-display font-extrabold text-sm cursor-pointer hover:bg-ankara hover:border-ankara-lip disabled:opacity-50"
           >
             {creating ? "Creating..." : "Create Classroom"}
           </button>
@@ -222,13 +227,15 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
         <form
           onSubmit={handleOpen}
           data-testid="classroom-open-form"
-          className="rounded-2xl border-2 border-ink border-b-4 bg-adire text-chalk p-4 sm:p-5 flex flex-col gap-3.5"
+          className="rounded-2xl border-2 border-adire-lip border-b-4 bg-adire text-chalk p-4 sm:p-5 flex flex-col gap-3.5"
         >
           <div>
-            <span className="inline-block rounded-full border-2 border-ink bg-danfo text-ink px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase">
+            <span className="inline-block rounded-full bg-danfo text-ink px-2.5 py-0.5 text-[11px] font-extrabold">
               Teacher Portal
             </span>
-            <h2 className="font-display text-lg sm:text-xl mt-1">Open Class Dashboard</h2>
+            <h2 className="font-display font-black text-lg sm:text-xl mt-1">
+              Open Class Dashboard
+            </h2>
             <p className="text-xs text-chalk/85 mt-0.5">
               Enter your classroom code and Teacher PIN to review live homework submissions and
               weak-topic hotspots.
@@ -236,7 +243,7 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
           </div>
 
           <div className="flex flex-col gap-1">
-            <label htmlFor={openCodeId} className="font-mono text-xs font-bold uppercase text-danfo">
+            <label htmlFor={openCodeId} className="text-xs font-extrabold text-danfo">
               Classroom Code
             </label>
             <input
@@ -249,12 +256,12 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
               placeholder="CLS-XXXXXX"
               value={openCode}
               onChange={(e) => setOpenCode(e.target.value.toUpperCase())}
-              className="min-h-[44px] rounded-xl border-2 border-ink bg-chalk text-ink px-3 py-2 text-sm font-bold font-mono uppercase"
+              className="min-h-[44px] rounded-xl border-2 border-line bg-surface text-ink px-3 py-2 text-sm font-bold font-mono uppercase"
             />
           </div>
 
           <div className="flex flex-col gap-1">
-            <label htmlFor={openPinId} className="font-mono text-xs font-bold uppercase text-danfo">
+            <label htmlFor={openPinId} className="text-xs font-extrabold text-danfo">
               Teacher PIN
             </label>
             <input
@@ -267,12 +274,12 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
               placeholder="Enter Teacher PIN"
               value={openPin}
               onChange={(e) => setOpenPin(e.target.value)}
-              className="min-h-[44px] rounded-xl border-2 border-ink bg-chalk text-ink px-3 py-2 text-sm font-bold font-mono"
+              className="min-h-[44px] rounded-xl border-2 border-line bg-surface text-ink px-3 py-2 text-sm font-bold font-mono"
             />
           </div>
 
           {openErr && (
-            <p role="alert" className="rounded-xl border-2 border-ink bg-laterite text-chalk px-3 py-2 text-xs font-bold">
+            <p role="alert" className="rounded-xl bg-laterite text-chalk px-3 py-2 text-xs font-bold">
               {openErr}
             </p>
           )}
@@ -281,7 +288,7 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
             type="submit"
             disabled={loadingDash || !cloudReady}
             data-testid="classroom-open-submit"
-            className="min-h-[48px] rounded-xl border-2 border-ink border-b-4 bg-leaf text-chalk px-4 py-2.5 font-display text-sm uppercase cursor-pointer hover:bg-danfo hover:text-ink disabled:opacity-50"
+            className="min-h-[48px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-4 py-2.5 font-display font-extrabold text-sm cursor-pointer hover:bg-danfo hover:border-danfo-lip hover:text-ink disabled:opacity-50"
           >
             {loadingDash ? "Loading..." : "View Live Scores"}
           </button>
@@ -292,41 +299,41 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
       {dashboard && (
         <section
           data-testid="classroom-live-board"
-          className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-4 sm:p-6 flex flex-col gap-4"
+          className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 sm:p-6 flex flex-col gap-4"
         >
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-ink/15 pb-3">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-line pb-3">
             <div>
-              <span className="rounded-full border-2 border-ink bg-danfo text-ink px-2.5 py-0.5 font-mono text-xs font-bold uppercase">
+              <span className="rounded-full bg-danfo text-ink px-2.5 py-0.5 font-mono text-xs font-bold">
                 {dashboard.classroom.class_code} · {CLASS_BAND_META[dashboard.classroom.class_band].short}
               </span>
-              <h2 className="font-display text-xl sm:text-2xl mt-1">
+              <h2 className="font-display font-black text-xl sm:text-2xl mt-1">
                 {dashboard.classroom.class_name}
               </h2>
-              <p className="font-mono text-xs font-bold text-ink/75">
+              <p className="text-xs font-bold text-ink/70">
                 {dashboard.classroom.school_name}
               </p>
             </div>
             <Link
               href={`/drill?class=${encodeURIComponent(dashboard.classroom.class_code)}`}
               data-testid="classroom-assign-drill-link"
-              className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-adire text-chalk px-4 py-2 font-mono text-xs font-bold uppercase inline-flex items-center hover:bg-danfo hover:text-ink"
+              className="min-h-[44px] rounded-2xl border-2 border-adire-lip border-b-4 bg-adire text-chalk px-4 py-2 font-display font-extrabold text-xs inline-flex items-center hover:bg-danfo hover:border-danfo-lip hover:text-ink"
             >
               Build Drill for {dashboard.classroom.class_code} &rarr;
             </Link>
           </div>
 
           <dl className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-            <div className="rounded-xl border-2 border-ink bg-danfo/20 p-3">
-              <dt className="font-mono text-[11px] font-bold uppercase text-ink/75">Submissions</dt>
-              <dd className="font-display text-2xl">{dashboard.summary.submission_count}</dd>
+            <div className="rounded-2xl border border-line bg-surface-soft p-3.5">
+              <dt className="text-xs font-bold text-ink/65">Submissions</dt>
+              <dd className="font-display font-black text-2xl">{dashboard.summary.submission_count}</dd>
             </div>
-            <div className="rounded-xl border-2 border-ink bg-leaf/15 p-3">
-              <dt className="font-mono text-[11px] font-bold uppercase text-ink/75">Class Average</dt>
-              <dd className="font-display text-2xl">{dashboard.summary.avg_accuracy_pct}%</dd>
+            <div className="rounded-2xl border border-line bg-leaf/12 p-3.5">
+              <dt className="text-xs font-bold text-ink/65">Class Average</dt>
+              <dd className="font-display font-black text-2xl">{dashboard.summary.avg_accuracy_pct}%</dd>
             </div>
-            <div className="col-span-2 sm:col-span-1 rounded-xl border-2 border-ink bg-ankara/15 p-3">
-              <dt className="font-mono text-[11px] font-bold uppercase text-ink/75">Top Weak Spot</dt>
-              <dd className="font-display text-base truncate mt-1">
+            <div className="col-span-2 sm:col-span-1 rounded-2xl border border-line bg-ankara/12 p-3.5">
+              <dt className="text-xs font-bold text-ink/65">Top Weak Spot</dt>
+              <dd className="font-display font-extrabold text-base truncate mt-1">
                 {dashboard.summary.top_weak_topics[0]?.topic ?? "None yet"}
               </dd>
             </div>
@@ -334,12 +341,12 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
 
           {dashboard.summary.top_weak_topics.length > 0 && (
             <div className="flex flex-col gap-2">
-              <h3 className="font-display text-base">Class Weak-Topic Hotspots</h3>
+              <h3 className="font-display font-extrabold text-base">Class Weak-Topic Hotspots</h3>
               <div className="flex flex-wrap gap-2">
                 {dashboard.summary.top_weak_topics.map((wt) => (
                   <span
                     key={wt.topic}
-                    className="rounded-full border-2 border-ink bg-laterite/15 px-3 py-1 font-mono text-xs font-bold"
+                    className="rounded-full border border-laterite-lip bg-laterite/12 px-3 py-1 font-mono text-xs font-bold"
                   >
                     {wt.topic} ({wt.misses}x)
                   </span>
@@ -349,27 +356,27 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
           )}
 
           <div className="flex flex-col gap-2">
-            <h3 className="font-display text-base">Recent Student Submissions</h3>
+            <h3 className="font-display font-extrabold text-base">Recent Student Submissions</h3>
             {dashboard.submissions.length === 0 ? (
-              <p className="text-sm text-ink/80">
+              <p className="text-sm text-ink/75">
                 No submissions yet. Build a drill linked to{" "}
                 <strong>{dashboard.classroom.class_code}</strong> and drop the link in your class
                 WhatsApp group.
               </p>
             ) : (
-              <div className="overflow-x-auto rounded-xl border-2 border-ink">
+              <div className="overflow-x-auto rounded-2xl border-2 border-line">
                 <table className="w-full text-left font-mono text-xs">
-                  <thead className="bg-ink text-danfo uppercase">
+                  <thead className="bg-adire text-chalk">
                     <tr>
-                      <th className="px-3 py-2">Student</th>
-                      <th className="px-3 py-2">Task</th>
-                      <th className="px-3 py-2">Score</th>
-                      <th className="px-3 py-2">Receipt</th>
+                      <th className="px-3 py-2.5">Student</th>
+                      <th className="px-3 py-2.5">Task</th>
+                      <th className="px-3 py-2.5">Score</th>
+                      <th className="px-3 py-2.5">Receipt</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y-2 divide-ink/15">
+                  <tbody className="divide-y divide-line">
                     {dashboard.submissions.map((s) => (
-                      <tr key={s.id} className="bg-chalk">
+                      <tr key={s.id} className="bg-surface">
                         <td className="px-3 py-2 font-bold">{s.student_alias}</td>
                         <td className="px-3 py-2">{s.drill_title}</td>
                         <td className="px-3 py-2 font-bold">
@@ -390,26 +397,5 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
 
   if (embedded) return content;
 
-  return (
-    <main id="main-content" tabIndex={-1} className="min-h-screen bg-chalk text-ink flex flex-col">
-      <header className="border-b-4 border-ink bg-adire text-chalk">
-        <div className="mx-auto max-w-4xl px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
-          <Link
-            href="/"
-            className="min-h-[44px] rounded-xl border-2 border-chalk/50 bg-ink/40 text-chalk px-3 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 hover:bg-danfo hover:text-ink"
-          >
-            <span aria-hidden="true">&larr;</span> Map
-          </Link>
-          <div className="flex items-center gap-2 min-w-0">
-            <BrandLogo size={26} variant="danfo" className="shrink-0" />
-            <h1 className="font-display text-base sm:text-xl tracking-tight truncate">
-              Live Teacher Classrooms
-            </h1>
-          </div>
-          <SettingsMenu tone="dark" />
-        </div>
-      </header>
-      {content}
-    </main>
-  );
+  return <AppShell active="teachers">{content}</AppShell>;
 }

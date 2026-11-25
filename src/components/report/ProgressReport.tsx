@@ -7,7 +7,8 @@ import { useId, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
 import { BrandLogo } from "@/components/brand/BrandLogo";
-import { SettingsMenu } from "@/components/nav/SettingsMenu";
+import { AppShell } from "@/components/nav/AppShell";
+import { MeHubTabs } from "@/components/nav/HubTabs";
 import { APP_NAME } from "@/config/brand";
 import {
   CLASS_BAND_META,
@@ -58,7 +59,7 @@ function getTodayLabel(): string {
   }
   return cachedTodayLabel;
 }
-const noopSubscribe = () => () => { };
+const noopSubscribe = () => () => {};
 
 function useTodayLabel(): string {
   return useSyncExternalStore(noopSubscribe, getTodayLabel, () => "");
@@ -83,9 +84,9 @@ function MasteryBar({ pct, label }: { pct: number; label: string }) {
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={pct}
-      className="h-3 w-full rounded-full border-2 border-ink bg-chalk overflow-hidden"
+      className="h-3 w-full rounded-full border border-line-strong bg-surface-soft overflow-hidden"
     >
-      <div className="h-full bg-leaf" style={{ width: `${pct}%` }} />
+      <div className="h-full bg-leaf rounded-full" style={{ width: `${pct}%` }} />
     </div>
   );
 }
@@ -251,51 +252,38 @@ export function ProgressReport() {
   }
 
   return (
-    <main id="main-content" tabIndex={-1} className="min-h-screen bg-chalk text-ink flex flex-col">
-      <header className="border-b-4 border-ink bg-danfo text-ink print:hidden">
-        <div className="mx-auto max-w-4xl px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
-          <Link
-            href="/"
-            className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-chalk px-3 py-1.5 font-mono text-xs font-bold uppercase inline-flex items-center gap-1.5 hover:bg-ink hover:text-danfo"
-          >
-            <span aria-hidden="true">&larr;</span> Map
-          </Link>
-          <div className="flex items-center gap-2 min-w-0">
-            <BrandLogo size={26} variant="dark" className="shrink-0" />
-            <h1 className="font-display text-base sm:text-xl tracking-tight truncate">
-              Progress Report
-            </h1>
-          </div>
-          <SettingsMenu tone="light" />
-        </div>
-      </header>
+    <AppShell active="me">
+      <div className="mx-auto w-full max-w-4xl px-3 sm:px-6 py-4 sm:py-6 flex flex-col gap-5 print:p-0">
+        <MeHubTabs active="report" />
 
-      <div className="mx-auto w-full max-w-4xl px-3 sm:px-6 py-5 flex flex-col gap-5">
         {/* Report Card */}
         <section
           aria-label="Progress summary"
           data-testid="report-card"
-          className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-4 sm:p-6 flex flex-col gap-5"
+          className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 sm:p-6 flex flex-col gap-5 print:border-none"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <AvatarBadge person={pupilPerson} size={60} ring="ink" bg="danfo" mood="happy" still />
               <div className="min-w-0">
-                <p className="font-mono text-xs font-bold uppercase text-ink/70 inline-flex items-center gap-1.5">
+                <p className="text-xs font-bold text-ink/65 inline-flex items-center gap-1.5">
                   <BrandLogo size={18} variant="dark" className="shrink-0" />
-                  <span>{APP_NAME}{today ? ` · ${today}` : ""}</span>
+                  <span>
+                    {APP_NAME}
+                    {today ? ` · ${today}` : ""}
+                  </span>
                 </p>
-                <h2 className="font-display text-xl sm:text-2xl leading-tight truncate">
+                <h1 className="font-display font-black text-xl sm:text-2xl leading-tight truncate">
                   {summary.pupilName}
-                </h2>
-                <p className="font-mono text-xs font-bold">{CLASS_BAND_META[band].track.en}</p>
+                </h1>
+                <p className="text-xs font-bold text-adire">{CLASS_BAND_META[band].track.en}</p>
               </div>
             </div>
 
             <div
               role="group"
               aria-label="Class level shown in report"
-              className="inline-flex flex-wrap rounded-xl border-2 border-ink bg-chalk p-0.5 gap-0.5 print:hidden"
+              className="inline-flex flex-wrap rounded-xl border-2 border-line bg-surface-soft p-0.5 gap-0.5 print:hidden"
             >
               {CLASS_BANDS.map((b) => (
                 <button
@@ -304,8 +292,11 @@ export function ProgressReport() {
                   aria-pressed={band === b}
                   data-testid={`report-band-${b}`}
                   onClick={() => setBand(b)}
-                  className={`min-h-[40px] rounded-lg px-2.5 py-1 font-mono text-xs font-bold cursor-pointer ${band === b ? "bg-ink text-danfo" : "bg-chalk text-ink hover:bg-danfo/30"
-                    }`}
+                  className={`min-h-[40px] rounded-lg px-2.5 py-1 font-display font-extrabold text-xs cursor-pointer ${
+                    band === b
+                      ? "bg-danfo text-ink"
+                      : "text-ink/70 hover:text-ink"
+                  }`}
                 >
                   {CLASS_BAND_META[b].short}
                   {summary.practicedBands.includes(b) && band !== b ? " ·" : ""}
@@ -321,23 +312,23 @@ export function ProgressReport() {
               { label: "Day streak", value: `${summary.streakDays}d` },
               { label: "Stamps earned", value: `${summary.stampsInBand}/${summary.worlds.length}` },
             ].map((s) => (
-              <div key={s.label} className="rounded-xl border-2 border-ink bg-danfo/20 p-3">
-                <dt className="font-mono text-[11px] font-bold uppercase text-ink/75">{s.label}</dt>
-                <dd className="font-display text-2xl">{s.value}</dd>
+              <div key={s.label} className="rounded-2xl border border-line bg-surface-soft p-3.5">
+                <dt className="text-xs font-bold text-ink/65">{s.label}</dt>
+                <dd className="font-display font-black text-2xl mt-0.5">{s.value}</dd>
               </div>
             ))}
           </dl>
 
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <h3 className="font-display text-base sm:text-lg">Mastery by stop</h3>
+              <h2 className="font-display font-extrabold text-base sm:text-lg">Mastery by stop</h2>
               <div className="flex items-center gap-2 font-mono text-xs font-bold">
                 <span>
                   {summary.readinessGrade} · {summary.overallMasteryPct}%
                 </span>
                 <span
                   data-testid="report-verification-tag"
-                  className="rounded-full border-2 border-ink bg-danfo/35 px-2 py-0.5 text-[10px]"
+                  className="rounded-full border border-danfo-lip bg-danfo/30 px-2.5 py-0.5 text-[10px]"
                 >
                   Ref {summary.verificationTag}
                 </span>
@@ -350,12 +341,12 @@ export function ProgressReport() {
                     <span className="truncate">
                       {w.title}
                       {w.stampEarned && (
-                        <span className="ml-2 rounded-full border-2 border-ink bg-leaf text-chalk px-2 py-0.5 font-mono text-[10px] uppercase">
+                        <span className="ml-2 rounded-full bg-leaf text-chalk px-2 py-0.5 text-[10px] font-extrabold">
                           Stamp
                         </span>
                       )}
                     </span>
-                    <span className="font-mono text-xs shrink-0">
+                    <span className="font-mono text-xs text-ink/70 shrink-0">
                       {w.masteryPct}% · {w.practicedTopics}/{w.totalTopics} topics
                     </span>
                   </div>
@@ -365,10 +356,10 @@ export function ProgressReport() {
             </ul>
           </div>
 
-          <div className="flex flex-col gap-2 border-t-2 border-ink/15 pt-4">
-            <h3 className="font-display text-base sm:text-lg">Practise next</h3>
+          <div className="flex flex-col gap-2 border-t-2 border-line pt-4">
+            <h2 className="font-display font-extrabold text-base sm:text-lg">Practise next</h2>
             {summary.weakTopics.length === 0 ? (
-              <p className="text-sm">
+              <p className="text-sm text-ink/75">
                 No missed topics yet at this level. Keep playing one round a day.
               </p>
             ) : (
@@ -376,10 +367,10 @@ export function ProgressReport() {
                 {summary.weakTopics.map((t) => (
                   <li
                     key={`${t.worldId}-${t.topicId}`}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border-2 border-ink/25 px-3 py-2 text-sm"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface-soft px-3.5 py-2.5 text-sm"
                   >
                     <span className="font-bold">
-                      {t.topicLabel} <span className="font-normal text-ink/70">· {t.worldTitle}</span>
+                      {t.topicLabel} <span className="font-normal text-ink/65">· {t.worldTitle}</span>
                     </span>
                     <div className="flex items-center gap-2">
                       <span className="font-mono text-xs font-bold shrink-0">
@@ -387,7 +378,7 @@ export function ProgressReport() {
                       </span>
                       <Link
                         href={`/${t.worldId}?topic=${encodeURIComponent(t.topicId)}`}
-                        className="min-h-[40px] rounded-lg border-2 border-ink bg-danfo text-ink px-2.5 py-1 font-mono text-[11px] font-bold uppercase inline-flex items-center hover:bg-ink hover:text-danfo print:hidden"
+                        className="min-h-[40px] rounded-xl border-2 border-danfo-lip border-b-4 bg-danfo text-ink px-3 py-1 font-display font-extrabold text-xs inline-flex items-center hover:bg-ankara hover:border-ankara-lip print:hidden"
                       >
                         Drill &rarr;
                       </Link>
@@ -403,22 +394,22 @@ export function ProgressReport() {
               type="button"
               data-testid="report-share-btn"
               onClick={handleShare}
-              className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-leaf text-chalk px-4 py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-ink"
+              className="min-h-[44px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-4 py-2 font-display font-extrabold text-xs sm:text-sm cursor-pointer hover:bg-ink"
             >
               Share on WhatsApp
             </button>
             <button
               type="button"
               onClick={() => copyText(buildShareText(summary, getSiteUrl()), "share")}
-              className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink px-4 py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-danfo"
+              className="min-h-[44px] rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface-soft text-ink px-4 py-2 font-display font-extrabold text-xs sm:text-sm cursor-pointer hover:bg-danfo/25"
             >
-              {copied === "share" ? "Copied" : "Copy summary"}
+              {copied === "share" ? "Copied!" : "Copy Summary"}
             </button>
             <button
               type="button"
               data-testid="report-print-btn"
               onClick={() => window.print()}
-              className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink px-4 py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-danfo"
+              className="min-h-[44px] rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface-soft text-ink px-4 py-2 font-display font-extrabold text-xs sm:text-sm cursor-pointer hover:bg-danfo/25"
             >
               Print / Save PDF
             </button>
@@ -429,10 +420,12 @@ export function ProgressReport() {
         <section
           aria-label="Backup and restore"
           data-testid="report-backup"
-          className="rounded-2xl border-2 border-ink border-b-4 bg-adire text-chalk p-4 sm:p-6 flex flex-col gap-4 print:hidden"
+          className="rounded-2xl border-2 border-adire-lip border-b-4 bg-adire text-chalk p-4 sm:p-6 flex flex-col gap-4 print:hidden"
         >
           <div className="flex flex-col gap-1">
-            <h2 className="font-display text-lg sm:text-xl">Move progress to a new phone</h2>
+            <h2 className="font-display font-black text-lg sm:text-xl">
+              Move Progress to a New Phone
+            </h2>
             <p className="text-sm text-chalk/85">
               {APP_NAME} has no accounts. Your progress lives on this device only, so save a
               backup code before changing or resetting your phone.
@@ -444,21 +437,21 @@ export function ProgressReport() {
               type="button"
               data-testid="report-copy-backup"
               onClick={() => copyText(buildBackupCode(progress, pupilDraft), "backup")}
-              className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-4 py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-chalk"
+              className="min-h-[44px] rounded-2xl border-2 border-danfo-lip border-b-4 bg-danfo text-ink px-4 py-2 font-display font-extrabold text-xs sm:text-sm cursor-pointer hover:bg-surface"
             >
-              {copied === "backup" ? "Backup code copied" : "Copy backup code"}
+              {copied === "backup" ? "Backup code copied" : "Copy Backup Code"}
             </button>
             <button
               type="button"
               onClick={handleDownloadBackup}
-              className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink px-4 py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-danfo"
+              className="min-h-[44px] rounded-2xl border-2 border-line-strong border-b-4 bg-surface text-ink px-4 py-2 font-display font-extrabold text-xs sm:text-sm cursor-pointer hover:bg-danfo"
             >
-              Download backup file
+              Download Backup File
             </button>
           </div>
 
-          <div className="flex flex-col gap-2 border-t-2 border-chalk/25 pt-4">
-            <label htmlFor={restoreId} className="font-mono text-xs font-bold uppercase">
+          <div className="flex flex-col gap-2 border-t border-chalk/25 pt-4">
+            <label htmlFor={restoreId} className="text-xs font-extrabold text-danfo">
               Restore from a backup code
             </label>
             <textarea
@@ -472,7 +465,7 @@ export function ProgressReport() {
               }}
               rows={3}
               placeholder="Paste a code starting with SABI2. or SABI1."
-              className="w-full rounded-xl border-2 border-ink bg-chalk text-ink p-3 font-mono text-xs"
+              className="w-full rounded-xl border-2 border-line bg-surface text-ink p-3 font-mono text-xs"
             />
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -480,15 +473,15 @@ export function ProgressReport() {
                 data-testid="report-restore-check"
                 onClick={() => checkRestore(restoreInput)}
                 disabled={!restoreInput.trim()}
-                className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink px-4 py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-danfo disabled:opacity-50 disabled:cursor-not-allowed"
+                className="min-h-[44px] rounded-2xl border-2 border-line-strong border-b-4 bg-surface text-ink px-4 py-2 font-display font-extrabold text-xs sm:text-sm cursor-pointer hover:bg-danfo disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Check code
+                Check Code
               </button>
               <label
                 htmlFor={fileId}
-                className="min-h-[44px] rounded-xl border-2 border-chalk/60 px-4 py-2 font-mono text-xs font-bold uppercase inline-flex items-center cursor-pointer hover:bg-ink/35"
+                className="min-h-[44px] rounded-2xl border-2 border-chalk/50 px-4 py-2 font-display font-extrabold text-xs sm:text-sm inline-flex items-center cursor-pointer hover:bg-ink/35"
               >
-                Or open backup file
+                Or Open Backup File
               </label>
               <input
                 id={fileId}
@@ -502,12 +495,12 @@ export function ProgressReport() {
 
             <div aria-live="polite" className="min-h-[1.5rem]">
               {restore.kind === "invalid" && (
-                <p className="rounded-lg border-2 border-ink bg-chalk text-ink px-3 py-2 text-sm font-bold border-l-8 border-l-laterite">
+                <p className="rounded-xl bg-surface text-ink px-3.5 py-2 text-sm font-bold border-l-8 border-l-laterite">
                   That code is not a valid {APP_NAME} backup. Check it was copied fully.
                 </p>
               )}
               {restore.kind === "confirm" && (
-                <div className="rounded-xl border-2 border-ink bg-chalk text-ink p-3 flex flex-col gap-2">
+                <div className="rounded-2xl bg-surface text-ink p-3.5 flex flex-col gap-2">
                   <p className="text-sm font-bold">
                     Backup found: {restore.solved} questions solved
                     {restore.savedAt ? ` (saved ${restore.savedAt.slice(0, 10)})` : ""}. This
@@ -518,14 +511,14 @@ export function ProgressReport() {
                       type="button"
                       data-testid="report-restore-confirm"
                       onClick={() => applyRestore(restore.code)}
-                      className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-leaf text-chalk px-4 py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-ink"
+                      className="min-h-[44px] rounded-xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-4 py-2 font-display font-extrabold text-xs cursor-pointer hover:bg-ink"
                     >
-                      Restore now
+                      Restore Now
                     </button>
                     <button
                       type="button"
                       onClick={() => setRestore({ kind: "idle" })}
-                      className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink px-4 py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-danfo"
+                      className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft text-ink px-4 py-2 font-display font-extrabold text-xs cursor-pointer hover:bg-danfo/30"
                     >
                       Cancel
                     </button>
@@ -535,7 +528,7 @@ export function ProgressReport() {
               {restore.kind === "done" && (
                 <p
                   data-testid="report-restore-done"
-                  className="rounded-lg border-2 border-ink bg-chalk text-ink px-3 py-2 text-sm font-bold border-t-8 border-t-leaf"
+                  className="rounded-xl bg-surface text-ink px-3.5 py-2 text-sm font-bold border-t-4 border-t-leaf"
                 >
                   Progress restored on this device.
                 </p>
@@ -544,21 +537,21 @@ export function ProgressReport() {
           </div>
         </section>
 
-        {/* Optional Cloud Sync (Supabase · Low-PII Sync Code + PIN) */}
+        {/* Optional Cloud Sync */}
         <section
           aria-label="Optional cloud sync"
           data-testid="cloud-sync-card"
-          className="rounded-2xl border-2 border-ink border-b-4 bg-chalk text-ink p-4 sm:p-6 flex flex-col gap-4 print:hidden"
+          className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface text-ink p-4 sm:p-6 flex flex-col gap-4 print:hidden"
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <span className="inline-block rounded-full border-2 border-ink bg-leaf text-chalk px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase">
+              <span className="inline-block rounded-full bg-leaf text-chalk px-3 py-0.5 text-xs font-extrabold">
                 Optional Cloud Sync · No Email Needed
               </span>
-              <h2 className="font-display text-lg sm:text-xl mt-1">
+              <h2 className="font-display font-black text-lg sm:text-xl mt-1">
                 Sync Progress Across Phones
               </h2>
-              <p className="text-xs sm:text-sm text-ink/80 mt-0.5">
+              <p className="text-xs sm:text-sm text-ink/75 mt-0.5">
                 Save your progress with a private Sync Code and 4-digit PIN. Works 100% offline —
                 sync only when you want to move devices.
               </p>
@@ -568,16 +561,16 @@ export function ProgressReport() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <form
               onSubmit={handleCloudSave}
-              className="rounded-xl border-2 border-ink bg-danfo/20 p-3.5 flex flex-col gap-2.5"
+              className="rounded-2xl border-2 border-line bg-surface-soft p-4 flex flex-col gap-2.5"
             >
               <div className="flex items-center justify-between gap-2">
-                <label htmlFor={cloudCodeId} className="font-mono text-xs font-bold uppercase">
+                <label htmlFor={cloudCodeId} className="text-xs font-extrabold">
                   Your Sync Code
                 </label>
                 <button
                   type="button"
                   onClick={() => copyText(cloudSyncCode, "cloud")}
-                  className="rounded-lg border-2 border-ink bg-chalk px-2 py-0.5 font-mono text-[10px] font-bold uppercase cursor-pointer hover:bg-danfo"
+                  className="rounded-lg border border-line-strong bg-surface px-2.5 py-0.5 text-[11px] font-bold cursor-pointer hover:bg-danfo/30"
                 >
                   {copied === "cloud" ? "Copied" : "Copy"}
                 </button>
@@ -590,9 +583,9 @@ export function ProgressReport() {
                 maxLength={14}
                 value={cloudSyncCode}
                 onChange={(e) => setCloudSyncCode(e.target.value.toUpperCase())}
-                className="min-h-[44px] rounded-xl border-2 border-ink bg-chalk px-3 py-2 font-mono text-sm font-bold uppercase"
+                className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface px-3 py-2 font-mono text-sm font-bold uppercase"
               />
-              <label htmlFor={cloudPinId} className="font-mono text-xs font-bold uppercase">
+              <label htmlFor={cloudPinId} className="text-xs font-extrabold">
                 Protect With PIN (4–12 chars)
               </label>
               <input
@@ -605,13 +598,13 @@ export function ProgressReport() {
                 placeholder="e.g. 2026"
                 value={cloudPin}
                 onChange={(e) => setCloudPin(e.target.value)}
-                className="min-h-[44px] rounded-xl border-2 border-ink bg-chalk px-3 py-2 font-mono text-sm font-bold"
+                className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface px-3 py-2 font-mono text-sm font-bold"
               />
               <button
                 type="submit"
                 disabled={!cloudAvailable || cloudBusy !== "idle"}
                 data-testid="cloud-save-btn"
-                className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-adire text-chalk px-4 py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-ink disabled:opacity-50"
+                className="min-h-[44px] rounded-2xl border-2 border-adire-lip border-b-4 bg-adire text-chalk px-4 py-2 font-display font-extrabold text-sm cursor-pointer hover:bg-ink disabled:opacity-50"
               >
                 {cloudBusy === "saving" ? "Saving..." : "Save to Cloud"}
               </button>
@@ -619,13 +612,13 @@ export function ProgressReport() {
 
             <form
               onSubmit={handleCloudRestore}
-              className="rounded-xl border-2 border-ink bg-chalk p-3.5 flex flex-col gap-2.5 justify-between"
+              className="rounded-2xl border-2 border-line bg-surface-soft p-4 flex flex-col gap-2.5 justify-between"
             >
               <div className="flex flex-col gap-2">
-                <label htmlFor={cloudRestoreId} className="font-mono text-xs font-bold uppercase">
+                <label htmlFor={cloudRestoreId} className="text-xs font-extrabold">
                   Restore From Another Phone
                 </label>
-                <p className="text-xs text-ink/75">
+                <p className="text-xs text-ink/70">
                   Type an existing Sync Code (like SM-XXXX-XXXX) to pull that learner&apos;s saved
                   progress onto this device.
                 </p>
@@ -639,14 +632,14 @@ export function ProgressReport() {
                   placeholder="SM-XXXX-XXXX"
                   value={cloudRestoreCode}
                   onChange={(e) => setCloudRestoreCode(e.target.value.toUpperCase())}
-                  className="min-h-[44px] rounded-xl border-2 border-ink bg-chalk px-3 py-2 font-mono text-sm font-bold uppercase"
+                  className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface px-3 py-2 font-mono text-sm font-bold uppercase"
                 />
               </div>
               <button
                 type="submit"
                 disabled={!cloudAvailable || cloudBusy !== "idle"}
                 data-testid="cloud-restore-btn"
-                className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-leaf text-chalk px-4 py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-ink disabled:opacity-50"
+                className="min-h-[44px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-4 py-2 font-display font-extrabold text-sm cursor-pointer hover:bg-ink disabled:opacity-50"
               >
                 {cloudBusy === "loading" ? "Restoring..." : "Restore From Cloud"}
               </button>
@@ -657,14 +650,15 @@ export function ProgressReport() {
             <p
               role="status"
               data-testid="cloud-sync-status"
-              className={`rounded-xl border-2 border-ink px-3 py-2 text-xs sm:text-sm font-bold ${cloudStatus.kind === "ok" ? "bg-leaf text-chalk" : "bg-laterite text-chalk"
-                }`}
+              className={`rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold ${
+                cloudStatus.kind === "ok" ? "bg-leaf text-chalk" : "bg-laterite text-chalk"
+              }`}
             >
               {cloudStatus.text}
             </p>
           )}
         </section>
       </div>
-    </main>
+    </AppShell>
   );
 }

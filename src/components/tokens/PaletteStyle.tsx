@@ -1,19 +1,27 @@
-import { PALETTE, cssVar, type PaletteKey } from "@/config/palette";
+import {
+  PALETTE,
+  UI_SURFACES,
+  cssVar,
+  uiCssVar,
+  type PaletteKey,
+  type UiSurfaceKey,
+} from "@/config/palette";
 
 /**
- * Server Component that writes every palette token from src/config/palette.ts
- * into :root as --p-* custom properties. globals.css maps them into Tailwind's
- * @theme, and avatar SVG parts reference them as var(--p-*). No hex is
- * duplicated anywhere else.
+ * Server Component that writes every character/brand palette token (--p-*) and
+ * daylight UI surface token (--u-*) from src/config/palette.ts into :root.
  */
 export function PaletteStyle() {
-  const lines = (Object.keys(PALETTE) as PaletteKey[])
-    .map((key) => `  ${cssVar(key)}: ${PALETTE[key]};`)
-    .join("\n");
+  const pLines = (Object.keys(PALETTE) as PaletteKey[]).map(
+    (key) => `  ${cssVar(key)}: ${PALETTE[key]};`,
+  );
+  const uLines = (Object.keys(UI_SURFACES) as UiSurfaceKey[]).map(
+    (key) => `  ${uiCssVar(key)}: ${UI_SURFACES[key]};`,
+  );
 
   return (
     <style href="palette-tokens" precedence="default">
-      {`:root {\n${lines}\n}`}
+      {`:root {\n${[...pLines, ...uLines].join("\n")}\n}`}
     </style>
   );
 }

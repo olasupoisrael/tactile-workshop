@@ -60,3 +60,26 @@ export const cssVar = (key: PaletteKey) => `--p-${key}` as const;
 
 /** `var(--p-ink)` style reference for SVG fill/stroke attributes. */
 export const v = (key: PaletteKey) => `var(--p-${key})` as const;
+
+/**
+ * Daylight UI surface & self-coloured 3D button-lip tokens (approved Duolingo-style UX refresh).
+ * Keeps character & brand PALETTE intact while giving screens an airy white/stone canvas
+ * and tactile colored bottom lips instead of harsh black borders on every box.
+ */
+export const UI_SURFACES = {
+  canvas: "#F7F7F5",
+  surface: "#FFFFFF",
+  surfaceSoft: "#F0EFEA",
+  line: "#E4E1D8",
+  lineStrong: "#CCC7B8",
+  danfoLip: "#C89200",
+  leafLip: "#005932",
+  adireLip: "#172054",
+  ankaraLip: "#B54006",
+  lateriteLip: "#852F1B",
+  inkLip: "#000000",
+} as const;
+
+export type UiSurfaceKey = keyof typeof UI_SURFACES;
+export const uiCssVar = (key: UiSurfaceKey) => `--u-${key}` as const;
+export const uv = (key: UiSurfaceKey) => `var(--u-${key})` as const;

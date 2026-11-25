@@ -1,21 +1,21 @@
 import type { Metadata, Viewport } from "next";
-import { Andika, Bungee, JetBrains_Mono } from "next/font/google";
+import { Andika, JetBrains_Mono, Nunito } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { MotionPrefRoot } from "@/components/motion/MotionControls";
 import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
 import { PaletteStyle } from "@/components/tokens/PaletteStyle";
 import { APP_DESCRIPTION, APP_NAME, APP_TAGLINE } from "@/config/brand";
-import { PALETTE } from "@/config/palette";
+import { UI_SURFACES } from "@/config/palette";
 import { SEO_KEYWORDS, buildSiteJsonLd, getSiteUrl } from "@/config/site";
 import "./globals.css";
 
 const SITE_URL = getSiteUrl();
 
-const bungee = Bungee({
-  variable: "--font-bungee",
+const nunito = Nunito({
+  variable: "--font-nunito",
   subsets: ["latin"],
-  weight: "400",
+  weight: ["700", "800", "900"],
   display: "swap",
 });
 
@@ -89,7 +89,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: PALETTE.danfo,
+  themeColor: UI_SURFACES.surface,
   width: "device-width",
   initialScale: 1,
 };
@@ -103,9 +103,9 @@ export default function RootLayout({
   return (
     <html
       lang="en-NG"
-      className={`${bungee.variable} ${andika.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${nunito.variable} ${andika.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-chalk text-ink font-sans">
+      <body className="min-h-full flex flex-col bg-canvas text-ink font-sans">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

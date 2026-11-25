@@ -499,14 +499,14 @@ export function ExamCbtRunner({
             current && (
               <div
                 data-testid="cbt-active-question"
-                className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-4 sm:p-6 flex flex-col gap-4"
+                className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 sm:p-6 flex flex-col gap-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-lg bg-ink text-danfo px-2.5 py-0.5 font-mono text-xs font-bold uppercase">
+                    <span className="rounded-full bg-adire/10 text-adire px-3 py-0.5 font-display font-extrabold text-xs">
                       Question {idx + 1} of {questions.length}
                     </span>
-                    <span className="font-mono text-xs font-bold text-ink/75">
+                    <span className="font-mono text-xs font-bold text-ink/55">
                       {current.nerdcTag}
                     </span>
                   </div>
@@ -517,15 +517,17 @@ export function ExamCbtRunner({
                     onClick={() =>
                       setFlagged((prev) => ({ ...prev, [idx]: !prev[idx] }))
                     }
-                    className={`min-h-[44px] rounded-xl border-2 border-ink px-3 py-1.5 font-mono text-xs font-bold uppercase cursor-pointer ${
-                      flagged[idx] ? "bg-danfo text-ink" : "bg-chalk text-ink hover:bg-danfo/35"
+                    className={`min-h-[44px] rounded-xl border-2 px-3 py-1.5 font-display font-extrabold text-xs cursor-pointer ${
+                      flagged[idx]
+                        ? "border-danfo-lip bg-danfo text-ink"
+                        : "border-line bg-surface-soft text-ink hover:bg-danfo/25"
                     }`}
                   >
                     {flagged[idx] ? "Flagged" : "Flag for Review"}
                   </button>
                 </div>
 
-                <h2 className="font-display text-lg sm:text-2xl leading-snug">
+                <h2 className="font-display font-extrabold text-lg sm:text-2xl leading-snug">
                   <MathText text={current.prompt[lang]} />
                 </h2>
 
@@ -551,15 +553,17 @@ export function ExamCbtRunner({
                             onClick={() =>
                               setAnswers((prev) => ({ ...prev, [idx]: opt.id }))
                             }
-                            className={`min-h-[54px] rounded-xl border-2 border-b-4 px-4 py-3 text-left font-bold text-base flex items-center gap-3 cursor-pointer ${
+                            className={`min-h-[54px] rounded-2xl border-2 border-b-4 px-4 py-3 text-left font-bold text-base flex items-center gap-3 cursor-pointer ${
                               selected
-                                ? "border-ink bg-adire text-chalk"
-                                : "border-ink bg-chalk text-ink hover:bg-danfo"
+                                ? "border-adire-lip bg-adire text-chalk"
+                                : "border-line border-b-line-strong bg-surface text-ink hover:bg-danfo/15 hover:border-danfo-lip"
                             }`}
                           >
                             <span
-                              className={`w-8 h-8 rounded-lg border-2 border-ink font-mono text-xs font-bold flex items-center justify-center shrink-0 ${
-                                selected ? "bg-danfo text-ink" : "bg-danfo/40 text-ink"
+                              className={`w-8 h-8 rounded-xl border-2 font-mono text-xs font-bold flex items-center justify-center shrink-0 ${
+                                selected
+                                  ? "border-danfo-lip bg-danfo text-ink"
+                                  : "border-line-strong bg-surface-soft text-ink"
                               }`}
                             >
                               {String.fromCharCode(65 + oIdx)}
@@ -680,14 +684,14 @@ export function ExamCbtRunner({
         {/* Question Navigator Grid */}
         <aside
           aria-label="Question navigator"
-          className="rounded-2xl border-2 border-ink border-b-4 bg-chalk p-4 flex flex-col gap-3"
+          className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 flex flex-col gap-3"
         >
           <div className="flex items-center justify-between">
-            <h3 className="font-display text-sm uppercase">Question Grid</h3>
+            <h3 className="font-display font-extrabold text-sm">Question Grid</h3>
             <button
               type="button"
               onClick={onExitToPractice}
-              className="font-mono text-[11px] font-bold underline cursor-pointer"
+              className="text-xs font-bold text-adire underline cursor-pointer"
             >
               Exit CBT
             </button>
@@ -706,12 +710,12 @@ export function ExamCbtRunner({
                   aria-current={isCurrent ? "step" : undefined}
                   className={`min-h-[44px] rounded-xl border-2 font-mono text-xs font-bold cursor-pointer ${
                     isCurrent
-                      ? "border-ink bg-adire text-chalk"
+                      ? "border-adire-lip bg-adire text-chalk"
                       : isFlagged
-                        ? "border-ink border-dashed bg-danfo text-ink"
+                        ? "border-danfo-lip border-dashed bg-danfo text-ink"
                         : isAnswered
-                          ? "border-ink bg-leaf text-chalk"
-                          : "border-ink/40 bg-chalk text-ink hover:bg-danfo/30"
+                          ? "border-leaf-lip bg-leaf text-chalk"
+                          : "border-line bg-surface-soft text-ink hover:bg-danfo/25"
                   }`}
                 >
                   {qIdx + 1}
@@ -719,17 +723,17 @@ export function ExamCbtRunner({
               );
             })}
           </div>
-          <div className="flex flex-wrap gap-2 pt-2 border-t border-ink/15 font-mono text-[10px] font-bold uppercase text-ink/75">
+          <div className="flex flex-wrap gap-2 pt-2 border-t border-line text-[11px] font-bold text-ink/70">
             <span className="inline-flex items-center gap-1">
-              <span className="w-3 h-3 rounded-full bg-leaf border border-ink inline-block" />
+              <span className="w-3 h-3 rounded-full bg-leaf inline-block" />
               Answered
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="w-3 h-3 rounded-full bg-danfo border border-ink border-dashed inline-block" />
+              <span className="w-3 h-3 rounded-full bg-danfo border border-danfo-lip border-dashed inline-block" />
               Flagged
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="w-3 h-3 rounded-full bg-adire border border-ink inline-block" />
+              <span className="w-3 h-3 rounded-full bg-adire inline-block" />
               Active
             </span>
           </div>
