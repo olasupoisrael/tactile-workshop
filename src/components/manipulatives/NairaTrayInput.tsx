@@ -25,6 +25,7 @@ export function NairaTrayInput({
   disabled,
   still,
   feedback,
+  submitLabel,
   onSubmit,
 }: {
   denominations: readonly number[];
@@ -32,6 +33,7 @@ export function NairaTrayInput({
   disabled?: boolean;
   still?: boolean;
   feedback?: InputFeedbackState;
+  submitLabel?: string;
   onSubmit: (totalNaira: number) => void;
 }) {
   const [notes, setNotes] = useState<number[]>([]);
@@ -153,7 +155,7 @@ export function NairaTrayInput({
           data-testid="submit-answer"
           className="min-w-[140px] min-h-[48px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-6 py-2 font-display font-extrabold text-base cursor-pointer disabled:opacity-40 hover:bg-adire hover:border-adire-lip"
         >
-          {lang === "pcm" ? "Pay Fare" : "Check Amount"}
+          {submitLabel ?? (lang === "pcm" ? "Pay Fare" : "Check Amount")}
         </motion.button>
       </div>
     </div>

@@ -29,7 +29,9 @@ import {
   buildHomeworkQuery,
   buildHomeworkReceipt,
   generateHomeworkQuestions,
+  loadLockedHomeworkAttempt,
   parseHomeworkQuery,
+  saveLockedHomeworkAttempt,
   type HomeworkConfig,
   type HomeworkCount,
   type HomeworkTimerMinutes,
@@ -399,17 +401,22 @@ function StudentHomeworkSession({
   const pupilPerson = usePupilPerson();
   const motionEnabled = useMotionEnabled();
   const still = !motionEnabled;
+  const isClient = useSyncExternalStore(noopSubscribe, () => true, () => false);
 
   const questions = useMemo(
     () => generateHomeworkQuestions(cfg, region.id),
     [cfg, region.id],
   );
 
+  const priorLockedAttempt =
+    isClient && !showBuilderReturn ? loadLockedHomeworkAttempt(cfg, pupilPerson.name) : null;
+
   const [idx, setIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<number, string | number>>({});
   const [secondsLeft, setSecondsLeft] = useState(cfg.timerMinutes * 60);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [submitted, setSubmitted] = useState(false);
+  const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
   const [scratchOpen, setScratchOpen] = useState(false);
   const [copiedReceipt, setCopiedReceipt] = useState(false);
   const [cloudSubmitState, setCloudSubmitState] = useState<
@@ -419,9 +426,12 @@ function StudentHomeworkSession({
   const cloudSentRef = useRef(false);
 
   const current = questions[idx];
+  const isFinished = submitted || Boolean(priorLockedAttempt);
+  const answeredCount = Object.keys(answers).length;
+  const saveAnswerLabel = lang === "pcm" ? "Save Am" : "Save Answer";
 
   useEffect(() => {
-    if (submitted) return;
+    if (isFinished) return;
     const id = window.setInterval(() => {
       setElapsedSeconds((e) => e + 1);
       if (cfg.timerMinutes > 0) {
@@ -429,15 +439,22 @@ function StudentHomeworkSession({
       }
     }, 1000);
     return () => window.clearInterval(id);
-  }, [submitted, cfg.timerMinutes]);
+  }, [isFinished, cfg.timerMinutes]);
 
   function finishHomework() {
-    if (recordedRef.current) return;
+    if (recordedRef.current || priorLockedAttempt) return;
     recordedRef.current = true;
+    let correctCount = 0;
+    const missedTopicLabels: string[] = [];
     for (let i = 0; i < questions.length; i++) {
       const q = questions[i]!;
       const ans = answers[i];
       const ok = ans !== undefined && checkProblemAnswer(q, ans);
+      if (ok) {
+        correctCount += 1;
+      } else {
+        missedTopicLabels.push(q.topicLabel.en);
+      }
       recordAttemptOutcome({
         worldId: cfg.worldId,
         band: cfg.band,
@@ -446,15 +463,34 @@ function StudentHomeworkSession({
         solvedEventually: ok,
       });
     }
+    if (!showBuilderReturn) {
+      const built = buildHomeworkReceipt({
+        cfg,
+        pupilName: pupilPerson.name,
+        correctCount,
+        totalCount: questions.length,
+        timeUsedSeconds: elapsedSeconds,
+        missedTopicLabels,
+      });
+      saveLockedHomeworkAttempt(cfg, pupilPerson.name, {
+        receiptCode: built.receiptCode,
+        shareText: built.shareText,
+        correctCount,
+        totalCount: questions.length,
+        elapsedSeconds,
+        submittedAt: new Date().toISOString(),
+      });
+    }
+    setConfirmSubmitOpen(false);
     setSubmitted(true);
   }
 
   useEffect(() => {
-    if (cfg.timerMinutes > 0 && secondsLeft === 0 && !submitted) {
+    if (cfg.timerMinutes > 0 && secondsLeft === 0 && !isFinished) {
       finishHomework();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [secondsLeft, cfg.timerMinutes, submitted]);
+  }, [secondsLeft, cfg.timerMinutes, isFinished]);
 
   const graded = useMemo(() => {
     if (!submitted) return null;
@@ -475,6 +511,24 @@ function StudentHomeworkSession({
     });
     return { rows, correctCount, receipt };
   }, [submitted, questions, answers, cfg, pupilPerson.name, elapsedSeconds]);
+
+  const activeReceiptSummary = graded
+    ? {
+        receiptCode: graded.receipt.receiptCode,
+        shareText: graded.receipt.shareText,
+        correctCount: graded.correctCount,
+        totalCount: graded.rows.length,
+        durationSeconds: elapsedSeconds,
+      }
+    : priorLockedAttempt
+      ? {
+          receiptCode: priorLockedAttempt.receiptCode,
+          shareText: priorLockedAttempt.shareText,
+          correctCount: priorLockedAttempt.correctCount,
+          totalCount: priorLockedAttempt.totalCount,
+          durationSeconds: priorLockedAttempt.elapsedSeconds,
+        }
+      : null;
 
   useEffect(() => {
     if (!submitted || !graded || !cfg.classCode || cloudSentRef.current) return;
@@ -529,7 +583,7 @@ function StudentHomeworkSession({
             </h1>
           </div>
           <div className="flex items-center gap-2">
-            {cfg.timerMinutes > 0 && !submitted && (
+            {cfg.timerMinutes > 0 && !isFinished && (
               <span className="rounded-xl bg-adire text-chalk px-2.5 py-1.5 font-mono text-xs font-bold">
                 {formatClock(secondsLeft)}
               </span>
@@ -540,7 +594,7 @@ function StudentHomeworkSession({
       </header>
 
       <div className="mx-auto max-w-3xl w-full px-3 sm:px-6 py-5 flex flex-col gap-4">
-        {submitted && graded ? (
+        {activeReceiptSummary ? (
           <section
             data-testid="homework-receipt-card"
             className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-5 flex flex-col gap-4"
@@ -550,20 +604,32 @@ function StudentHomeworkSession({
                 <BrandLogo size={40} variant="dark" className="shrink-0 mt-0.5" />
                 <div>
                   <span className="rounded-full bg-leaf text-chalk px-2.5 py-0.5 font-mono text-xs font-bold">
-                    Homework Complete · {graded.receipt.receiptCode}
+                    Homework Complete · {activeReceiptSummary.receiptCode}
                   </span>
                   <h2 className="font-display font-black text-2xl mt-1">
-                    Score: {graded.correctCount} / {graded.rows.length} (
-                    {Math.round((graded.correctCount / Math.max(1, graded.rows.length)) * 100)}%)
+                    Score: {activeReceiptSummary.correctCount} / {activeReceiptSummary.totalCount} (
+                    {Math.round(
+                      (activeReceiptSummary.correctCount /
+                        Math.max(1, activeReceiptSummary.totalCount)) *
+                        100,
+                    )}
+                    %)
                   </h2>
                   <p className="text-xs font-bold text-ink/70">
-                    Student: {pupilPerson.name} · Set {cfg.seed} · Time {formatClock(elapsedSeconds)}
+                    Student: {pupilPerson.name} · Set {cfg.seed} · Time{" "}
+                    {formatClock(activeReceiptSummary.durationSeconds)}
                   </p>
                 </div>
               </div>
+              <span
+                data-testid="homework-strict-lock-badge"
+                className="rounded-full border border-danfo-lip bg-danfo/25 text-ink px-3 py-1 text-[11px] font-extrabold"
+              >
+                1 attempt recorded · Answers hidden
+              </span>
             </div>
 
-            {cfg.classCode && (
+            {cfg.classCode && submitted && (
               <div
                 data-testid="homework-cloud-sync-status"
                 className={`rounded-xl px-3.5 py-2.5 text-xs font-bold ${
@@ -583,12 +649,12 @@ function StudentHomeworkSession({
             )}
 
             <pre className="rounded-2xl border-2 border-line bg-surface-soft p-3.5 font-mono text-xs whitespace-pre-wrap">
-              {graded.receipt.shareText}
+              {activeReceiptSummary.shareText}
             </pre>
 
             <div className="flex flex-wrap gap-2">
               <a
-                href={buildWhatsAppUrl(graded.receipt.shareText)}
+                href={buildWhatsAppUrl(activeReceiptSummary.shareText)}
                 target="_blank"
                 rel="noopener noreferrer"
                 data-testid="homework-send-receipt"
@@ -600,7 +666,7 @@ function StudentHomeworkSession({
                 type="button"
                 onClick={async () => {
                   try {
-                    await navigator.clipboard.writeText(graded.receipt.shareText);
+                    await navigator.clipboard.writeText(activeReceiptSummary.shareText);
                     setCopiedReceipt(true);
                     window.setTimeout(() => setCopiedReceipt(false), 2000);
                   } catch {}
@@ -614,6 +680,39 @@ function StudentHomeworkSession({
         ) : (
           current && (
             <>
+              {/* Compact Question Jump Strip */}
+              <nav
+                aria-label="Assignment questions"
+                className="flex flex-wrap gap-1.5"
+              >
+                {questions.map((_, qIdx) => {
+                  const isCurrent = qIdx === idx;
+                  const isAnswered = answers[qIdx] !== undefined;
+                  return (
+                    <button
+                      key={qIdx}
+                      type="button"
+                      data-testid={`hw-jump-${qIdx}`}
+                      aria-label={`Question ${qIdx + 1}${isAnswered ? ", answered" : ""}`}
+                      aria-current={isCurrent ? "step" : undefined}
+                      onClick={() => {
+                        setConfirmSubmitOpen(false);
+                        setIdx(qIdx);
+                      }}
+                      className={`min-w-[36px] min-h-[36px] rounded-xl border-2 px-2 font-mono text-xs font-bold cursor-pointer touch-manipulation ${
+                        isCurrent
+                          ? "border-adire-lip bg-adire text-chalk"
+                          : isAnswered
+                            ? "border-leaf-lip bg-leaf/15 text-ink"
+                            : "border-line bg-surface text-ink/70 hover:text-ink"
+                      }`}
+                    >
+                      {qIdx + 1}
+                    </button>
+                  );
+                })}
+              </nav>
+
               <section
                 data-testid="homework-student-card"
                 className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 sm:p-6 flex flex-col gap-4"
@@ -641,6 +740,18 @@ function StudentHomeworkSession({
                 </h2>
 
                 {current.diagram && <VisualDiagram diagram={current.diagram} lang={lang} />}
+
+                {answers[idx] !== undefined && current.interaction.kind !== "choice" && (
+                  <div
+                    data-testid="hw-saved-answer-pill"
+                    className="rounded-xl border-2 border-leaf-lip bg-leaf/15 px-3 py-2 font-mono text-xs font-bold text-ink"
+                  >
+                    Saved response: {String(answers[idx])}
+                    {current.interaction.kind === "keypad" && current.interaction.unit
+                      ? ` ${current.interaction.unit}`
+                      : ""}
+                  </div>
+                )}
 
                 <div>
                   {current.interaction.kind === "choice" && (
@@ -689,6 +800,18 @@ function StudentHomeworkSession({
                       allowFraction={current.interaction.allowFraction}
                       lang={lang}
                       still={still}
+                      initialValue={answers[idx] !== undefined ? String(answers[idx]) : ""}
+                      submitLabel={saveAnswerLabel}
+                      onDraftChange={(val) =>
+                        setAnswers((prev) => {
+                          if (!val) {
+                            const next = { ...prev };
+                            delete next[idx];
+                            return next;
+                          }
+                          return { ...prev, [idx]: val };
+                        })
+                      }
                       onSubmit={(val) => setAnswers((prev) => ({ ...prev, [idx]: val }))}
                     />
                   )}
@@ -699,6 +822,7 @@ function StudentHomeworkSession({
                       denominations={current.interaction.denominations}
                       lang={lang}
                       still={still}
+                      submitLabel={saveAnswerLabel}
                       onSubmit={(val) => setAnswers((prev) => ({ ...prev, [idx]: val }))}
                     />
                   )}
@@ -711,6 +835,7 @@ function StudentHomeworkSession({
                       itemLabel={current.interaction.itemLabel}
                       lang={lang}
                       still={still}
+                      submitLabel={saveAnswerLabel}
                       onSubmit={(val) => setAnswers((prev) => ({ ...prev, [idx]: val }))}
                     />
                   )}
@@ -729,6 +854,7 @@ function StudentHomeworkSession({
                       unit={current.interaction.unit}
                       lang={lang}
                       still={still}
+                      submitLabel={saveAnswerLabel}
                       onSubmit={(val) => setAnswers((prev) => ({ ...prev, [idx]: val }))}
                     />
                   )}
@@ -739,16 +865,53 @@ function StudentHomeworkSession({
                       bits={current.interaction.bits}
                       lang={lang}
                       still={still}
+                      submitLabel={saveAnswerLabel}
                       onSubmit={(val) => setAnswers((prev) => ({ ...prev, [idx]: val }))}
                     />
                   )}
                 </div>
 
+                {confirmSubmitOpen && (
+                  <div
+                    role="alertdialog"
+                    aria-label="Confirm homework submission"
+                    data-testid="hw-confirm-submit-dialog"
+                    className="rounded-2xl border-2 border-danfo-lip bg-danfo/20 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="text-xs font-bold text-ink">
+                      {answeredCount < questions.length
+                        ? `You answered ${answeredCount} of ${questions.length} questions (${questions.length - answeredCount} unanswered). `
+                        : `All ${questions.length} questions answered. `}
+                      Only 1 submission is allowed and answers stay hidden.
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setConfirmSubmitOpen(false)}
+                        className="min-h-[40px] rounded-xl border-2 border-line-strong bg-surface px-3 py-1.5 font-display font-extrabold text-xs cursor-pointer"
+                      >
+                        Review
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="hw-confirm-submit-btn"
+                        onClick={finishHomework}
+                        className="min-h-[40px] rounded-xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-4 py-1.5 font-display font-extrabold text-xs cursor-pointer"
+                      >
+                        Confirm Submit
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 <div className="flex items-center justify-between gap-2 border-t-2 border-line pt-3">
                   <button
                     type="button"
                     disabled={idx === 0}
-                    onClick={() => setIdx((i) => Math.max(0, i - 1))}
+                    onClick={() => {
+                      setConfirmSubmitOpen(false);
+                      setIdx((i) => Math.max(0, i - 1));
+                    }}
                     className="min-h-[44px] rounded-2xl border-2 border-line bg-surface-soft text-ink px-4 py-2 font-display font-extrabold text-xs sm:text-sm cursor-pointer disabled:opacity-40"
                   >
                     &larr; Previous
@@ -758,7 +921,10 @@ function StudentHomeworkSession({
                     <button
                       type="button"
                       data-testid="hw-next-btn"
-                      onClick={() => setIdx((i) => i + 1)}
+                      onClick={() => {
+                        setConfirmSubmitOpen(false);
+                        setIdx((i) => i + 1);
+                      }}
                       className="min-h-[44px] rounded-2xl border-2 border-danfo-lip border-b-4 bg-danfo text-ink px-5 py-2 font-display font-extrabold text-xs sm:text-sm cursor-pointer"
                     >
                       Next &rarr;
@@ -767,10 +933,10 @@ function StudentHomeworkSession({
                     <button
                       type="button"
                       data-testid="hw-submit-btn"
-                      onClick={finishHomework}
+                      onClick={() => setConfirmSubmitOpen(true)}
                       className="min-h-[44px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-5 py-2 font-display font-extrabold text-xs sm:text-sm cursor-pointer"
                     >
-                      Submit Homework
+                      Submit Homework ({answeredCount}/{questions.length})
                     </button>
                   )}
                 </div>

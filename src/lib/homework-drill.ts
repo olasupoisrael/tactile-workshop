@@ -173,3 +173,63 @@ export function buildHomeworkReceipt(params: {
   }
   return { receiptCode, shareText: lines.join("\n") };
 }
+
+export type LockedHomeworkAttempt = {
+  receiptCode: string;
+  shareText: string;
+  correctCount: number;
+  totalCount: number;
+  elapsedSeconds: number;
+  submittedAt: string;
+};
+
+const HW_LOCK_STORAGE_KEY = "sabimaths:hw-submissions:v1";
+
+export function buildHomeworkLockId(cfg: HomeworkConfig, pupilName: string): string {
+  const cleanName = pupilName.trim().toLowerCase() || "pupil";
+  return [
+    cleanName,
+    cfg.worldId,
+    cfg.band,
+    cfg.topicId ?? "mix",
+    cfg.seed,
+    cfg.count,
+  ].join(":");
+}
+
+export function loadLockedHomeworkAttempt(
+  cfg: HomeworkConfig,
+  pupilName: string,
+): LockedHomeworkAttempt | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(HW_LOCK_STORAGE_KEY);
+    if (!raw) return null;
+    const map = JSON.parse(raw) as Record<string, LockedHomeworkAttempt>;
+    const entry = map[buildHomeworkLockId(cfg, pupilName)];
+    if (!entry || typeof entry.receiptCode !== "string") return null;
+    return entry;
+  } catch {
+    return null;
+  }
+}
+
+export function saveLockedHomeworkAttempt(
+  cfg: HomeworkConfig,
+  pupilName: string,
+  attempt: LockedHomeworkAttempt,
+): void {
+  if (typeof window === "undefined") return;
+  try {
+    const raw = window.localStorage.getItem(HW_LOCK_STORAGE_KEY);
+    const map = raw ? (JSON.parse(raw) as Record<string, LockedHomeworkAttempt>) : {};
+    map[buildHomeworkLockId(cfg, pupilName)] = attempt;
+    const keys = Object.keys(map);
+    if (keys.length > 60) {
+      delete map[keys[0]!];
+    }
+    window.localStorage.setItem(HW_LOCK_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage quota errors
+  }
+}

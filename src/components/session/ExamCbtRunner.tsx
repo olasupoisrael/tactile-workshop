@@ -853,6 +853,18 @@ export function ExamCbtRunner({
                       allowFraction={current.interaction.allowFraction}
                       lang={lang}
                       still={still}
+                      initialValue={answers[idx] !== undefined ? String(answers[idx]) : ""}
+                      submitLabel={lang === "pcm" ? "Save Am" : "Save Answer"}
+                      onDraftChange={(val) =>
+                        setAnswers((prev) => {
+                          if (!val) {
+                            const next = { ...prev };
+                            delete next[idx];
+                            return next;
+                          }
+                          return { ...prev, [idx]: val };
+                        })
+                      }
                       onSubmit={(val) => setAnswers((prev) => ({ ...prev, [idx]: val }))}
                     />
                   )}
@@ -863,6 +875,7 @@ export function ExamCbtRunner({
                       denominations={current.interaction.denominations}
                       lang={lang}
                       still={still}
+                      submitLabel={lang === "pcm" ? "Save Am" : "Save Answer"}
                       onSubmit={(val) => setAnswers((prev) => ({ ...prev, [idx]: val }))}
                     />
                   )}
@@ -875,6 +888,7 @@ export function ExamCbtRunner({
                       itemLabel={current.interaction.itemLabel}
                       lang={lang}
                       still={still}
+                      submitLabel={lang === "pcm" ? "Save Am" : "Save Answer"}
                       onSubmit={(val) => setAnswers((prev) => ({ ...prev, [idx]: val }))}
                     />
                   )}
@@ -893,6 +907,7 @@ export function ExamCbtRunner({
                       unit={current.interaction.unit}
                       lang={lang}
                       still={still}
+                      submitLabel={lang === "pcm" ? "Save Am" : "Save Answer"}
                       onSubmit={(val) => setAnswers((prev) => ({ ...prev, [idx]: val }))}
                     />
                   )}
@@ -903,6 +918,7 @@ export function ExamCbtRunner({
                       bits={current.interaction.bits}
                       lang={lang}
                       still={still}
+                      submitLabel={lang === "pcm" ? "Save Am" : "Save Answer"}
                       onSubmit={(val) => setAnswers((prev) => ({ ...prev, [idx]: val }))}
                     />
                   )}

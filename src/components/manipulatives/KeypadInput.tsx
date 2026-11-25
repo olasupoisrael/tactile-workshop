@@ -21,6 +21,9 @@ export function KeypadInput({
   disabled,
   still,
   feedback,
+  initialValue = "",
+  submitLabel,
+  onDraftChange,
   onSubmit,
 }: {
   unit?: string;
@@ -31,24 +34,32 @@ export function KeypadInput({
   disabled?: boolean;
   still?: boolean;
   feedback?: InputFeedbackState;
+  initialValue?: string;
+  submitLabel?: string;
+  onDraftChange?: (value: string) => void;
   onSubmit: (value: string) => void;
 }) {
   const inputId = useId();
-  const [value, setValue] = useState("");
+  const [value, setValue] = useState(initialValue);
   const { scope, status, reduced, containerToneClass } = useManipulativeFeedback(
     feedback,
     still,
   );
 
+  function commitDraft(next: string) {
+    setValue(next);
+    onDraftChange?.(next.trim());
+  }
+
   function appendChar(ch: string) {
     if (disabled || value.length >= 12) return;
     if (ch === "-" && allowNegative) {
-      setValue((prev) => (prev.startsWith("-") ? prev.slice(1) : `-${prev}`));
+      commitDraft(value.startsWith("-") ? value.slice(1) : `-${value}`);
       return;
     }
     if (ch === "." && (!allowDecimal || value.includes("."))) return;
     if (ch === "/" && (!allowFraction || value.includes("/") || value.length === 0)) return;
-    setValue((prev) => `${prev}${ch}`);
+    commitDraft(`${value}${ch}`);
   }
 
   function handleFormSubmit(e: React.FormEvent) {
@@ -83,7 +94,7 @@ export function KeypadInput({
           aria-invalid={status === "wrong"}
           onChange={(e) => {
             const raw = e.target.value.replace(/[^0-9./-]/g, "");
-            setValue(raw.slice(0, 12));
+            commitDraft(raw.slice(0, 12));
           }}
           placeholder={lang === "pcm" ? "Type answer" : "Enter answer"}
           aria-label={unit ? `Answer input in ${unit}` : "Answer input"}
@@ -117,7 +128,7 @@ export function KeypadInput({
         <motion.button
           type="button"
           disabled={disabled || value.length === 0}
-          onClick={() => setValue("")}
+          onClick={() => commitDraft("")}
           aria-label="Clear answer"
           whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
           transition={SPRINGS.snap}
@@ -140,7 +151,7 @@ export function KeypadInput({
         <motion.button
           type="button"
           disabled={disabled || value.length === 0}
-          onClick={() => setValue((prev) => prev.slice(0, -1))}
+          onClick={() => commitDraft(value.slice(0, -1))}
           aria-label="Delete last character"
           whileTap={reduced ? undefined : { scale: 0.94, y: 1 }}
           transition={SPRINGS.snap}
@@ -206,7 +217,7 @@ export function KeypadInput({
           data-testid="submit-answer"
           className="w-full sm:w-auto min-w-[140px] min-h-[48px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-6 py-2.5 font-display font-extrabold text-base cursor-pointer disabled:opacity-40 hover:bg-adire hover:border-adire-lip"
         >
-          {lang === "pcm" ? "Check Am" : "Check Answer"}
+          {submitLabel ?? (lang === "pcm" ? "Check Am" : "Check Answer")}
         </motion.button>
       </div>
     </form>
