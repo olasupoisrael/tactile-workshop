@@ -346,7 +346,7 @@ export function generateWorkshopProblems(
         shape: "rectangle",
         labels: [`${l} m`, `${w} m`],
       },
-      interaction: { kind: "keypad", answer: String(area), unit: "m^2" },
+      interaction: { kind: "keypad", answer: String(area), unit: "m²" },
       displayAnswer: `${area} m²`,
     };
   };
@@ -437,7 +437,7 @@ export function generateWorkshopProblems(
         en: `Multiply all three dimensions: ${l} × ${w} × ${h}.`,
         pcm: `Multiply all three numbers: ${l} × ${w} × ${h}.`,
       },
-      interaction: { kind: "keypad", answer: String(vol), unit: "m^3" },
+      interaction: { kind: "keypad", answer: String(vol), unit: "m³" },
       displayAnswer: `${vol} m³`,
     };
   };
@@ -688,7 +688,7 @@ export function generateWorkshopProblems(
         shape: "cylinder",
         labels: [`r = ${r} cm`, `h = ${h} cm`],
       },
-      interaction: { kind: "keypad", answer: String(vol), unit: "cm^3" },
+      interaction: { kind: "keypad", answer: String(vol), unit: "cm³" },
       displayAnswer: `${vol} cm³`,
     };
   };
@@ -1062,7 +1062,7 @@ export function generateWorkshopProblems(
       interaction: {
         kind: "keypad",
         answer: String(c.ans),
-        unit: isArea ? "cm^2" : "cm",
+        unit: isArea ? "cm²" : "cm",
       },
       displayAnswer: `${c.ans} ${isArea ? "cm²" : "cm"}`,
     };
@@ -1270,7 +1270,7 @@ export function generateWorkshopProblems(
           rightForce: `${pull} N`,
           accelLabel: "a = ? m/s²",
         },
-        interaction: { kind: "keypad", answer: String(a), unit: "m/s^2" },
+        interaction: { kind: "keypad", answer: String(a), unit: "m/s²" },
         displayAnswer: `${a} m/s²`,
       };
     }

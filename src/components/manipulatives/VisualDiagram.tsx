@@ -2,6 +2,7 @@
 // Flat editorial SVG diagrams and visual scaffolds aligned with CAST palette tokens.
 "use client";
 
+import { MathText } from "@/components/math/MathText";
 import { v } from "@/config/palette";
 import { describeVisualDiagram } from "@/lib/diagram-a11y";
 import type { VisualDiagramSpec } from "@/lib/curriculum/types";
@@ -1222,7 +1223,7 @@ export function VisualDiagram({
 
           {diagram.note && (
             <div className="rounded-xl border border-danfo-lip bg-danfo/25 px-3 py-1.5 font-mono text-xs font-bold text-ink">
-              {diagram.note}
+              <MathText text={diagram.note} />
             </div>
           )}
         </div>
