@@ -3,7 +3,8 @@
 // share one Android phone with separate avatars, class tracks, streaks, and mastery.
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
 import { SPRINGS } from "@/config/motion";
@@ -18,7 +19,10 @@ import {
 } from "@/lib/profiles-storage";
 import { CLASS_BANDS, CLASS_BAND_META, type ClassBand } from "@/lib/progress-storage";
 import { buildPersonSpec } from "@/lib/pupil-storage";
-import { useRegionPack } from "@/lib/region-packs";
+
+const subscribeNoop = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
 
 const SKIN_BG_CLASS: Record<Skin, string> = {
   1: "bg-skin1",
@@ -36,8 +40,8 @@ export function ProfileSwitcherModal({
   open: boolean;
   onClose: () => void;
 }) {
+  const isClient = useSyncExternalStore(subscribeNoop, getClientSnapshot, getServerSnapshot);
   const store = useProfilesStore();
-  const region = useRegionPack();
   const motionEnabled = useMotionEnabled();
   const still = !motionEnabled;
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -73,7 +77,9 @@ export function ProfileSwitcherModal({
     onClose();
   }
 
-  return (
+  if (!isClient) return null;
+
+  return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div
@@ -170,7 +176,7 @@ export function ProfileSwitcherModal({
                             )}
                           </div>
                           <div className="text-xs font-bold text-ink/70 truncate">
-                            {region.bandTrackLabel[profile.progress.classBand]}
+                            {bandMeta.track.en}
                           </div>
                           <div className="font-mono text-[11px] font-bold text-ink/60">
                             {profile.progress.totalSolved} solved · {profile.progress.streakDays}d streak
@@ -334,6 +340,7 @@ export function ProfileSwitcherModal({
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }

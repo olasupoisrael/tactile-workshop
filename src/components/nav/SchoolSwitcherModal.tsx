@@ -3,7 +3,8 @@
 // slip across age tracks or syllabus tiers accidentally.
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
 import { SPRINGS } from "@/config/motion";
@@ -455,6 +456,10 @@ function SchoolSwitcherContent({
   );
 }
 
+const subscribeNoop = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
+
 export function SchoolSwitcherModal({
   open,
   currentBand,
@@ -462,7 +467,10 @@ export function SchoolSwitcherModal({
   onClose,
   onSelect,
 }: SchoolSwitcherModalProps) {
-  return (
+  const isClient = useSyncExternalStore(subscribeNoop, getClientSnapshot, getServerSnapshot);
+  if (!isClient) return null;
+
+  return createPortal(
     <AnimatePresence>
       {open && (
         <SchoolSwitcherContent
@@ -473,6 +481,7 @@ export function SchoolSwitcherModal({
           onSelect={onSelect}
         />
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }

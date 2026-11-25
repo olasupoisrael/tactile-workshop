@@ -3,7 +3,8 @@
 // intuition, KaTeX formula, worked example, watch-out tip, and read-aloud.
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { MathFormula, MathText } from "@/components/math/MathText";
 import { SPRINGS } from "@/config/motion";
@@ -11,6 +12,10 @@ import type { ConceptPrimer } from "@/lib/curriculum/concept-primers";
 import type { Language, UiLanguage } from "@/lib/language-prefs";
 import { speakText, stopSpeech } from "@/lib/speech-prefs";
 import { UI_COPY } from "@/lib/ui-copy";
+
+const subscribeNoop = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
 
 export function ConceptPrimerModal({
   open,
@@ -27,6 +32,7 @@ export function ConceptPrimerModal({
   still: boolean;
   onClose: () => void;
 }) {
+  const isClient = useSyncExternalStore(subscribeNoop, getClientSnapshot, getServerSnapshot);
   const copy = UI_COPY[uiLang];
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const [speaking, setSpeaking] = useState(false);
@@ -65,7 +71,9 @@ export function ConceptPrimerModal({
     speakText(script, { uiLang, onEnd: () => setSpeaking(false) });
   }
 
-  return (
+  if (!isClient) return null;
+
+  return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div
@@ -205,6 +213,7 @@ export function ConceptPrimerModal({
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }

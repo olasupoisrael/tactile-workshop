@@ -23,12 +23,6 @@ import {
 } from "@/lib/progress-share";
 import { switchLearnerProfile, useProfilesStore } from "@/lib/profiles-storage";
 import { buildPersonSpec, usePupilPerson } from "@/lib/pupil-storage";
-import {
-  REGION_PACKS,
-  REGION_PACK_IDS,
-  setRegionPackId,
-  useRegionPackId,
-} from "@/lib/region-packs";
 import { saveRolePrefs, setUserRole, useRolePrefs } from "@/lib/role-prefs";
 
 export function ParentHubView() {
@@ -36,7 +30,6 @@ export function ParentHubView() {
   const pupilPerson = usePupilPerson();
   const profilesStore = useProfilesStore();
   const rolePrefs = useRolePrefs();
-  const regionPackId = useRegionPackId();
   const todayIso = useTodayIsoDate();
 
   const [profilesModalOpen, setProfilesModalOpen] = useState(false);
@@ -248,96 +241,61 @@ export function ParentHubView() {
           </div>
         </section>
 
-        {/* Parent Lock PIN & Regional Currency */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <form
-            onSubmit={handleSavePin}
-            className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 sm:p-5 flex flex-col gap-3"
-          >
-            <div>
-              <h2 className="font-display font-black text-base text-ink">
-                Shared-Phone Parent Lock{" "}
-                {rolePrefs.parentPin ? "(Active)" : "(Optional)"}
-              </h2>
-              <p className="text-xs text-ink/70 mt-0.5">
-                Set a 4-digit PIN so children in Student Mode cannot open Parent or Teacher settings without your PIN.
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <label htmlFor={pinId} className="sr-only">
-                4-digit Parent PIN
-              </label>
-              <input
-                id={pinId}
-                name="parent-lock-pin"
-                data-testid="parent-pin-input"
-                type="password"
-                inputMode="numeric"
-                maxLength={4}
-                value={pinInput}
-                onChange={(e) => {
-                  setPinInput(e.target.value.replace(/\D/g, "").slice(0, 4));
-                  setPinMessage(null);
-                }}
-                placeholder="4-digit PIN (e.g. 2580)"
-                className="flex-1 min-w-0 min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 font-mono text-sm font-bold"
-              />
-              <button
-                type="submit"
-                data-testid="parent-pin-save-btn"
-                className="min-h-[44px] rounded-xl border-2 border-adire-lip border-b-4 bg-adire text-chalk px-4 py-2 font-display font-extrabold text-xs cursor-pointer"
-              >
-                Save PIN
-              </button>
-              {rolePrefs.parentPin && (
-                <button
-                  type="button"
-                  onClick={handleClearPin}
-                  className="min-h-[44px] rounded-xl border border-line-strong bg-surface-soft text-ink px-3 py-2 font-display font-bold text-xs cursor-pointer"
-                >
-                  Clear
-                </button>
-              )}
-            </div>
-
+        {/* Shared-Phone Parent Lock PIN */}
+        <form
+          onSubmit={handleSavePin}
+          className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        >
+          <div className="min-w-0 flex-1">
+            <h2 className="font-display font-black text-base text-ink">
+              Shared-Phone Parent Lock{" "}
+              {rolePrefs.parentPin ? "(Active)" : "(Optional)"}
+            </h2>
+            <p className="text-xs text-ink/70 mt-0.5">
+              Set a 4-digit PIN so children in Student Mode cannot open Parent or Teacher settings without your PIN.
+            </p>
             {pinMessage && (
-              <p className="text-xs font-bold text-leaf">{pinMessage}</p>
+              <p className="text-xs font-bold text-leaf mt-1">{pinMessage}</p>
             )}
-          </form>
+          </div>
 
-          <section className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 sm:p-5 flex flex-col gap-3">
-            <div>
-              <h2 className="font-display font-black text-base text-ink">
-                Curriculum &amp; Currency Pack
-              </h2>
-              <p className="text-xs text-ink/70 mt-0.5">
-                Adapts money questions and exam labels for your home country.
-              </p>
-            </div>
-            <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Region pack">
-              {REGION_PACK_IDS.map((id) => {
-                const pack = REGION_PACKS[id];
-                const active = regionPackId === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setRegionPackId(id)}
-                    className={`min-h-[42px] rounded-xl border-2 px-2.5 py-1.5 text-left font-display font-extrabold text-xs cursor-pointer ${
-                      active
-                        ? "border-adire-lip bg-adire text-chalk"
-                        : "border-line bg-surface-soft text-ink hover:border-line-strong"
-                    }`}
-                  >
-                    {pack.label} ({pack.currencySymbol})
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-        </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <label htmlFor={pinId} className="sr-only">
+              4-digit Parent PIN
+            </label>
+            <input
+              id={pinId}
+              name="parent-lock-pin"
+              data-testid="parent-pin-input"
+              type="password"
+              inputMode="numeric"
+              maxLength={4}
+              value={pinInput}
+              onChange={(e) => {
+                setPinInput(e.target.value.replace(/\D/g, "").slice(0, 4));
+                setPinMessage(null);
+              }}
+              placeholder="4-digit PIN"
+              className="w-36 min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 font-mono text-sm font-bold"
+            />
+            <button
+              type="submit"
+              data-testid="parent-pin-save-btn"
+              className="min-h-[44px] rounded-xl border-2 border-adire-lip border-b-4 bg-adire text-chalk px-4 py-2 font-display font-extrabold text-xs cursor-pointer"
+            >
+              Save PIN
+            </button>
+            {rolePrefs.parentPin && (
+              <button
+                type="button"
+                onClick={handleClearPin}
+                className="min-h-[44px] rounded-xl border border-line-strong bg-surface-soft text-ink px-3 py-2 font-display font-bold text-xs cursor-pointer"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+        </form>
       </div>
 
       {profilesModalOpen && (
