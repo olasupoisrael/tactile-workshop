@@ -158,14 +158,21 @@ describe("FeedbackSheet, SessionProgressBar, RoundScorecard & Manipulatives", ()
     expect(html).toContain("Fix-it round cleared");
   });
 
-  it("renders AdaptiveWorldSession safely with SettingsMenu and full-body Avatar only inside session-cast-stage", () => {
+  it("renders AdaptiveWorldSession with sticky lesson bar and Exam Hall in Pre-Exam Lobby before timer starts", () => {
     const html = renderToStaticMarkup(
       createElement(AdaptiveWorldSession, { worldId: "motor-park" }),
     );
     expect(html).toContain('data-testid="active-problem-card"');
-    expect(html).toContain('data-testid="session-cast-stage"');
+    expect(html).toContain('data-testid="lesson-bottom-bar"');
     expect(html).toContain('aria-label="Settings"');
     expect(html).not.toMatch(/welcome|great job|awesome/i);
+
+    const examLobbyHtml = renderToStaticMarkup(
+      createElement(AdaptiveWorldSession, { worldId: "exam-hall" }),
+    );
+    expect(examLobbyHtml).toContain('data-testid="cbt-pre-exam-lobby"');
+    expect(examLobbyHtml).toContain('data-testid="cbt-start-exam-btn"');
+    expect(examLobbyHtml).not.toContain('data-testid="cbt-timer"');
   });
 
   it("enforces >=44px tap targets across all 5 manipulatives", () => {

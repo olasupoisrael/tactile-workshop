@@ -1,21 +1,33 @@
 // src/components/nav/AppShell.tsx
-// Persistent Duolingo-style navigation shell:
-// - Desktop (lg+): fixed 240px left rail with Sabi Slash wordmark + 5 primary destinations + Guide & Settings
-// - Mobile (<lg): clean sticky top bar + fixed 5-tab bottom bar (Learn, Daily, Exams, Me, Teachers)
+// Role-aware persistent navigation shell:
+// - Learner Mode (default): Clean 4-tab student navigation (Learn, Daily, Exams, Me) — zero adult clutter
+// - Parent / Guardian Mode: Dedicated family & readiness workspace (/parent, Child's Path, Sync, Avatar)
+// - Teacher Studio Mode: Dedicated classroom, WhatsApp drill & printable worksheet workspace
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
 import { BrandLogo } from "@/components/brand/BrandLogo";
+import { AdultGateModal } from "@/components/nav/AdultGateModal";
 import { SettingsMenu } from "@/components/nav/SettingsMenu";
 import { APP_NAME } from "@/config/brand";
 import { useLanguage } from "@/lib/language-prefs";
 import { useProgress } from "@/lib/progress-storage";
 import { usePupilPerson } from "@/lib/pupil-storage";
+import { setUserRole, useRolePrefs, type UserRole } from "@/lib/role-prefs";
 
-export type AppNavKey = "learn" | "daily" | "exams" | "me" | "teachers" | "guide";
+export type AppNavKey =
+  | "learn"
+  | "daily"
+  | "exams"
+  | "me"
+  | "parent"
+  | "teachers"
+  | "drill"
+  | "worksheet"
+  | "guide";
 
 function PathIcon({ className = "w-5 h-5" }: { className?: string }) {
   return (
@@ -55,6 +67,17 @@ function UserStarIcon({ className = "w-5 h-5" }: { className?: string }) {
   );
 }
 
+function FamilyShieldIcon({ className = "w-5 h-5" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="9" cy="7.5" r="3" />
+      <circle cx="16.5" cy="9" r="2.3" />
+      <path d="M3.5 19a5.5 5.5 0 0 1 11 0" />
+      <path d="M14 19a4.5 4.5 0 0 1 7 0" />
+    </svg>
+  );
+}
+
 function BoardTeacherIcon({ className = "w-5 h-5" }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -74,16 +97,13 @@ function CompassGuideIcon({ className = "w-5 h-5" }: { className?: string }) {
 }
 
 function inferActiveKey(pathname: string): AppNavKey {
+  if (pathname.startsWith("/parent")) return "parent";
   if (pathname.startsWith("/daily")) return "daily";
   if (pathname.startsWith("/exam-hall") || pathname.startsWith("/diagnostic")) return "exams";
   if (pathname.startsWith("/pupil") || pathname.startsWith("/report")) return "me";
-  if (
-    pathname.startsWith("/classroom") ||
-    pathname.startsWith("/drill") ||
-    pathname.startsWith("/worksheet")
-  ) {
-    return "teachers";
-  }
+  if (pathname.startsWith("/drill")) return "drill";
+  if (pathname.startsWith("/worksheet")) return "worksheet";
+  if (pathname.startsWith("/classroom")) return "teachers";
   if (pathname.startsWith("/guide")) return "guide";
   return "learn";
 }
@@ -104,9 +124,23 @@ export function AppShell({
   const lang = useLanguage();
   const progress = useProgress();
   const pupilPerson = usePupilPerson();
+  const rolePrefs = useRolePrefs();
   const isPcm = lang === "pcm";
+  const [gateTarget, setGateTarget] = useState<UserRole | null>(null);
 
-  const navItems: Array<{
+  const onTeacherRoute =
+    pathname.startsWith("/classroom") ||
+    pathname.startsWith("/drill") ||
+    pathname.startsWith("/worksheet");
+  const onParentRoute = pathname.startsWith("/parent");
+
+  const effectiveMode: UserRole = onParentRoute
+    ? "parent"
+    : onTeacherRoute
+      ? "teacher"
+      : rolePrefs.role;
+
+  const learnerNavItems: Array<{
     key: AppNavKey;
     href: string;
     label: string;
@@ -129,7 +163,7 @@ export function AppShell({
     },
     {
       key: "exams",
-      href: "/exam-hall?mode=cbt",
+      href: "/exam-hall",
       label: isPcm ? "Exam CBT" : "Mock Exams",
       shortLabel: "Exams",
       icon: <ShieldExamIcon />,
@@ -141,37 +175,151 @@ export function AppShell({
       shortLabel: "Me",
       icon: <UserStarIcon />,
     },
+  ];
+
+  const parentNavItems: Array<{
+    key: AppNavKey;
+    href: string;
+    label: string;
+    shortLabel: string;
+    icon: ReactNode;
+  }> = [
+    {
+      key: "parent",
+      href: "/parent",
+      label: "Parent & Family Hub",
+      shortLabel: "Family",
+      icon: <FamilyShieldIcon />,
+    },
+    {
+      key: "me",
+      href: "/report",
+      label: "Report & Cloud Sync",
+      shortLabel: "Report",
+      icon: <UserStarIcon />,
+    },
+    {
+      key: "learn",
+      href: "/",
+      label: "Child's Path",
+      shortLabel: "Path",
+      icon: <PathIcon />,
+    },
     {
       key: "teachers",
-      href: "/classroom",
-      label: isPcm ? "Teachers" : "Teachers & Print",
-      shortLabel: "Teachers",
+      href: "/worksheet",
+      label: "Print Worksheets",
+      shortLabel: "Print",
       icon: <BoardTeacherIcon />,
     },
   ];
 
+  const teacherNavItems: Array<{
+    key: AppNavKey;
+    href: string;
+    label: string;
+    shortLabel: string;
+    icon: ReactNode;
+  }> = [
+    {
+      key: "teachers",
+      href: "/classroom",
+      label: "Live Classrooms",
+      shortLabel: "Classes",
+      icon: <BoardTeacherIcon />,
+    },
+    {
+      key: "drill",
+      href: "/drill",
+      label: "WhatsApp Drills",
+      shortLabel: "Drills",
+      icon: <BoltCalendarIcon />,
+    },
+    {
+      key: "worksheet",
+      href: "/worksheet",
+      label: "Printable Worksheets",
+      shortLabel: "Sheets",
+      icon: <ShieldExamIcon />,
+    },
+    {
+      key: "learn",
+      href: "/",
+      label: "Preview Student Path",
+      shortLabel: "Student",
+      icon: <PathIcon />,
+    },
+  ];
+
+  const navItems =
+    effectiveMode === "parent"
+      ? parentNavItems
+      : effectiveMode === "teacher"
+        ? teacherNavItems
+        : learnerNavItems;
+
+  function navigateTo(dest: string) {
+    if (typeof window !== "undefined" && window.location.pathname !== dest) {
+      window.location.assign(dest);
+    }
+  }
+
+  function requestAdultWorkspace(target: "parent" | "teacher") {
+    if (effectiveMode === "learner" && rolePrefs.parentPin.length === 4) {
+      setGateTarget(target);
+      return;
+    }
+    setUserRole(target);
+    navigateTo(target === "parent" ? "/parent" : "/classroom");
+  }
+
   return (
     <div className="min-h-screen bg-canvas text-ink flex flex-col lg:flex-row">
-      {/* Desktop Left Sidebar (Duolingo-style clean persistent rail) */}
+      {/* Desktop Left Sidebar */}
       <aside
         aria-label="Primary navigation"
         data-testid="app-left-rail"
         className="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:justify-between lg:sticky lg:top-0 lg:h-screen bg-surface border-r-2 border-line px-4 py-5 print:hidden"
       >
-        <div className="flex flex-col gap-6">
-          <Link
-            href="/"
-            className="flex items-center gap-2.5 px-2 py-1 rounded-xl focus-visible:outline-2 focus-visible:outline-adire"
-          >
-            <BrandLogo size={36} variant="dark" className="shrink-0" />
-            <span className="font-display font-black text-2xl tracking-tight text-ink">
-              {APP_NAME}
-            </span>
-          </Link>
+        <div className="flex flex-col gap-5">
+          <div className="flex items-center justify-between gap-2 px-2">
+            <Link
+              href={effectiveMode === "parent" ? "/parent" : effectiveMode === "teacher" ? "/classroom" : "/"}
+              className="flex items-center gap-2.5 py-1 rounded-xl focus-visible:outline-2 focus-visible:outline-adire"
+            >
+              <BrandLogo size={36} variant="dark" className="shrink-0" />
+              <span className="font-display font-black text-2xl tracking-tight text-ink">
+                {APP_NAME}
+              </span>
+            </Link>
+          </div>
+
+          {effectiveMode !== "learner" && (
+            <div className="rounded-xl border border-adire-lip bg-adire/10 px-3 py-2 flex items-center justify-between gap-2">
+              <span className="font-display font-extrabold text-xs text-adire">
+                {effectiveMode === "parent" ? "Parent Mode" : "Teacher Studio"}
+              </span>
+              <button
+                type="button"
+                data-testid="switch-to-learner-btn"
+                onClick={() => {
+                  setUserRole("learner");
+                  navigateTo("/");
+                }}
+                className="rounded-lg bg-adire text-chalk px-2.5 py-1 font-display font-extrabold text-[11px] cursor-pointer hover:bg-ink"
+              >
+                Student View
+              </button>
+            </div>
+          )}
 
           <nav className="flex flex-col gap-1.5">
             {navItems.map((item) => {
-              const isActive = current === item.key;
+              const isActive =
+                current === item.key ||
+                (effectiveMode === "teacher" &&
+                  item.key === "teachers" &&
+                  current === "teachers");
               return (
                 <Link
                   key={item.key}
@@ -193,7 +341,7 @@ export function AppShell({
           </nav>
         </div>
 
-        <div className="flex flex-col gap-2.5 pt-4 border-t-2 border-line">
+        <div className="flex flex-col gap-2 pt-4 border-t-2 border-line">
           <Link
             href="/pupil"
             prefetch={false}
@@ -205,10 +353,31 @@ export function AppShell({
                 {pupilPerson.name}
               </div>
               <div className="text-[11px] font-bold text-ink/65">
-                {progress.streakDays}d streak · Customise
+                {progress.streakDays}d streak · Avatar
               </div>
             </div>
           </Link>
+
+          {effectiveMode === "learner" && (
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                data-testid="rail-parent-btn"
+                onClick={() => requestAdultWorkspace("parent")}
+                className="min-h-[36px] rounded-xl border border-line bg-surface-soft px-2.5 py-1 font-display font-bold text-[11px] text-ink/75 cursor-pointer hover:border-line-strong hover:text-ink"
+              >
+                Parents
+              </button>
+              <button
+                type="button"
+                data-testid="rail-teacher-btn"
+                onClick={() => requestAdultWorkspace("teacher")}
+                className="min-h-[36px] rounded-xl border border-line bg-surface-soft px-2.5 py-1 font-display font-bold text-[11px] text-ink/75 cursor-pointer hover:border-line-strong hover:text-ink"
+              >
+                Teachers
+              </button>
+            </div>
+          )}
 
           <div className="flex items-center justify-between gap-2">
             <Link
@@ -240,15 +409,32 @@ export function AppShell({
               <div className="min-w-0 flex items-center gap-1.5">{topSlot}</div>
             ) : (
               <span className="font-display font-black text-lg tracking-tight truncate">
-                {APP_NAME}
+                {effectiveMode === "parent"
+                  ? "Parent Hub"
+                  : effectiveMode === "teacher"
+                    ? "Teacher Studio"
+                    : APP_NAME}
               </span>
             )}
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            <span className="rounded-full bg-danfo/25 px-2.5 py-1 font-display font-extrabold text-xs text-ink">
-              {progress.streakDays}d
-            </span>
+            {effectiveMode !== "learner" ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setUserRole("learner");
+                  navigateTo("/");
+                }}
+                className="min-h-[34px] rounded-full bg-adire text-chalk px-3 py-1 font-display font-extrabold text-xs cursor-pointer"
+              >
+                Student View
+              </button>
+            ) : (
+              <span className="rounded-full bg-danfo/25 px-2.5 py-1 font-display font-extrabold text-xs text-ink">
+                {progress.streakDays}d
+              </span>
+            )}
             <Link
               href="/pupil"
               prefetch={false}
@@ -280,11 +466,11 @@ export function AppShell({
         )}
       </div>
 
-      {/* Mobile Persistent 5-Tab Bottom Navigation Bar */}
+      {/* Mobile Persistent 4-Tab Bottom Navigation Bar */}
       <nav
         aria-label="Mobile bottom navigation"
         data-testid="app-bottom-nav"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface border-t-2 border-line px-1.5 pt-1 pb-[max(0.35rem,env(safe-area-inset-bottom))] grid grid-cols-5 gap-1 print:hidden"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface border-t-2 border-line px-2 pt-1 pb-[max(0.35rem,env(safe-area-inset-bottom))] grid grid-cols-4 gap-1 print:hidden"
       >
         {navItems.map((item) => {
           const isActive = current === item.key;
@@ -307,6 +493,21 @@ export function AppShell({
           );
         })}
       </nav>
+
+      {gateTarget && (
+        <AdultGateModal
+          open={Boolean(gateTarget)}
+          expectedPin={rolePrefs.parentPin}
+          destinationLabel={gateTarget === "parent" ? "Parent Hub" : "Teacher Studio"}
+          onClose={() => setGateTarget(null)}
+          onUnlock={() => {
+            const target = gateTarget;
+            setGateTarget(null);
+            setUserRole(target);
+            navigateTo(target === "parent" ? "/parent" : "/classroom");
+          }}
+        />
+      )}
     </div>
   );
 }

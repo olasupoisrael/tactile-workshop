@@ -23,13 +23,26 @@ export type AudioPreference = "on" | "off";
 export const AUTO_READ_STORAGE_KEY = "cast.autoread.v0";
 export type AutoReadPreference = "auto" | "on" | "off";
 
+export const VOICE_ACCENT_STORAGE_KEY = "cast.voice-accent.v1";
+export const VOICE_ACCENTS = ["ng", "gb", "us"] as const;
+export type VoiceAccent = (typeof VOICE_ACCENTS)[number];
+
+export const VOICE_ACCENT_LABELS: Record<VoiceAccent, string> = {
+  ng: "Nigerian",
+  gb: "British (UK)",
+  us: "American (US)",
+};
+
 const AUDIO_CHANGE_EVENT = "cast:audio-change";
 const AUTO_READ_CHANGE_EVENT = "cast:autoread-change";
+const VOICE_ACCENT_CHANGE_EVENT = "cast:voice-accent-change";
 
 let cachedRaw: string | null | undefined;
 let cachedPref: AudioPreference = "off";
 let cachedAutoReadRaw: string | null | undefined;
 let cachedAutoReadPref: AutoReadPreference = "auto";
+let cachedAccentRaw: string | null | undefined;
+let cachedAccent: VoiceAccent = "ng";
 
 export function parseAudioPreference(raw: string | null): AudioPreference {
   return raw === "on" ? "on" : "off";
@@ -155,6 +168,55 @@ export function useAutoReadPreference(): AutoReadPreference {
   );
 }
 
+export function parseVoiceAccent(raw: string | null): VoiceAccent {
+  if (raw === "ng" || raw === "gb" || raw === "us") return raw;
+  return "ng";
+}
+
+function readAccentSnapshot(): VoiceAccent {
+  if (typeof window === "undefined") return "ng";
+  try {
+    const raw = window.localStorage.getItem(VOICE_ACCENT_STORAGE_KEY);
+    if (raw === cachedAccentRaw) return cachedAccent;
+    cachedAccentRaw = raw;
+    cachedAccent = parseVoiceAccent(raw);
+    return cachedAccent;
+  } catch {
+    return cachedAccent;
+  }
+}
+
+function subscribeAccent(callback: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === null || e.key === VOICE_ACCENT_STORAGE_KEY) callback();
+  };
+  const onLocal = () => callback();
+  window.addEventListener("storage", onStorage);
+  window.addEventListener(VOICE_ACCENT_CHANGE_EVENT, onLocal);
+  return () => {
+    window.removeEventListener("storage", onStorage);
+    window.removeEventListener(VOICE_ACCENT_CHANGE_EVENT, onLocal);
+  };
+}
+
+export function setVoiceAccent(accent: VoiceAccent): void {
+  cachedAccentRaw = accent;
+  cachedAccent = accent;
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.setItem(VOICE_ACCENT_STORAGE_KEY, accent);
+    } catch {
+      // Ignore storage quota errors.
+    }
+    window.dispatchEvent(new Event(VOICE_ACCENT_CHANGE_EVENT));
+  }
+}
+
+export function useVoiceAccent(): VoiceAccent {
+  return useSyncExternalStore(subscribeAccent, readAccentSnapshot, () => "ng");
+}
+
 /** Formats currency, units, fractions, and math glyphs into natural spoken Nigerian English. */
 export function formatSpeechText(raw: string): string {
   return raw
@@ -236,9 +298,131 @@ export function stopSpeech(): void {
   }
 }
 
+let voicesPrewarmed = false;
+
+function ensureVoicesPrewarmed(): SpeechSynthesisVoice[] {
+  if (!isSpeechSupported()) return [];
+  try {
+    const list = window.speechSynthesis.getVoices();
+    if (!voicesPrewarmed && typeof window.speechSynthesis.addEventListener === "function") {
+      voicesPrewarmed = true;
+      window.speechSynthesis.addEventListener("voiceschanged", () => {
+        try {
+          window.speechSynthesis.getVoices();
+        } catch {
+          // Ignore browser voice enumeration errors.
+        }
+      });
+    }
+    return list;
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Ranks available native OS / browser neural voices at $0 API cost:
+ * prioritizes Natural / Online / Google / Enhanced neural voices over legacy robotic
+ * SAPI5 voices, while honoring Nigerian (en-NG / dialect), British (en-GB), or American (en-US).
+ */
+export function pickBestSpeechVoice(
+  voices: readonly SpeechSynthesisVoice[],
+  uiLang: UiLanguage | undefined,
+  accent: VoiceAccent,
+): { voice: SpeechSynthesisVoice | null; fallbackLang: string } {
+  const fallbackLang =
+    uiLang === "yo" && accent === "ng"
+      ? "yo-NG"
+      : uiLang === "ha" && accent === "ng"
+        ? "ha-NG"
+        : uiLang === "ig" && accent === "ng"
+          ? "ig-NG"
+          : accent === "gb"
+            ? "en-GB"
+            : accent === "us"
+              ? "en-US"
+              : "en-NG";
+
+  if (voices.length === 0) {
+    return { voice: null, fallbackLang };
+  }
+
+  const dialectPrefix =
+    accent === "ng"
+      ? uiLang === "yo"
+        ? "yo"
+        : uiLang === "ha"
+          ? "ha"
+          : uiLang === "ig"
+            ? "ig"
+            : null
+      : null;
+
+  let best: SpeechSynthesisVoice | null = null;
+  let bestScore = -999;
+
+  for (const v of voices) {
+    const langTag = (v.lang || "").toLowerCase().replace("_", "-");
+    const name = (v.name || "").toLowerCase();
+
+    let regionScore = -100;
+    if (dialectPrefix && langTag.startsWith(dialectPrefix)) {
+      regionScore = 130;
+    } else if (accent === "ng") {
+      if (langTag === "en-ng") regionScore = 110;
+      else if (langTag === "en-gh" || langTag === "en-ke" || langTag === "en-za") regionScore = 75;
+      else if (langTag === "en-gb") regionScore = 55;
+      else if (langTag.startsWith("en")) regionScore = 25;
+    } else if (accent === "gb") {
+      if (langTag === "en-gb") regionScore = 110;
+      else if (langTag === "en-ie" || langTag === "en-au" || langTag === "en-nz") regionScore = 60;
+      else if (langTag.startsWith("en")) regionScore = 25;
+    } else {
+      if (langTag === "en-us") regionScore = 110;
+      else if (langTag === "en-ca") regionScore = 60;
+      else if (langTag.startsWith("en")) regionScore = 25;
+    }
+
+    if (regionScore < 0) continue;
+
+    let qualityScore = 0;
+    if (name.includes("natural") || name.includes("neural")) qualityScore += 45;
+    if (name.includes("online")) qualityScore += 25;
+    if (name.includes("google") || name.includes("enhanced") || name.includes("premium")) {
+      qualityScore += 30;
+    }
+    if (
+      name.includes("abeo") ||
+      name.includes("ezinne") ||
+      name.includes("sonia") ||
+      name.includes("ryan") ||
+      name.includes("libby") ||
+      name.includes("aria") ||
+      name.includes("jenny") ||
+      name.includes("guy") ||
+      name.includes("daniel") ||
+      name.includes("samantha") ||
+      name.includes("moira")
+    ) {
+      qualityScore += 20;
+    }
+    if (name.includes("desktop") || name.includes("espeak")) {
+      qualityScore -= 25;
+    }
+
+    const total = regionScore + qualityScore;
+    if (total > bestScore) {
+      bestScore = total;
+      best = v;
+    }
+  }
+
+  return { voice: best, fallbackLang };
+}
+
 export function speakText(
   text: string,
-  options?: { uiLang?: UiLanguage; onEnd?: () => void },
+  options?: { uiLang?: UiLanguage; accent?: VoiceAccent; onEnd?: () => void },
 ): void {
   stopCastVoiceClip();
   if (!isSpeechSupported() || typeof SpeechSynthesisUtterance === "undefined") {
@@ -254,22 +438,19 @@ export function speakText(
       return;
     }
 
+    const activeAccent = options?.accent ?? readAccentSnapshot();
     const utterance = new SpeechSynthesisUtterance(cleaned);
-    utterance.rate = 0.94;
+    utterance.rate = activeAccent === "ng" ? 0.94 : 0.96;
     utterance.pitch = 1;
 
-    const voices = window.speechSynthesis.getVoices();
-    const targetPrefix = options?.uiLang === "ha" ? "ha" : options?.uiLang === "yo" ? "yo" : options?.uiLang === "ig" ? "ig" : "en";
-    const matchedVoice =
-      voices.find((v) => v.lang.toLowerCase() === "en-ng") ??
-      voices.find((v) => v.lang.toLowerCase().startsWith(targetPrefix)) ??
-      voices.find((v) => v.lang.toLowerCase().startsWith("en"));
+    const voices = ensureVoicesPrewarmed();
+    const { voice, fallbackLang } = pickBestSpeechVoice(voices, options?.uiLang, activeAccent);
 
-    if (matchedVoice) {
-      utterance.voice = matchedVoice;
-      utterance.lang = matchedVoice.lang;
+    if (voice) {
+      utterance.voice = voice;
+      utterance.lang = voice.lang;
     } else {
-      utterance.lang = "en-NG";
+      utterance.lang = fallbackLang;
     }
 
     if (options?.onEnd) {
@@ -283,11 +464,24 @@ export function speakText(
   }
 }
 
+export function previewVoiceAccent(accent: VoiceAccent, uiLang: UiLanguage = "en"): void {
+  const sample =
+    accent === "ng"
+      ? uiLang === "pcm"
+        ? "How far! Three squared plus four squared na twenty-five."
+        : "Hello learner! Three squared plus four squared equals twenty-five."
+      : accent === "gb"
+        ? "Ready to practise? Three squared plus four squared equals twenty-five."
+        : "Ready to practice? Three squared plus four squared equals twenty-five.";
+  speakText(sample, { uiLang, accent });
+}
+
 /**
- * Speaks a cast guide line using the pre-recorded native Nigerian neural MP3 clip
- * when available (en / pcm), falling back cleanly to Web Speech synthesis for
- * Hausa/Yoruba/Igbo or uncached offline playback. Optionally chains `extraText`
- * (e.g., worked solution steps) right after the host voice clip finishes.
+ * Speaks a cast guide line:
+ * - When accent is "ng" (default Nigerian), plays the pre-recorded native Nigerian neural MP3 clip
+ *   when available, falling back cleanly to ranked OS speech for Hausa/Yoruba/Igbo or offline.
+ * - When the learner explicitly selects British ("gb") or American ("us") accent for clarity,
+ *   speaks directly with the ranked British/American neural voice.
  */
 export function speakCastLine(
   hostId: NamedPersonId | (string & {}),
@@ -303,7 +497,9 @@ export function speakCastLine(
   const token = ++castSpeechSeq;
   const line = getCastLine(hostId, kind, uiLang, seed);
   const extra = options?.extraText?.trim() ?? "";
-  const clipUrl = getVoiceClipUrl(hostId, kind, uiLang, seed);
+  const activeAccent = readAccentSnapshot();
+  const clipUrl =
+    activeAccent === "ng" ? getVoiceClipUrl(hostId, kind, uiLang, seed) : null;
 
   const finishIfCurrent = () => {
     if (token !== castSpeechSeq) return;

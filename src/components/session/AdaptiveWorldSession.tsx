@@ -7,10 +7,9 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { AnimatePresence, animate, motion } from "motion/react";
-import { Avatar } from "@/components/avatar/Avatar";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
 import { PEOPLE } from "@/components/avatar/people";
-import type { Mood, Pose } from "@/components/avatar/pivots";
+import type { Mood } from "@/components/avatar/pivots";
 import { BalanceScaleInput } from "@/components/manipulatives/BalanceScaleInput";
 import { BinarySwitchInput } from "@/components/manipulatives/BinarySwitchInput";
 import { FractionTrayInput } from "@/components/manipulatives/FractionTrayInput";
@@ -24,7 +23,6 @@ import { SettingsMenu } from "@/components/nav/SettingsMenu";
 import { SPRINGS } from "@/config/motion";
 import type { Token } from "@/config/palette";
 import { trackLearningEvent } from "@/lib/analytics";
-import { getCastLine } from "@/lib/cast-voice";
 import {
   WORLD_META_MAP,
   checkProblemAnswer,
@@ -52,7 +50,6 @@ import {
   getWorldTitleForUi,
 } from "@/lib/ui-copy";
 import {
-  CLASS_BANDS,
   CLASS_BAND_META,
   completeSession,
   getRecommendedNextWorld,
@@ -61,7 +58,6 @@ import {
   isPrimaryBand,
   masteryKey,
   recordAttemptOutcome,
-  setClassBand,
   setSecondaryFocus,
   switchSchoolPortal,
   useProgress,
@@ -109,17 +105,6 @@ const WORLD_BASE_SEED: Record<WorldId, number> = {
   tailor: 7741,
   clinic: 8863,
   "exam-hall": 6637,
-};
-
-const STAGE_BG: Record<WorldId, string> = {
-  "motor-park": "bg-danfo/30 text-ink",
-  market: "bg-laterite text-chalk",
-  football: "bg-leaf text-chalk",
-  workshop: "bg-ankara/30 text-ink",
-  "solar-lab": "bg-adire text-chalk",
-  tailor: "bg-ankara/30 text-ink",
-  clinic: "bg-leaf text-chalk",
-  "exam-hall": "bg-adire text-chalk",
 };
 
 const WORLD_ACCENT_TOKEN: Record<WorldId, Token> = {
@@ -369,17 +354,15 @@ export function AdaptiveWorldSession({ worldId }: { worldId: WorldId }) {
   const rawTopic = params.get("topic")?.trim() || undefined;
   const requestedTopic =
     rawTopic && /^[a-z0-9-]{2,40}$/i.test(rawTopic) ? rawTopic : undefined;
-  const initialCbtMode = worldId === "exam-hall" && params.get("mode") === "cbt";
   const focusKey = progress.classBand === "sss" ? progress.secondaryFocus : "all";
   return (
     <WorldSessionRunner
-      key={`${worldId}:${progress.classBand}:${focusKey}:${requestedTopic ?? "all"}:${initialCbtMode ? "cbt" : "prac"}`}
+      key={`${worldId}:${progress.classBand}:${focusKey}:${requestedTopic ?? "all"}`}
       worldId={worldId}
       band={progress.classBand}
       secondaryFocus={progress.secondaryFocus}
       progress={progress}
       requestedTopic={requestedTopic}
-      initialCbtMode={initialCbtMode}
     />
   );
 }
@@ -390,14 +373,12 @@ function WorldSessionRunner({
   secondaryFocus,
   progress,
   requestedTopic,
-  initialCbtMode,
 }: {
   worldId: WorldId;
   band: ClassBand;
   secondaryFocus: SecondaryFocus;
   progress: ProgressState;
   requestedTopic?: string;
-  initialCbtMode?: boolean;
 }) {
   const lang = useLanguage();
   const uiLang = useUiLanguage();
@@ -413,8 +394,10 @@ function WorldSessionRunner({
   const bandMeta = CLASS_BAND_META[band];
   const isPrimary = isPrimaryBand(band);
 
+  const isExamHall = worldId === "exam-hall";
   const [switcherOpen, setSwitcherOpen] = useState(false);
-  const [cbtMode, setCbtMode] = useState(Boolean(initialCbtMode));
+  const [cbtActive, setCbtActive] = useState(false);
+  const [cbtExitNonce, setCbtExitNonce] = useState(0);
   const [conceptOpen, setConceptOpen] = useState(false);
   const [formulaPeekOpen, setFormulaPeekOpen] = useState(false);
   const [scratchpadOpen, setScratchpadOpen] = useState(false);
@@ -704,21 +687,11 @@ function WorldSessionRunner({
     completedSessionRef.current = -1;
   }
 
-  let hostPose: Pose = "idle";
   let hostMood: Mood = "neutral";
-  let pupilPose: Pose = "idle";
-  let pupilMood: Mood = "neutral";
-
   if (sessionDone || qState === "solved") {
-    hostPose = "cheer";
     hostMood = "happy";
-    pupilPose = "jump";
-    pupilMood = "happy";
   } else if (qState === "missed-once" || qState === "showing-working") {
-    hostPose = "think";
     hostMood = "determined";
-    pupilPose = "oops";
-    pupilMood = "worried";
   }
 
   const nextRec = getRecommendedNextWorld(progress);
@@ -783,7 +756,7 @@ function WorldSessionRunner({
 
   // Auto-read each new question aloud for P1-3 early readers (or any class when Auto-Read is On)
   useEffect(() => {
-    if (!autoReadActive || !currentProblem || sessionDone || sheetOpen || cbtMode) {
+    if (!autoReadActive || !currentProblem || sessionDone || sheetOpen || isExamHall) {
       return;
     }
     const script = buildProblemSpeechScript(currentProblem, lang);
@@ -793,7 +766,7 @@ function WorldSessionRunner({
     return () => {
       window.clearTimeout(timer);
     };
-  }, [autoReadActive, cbtMode, currentProblem, lang, sessionDone, sheetOpen, uiLang]);
+  }, [autoReadActive, currentProblem, isExamHall, lang, sessionDone, sheetOpen, uiLang]);
 
   function handleToggleProblemSpeech() {
     if (!currentProblem) return;
@@ -823,7 +796,7 @@ function WorldSessionRunner({
   // Desktop keyboard shortcuts: 1-4 / A-D select choices, H toggles Hint, F toggles Quick Rule,
   // Enter submits the selected choice or advances when FeedbackSheet is open.
   useEffect(() => {
-    if (sessionDone || cbtMode || switcherOpen || conceptOpen) return;
+    if (sessionDone || isExamHall || switcherOpen || conceptOpen) return;
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -885,9 +858,9 @@ function WorldSessionRunner({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     activePrimer,
-    cbtMode,
     conceptOpen,
     currentProblem,
+    isExamHall,
     qState,
     selectedChoiceId,
     sessionDone,
@@ -897,7 +870,7 @@ function WorldSessionRunner({
   ]);
 
   const showStickyActionBar =
-    !(worldId === "exam-hall" && cbtMode) &&
+    !isExamHall &&
     !sessionDone &&
     Boolean(currentProblem) &&
     !sheetOpen &&
@@ -916,24 +889,37 @@ function WorldSessionRunner({
             : ""
       }`}
     >
-      {/* Calm Duolingo Full-Focus Lesson Header */}
+      {/* Calm Full-Focus Lesson / Exam Header */}
       <header className="sticky top-0 z-20 border-b-2 border-line bg-surface text-ink">
         <div className="mx-auto max-w-5xl px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2.5 sm:gap-4">
-          <Link
-            href="/"
-            aria-label={copy.backToMap}
-            className="min-h-[44px] min-w-[44px] shrink-0 rounded-xl border-2 border-line bg-surface-soft text-ink px-2.5 sm:px-3.5 py-1.5 font-display font-extrabold text-sm inline-flex items-center justify-center gap-1.5 hover:border-line-strong hover:bg-danfo/20"
-          >
-            <CloseXIcon className="w-4 h-4" />
-            <span className="hidden sm:inline truncate max-w-[140px]">
-              {displayWorldTitle}
-            </span>
-          </Link>
+          {isExamHall && cbtActive ? (
+            <button
+              type="button"
+              aria-label="Exit timed exam"
+              data-testid="cbt-header-exit-btn"
+              onClick={() => setCbtExitNonce((n) => n + 1)}
+              className="min-h-[44px] min-w-[44px] shrink-0 rounded-xl border-2 border-line bg-surface-soft text-ink px-2.5 sm:px-3.5 py-1.5 font-display font-extrabold text-sm inline-flex items-center justify-center gap-1.5 cursor-pointer hover:border-laterite-lip hover:bg-laterite/15"
+            >
+              <CloseXIcon className="w-4 h-4" />
+              <span className="hidden sm:inline">Exit Exam</span>
+            </button>
+          ) : (
+            <Link
+              href="/"
+              aria-label={copy.backToMap}
+              className="min-h-[44px] min-w-[44px] shrink-0 rounded-xl border-2 border-line bg-surface-soft text-ink px-2.5 sm:px-3.5 py-1.5 font-display font-extrabold text-sm inline-flex items-center justify-center gap-1.5 hover:border-line-strong hover:bg-danfo/20"
+            >
+              <CloseXIcon className="w-4 h-4" />
+              <span className="hidden sm:inline truncate max-w-[140px]">
+                {displayWorldTitle}
+              </span>
+            </Link>
+          )}
 
           <div className="flex-1 min-w-0 max-w-xl">
-            {worldId === "exam-hall" && cbtMode ? (
+            {isExamHall ? (
               <div className="text-center font-display font-extrabold text-sm sm:text-base truncate">
-                {displayWorldTitle} · Timed CBT
+                {displayWorldTitle} · {cbtActive ? "Timed Exam in Progress" : "Mock Exams & Placement"}
               </div>
             ) : (
               <SessionProgressBar
@@ -950,91 +936,31 @@ function WorldSessionRunner({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              data-testid="open-school-switcher"
-              onClick={() => setSwitcherOpen(true)}
-              className={`min-h-[44px] rounded-xl border-2 px-2.5 sm:px-3 py-1 font-display font-extrabold text-xs cursor-pointer ${
-                isPrimary
-                  ? "border-danfo-lip bg-danfo/25 text-ink hover:bg-danfo/45"
-                  : "border-adire-lip bg-adire text-chalk hover:bg-ink"
-              }`}
-            >
-              {bandMeta.short}
-              {band === "sss" && secondaryFocus !== "all"
-                ? ` · ${secondaryFocus === "further" ? "FM" : "Core"}`
-                : ""}
-            </button>
+            {!cbtActive && (
+              <button
+                type="button"
+                data-testid="open-school-switcher"
+                onClick={() => setSwitcherOpen(true)}
+                className={`min-h-[44px] rounded-xl border-2 px-2.5 sm:px-3 py-1 font-display font-extrabold text-xs cursor-pointer ${
+                  isPrimary
+                    ? "border-danfo-lip bg-danfo/25 text-ink hover:bg-danfo/45"
+                    : "border-adire-lip bg-adire text-chalk hover:bg-ink"
+                }`}
+              >
+                {bandMeta.short}
+                {band === "sss" && secondaryFocus !== "all"
+                  ? ` · ${secondaryFocus === "further" ? "FM" : "Core"}`
+                  : ""}
+              </button>
+            )}
 
             <SettingsMenu tone="light" />
           </div>
         </div>
       </header>
 
-      {/* Exam Hall Mode & Quick Level Switcher */}
-      {worldId === "exam-hall" && (
-        <div className="border-b-2 border-line bg-surface">
-          <div className="mx-auto max-w-5xl px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
-            <div
-              role="group"
-              aria-label="Exam Hall mode"
-              className="inline-flex rounded-xl border-2 border-line bg-surface-soft p-0.5 gap-0.5"
-            >
-              <button
-                type="button"
-                aria-pressed={!cbtMode}
-                data-testid="exam-mode-practice"
-                onClick={() => setCbtMode(false)}
-                className={`min-h-[40px] rounded-lg px-3 py-1 font-display font-extrabold text-xs cursor-pointer ${
-                  !cbtMode
-                    ? "bg-danfo text-ink"
-                    : "text-ink/75 hover:text-ink"
-                }`}
-              >
-                {copy.practiceMode}
-              </button>
-              <button
-                type="button"
-                aria-pressed={cbtMode}
-                data-testid="exam-mode-cbt"
-                onClick={() => setCbtMode(true)}
-                className={`min-h-[40px] rounded-lg px-3 py-1 font-display font-extrabold text-xs cursor-pointer ${
-                  cbtMode
-                    ? "bg-adire text-chalk"
-                    : "text-ink/75 hover:text-ink"
-                }`}
-              >
-                {copy.examCbtMode}
-              </button>
-            </div>
-
-            <div
-              role="group"
-              aria-label="Exam class level"
-              className="inline-flex rounded-xl border-2 border-line bg-surface-soft p-0.5 gap-0.5"
-            >
-              {CLASS_BANDS.map((b) => (
-                <button
-                  key={b}
-                  type="button"
-                  aria-pressed={band === b}
-                  onClick={() => setClassBand(b)}
-                  className={`min-h-[38px] rounded-lg px-2.5 py-1 font-display font-extrabold text-xs cursor-pointer ${
-                    band === b
-                      ? "bg-ink text-danfo"
-                      : "text-ink/70 hover:text-ink"
-                  }`}
-                >
-                  {CLASS_BAND_META[b].short}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Main Session Body */}
-      {worldId === "exam-hall" && cbtMode ? (
+      {isExamHall ? (
         <ExamCbtRunner
           band={band}
           secondaryFocus={secondaryFocus}
@@ -1042,7 +968,8 @@ function WorldSessionRunner({
           lang={lang}
           uiLang={uiLang}
           still={still}
-          onExitToPractice={() => setCbtMode(false)}
+          exitPromptNonce={cbtExitNonce}
+          onActiveChange={setCbtActive}
         />
       ) : (
         <div className="mx-auto max-w-3xl w-full flex-1 px-3 py-4 sm:px-6 sm:py-6 flex flex-col gap-4">
@@ -1473,109 +1400,27 @@ function WorldSessionRunner({
             )}
           </section>
 
-          {/* Compact Companion & Mastery Strip (centered below active card so 100% of focus stays on the problem) */}
-          <aside className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface overflow-hidden flex flex-col sm:flex-row sm:items-stretch">
+          {/* Slim Mastery Strip (prunes duplicate bottom Study Coach avatar box during active play) */}
+          {!sessionDone && (
             <div
-              className={`px-4 pt-3 pb-0 sm:py-2 flex items-end justify-center gap-2 shrink-0 ${STAGE_BG[worldId]}`}
-              data-testid="session-cast-stage"
+              aria-label="Lesson mastery summary"
+              data-testid="lesson-mastery-strip"
+              className="grid grid-cols-3 gap-2 text-center"
             >
-              <Avatar
-                who={meta.hostId}
-                pose={hostPose}
-                mood={hostMood}
-                height={112}
-                className="h-[112px] w-auto"
-                still={still}
-              />
-              <Avatar
-                person={pupilPerson}
-                pose={pupilPose}
-                mood={pupilMood}
-                height={bandMeta.avatarSize === "adult" ? 108 : 94}
-                className={
-                  bandMeta.avatarSize === "adult"
-                    ? "h-[108px] w-auto"
-                    : "h-[94px] w-auto"
-                }
-                still={still}
-              />
-            </div>
-
-            <div className="flex-1 min-w-0 p-3.5 flex flex-col justify-between gap-2.5 border-t-2 sm:border-t-0 sm:border-l-2 border-line">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="font-display font-extrabold text-xs text-adire">
-                    {hostPerson.name} · Study Coach
-                  </div>
-                  <p className="text-xs font-bold text-ink/85 leading-snug mt-0.5">
-                    {sessionDone ? (
-                      <span>{getCastLine(meta.hostId, "sessionDone", uiLang, roundNumber)}</span>
-                    ) : qState === "solved" && currentProblem ? (
-                      <span>
-                        {getCastLine(
-                          meta.hostId,
-                          comboStreak >= 3 ? "streak" : "right",
-                          uiLang,
-                          attemptSeed,
-                        )}
-                      </span>
-                    ) : qState === "missed-once" && currentProblem ? (
-                      <span>{getCastLine(meta.hostId, "wrong", uiLang, attemptSeed)}</span>
-                    ) : qState === "showing-working" && currentProblem ? (
-                      <span>
-                        {lang === "pcm"
-                          ? `${hostPerson.name}: Follow the working; Fix-it round question dey wait.`
-                          : `${hostPerson.name}: Follow the working; a Fix-it round variant awaits.`}
-                      </span>
-                    ) : (
-                      <span>{getCastLine(meta.hostId, "greeting", uiLang, roundNumber)}</span>
-                    )}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  data-testid="session-hear-host-btn"
-                  aria-label={`Hear ${hostPerson.name} speak`}
-                  onClick={() => {
-                    const activeKind = sessionDone
-                      ? "sessionDone"
-                      : qState === "solved"
-                        ? comboStreak >= 3
-                          ? "streak"
-                          : "right"
-                        : qState === "missed-once" || qState === "showing-working"
-                          ? "wrong"
-                          : "greeting";
-                    const activeSeed =
-                      activeKind === "greeting" || activeKind === "sessionDone"
-                        ? roundNumber
-                        : attemptSeed;
-                    speakCastLine(meta.hostId, activeKind, uiLang, activeSeed);
-                  }}
-                  className="shrink-0 min-h-[38px] rounded-full border-2 border-line-strong bg-surface-soft text-ink px-3 py-1 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer hover:bg-danfo/30"
-                >
-                  <SpeakerIcon className="w-3.5 h-3.5" />
-                  <span>{copy.listenLabel}</span>
-                </button>
+              <div className="rounded-xl border border-line bg-surface px-3 py-2 flex items-center justify-between gap-2">
+                <span className="text-ink/60 font-bold text-xs">Streak</span>
+                <span className="font-display font-black text-sm">{progress.streakDays}d</span>
               </div>
-
-              <div className="grid grid-cols-3 gap-2 text-center">
-                <div className="rounded-xl bg-surface-soft px-2.5 py-1.5">
-                  <div className="text-ink/60 font-bold text-[11px]">Streak</div>
-                  <div className="font-display font-black text-sm">{progress.streakDays}d</div>
-                </div>
-                <div className="rounded-xl bg-surface-soft px-2.5 py-1.5">
-                  <div className="text-ink/60 font-bold text-[11px]">Topic</div>
-                  <div className="font-display font-black text-sm">{currentTopicMastery}%</div>
-                </div>
-                <div className="rounded-xl bg-surface-soft px-2.5 py-1.5">
-                  <div className="text-ink/60 font-bold text-[11px]">World</div>
-                  <div className="font-display font-black text-sm">{worldMastery}%</div>
-                </div>
+              <div className="rounded-xl border border-line bg-surface px-3 py-2 flex items-center justify-between gap-2">
+                <span className="text-ink/60 font-bold text-xs">Topic</span>
+                <span className="font-display font-black text-sm">{currentTopicMastery}%</span>
+              </div>
+              <div className="rounded-xl border border-line bg-surface px-3 py-2 flex items-center justify-between gap-2">
+                <span className="text-ink/60 font-bold text-xs">World</span>
+                <span className="font-display font-black text-sm">{worldMastery}%</span>
               </div>
             </div>
-          </aside>
+          )}
         </div>
       )}
 

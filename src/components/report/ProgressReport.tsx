@@ -416,146 +416,30 @@ export function ProgressReport() {
           </div>
         </section>
 
-        {/* Backup & Restore */}
+        {/* Unified Sync & Transfer Card (Cloud Sync primary + Offline Code/File accordion) */}
         <section
-          aria-label="Backup and restore"
-          data-testid="report-backup"
-          className="rounded-2xl border-2 border-adire-lip border-b-4 bg-adire text-chalk p-4 sm:p-6 flex flex-col gap-4 print:hidden"
-        >
-          <div className="flex flex-col gap-1">
-            <h2 className="font-display font-black text-lg sm:text-xl">
-              Move Progress to a New Phone
-            </h2>
-            <p className="text-sm text-chalk/85">
-              {APP_NAME} has no accounts. Your progress lives on this device only, so save a
-              backup code before changing or resetting your phone.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              data-testid="report-copy-backup"
-              onClick={() => copyText(buildBackupCode(progress, pupilDraft), "backup")}
-              className="min-h-[44px] rounded-2xl border-2 border-danfo-lip border-b-4 bg-danfo text-ink px-4 py-2 font-display font-extrabold text-xs sm:text-sm cursor-pointer hover:bg-surface"
-            >
-              {copied === "backup" ? "Backup code copied" : "Copy Backup Code"}
-            </button>
-            <button
-              type="button"
-              onClick={handleDownloadBackup}
-              className="min-h-[44px] rounded-2xl border-2 border-line-strong border-b-4 bg-surface text-ink px-4 py-2 font-display font-extrabold text-xs sm:text-sm cursor-pointer hover:bg-danfo"
-            >
-              Download Backup File
-            </button>
-          </div>
-
-          <div className="flex flex-col gap-2 border-t border-chalk/25 pt-4">
-            <label htmlFor={restoreId} className="text-xs font-extrabold text-danfo">
-              Restore from a backup code
-            </label>
-            <textarea
-              id={restoreId}
-              name="backup-code"
-              data-testid="report-restore-input"
-              value={restoreInput}
-              onChange={(e) => {
-                setRestoreInput(e.target.value);
-                setRestore({ kind: "idle" });
-              }}
-              rows={3}
-              placeholder="Paste a code starting with SABI2. or SABI1."
-              className="w-full rounded-xl border-2 border-line bg-surface text-ink p-3 font-mono text-xs"
-            />
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                data-testid="report-restore-check"
-                onClick={() => checkRestore(restoreInput)}
-                disabled={!restoreInput.trim()}
-                className="min-h-[44px] rounded-2xl border-2 border-line-strong border-b-4 bg-surface text-ink px-4 py-2 font-display font-extrabold text-xs sm:text-sm cursor-pointer hover:bg-danfo disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Check Code
-              </button>
-              <label
-                htmlFor={fileId}
-                className="min-h-[44px] rounded-2xl border-2 border-chalk/50 px-4 py-2 font-display font-extrabold text-xs sm:text-sm inline-flex items-center cursor-pointer hover:bg-ink/35"
-              >
-                Or Open Backup File
-              </label>
-              <input
-                id={fileId}
-                name="backup-file"
-                type="file"
-                accept=".txt,text/plain"
-                className="sr-only"
-                onChange={(e) => handleFile(e.target.files?.[0])}
-              />
-            </div>
-
-            <div aria-live="polite" className="min-h-[1.5rem]">
-              {restore.kind === "invalid" && (
-                <p className="rounded-xl bg-surface text-ink px-3.5 py-2 text-sm font-bold border-l-8 border-l-laterite">
-                  That code is not a valid {APP_NAME} backup. Check it was copied fully.
-                </p>
-              )}
-              {restore.kind === "confirm" && (
-                <div className="rounded-2xl bg-surface text-ink p-3.5 flex flex-col gap-2">
-                  <p className="text-sm font-bold">
-                    Backup found: {restore.solved} questions solved
-                    {restore.savedAt ? ` (saved ${restore.savedAt.slice(0, 10)})` : ""}. This
-                    replaces the progress on this phone.
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      data-testid="report-restore-confirm"
-                      onClick={() => applyRestore(restore.code)}
-                      className="min-h-[44px] rounded-xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-4 py-2 font-display font-extrabold text-xs cursor-pointer hover:bg-ink"
-                    >
-                      Restore Now
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setRestore({ kind: "idle" })}
-                      className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft text-ink px-4 py-2 font-display font-extrabold text-xs cursor-pointer hover:bg-danfo/30"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              )}
-              {restore.kind === "done" && (
-                <p
-                  data-testid="report-restore-done"
-                  className="rounded-xl bg-surface text-ink px-3.5 py-2 text-sm font-bold border-t-4 border-t-leaf"
-                >
-                  Progress restored on this device.
-                </p>
-              )}
-            </div>
-          </div>
-        </section>
-
-        {/* Optional Cloud Sync */}
-        <section
-          aria-label="Optional cloud sync"
+          aria-label="Sync and device transfer"
           data-testid="cloud-sync-card"
           className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface text-ink p-4 sm:p-6 flex flex-col gap-4 print:hidden"
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <span className="inline-block rounded-full bg-leaf text-chalk px-3 py-0.5 text-xs font-extrabold">
-                Optional Cloud Sync · No Email Needed
+                Sync &amp; Backup · No Email Needed
               </span>
               <h2 className="font-display font-black text-lg sm:text-xl mt-1">
-                Sync Progress Across Phones
+                Move or Sync Progress Across Phones
               </h2>
               <p className="text-xs sm:text-sm text-ink/75 mt-0.5">
-                Save your progress with a private Sync Code and 4-digit PIN. Works 100% offline —
-                sync only when you want to move devices.
+                Save your progress with a private Sync Code and 4-digit PIN — or expand the offline transfer option below when you have no internet.
               </p>
             </div>
+            <Link
+              href="/parent"
+              className="min-h-[40px] rounded-xl border-2 border-adire-lip bg-adire text-chalk px-3.5 py-1.5 font-display font-extrabold text-xs inline-flex items-center hover:bg-ink"
+            >
+              Parent &amp; Family Hub &rarr;
+            </Link>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -657,6 +541,122 @@ export function ProgressReport() {
               {cloudStatus.text}
             </p>
           )}
+
+          {/* Collapsed Offline Code / File Transfer */}
+          <details
+            data-testid="report-backup"
+            className="rounded-2xl border border-line bg-surface-soft p-3.5"
+          >
+            <summary className="font-display font-extrabold text-xs sm:text-sm text-ink cursor-pointer">
+              No internet? Transfer offline via Backup File or Code
+            </summary>
+
+            <div className="pt-3 flex flex-col gap-3">
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  data-testid="report-copy-backup"
+                  onClick={() => copyText(buildBackupCode(progress, pupilDraft), "backup")}
+                  className="min-h-[42px] rounded-xl border-2 border-danfo-lip border-b-4 bg-danfo text-ink px-3.5 py-1.5 font-display font-extrabold text-xs cursor-pointer"
+                >
+                  {copied === "backup" ? "Backup code copied" : "Copy Offline Code"}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDownloadBackup}
+                  className="min-h-[42px] rounded-xl border-2 border-line-strong bg-surface text-ink px-3.5 py-1.5 font-display font-extrabold text-xs cursor-pointer hover:bg-danfo/25"
+                >
+                  Download Backup File
+                </button>
+              </div>
+
+              <div className="flex flex-col gap-2 border-t border-line pt-3">
+                <label htmlFor={restoreId} className="text-xs font-extrabold text-ink/80">
+                  Restore from offline backup code
+                </label>
+                <textarea
+                  id={restoreId}
+                  name="backup-code"
+                  data-testid="report-restore-input"
+                  value={restoreInput}
+                  onChange={(e) => {
+                    setRestoreInput(e.target.value);
+                    setRestore({ kind: "idle" });
+                  }}
+                  rows={2}
+                  placeholder="Paste a code starting with SABI2. or SABI1."
+                  className="w-full rounded-xl border-2 border-line-strong bg-surface text-ink p-2.5 font-mono text-xs"
+                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    data-testid="report-restore-check"
+                    onClick={() => checkRestore(restoreInput)}
+                    disabled={!restoreInput.trim()}
+                    className="min-h-[42px] rounded-xl border-2 border-line-strong bg-surface text-ink px-3.5 py-1.5 font-display font-extrabold text-xs cursor-pointer disabled:opacity-50"
+                  >
+                    Check Code
+                  </button>
+                  <label
+                    htmlFor={fileId}
+                    className="min-h-[42px] rounded-xl border border-line-strong bg-surface px-3.5 py-1.5 font-display font-extrabold text-xs inline-flex items-center cursor-pointer hover:bg-danfo/20"
+                  >
+                    Or Open Backup File
+                  </label>
+                  <input
+                    id={fileId}
+                    name="backup-file"
+                    type="file"
+                    accept=".txt,text/plain"
+                    className="sr-only"
+                    onChange={(e) => handleFile(e.target.files?.[0])}
+                  />
+                </div>
+
+                <div aria-live="polite" className="min-h-[1rem]">
+                  {restore.kind === "invalid" && (
+                    <p className="rounded-xl bg-surface text-ink px-3 py-2 text-xs font-bold border-l-8 border-l-laterite">
+                      That code is not a valid {APP_NAME} backup. Check it was copied fully.
+                    </p>
+                  )}
+                  {restore.kind === "confirm" && (
+                    <div className="rounded-2xl bg-surface text-ink p-3 flex flex-col gap-2 border border-line-strong">
+                      <p className="text-xs font-bold">
+                        Backup found: {restore.solved} questions solved
+                        {restore.savedAt ? ` (saved ${restore.savedAt.slice(0, 10)})` : ""}. This
+                        replaces the progress on this phone.
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          data-testid="report-restore-confirm"
+                          onClick={() => applyRestore(restore.code)}
+                          className="min-h-[40px] rounded-xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-3.5 py-1.5 font-display font-extrabold text-xs cursor-pointer"
+                        >
+                          Restore Now
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setRestore({ kind: "idle" })}
+                          className="min-h-[40px] rounded-xl border border-line-strong bg-surface-soft text-ink px-3.5 py-1.5 font-display font-extrabold text-xs cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  {restore.kind === "done" && (
+                    <p
+                      data-testid="report-restore-done"
+                      className="rounded-xl bg-surface text-ink px-3 py-2 text-xs font-bold border-t-4 border-t-leaf"
+                    >
+                      Progress restored on this device.
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+          </details>
         </section>
       </div>
     </AppShell>

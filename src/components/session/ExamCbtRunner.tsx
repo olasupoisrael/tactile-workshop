@@ -23,10 +23,13 @@ import {
 import { diagnoseMisconception } from "@/lib/curriculum/misconceptions";
 import type { Language, UiLanguage } from "@/lib/language-prefs";
 import {
+  CLASS_BANDS,
   CLASS_BAND_META,
   completeSession,
   getWeakTopicsForBand,
   recordAttemptOutcome,
+  setClassBand,
+  setSecondaryFocus,
   type ClassBand,
   type ProgressState,
   type SecondaryFocus,
@@ -101,7 +104,9 @@ export function ExamCbtRunner({
   lang,
   uiLang,
   still,
-  onExitToPractice,
+  exitPromptNonce = 0,
+  onActiveChange,
+  onExitExamHall,
 }: {
   band: ClassBand;
   secondaryFocus: SecondaryFocus;
@@ -109,12 +114,15 @@ export function ExamCbtRunner({
   lang: Language;
   uiLang: UiLanguage;
   still: boolean;
-  onExitToPractice: () => void;
+  exitPromptNonce?: number;
+  onActiveChange?: (active: boolean) => void;
+  onExitExamHall?: () => void;
 }) {
   const copy = UI_COPY[uiLang];
   const regionId = useRegionPackId();
   const spec = CBT_SPECS[band];
   const [attemptNo, setAttemptNo] = useState(0);
+  const [examStarted, setExamStarted] = useState(false);
 
   const [questions, setQuestions] = useState<GeneratedProblem[]>(() =>
     generateWorldSession("exam-hall", band, {
@@ -134,6 +142,7 @@ export function ExamCbtRunner({
   const [showScratchpad, setShowScratchpad] = useState(false);
   const [showFormulas, setShowFormulas] = useState(false);
   const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
+  const [confirmExitOpen, setConfirmExitOpen] = useState(false);
   const gradedRef = useRef(false);
 
   const rawCurrent = questions[idx];
@@ -144,9 +153,39 @@ export function ExamCbtRunner({
   const answeredCount = Object.keys(answers).length;
   const flaggedCount = Object.values(flagged).filter(Boolean).length;
   const isLowTime = secondsLeft <= 120;
+  const isRunningPaper = examStarted && !submitted;
 
   useEffect(() => {
-    if (submitted || paused) return;
+    onActiveChange?.(isRunningPaper);
+  }, [isRunningPaper, onActiveChange]);
+
+  useEffect(() => {
+    if (exitPromptNonce > 0 && isRunningPaper) {
+      const t = window.setTimeout(() => setConfirmExitOpen(true), 0);
+      return () => window.clearTimeout(t);
+    }
+    return undefined;
+  }, [exitPromptNonce, isRunningPaper]);
+
+  useEffect(() => {
+    if (!isRunningPaper) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (
+        typeof navigator !== "undefined" &&
+        "userActivation" in navigator &&
+        !navigator.userActivation.hasBeenActive
+      ) {
+        return;
+      }
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [isRunningPaper]);
+
+  useEffect(() => {
+    if (!examStarted || submitted || paused || confirmExitOpen) return;
     const id = window.setInterval(() => {
       setSecondsLeft((prev) => {
         if (prev <= 1) {
@@ -157,7 +196,7 @@ export function ExamCbtRunner({
       });
     }, 1000);
     return () => window.clearInterval(id);
-  }, [submitted, paused]);
+  }, [examStarted, submitted, paused, confirmExitOpen]);
 
   function finalizeExam() {
     if (gradedRef.current) return;
@@ -187,16 +226,17 @@ export function ExamCbtRunner({
       totalQuestions: questions.length,
     });
     setConfirmSubmitOpen(false);
+    setConfirmExitOpen(false);
     setSubmitted(true);
   }
 
   // Auto-submit cleanly if timer expires
   useEffect(() => {
-    if (secondsLeft === 0 && !submitted) {
+    if (examStarted && secondsLeft === 0 && !submitted) {
       finalizeExam();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [secondsLeft, submitted]);
+  }, [examStarted, secondsLeft, submitted]);
 
   function startFreshCbt() {
     const nextAttempt = attemptNo + 1;
@@ -216,6 +256,20 @@ export function ExamCbtRunner({
     setPaused(false);
     setSubmitted(false);
     setConfirmSubmitOpen(false);
+    setConfirmExitOpen(false);
+    setExamStarted(true);
+  }
+
+  function discardAndReturnToLobby() {
+    gradedRef.current = false;
+    setExamStarted(false);
+    setSubmitted(false);
+    setConfirmExitOpen(false);
+    setConfirmSubmitOpen(false);
+    setAnswers({});
+    setFlagged({});
+    setIdx(0);
+    setSecondsLeft(spec.durationSeconds);
   }
 
   const results = useMemo(() => {
@@ -270,11 +324,20 @@ export function ExamCbtRunner({
             </button>
             <button
               type="button"
-              onClick={onExitToPractice}
+              onClick={discardAndReturnToLobby}
               className="min-h-[48px] rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface-soft text-ink px-4 py-2 font-display font-extrabold text-xs cursor-pointer hover:bg-danfo/25"
             >
-              {copy.practiceMode}
+              Exams Lobby
             </button>
+            {onExitExamHall && (
+              <button
+                type="button"
+                onClick={onExitExamHall}
+                className="min-h-[48px] rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface-soft text-ink px-4 py-2 font-display font-extrabold text-xs cursor-pointer hover:bg-danfo/25"
+              >
+                Back to Path
+              </button>
+            )}
             <Link
               href="/report"
               className="min-h-[48px] rounded-2xl border-2 border-adire-lip border-b-4 bg-adire text-chalk px-4 py-2 font-display font-extrabold text-xs inline-flex items-center hover:bg-ink hover:text-danfo"
@@ -358,6 +421,155 @@ export function ExamCbtRunner({
     );
   }
 
+  // Pre-Exam Lobby & Assessment Hub (timer does NOT start until candidate confirms!)
+  if (!examStarted) {
+    return (
+      <section
+        aria-label="Mock Exams and Placement Hub"
+        data-testid="cbt-pre-exam-lobby"
+        className="mx-auto max-w-4xl w-full px-3 sm:px-6 py-5 sm:py-7 flex flex-col gap-5"
+      >
+        <div className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-5 sm:p-6 flex flex-col gap-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <span className="rounded-full bg-adire/12 text-adire px-3 py-0.5 font-display font-extrabold text-xs">
+                Official CBT Simulator · Timer Paused Until Start
+              </span>
+              <h1 className="font-display font-black text-2xl sm:text-3xl text-ink mt-1.5">
+                {spec.title}
+              </h1>
+              <p className="text-xs sm:text-sm text-ink/70 mt-0.5">
+                Choose your exam paper level, review the rules below, and press Start Timed Exam when you are ready.
+              </p>
+            </div>
+            <div className="rounded-2xl border-2 border-danfo-lip bg-danfo/20 px-4 py-2.5 text-center shrink-0">
+              <div className="text-[11px] font-extrabold text-ink/70">Paper Spec</div>
+              <div className="font-display font-black text-lg text-ink">
+                {spec.count} Qs · {Math.round(spec.durationSeconds / 60)} min
+              </div>
+            </div>
+          </div>
+
+          {/* Paper Level Picker */}
+          <div className="flex flex-col gap-2 border-t border-line pt-4">
+            <span className="font-display font-extrabold text-xs text-ink/75">
+              Select Exam Paper Level
+            </span>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="group" aria-label="Exam paper level">
+              {CLASS_BANDS.map((b) => {
+                const active = band === b;
+                return (
+                  <button
+                    key={b}
+                    type="button"
+                    aria-pressed={active}
+                    data-testid={`cbt-lobby-band-${b}`}
+                    onClick={() => setClassBand(b)}
+                    className={`min-h-[46px] rounded-xl border-2 border-b-4 px-3 py-2 font-display font-extrabold text-xs cursor-pointer ${
+                      active
+                        ? "border-adire-lip bg-adire text-chalk"
+                        : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-danfo/20"
+                    }`}
+                  >
+                    {CLASS_BAND_META[b].short}
+                  </button>
+                );
+              })}
+            </div>
+
+            {band === "sss" && (
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <span className="text-xs font-bold text-ink/70">SSS Paper Track:</span>
+                {(
+                  [
+                    { id: "all" as const, label: "Core + Further" },
+                    { id: "core" as const, label: "WAEC Core" },
+                    { id: "further" as const, label: "Further Maths" },
+                  ] as const
+                ).map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    aria-pressed={secondaryFocus === t.id}
+                    onClick={() => setSecondaryFocus(t.id)}
+                    className={`min-h-[36px] rounded-lg border px-3 py-1 font-display font-extrabold text-xs cursor-pointer ${
+                      secondaryFocus === t.id
+                        ? "border-danfo-lip bg-danfo text-ink"
+                        : "border-line bg-surface-soft text-ink/75 hover:text-ink"
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Exam Conditions Checklist */}
+          <div className="rounded-2xl border border-line bg-surface-soft p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-bold text-ink/85">
+            <div>
+              <div className="font-display font-extrabold text-adire">1. Strict Countdown</div>
+              <p className="mt-0.5 text-ink/70">
+                Clock begins only after you click Start. Paper auto-grades at 00:00.
+              </p>
+            </div>
+            <div>
+              <div className="font-display font-extrabold text-adire">2. Exam Tools Ready</div>
+              <p className="mt-0.5 text-ink/70">
+                Question navigator, Flag for Review, Scratchpad, and Formula Sheet included.
+              </p>
+            </div>
+            <div>
+              <div className="font-display font-extrabold text-adire">3. Protected Session</div>
+              <p className="mt-0.5 text-ink/70">
+                No hints during the paper. Exiting early asks confirmation so work is never lost.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <Link
+              href="/"
+              className="min-h-[46px] rounded-xl border-2 border-line bg-surface-soft text-ink px-4 py-2 font-display font-extrabold text-xs inline-flex items-center hover:bg-danfo/20"
+            >
+              &larr; Back to Learning Path
+            </Link>
+            <button
+              type="button"
+              data-testid="cbt-start-exam-btn"
+              onClick={startFreshCbt}
+              className="min-h-[52px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-7 py-3 font-display font-black text-base cursor-pointer hover:bg-adire hover:border-adire-lip"
+            >
+              Start Timed Exam ({spec.count} Qs) &rarr;
+            </button>
+          </div>
+        </div>
+
+        {/* Companion Placement Diagnostic Card */}
+        <div className="rounded-2xl border-2 border-line bg-surface p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span className="font-display font-extrabold text-xs text-adire">
+              Adaptive Level Finder
+            </span>
+            <h2 className="font-display font-black text-lg text-ink">
+              Not sure which paper fits best? Take the 3-Minute Check
+            </h2>
+            <p className="text-xs text-ink/70">
+              6 adaptive questions across Primary, JSS, and SSS to pinpoint your exact starting level.
+            </p>
+          </div>
+          <Link
+            href="/diagnostic"
+            data-testid="exams-hub-diagnostic-link"
+            className="min-h-[46px] rounded-2xl border-2 border-danfo-lip border-b-4 bg-danfo text-ink px-5 py-2.5 font-display font-extrabold text-xs sm:text-sm inline-flex items-center hover:bg-ankara"
+          >
+            Start 3-Min Check &rarr;
+          </Link>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <div
       data-testid="exam-cbt-runner"
@@ -427,8 +639,65 @@ export function ExamCbtRunner({
           >
             Submit Paper
           </button>
+          <button
+            type="button"
+            data-testid="cbt-exit-btn"
+            onClick={() => setConfirmExitOpen(true)}
+            className="min-h-[44px] rounded-xl border border-chalk/40 bg-ink/35 text-chalk px-3 py-2 font-display font-extrabold text-xs cursor-pointer hover:bg-laterite"
+          >
+            Exit Exam
+          </button>
         </div>
       </div>
+
+      {/* Confirm Early Exit Dialog */}
+      {confirmExitOpen && (
+        <div
+          role="alertdialog"
+          aria-modal="true"
+          aria-label="Confirm leaving timed exam"
+          data-testid="cbt-exit-confirm-dialog"
+          className="rounded-2xl border-2 border-laterite-lip border-b-4 bg-laterite text-chalk p-4 flex flex-wrap items-center justify-between gap-3"
+        >
+          <div className="flex flex-col gap-0.5">
+            <p className="font-display font-black text-sm sm:text-base">
+              Leave timed exam early?
+            </p>
+            <p className="text-xs text-chalk/90">
+              Timer is paused at {formatTimer(secondsLeft)}. You have answered {answeredCount} of{" "}
+              {questions.length} questions.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              data-testid="cbt-exit-cancel"
+              onClick={() => setConfirmExitOpen(false)}
+              className="min-h-[44px] rounded-xl border-2 border-line-strong border-b-4 bg-surface text-ink px-4 py-2 font-display font-extrabold text-xs cursor-pointer hover:bg-danfo"
+            >
+              Keep Working
+            </button>
+            {answeredCount > 0 && (
+              <button
+                type="button"
+                data-testid="cbt-exit-grade"
+                onClick={finalizeExam}
+                className="min-h-[44px] rounded-xl border-2 border-danfo-lip border-b-4 bg-danfo text-ink px-4 py-2 font-display font-extrabold text-xs cursor-pointer"
+              >
+                Grade Answered ({answeredCount})
+              </button>
+            )}
+            <button
+              type="button"
+              data-testid="cbt-exit-discard"
+              onClick={discardAndReturnToLobby}
+              className="min-h-[44px] rounded-xl border-2 border-chalk/50 bg-ink text-chalk px-4 py-2 font-display font-extrabold text-xs cursor-pointer"
+            >
+              Discard &amp; Exit
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Optional Formula Reference Sheet */}
       {showFormulas && (
@@ -688,7 +957,7 @@ export function ExamCbtRunner({
             <h3 className="font-display font-extrabold text-sm">Question Grid</h3>
             <button
               type="button"
-              onClick={onExitToPractice}
+              onClick={() => setConfirmExitOpen(true)}
               className="text-xs font-bold text-adire underline cursor-pointer"
             >
               Exit CBT

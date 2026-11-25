@@ -8,13 +8,15 @@
 // - Clean 1-tap First-Visit Class Picker sheet (never clutters returning learners)
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { Avatar } from "@/components/avatar/Avatar";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
 import { PEOPLE } from "@/components/avatar/people";
 import { AppShell } from "@/components/nav/AppShell";
+import { SchoolSwitcherModal } from "@/components/nav/SchoolSwitcherModal";
 import { SPRINGS } from "@/config/motion";
 import { v, type Token } from "@/config/palette";
 import { getCastLine } from "@/lib/cast-voice";
@@ -38,8 +40,23 @@ import {
   type SecondaryFocus,
   type WorldId,
 } from "@/lib/progress-storage";
-import { usePupilPerson } from "@/lib/pupil-storage";
-import { speakCastLine, stopSpeech } from "@/lib/speech-prefs";
+import {
+  sanitizeNickname,
+  savePupilDraft,
+  usePupilDraft,
+  usePupilPerson,
+} from "@/lib/pupil-storage";
+import { saveRolePrefs, useRolePrefs, type UserRole } from "@/lib/role-prefs";
+import {
+  VOICE_ACCENTS,
+  VOICE_ACCENT_LABELS,
+  previewVoiceAccent,
+  setVoiceAccent,
+  speakCastLine,
+  stopSpeech,
+  useVoiceAccent,
+  type VoiceAccent,
+} from "@/lib/speech-prefs";
 import { UI_COPY, getWorldTitleForUi } from "@/lib/ui-copy";
 
 const ONBOARDED_KEY = "cast.onboarded.v1";
@@ -167,14 +184,20 @@ function computeStars(masteryPct: number, stamped: boolean): 0 | 1 | 2 | 3 {
 }
 
 export function HomeView() {
+  const router = useRouter();
   const progress = useProgress();
+  const pupilDraft = usePupilDraft();
   const pupilPerson = usePupilPerson();
+  const rolePrefs = useRolePrefs();
+  const voiceAccent = useVoiceAccent();
   const lang = useLanguage();
   const uiLang = useUiLanguage();
   const copy = UI_COPY[uiLang];
   const motionEnabled = useMotionEnabled();
   const still = !motionEnabled;
   const isPcm = lang === "pcm";
+  const nameInputId = useId();
+  const schoolInputId = useId();
 
   const band = progress.classBand;
   const bandMeta = CLASS_BAND_META[band];
@@ -188,6 +211,11 @@ export function HomeView() {
   const [selectedStopId, setSelectedStopId] = useState<WorldId | null>(null);
   const [speakingHost, setSpeakingHost] = useState<string | null>(null);
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [mobileClassModalOpen, setMobileClassModalOpen] = useState(false);
+  const [onboardStep, setOnboardStep] = useState<1 | 2>(1);
+  const [onboardRole, setOnboardRole] = useState<UserRole>(rolePrefs.role);
+  const [onboardName, setOnboardName] = useState("");
+  const [onboardSchool, setOnboardSchool] = useState("");
 
   useEffect(() => {
     try {
@@ -208,7 +236,25 @@ export function HomeView() {
     };
   }, []);
 
-  function selectClassBand(nextBand: ClassBand, focus?: SecondaryFocus) {
+  function handleIdentityContinue(e: React.FormEvent) {
+    e.preventDefault();
+    const cleanName = sanitizeNickname(onboardName);
+    if (onboardRole === "teacher") {
+      saveRolePrefs({
+        role: "teacher",
+        teacherName: cleanName || "Teacher",
+        schoolName: onboardSchool.trim().slice(0, 40),
+      });
+    } else {
+      saveRolePrefs({ role: onboardRole });
+      if (cleanName) {
+        savePupilDraft({ ...pupilDraft, nickname: cleanName });
+      }
+    }
+    setOnboardStep(2);
+  }
+
+  function selectClassBand(nextBand: ClassBand, focus?: SecondaryFocus, fromOnboard = false) {
     const portal = isPrimaryBand(nextBand) ? "primary" : "secondary";
     if (focus) setSecondaryFocus(focus);
     switchSchoolPortal(portal, nextBand);
@@ -219,6 +265,13 @@ export function HomeView() {
       // Ignore storage errors.
     }
     setShowOnboarding(false);
+    if (fromOnboard) {
+      if (onboardRole === "teacher") {
+        router.push("/classroom");
+      } else if (onboardRole === "parent") {
+        router.push("/parent");
+      }
+    }
   }
 
   function handleSpeakHost(hostId: string) {
@@ -316,7 +369,7 @@ export function HomeView() {
         </div>
       </section>
 
-      {/* Quick Tools for Placement, Worksheets & Classrooms */}
+      {/* Learner-Focused Quick Tools */}
       <section
         data-testid="home-how-to-use"
         className="rounded-2xl border-2 border-line bg-surface p-4 flex flex-col gap-2"
@@ -332,20 +385,20 @@ export function HomeView() {
           <ArrowRightIcon className="w-3.5 h-3.5" />
         </Link>
         <Link
-          href="/worksheet"
+          href="/parent"
           prefetch={false}
-          data-testid="home-worksheet-link"
+          data-testid="home-parent-link"
           className="min-h-[44px] rounded-xl bg-surface-soft px-3 py-2 font-display font-bold text-xs text-ink flex items-center justify-between hover:bg-danfo/20"
         >
-          <span>Printable Worksheets &amp; Key</span>
+          <span>Parent &amp; Guardian Hub</span>
           <ArrowRightIcon className="w-3.5 h-3.5" />
         </Link>
         <Link
-          href="/classroom"
+          href="/guide"
           prefetch={false}
           className="min-h-[44px] rounded-xl bg-surface-soft px-3 py-2 font-display font-bold text-xs text-ink flex items-center justify-between hover:bg-danfo/20"
         >
-          <span>Live Teacher Classrooms</span>
+          <span>How SabiMaths Works</span>
           <ArrowRightIcon className="w-3.5 h-3.5" />
         </Link>
       </section>
@@ -353,18 +406,24 @@ export function HomeView() {
   );
 
   const mobileTopPill = (
-    <span className="rounded-full bg-surface-soft px-2.5 py-1 font-display font-extrabold text-xs text-ink truncate">
-      {bandMeta.short}
-    </span>
+    <button
+      type="button"
+      data-testid="mobile-class-pill"
+      onClick={() => setMobileClassModalOpen(true)}
+      className="min-h-[36px] rounded-full border border-line-strong bg-surface-soft px-3 py-1 font-display font-extrabold text-xs text-ink inline-flex items-center gap-1 cursor-pointer hover:bg-danfo/25"
+    >
+      <span>{bandMeta.short}</span>
+      <span aria-hidden="true">▾</span>
+    </button>
   );
 
   return (
     <AppShell active="learn" topSlot={mobileTopPill} rightRail={rightRail}>
       <div className="mx-auto max-w-xl w-full flex flex-col gap-5">
-        {/* 1-Row Instant Class Switcher (No buried modals or duplicate banners) */}
+        {/* Desktop 1-Row Class Switcher (hidden on mobile where header pill opens SchoolSwitcherModal) */}
         <section
           aria-label="Class level selector"
-          className="rounded-2xl border-2 border-line bg-surface p-1.5 flex flex-col gap-1.5"
+          className="hidden lg:flex rounded-2xl border-2 border-line bg-surface p-1.5 flex-col gap-1.5"
         >
           <div role="group" aria-label="Choose class level" className="grid grid-cols-4 gap-1">
             {CLASS_BANDS.map((b) => {
@@ -653,20 +712,11 @@ export function HomeView() {
                           >
                             <span>
                               {world.id === "exam-hall"
-                                ? "Start Mixed Revision"
+                                ? "Open Mock Exam Lobby"
                                 : `Start 5-Question Round (${masteryPct}%)`}
                             </span>
                             <ArrowRightIcon className="w-4 h-4" />
                           </Link>
-                          {world.id === "exam-hall" && (
-                            <Link
-                              href="/exam-hall?mode=cbt"
-                              prefetch={false}
-                              className="min-h-[48px] rounded-2xl border-b-4 border-b-adire-lip bg-adire text-chalk px-3.5 py-2.5 font-display font-extrabold text-xs inline-flex items-center justify-center"
-                            >
-                              Timed CBT
-                            </Link>
-                          )}
                         </div>
                       </motion.div>
                     )}
@@ -708,111 +758,257 @@ export function HomeView() {
         </section>
       </div>
 
-      {/* Clean 1-Tap First-Visit Class Welcome Modal */}
+      {/* 2-Step Zero-Account Onboarding: Step 1 (Name + Role + Voice) -> Step 2 (Class Level) */}
       <AnimatePresence>
         {showOnboarding && (
           <motion.div
             role="dialog"
             aria-modal="true"
-            aria-label="Choose your class level"
+            aria-label="Welcome setup"
             data-testid="welcome-class-modal"
             initial={still ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={still ? undefined : { opacity: 0 }}
-            className="fixed inset-0 z-50 bg-ink/50 p-4 flex items-center justify-center"
+            className="fixed inset-0 z-50 bg-ink/55 p-4 flex items-center justify-center"
           >
             <motion.div
               initial={still ? false : { scale: 0.95, y: 12 }}
               animate={{ scale: 1, y: 0 }}
               transition={SPRINGS.panel}
-              className="w-full max-w-md rounded-2xl bg-surface border-2 border-line p-5 sm:p-6 flex flex-col gap-4"
+              className="w-full max-w-md max-h-[calc(100vh-2rem)] overflow-y-auto rounded-2xl bg-surface border-2 border-line-strong p-5 sm:p-6 flex flex-col gap-4 shadow-xl"
             >
-              <div className="flex items-center gap-3">
-                <AvatarBadge who="conductor-seyi" size={56} ring="ink" bg="danfo" mood="happy" still />
-                <div>
-                  <h2 className="font-display font-black text-xl text-ink leading-tight">
-                    Which class are you in?
-                  </h2>
-                  <p className="text-xs text-ink/70 mt-0.5">
-                    Pick your level to personalise your path. You can switch anytime.
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-2.5">
-                {(
-                  [
-                    {
-                      band: "p1_3" as ClassBand,
-                      title: "Primary 1–3",
-                      sub: "Counting, Naira notes, shapes & early fractions (Ages 6–8)",
-                    },
-                    {
-                      band: "p4_6" as ClassBand,
-                      title: "Primary 4–6",
-                      sub: "Common Entrance prep, ratios, speed & decimals (Ages 9–11)",
-                    },
-                    {
-                      band: "jss" as ClassBand,
-                      title: "JSS 1–3 (Junior Secondary)",
-                      sub: "BECE algebra, bearings, Pythagoras & statistics (Ages 12–14)",
-                    },
-                    {
-                      band: "sss" as ClassBand,
-                      title: "SSS 1–3 (Senior Secondary)",
-                      sub: "WAEC Core & Further Maths, calculus, vectors & trig (Ages 15–18)",
-                    },
-                  ] as const
-                ).map((opt) => (
-                  <button
-                    key={opt.band}
-                    type="button"
-                    data-testid={`onboard-band-${opt.band}`}
-                    onClick={() => selectClassBand(opt.band)}
-                    className="min-h-[58px] rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface px-4 py-3 text-left flex items-center justify-between gap-3 cursor-pointer hover:bg-danfo/15 hover:border-danfo-lip"
-                  >
+              {onboardStep === 1 ? (
+                <form
+                  onSubmit={handleIdentityContinue}
+                  data-testid="onboard-step-identity"
+                  className="flex flex-col gap-4"
+                >
+                  <div className="flex items-center gap-3">
+                    <AvatarBadge who="conductor-seyi" size={54} ring="ink" bg="danfo" mood="happy" still />
                     <div>
-                      <p className="font-display font-extrabold text-sm sm:text-base text-ink">
-                        {opt.title}
-                      </p>
-                      <p className="text-xs text-ink/65">{opt.sub}</p>
+                      <span className="font-display font-extrabold text-xs text-adire">
+                        Step 1 of 2 · Quick Setup
+                      </span>
+                      <h2 className="font-display font-black text-xl text-ink leading-tight">
+                        Who is using SabiMaths?
+                      </h2>
                     </div>
-                    <ArrowRightIcon className="w-4 h-4 text-adire shrink-0" />
-                  </button>
-                ))}
-              </div>
+                  </div>
 
-              <div className="flex items-center justify-between gap-2 pt-1 border-t border-line">
-                <Link
-                  href="/diagnostic"
-                  onClick={() => {
-                    try {
-                      window.localStorage.setItem(ONBOARDED_KEY, "1");
-                    } catch {}
-                    setShowOnboarding(false);
-                  }}
-                  className="min-h-[44px] text-xs font-display font-extrabold text-adire inline-flex items-center gap-1 hover:underline"
-                >
-                  <span>Not sure? Take 3-min check</span>
-                  <ArrowRightIcon className="w-3.5 h-3.5" />
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => {
-                    try {
-                      window.localStorage.setItem(ONBOARDED_KEY, "1");
-                    } catch {}
-                    setShowOnboarding(false);
-                  }}
-                  className="min-h-[44px] rounded-xl px-3 py-1.5 font-display font-bold text-xs text-ink/65 cursor-pointer hover:text-ink"
-                >
-                  Skip for now
-                </button>
-              </div>
+                  <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Select your role">
+                    {(
+                      [
+                        { id: "learner" as const, label: "Learner" },
+                        { id: "parent" as const, label: "Parent" },
+                        { id: "teacher" as const, label: "Teacher" },
+                      ] as const
+                    ).map((r) => {
+                      const active = onboardRole === r.id;
+                      return (
+                        <button
+                          key={r.id}
+                          type="button"
+                          aria-pressed={active}
+                          data-testid={`onboard-role-${r.id}`}
+                          onClick={() => setOnboardRole(r.id)}
+                          className={`min-h-[44px] rounded-xl border-2 border-b-4 px-2 py-2 font-display font-extrabold text-xs cursor-pointer ${
+                            active
+                              ? "border-adire-lip bg-adire text-chalk"
+                              : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-danfo/20"
+                          }`}
+                        >
+                          {r.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor={nameInputId} className="font-display font-extrabold text-xs text-ink">
+                      {onboardRole === "parent"
+                        ? "Your child's first name"
+                        : onboardRole === "teacher"
+                          ? "Your name (e.g. Mrs. Okafor)"
+                          : "What is your first name?"}
+                    </label>
+                    <input
+                      id={nameInputId}
+                      name="learner-name"
+                      data-testid="onboard-name-input"
+                      type="text"
+                      maxLength={20}
+                      required
+                      autoFocus
+                      value={onboardName}
+                      onChange={(e) => setOnboardName(e.target.value)}
+                      placeholder={
+                        onboardRole === "parent"
+                          ? "e.g. Kemi, Yusuf"
+                          : onboardRole === "teacher"
+                            ? "e.g. Mrs. Okafor"
+                            : "e.g. Tunde, Amina, Chidi"
+                      }
+                      className="min-h-[48px] rounded-xl border-2 border-line-strong bg-surface-soft px-3.5 py-2 font-display font-bold text-base text-ink placeholder:text-ink/45 focus-visible:outline-2 focus-visible:outline-adire"
+                    />
+                  </div>
+
+                  {onboardRole === "teacher" && (
+                    <div className="flex flex-col gap-1.5">
+                      <label htmlFor={schoolInputId} className="font-display font-extrabold text-xs text-ink">
+                        School name (optional)
+                      </label>
+                      <input
+                        id={schoolInputId}
+                        name="school-name"
+                        type="text"
+                        maxLength={40}
+                        value={onboardSchool}
+                        onChange={(e) => setOnboardSchool(e.target.value)}
+                        placeholder="e.g. Unity Secondary School"
+                        className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3.5 py-2 font-display font-bold text-sm text-ink placeholder:text-ink/45"
+                      />
+                    </div>
+                  )}
+
+                  <div className="flex flex-col gap-1.5">
+                    <span className="font-display font-extrabold text-xs text-ink">
+                      Read-aloud voice accent
+                    </span>
+                    <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Voice accent">
+                      {VOICE_ACCENTS.map((acc) => {
+                        const active = voiceAccent === acc;
+                        return (
+                          <button
+                            key={acc}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => {
+                              setVoiceAccent(acc as VoiceAccent);
+                              previewVoiceAccent(acc as VoiceAccent, uiLang);
+                            }}
+                            className={`min-h-[40px] rounded-xl border-2 px-2 py-1.5 font-display font-extrabold text-[11px] cursor-pointer ${
+                              active
+                                ? "border-danfo-lip bg-danfo text-ink"
+                                : "border-line bg-surface-soft text-ink/80 hover:text-ink"
+                            }`}
+                          >
+                            {VOICE_ACCENT_LABELS[acc]}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    data-testid="onboard-next-btn"
+                    className="min-h-[50px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-5 py-2.5 font-display font-black text-base inline-flex items-center justify-center gap-2 cursor-pointer hover:bg-adire hover:border-adire-lip"
+                  >
+                    <span>Continue</span>
+                    <ArrowRightIcon className="w-4 h-4" />
+                  </button>
+                </form>
+              ) : (
+                <div data-testid="onboard-step-level" className="flex flex-col gap-4">
+                  <div className="flex items-center gap-3">
+                    <AvatarBadge who="conductor-seyi" size={54} ring="ink" bg="danfo" mood="happy" still />
+                    <div>
+                      <span className="font-display font-extrabold text-xs text-adire">
+                        Step 2 of 2 · Class Level
+                      </span>
+                      <h2 className="font-display font-black text-xl text-ink leading-tight">
+                        {onboardRole === "teacher"
+                          ? "Which class do you teach most?"
+                          : onboardRole === "parent"
+                            ? `Which class is ${sanitizeNickname(onboardName) || "your child"} in?`
+                            : `Hi ${sanitizeNickname(onboardName) || "friend"}! Pick your class:`}
+                      </h2>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2.5">
+                    {(
+                      [
+                        {
+                          band: "p1_3" as ClassBand,
+                          title: "Primary 1–3",
+                          sub: "Counting, Naira notes, shapes & early fractions (Ages 6–8)",
+                        },
+                        {
+                          band: "p4_6" as ClassBand,
+                          title: "Primary 4–6",
+                          sub: "Common Entrance prep, ratios, speed & decimals (Ages 9–11)",
+                        },
+                        {
+                          band: "jss" as ClassBand,
+                          title: "JSS 1–3 (Junior Secondary)",
+                          sub: "BECE algebra, bearings, Pythagoras & statistics (Ages 12–14)",
+                        },
+                        {
+                          band: "sss" as ClassBand,
+                          title: "SSS 1–3 (Senior Secondary)",
+                          sub: "WAEC, IGCSE, SAT & GMAT maths, calculus & vectors (Ages 15–18)",
+                        },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.band}
+                        type="button"
+                        data-testid={`onboard-band-${opt.band}`}
+                        onClick={() => selectClassBand(opt.band, undefined, true)}
+                        className="min-h-[56px] rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface px-4 py-2.5 text-left flex items-center justify-between gap-3 cursor-pointer hover:bg-danfo/15 hover:border-danfo-lip"
+                      >
+                        <div>
+                          <p className="font-display font-extrabold text-sm sm:text-base text-ink">
+                            {opt.title}
+                          </p>
+                          <p className="text-xs text-ink/65">{opt.sub}</p>
+                        </div>
+                        <ArrowRightIcon className="w-4 h-4 text-adire shrink-0" />
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-1 border-t border-line">
+                    <button
+                      type="button"
+                      onClick={() => setOnboardStep(1)}
+                      className="min-h-[40px] rounded-xl px-2.5 py-1 font-display font-bold text-xs text-ink/70 cursor-pointer hover:text-ink"
+                    >
+                      &larr; Back
+                    </button>
+                    <Link
+                      href="/diagnostic"
+                      onClick={() => {
+                        try {
+                          window.localStorage.setItem(ONBOARDED_KEY, "1");
+                        } catch {}
+                        setShowOnboarding(false);
+                      }}
+                      className="min-h-[40px] text-xs font-display font-extrabold text-adire inline-flex items-center gap-1 hover:underline"
+                    >
+                      <span>Not sure? Take 3-min check</span>
+                      <ArrowRightIcon className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+                </div>
+              )}
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
+
+      <SchoolSwitcherModal
+        open={mobileClassModalOpen}
+        currentBand={band}
+        currentFocus={secondaryFocus}
+        onClose={() => setMobileClassModalOpen(false)}
+        onSelect={(portal, nextBand, focus) => {
+          if (focus) setSecondaryFocus(focus);
+          switchSchoolPortal(portal, nextBand);
+          setMobileClassModalOpen(false);
+        }}
+      />
     </AppShell>
   );
 }
