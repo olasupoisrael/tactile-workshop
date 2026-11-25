@@ -18,6 +18,8 @@ export function BinarySwitchInput({
   still,
   feedback,
   submitLabel,
+  hideSubmitButton = false,
+  onDraftChange,
   onSubmit,
 }: {
   bits: readonly number[];
@@ -26,6 +28,8 @@ export function BinarySwitchInput({
   still?: boolean;
   feedback?: InputFeedbackState;
   submitLabel?: string;
+  hideSubmitButton?: boolean;
+  onDraftChange?: (decimalValue: number | null) => void;
   onSubmit: (decimalValue: number) => void;
 }) {
   const [onFlags, setOnFlags] = useState<boolean[]>(() =>
@@ -45,7 +49,10 @@ export function BinarySwitchInput({
 
   function toggleBit(idx: number) {
     if (disabled) return;
-    setOnFlags((prev) => prev.map((f, i) => (i === idx ? !f : f)));
+    const next = onFlags.map((f, i) => (i === idx ? !f : f));
+    setOnFlags(next);
+    const val = bits.reduce((sum, weight, i) => (next[i] ? sum + weight : sum), 0);
+    onDraftChange?.(next.some(Boolean) ? val : null);
   }
 
   return (
@@ -117,24 +124,29 @@ export function BinarySwitchInput({
         <motion.button
           type="button"
           disabled={disabled || decimalValue === 0}
-          onClick={() => setOnFlags(bits.map(() => false))}
+          onClick={() => {
+            setOnFlags(bits.map(() => false));
+            onDraftChange?.(null);
+          }}
           whileTap={reduced ? undefined : { scale: 0.96, y: 1 }}
           transition={SPRINGS.snap}
           className="min-w-[44px] min-h-[48px] rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface text-ink px-4 py-2 font-display font-extrabold text-xs cursor-pointer disabled:opacity-40 hover:bg-danfo/20"
         >
           {lang === "pcm" ? "Reset switches" : "Reset"}
         </motion.button>
-        <motion.button
-          type="button"
-          disabled={disabled}
-          onClick={() => onSubmit(decimalValue)}
-          whileTap={reduced ? undefined : { scale: 0.96, y: 1 }}
-          transition={SPRINGS.snap}
-          data-testid="submit-answer"
-          className="min-w-[140px] min-h-[48px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-6 py-2 font-display font-extrabold text-base cursor-pointer disabled:opacity-40 hover:bg-adire hover:border-adire-lip"
-        >
-          {submitLabel ?? (lang === "pcm" ? "Power Bus" : "Check Switches")}
-        </motion.button>
+        {!hideSubmitButton && (
+          <motion.button
+            type="button"
+            disabled={disabled}
+            onClick={() => onSubmit(decimalValue)}
+            whileTap={reduced ? undefined : { scale: 0.96, y: 1 }}
+            transition={SPRINGS.snap}
+            data-testid="submit-answer"
+            className="min-w-[140px] min-h-[48px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-6 py-2 font-display font-extrabold text-base cursor-pointer disabled:opacity-40 hover:bg-adire hover:border-adire-lip"
+          >
+            {submitLabel ?? (lang === "pcm" ? "Power Bus" : "Check Switches")}
+          </motion.button>
+        )}
       </div>
     </div>
   );

@@ -428,7 +428,17 @@ function StudentHomeworkSession({
   const current = questions[idx];
   const isFinished = submitted || Boolean(priorLockedAttempt);
   const answeredCount = Object.keys(answers).length;
-  const saveAnswerLabel = lang === "pcm" ? "Save Am" : "Save Answer";
+
+  function setNumericDraft(val: number | null) {
+    setAnswers((prev) => {
+      if (val === null) {
+        const next = { ...prev };
+        delete next[idx];
+        return next;
+      }
+      return { ...prev, [idx]: val };
+    });
+  }
 
   useEffect(() => {
     if (isFinished) return;
@@ -795,13 +805,10 @@ function StudentHomeworkSession({
                     <KeypadInput
                       key={current.instanceId}
                       unit={current.interaction.unit}
-                      allowNegative={current.interaction.allowNegative}
-                      allowDecimal={current.interaction.allowDecimal}
-                      allowFraction={current.interaction.allowFraction}
                       lang={lang}
                       still={still}
                       initialValue={answers[idx] !== undefined ? String(answers[idx]) : ""}
-                      submitLabel={saveAnswerLabel}
+                      hideSubmitButton
                       onDraftChange={(val) =>
                         setAnswers((prev) => {
                           if (!val) {
@@ -822,7 +829,8 @@ function StudentHomeworkSession({
                       denominations={current.interaction.denominations}
                       lang={lang}
                       still={still}
-                      submitLabel={saveAnswerLabel}
+                      hideSubmitButton
+                      onDraftChange={setNumericDraft}
                       onSubmit={(val) => setAnswers((prev) => ({ ...prev, [idx]: val }))}
                     />
                   )}
@@ -835,7 +843,8 @@ function StudentHomeworkSession({
                       itemLabel={current.interaction.itemLabel}
                       lang={lang}
                       still={still}
-                      submitLabel={saveAnswerLabel}
+                      hideSubmitButton
+                      onDraftChange={setNumericDraft}
                       onSubmit={(val) => setAnswers((prev) => ({ ...prev, [idx]: val }))}
                     />
                   )}
@@ -854,7 +863,8 @@ function StudentHomeworkSession({
                       unit={current.interaction.unit}
                       lang={lang}
                       still={still}
-                      submitLabel={saveAnswerLabel}
+                      hideSubmitButton
+                      onDraftChange={(val) => setAnswers((prev) => ({ ...prev, [idx]: val }))}
                       onSubmit={(val) => setAnswers((prev) => ({ ...prev, [idx]: val }))}
                     />
                   )}
@@ -865,7 +875,8 @@ function StudentHomeworkSession({
                       bits={current.interaction.bits}
                       lang={lang}
                       still={still}
-                      submitLabel={saveAnswerLabel}
+                      hideSubmitButton
+                      onDraftChange={setNumericDraft}
                       onSubmit={(val) => setAnswers((prev) => ({ ...prev, [idx]: val }))}
                     />
                   )}

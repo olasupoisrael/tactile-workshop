@@ -14,15 +14,16 @@ import {
 
 export function KeypadInput({
   unit,
-  allowNegative,
-  allowDecimal,
-  allowFraction,
+  allowNegative = true,
+  allowDecimal = true,
+  allowFraction = true,
   lang,
   disabled,
   still,
   feedback,
   initialValue = "",
   submitLabel,
+  hideSubmitButton = false,
   onDraftChange,
   onSubmit,
 }: {
@@ -36,6 +37,7 @@ export function KeypadInput({
   feedback?: InputFeedbackState;
   initialValue?: string;
   submitLabel?: string;
+  hideSubmitButton?: boolean;
   onDraftChange?: (value: string) => void;
   onSubmit: (value: string) => void;
 }) {
@@ -57,8 +59,17 @@ export function KeypadInput({
       commitDraft(value.startsWith("-") ? value.slice(1) : `-${value}`);
       return;
     }
-    if (ch === "." && (!allowDecimal || value.includes("."))) return;
-    if (ch === "/" && (!allowFraction || value.includes("/") || value.length === 0)) return;
+    if (ch === "." && (!allowDecimal || value.includes(".") || value.includes("/"))) return;
+    if (
+      ch === "/" &&
+      (!allowFraction ||
+        value.includes("/") ||
+        value.includes(".") ||
+        value.length === 0 ||
+        value === "-")
+    ) {
+      return;
+    }
     commitDraft(`${value}${ch}`);
   }
 
@@ -96,7 +107,7 @@ export function KeypadInput({
             const raw = e.target.value.replace(/[^0-9./-]/g, "");
             commitDraft(raw.slice(0, 12));
           }}
-          placeholder={lang === "pcm" ? "Type answer" : "Enter answer"}
+          placeholder={lang === "pcm" ? "Type answer (e.g. 2.5 or 3/4)" : "Enter answer (e.g. 2.5 or 3/4)"}
           aria-label={unit ? `Answer input in ${unit}` : "Answer input"}
           data-testid="keypad-input"
           className="flex-1 min-w-0 min-h-[48px] rounded-xl border-2 border-line-strong bg-surface px-3.5 py-2 font-mono text-xl font-bold text-ink placeholder:text-ink/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire"
@@ -208,18 +219,20 @@ export function KeypadInput({
         )}
       </div>
 
-      <div className="flex justify-end pt-1">
-        <motion.button
-          type="submit"
-          disabled={disabled || !value.trim()}
-          whileTap={reduced ? undefined : { scale: 0.96, y: 1 }}
-          transition={SPRINGS.snap}
-          data-testid="submit-answer"
-          className="w-full sm:w-auto min-w-[140px] min-h-[48px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-6 py-2.5 font-display font-extrabold text-base cursor-pointer disabled:opacity-40 hover:bg-adire hover:border-adire-lip"
-        >
-          {submitLabel ?? (lang === "pcm" ? "Check Am" : "Check Answer")}
-        </motion.button>
-      </div>
+      {!hideSubmitButton && (
+        <div className="flex justify-end pt-1">
+          <motion.button
+            type="submit"
+            disabled={disabled || !value.trim()}
+            whileTap={reduced ? undefined : { scale: 0.96, y: 1 }}
+            transition={SPRINGS.snap}
+            data-testid="submit-answer"
+            className="w-full sm:w-auto min-w-[140px] min-h-[48px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-6 py-2.5 font-display font-extrabold text-base cursor-pointer disabled:opacity-40 hover:bg-adire hover:border-adire-lip"
+          >
+            {submitLabel ?? (lang === "pcm" ? "Check Am" : "Check Answer")}
+          </motion.button>
+        </div>
+      )}
     </form>
   );
 }

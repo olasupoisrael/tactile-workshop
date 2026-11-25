@@ -28,6 +28,8 @@ export function BalanceScaleInput({
   still,
   feedback,
   submitLabel,
+  hideSubmitButton = false,
+  onDraftChange,
   onSubmit,
 }: {
   coeffLeft: number;
@@ -44,6 +46,8 @@ export function BalanceScaleInput({
   still?: boolean;
   feedback?: InputFeedbackState;
   submitLabel?: string;
+  hideSubmitButton?: boolean;
+  onDraftChange?: (guess: number) => void;
   onSubmit: (guess: number) => void;
 }) {
   const [guess, setGuess] = useState<number>(startGuess);
@@ -70,7 +74,9 @@ export function BalanceScaleInput({
 
   function adjust(delta: number) {
     if (disabled) return;
-    setGuess((prev) => Math.max(minGuess, Math.min(maxGuess, prev + delta)));
+    const next = Math.max(minGuess, Math.min(maxGuess, guess + delta));
+    setGuess(next);
+    onDraftChange?.(next);
   }
 
   function handleSpinKeyDown(e: React.KeyboardEvent) {
@@ -90,9 +96,11 @@ export function BalanceScaleInput({
     } else if (e.key === "Home") {
       e.preventDefault();
       setGuess(minGuess);
+      onDraftChange?.(minGuess);
     } else if (e.key === "End") {
       e.preventDefault();
       setGuess(maxGuess);
+      onDraftChange?.(maxGuess);
     }
   }
 
@@ -249,19 +257,21 @@ export function BalanceScaleInput({
         </div>
       </div>
 
-      <div className="flex justify-end">
-        <motion.button
-          type="button"
-          disabled={disabled}
-          onClick={() => onSubmit(guess)}
-          whileTap={reduced ? undefined : { scale: 0.96, y: 1 }}
-          transition={SPRINGS.snap}
-          data-testid="submit-answer"
-          className="w-full sm:w-auto min-w-[140px] min-h-[48px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-6 py-2 font-display font-extrabold text-base cursor-pointer disabled:opacity-40 hover:bg-adire hover:border-adire-lip"
-        >
-          {submitLabel ?? (lang === "pcm" ? "Lock Balance" : "Check Balance")}
-        </motion.button>
-      </div>
+      {!hideSubmitButton && (
+        <div className="flex justify-end">
+          <motion.button
+            type="button"
+            disabled={disabled}
+            onClick={() => onSubmit(guess)}
+            whileTap={reduced ? undefined : { scale: 0.96, y: 1 }}
+            transition={SPRINGS.snap}
+            data-testid="submit-answer"
+            className="w-full sm:w-auto min-w-[140px] min-h-[48px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-6 py-2 font-display font-extrabold text-base cursor-pointer disabled:opacity-40 hover:bg-adire hover:border-adire-lip"
+          >
+            {submitLabel ?? (lang === "pcm" ? "Lock Balance" : "Check Balance")}
+          </motion.button>
+        </div>
+      )}
     </div>
   );
 }

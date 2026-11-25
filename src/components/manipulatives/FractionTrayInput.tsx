@@ -21,6 +21,8 @@ export function FractionTrayInput({
   still,
   feedback,
   submitLabel,
+  hideSubmitButton = false,
+  onDraftChange,
   onSubmit,
 }: {
   totalCells: number;
@@ -31,6 +33,8 @@ export function FractionTrayInput({
   still?: boolean;
   feedback?: InputFeedbackState;
   submitLabel?: string;
+  hideSubmitButton?: boolean;
+  onDraftChange?: (shadedCount: number | null) => void;
   onSubmit: (shadedCount: number) => void;
 }) {
   const [selected, setSelected] = useState<boolean[]>(() =>
@@ -46,7 +50,10 @@ export function FractionTrayInput({
 
   function toggleCell(idx: number) {
     if (disabled) return;
-    setSelected((prev) => prev.map((v, i) => (i === idx ? !v : v)));
+    const next = selected.map((v, i) => (i === idx ? !v : v));
+    setSelected(next);
+    const count = next.filter(Boolean).length;
+    onDraftChange?.(count > 0 ? count : null);
   }
 
   return (
@@ -127,24 +134,29 @@ export function FractionTrayInput({
         <motion.button
           type="button"
           disabled={disabled || shadedCount === 0}
-          onClick={() => setSelected(Array.from({ length: totalCells }, () => false))}
+          onClick={() => {
+            setSelected(Array.from({ length: totalCells }, () => false));
+            onDraftChange?.(null);
+          }}
           whileTap={reduced ? undefined : { scale: 0.96, y: 1 }}
           transition={SPRINGS.snap}
           className="min-w-[44px] min-h-[48px] rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface text-ink px-4 py-2 font-display font-extrabold text-xs cursor-pointer disabled:opacity-40 hover:bg-danfo/20"
         >
           {lang === "pcm" ? "Reset tray" : "Clear"}
         </motion.button>
-        <motion.button
-          type="button"
-          disabled={disabled || shadedCount === 0}
-          onClick={() => onSubmit(shadedCount)}
-          whileTap={reduced ? undefined : { scale: 0.96, y: 1 }}
-          transition={SPRINGS.snap}
-          data-testid="submit-answer"
-          className="min-w-[140px] min-h-[48px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-6 py-2 font-display font-extrabold text-base cursor-pointer disabled:opacity-40 hover:bg-adire hover:border-adire-lip"
-        >
-          {submitLabel ?? (lang === "pcm" ? "Check Tray" : "Check Fraction")}
-        </motion.button>
+        {!hideSubmitButton && (
+          <motion.button
+            type="button"
+            disabled={disabled || shadedCount === 0}
+            onClick={() => onSubmit(shadedCount)}
+            whileTap={reduced ? undefined : { scale: 0.96, y: 1 }}
+            transition={SPRINGS.snap}
+            data-testid="submit-answer"
+            className="min-w-[140px] min-h-[48px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-6 py-2 font-display font-extrabold text-base cursor-pointer disabled:opacity-40 hover:bg-adire hover:border-adire-lip"
+          >
+            {submitLabel ?? (lang === "pcm" ? "Check Tray" : "Check Fraction")}
+          </motion.button>
+        )}
       </div>
     </div>
   );

@@ -232,5 +232,21 @@ describe("FeedbackSheet, SessionProgressBar, RoundScorecard & Manipulatives", ()
     for (const html of cases) {
       expect(html).toMatch(/min-h-\[(44|48|52|64)px\]/);
     }
+
+    // Default KeypadInput always exposes decimal '.', fraction '/', and '+/-' keys
+    expect(cases[0]).toContain('data-testid="keypad-dot"');
+    expect(cases[0]).toContain('data-testid="keypad-slash"');
+    expect(cases[0]).toContain('data-testid="keypad-neg"');
+
+    // Blind drill / CBT mode hides the redundant submit button
+    const blindKeypadHtml = renderToStaticMarkup(
+      createElement(KeypadInput, {
+        lang: "en",
+        still: true,
+        hideSubmitButton: true,
+        onSubmit: () => {},
+      }),
+    );
+    expect(blindKeypadHtml).not.toContain('data-testid="submit-answer"');
   });
 });

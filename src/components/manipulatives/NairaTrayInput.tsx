@@ -26,6 +26,8 @@ export function NairaTrayInput({
   still,
   feedback,
   submitLabel,
+  hideSubmitButton = false,
+  onDraftChange,
   onSubmit,
 }: {
   denominations: readonly number[];
@@ -34,6 +36,8 @@ export function NairaTrayInput({
   still?: boolean;
   feedback?: InputFeedbackState;
   submitLabel?: string;
+  hideSubmitButton?: boolean;
+  onDraftChange?: (totalNaira: number | null) => void;
   onSubmit: (totalNaira: number) => void;
 }) {
   const [notes, setNotes] = useState<number[]>([]);
@@ -45,12 +49,16 @@ export function NairaTrayInput({
 
   function addNote(val: number) {
     if (disabled || notes.length >= 12) return;
-    setNotes((prev) => [...prev, val]);
+    const next = [...notes, val];
+    setNotes(next);
+    onDraftChange?.(next.reduce((acc, n) => acc + n, 0));
   }
 
   function removeNote(idx: number) {
     if (disabled) return;
-    setNotes((prev) => prev.filter((_, i) => i !== idx));
+    const next = notes.filter((_, i) => i !== idx);
+    setNotes(next);
+    onDraftChange?.(next.length > 0 ? next.reduce((acc, n) => acc + n, 0) : null);
   }
 
   return (
@@ -139,24 +147,29 @@ export function NairaTrayInput({
         <motion.button
           type="button"
           disabled={disabled || notes.length === 0}
-          onClick={() => setNotes([])}
+          onClick={() => {
+            setNotes([]);
+            onDraftChange?.(null);
+          }}
           whileTap={reduced ? undefined : { scale: 0.96, y: 1 }}
           transition={SPRINGS.snap}
           className="min-w-[44px] min-h-[48px] rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface text-ink px-4 py-2 font-display font-extrabold text-xs cursor-pointer disabled:opacity-40 hover:bg-danfo/20"
         >
           {lang === "pcm" ? "Clear tray" : "Clear"}
         </motion.button>
-        <motion.button
-          type="button"
-          disabled={disabled || total === 0}
-          onClick={() => onSubmit(total)}
-          whileTap={reduced ? undefined : { scale: 0.96, y: 1 }}
-          transition={SPRINGS.snap}
-          data-testid="submit-answer"
-          className="min-w-[140px] min-h-[48px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-6 py-2 font-display font-extrabold text-base cursor-pointer disabled:opacity-40 hover:bg-adire hover:border-adire-lip"
-        >
-          {submitLabel ?? (lang === "pcm" ? "Pay Fare" : "Check Amount")}
-        </motion.button>
+        {!hideSubmitButton && (
+          <motion.button
+            type="button"
+            disabled={disabled || total === 0}
+            onClick={() => onSubmit(total)}
+            whileTap={reduced ? undefined : { scale: 0.96, y: 1 }}
+            transition={SPRINGS.snap}
+            data-testid="submit-answer"
+            className="min-w-[140px] min-h-[48px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-6 py-2 font-display font-extrabold text-base cursor-pointer disabled:opacity-40 hover:bg-adire hover:border-adire-lip"
+          >
+            {submitLabel ?? (lang === "pcm" ? "Pay Fare" : "Check Amount")}
+          </motion.button>
+        )}
       </div>
     </div>
   );

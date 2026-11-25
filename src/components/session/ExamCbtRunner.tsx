@@ -803,8 +803,8 @@ export function ExamCbtRunner({
                 {current.diagram && <VisualDiagram diagram={current.diagram} lang={lang} />}
 
                 {answers[idx] !== undefined && current.interaction.kind !== "choice" && (
-                  <div className="rounded-xl border-2 border-leaf bg-leaf/10 px-3 py-2 font-mono text-xs font-bold text-ink">
-                    Saved answer: {formatSubmittedChoice(current, answers[idx], lang)} (submit again to update)
+                  <div className="rounded-xl border-2 border-leaf-lip bg-leaf/15 px-3 py-2 font-mono text-xs font-bold text-ink">
+                    Response recorded: {formatSubmittedChoice(current, answers[idx], lang)}
                   </div>
                 )}
 
@@ -848,13 +848,10 @@ export function ExamCbtRunner({
                     <KeypadInput
                       key={current.instanceId}
                       unit={current.interaction.unit}
-                      allowNegative={current.interaction.allowNegative}
-                      allowDecimal={current.interaction.allowDecimal}
-                      allowFraction={current.interaction.allowFraction}
                       lang={lang}
                       still={still}
                       initialValue={answers[idx] !== undefined ? String(answers[idx]) : ""}
-                      submitLabel={lang === "pcm" ? "Save Am" : "Save Answer"}
+                      hideSubmitButton
                       onDraftChange={(val) =>
                         setAnswers((prev) => {
                           if (!val) {
@@ -875,7 +872,17 @@ export function ExamCbtRunner({
                       denominations={current.interaction.denominations}
                       lang={lang}
                       still={still}
-                      submitLabel={lang === "pcm" ? "Save Am" : "Save Answer"}
+                      hideSubmitButton
+                      onDraftChange={(val) =>
+                        setAnswers((prev) => {
+                          if (val === null) {
+                            const next = { ...prev };
+                            delete next[idx];
+                            return next;
+                          }
+                          return { ...prev, [idx]: val };
+                        })
+                      }
                       onSubmit={(val) => setAnswers((prev) => ({ ...prev, [idx]: val }))}
                     />
                   )}
@@ -888,7 +895,17 @@ export function ExamCbtRunner({
                       itemLabel={current.interaction.itemLabel}
                       lang={lang}
                       still={still}
-                      submitLabel={lang === "pcm" ? "Save Am" : "Save Answer"}
+                      hideSubmitButton
+                      onDraftChange={(val) =>
+                        setAnswers((prev) => {
+                          if (val === null) {
+                            const next = { ...prev };
+                            delete next[idx];
+                            return next;
+                          }
+                          return { ...prev, [idx]: val };
+                        })
+                      }
                       onSubmit={(val) => setAnswers((prev) => ({ ...prev, [idx]: val }))}
                     />
                   )}
@@ -907,7 +924,8 @@ export function ExamCbtRunner({
                       unit={current.interaction.unit}
                       lang={lang}
                       still={still}
-                      submitLabel={lang === "pcm" ? "Save Am" : "Save Answer"}
+                      hideSubmitButton
+                      onDraftChange={(val) => setAnswers((prev) => ({ ...prev, [idx]: val }))}
                       onSubmit={(val) => setAnswers((prev) => ({ ...prev, [idx]: val }))}
                     />
                   )}
@@ -918,7 +936,17 @@ export function ExamCbtRunner({
                       bits={current.interaction.bits}
                       lang={lang}
                       still={still}
-                      submitLabel={lang === "pcm" ? "Save Am" : "Save Answer"}
+                      hideSubmitButton
+                      onDraftChange={(val) =>
+                        setAnswers((prev) => {
+                          if (val === null) {
+                            const next = { ...prev };
+                            delete next[idx];
+                            return next;
+                          }
+                          return { ...prev, [idx]: val };
+                        })
+                      }
                       onSubmit={(val) => setAnswers((prev) => ({ ...prev, [idx]: val }))}
                     />
                   )}
