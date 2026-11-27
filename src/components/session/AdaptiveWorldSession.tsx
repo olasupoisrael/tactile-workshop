@@ -79,7 +79,7 @@ import { SessionProgressBar, type ProgressSegment } from "./SessionProgressBar";
 const URL_QUERY_EVENT = "cast:url-query-change";
 
 function subscribeUrlSearch(cb: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
+  if (typeof window === "undefined") return () => { };
   window.addEventListener("popstate", cb);
   window.addEventListener(URL_QUERY_EVENT, cb);
   return () => {
@@ -263,15 +263,14 @@ function ChoiceOptionButton({
         : "border-line border-b-line-strong border-solid bg-surface text-ink hover:bg-danfo/15 hover:border-danfo-lip disabled:opacity-50";
 
   const optionLetter = String.fromCharCode(65 + index);
-  const optionAriaLabel = `Option ${optionLetter}: ${text}${
-    isSelectedCorrect
-      ? " — Correct"
-      : wasTriedWrong
-        ? " — Wrong try"
-        : isPendingSelected
-          ? " — Selected"
-          : ""
-  }`;
+  const optionAriaLabel = `Option ${optionLetter}: ${text}${isSelectedCorrect
+    ? " — Correct"
+    : wasTriedWrong
+      ? " — Wrong try"
+      : isPendingSelected
+        ? " — Selected"
+        : ""
+    }`;
 
   return (
     <motion.button
@@ -297,15 +296,14 @@ function ChoiceOptionButton({
     >
       <span className="flex items-center gap-3 min-w-0">
         <span
-          className={`w-8 h-8 rounded-xl border-2 flex items-center justify-center shrink-0 font-mono text-xs font-bold ${
-            isSelectedCorrect
-              ? "border-leaf-lip bg-leaf text-chalk"
-              : wasTriedWrong
-                ? "border-laterite-lip bg-laterite text-chalk"
-                : isPendingSelected
-                  ? "border-adire-lip bg-adire text-chalk"
-                  : "border-line-strong bg-surface-soft text-ink"
-          }`}
+          className={`w-8 h-8 rounded-xl border-2 flex items-center justify-center shrink-0 font-mono text-xs font-bold ${isSelectedCorrect
+            ? "border-leaf-lip bg-leaf text-chalk"
+            : wasTriedWrong
+              ? "border-laterite-lip bg-laterite text-chalk"
+              : isPendingSelected
+                ? "border-adire-lip bg-adire text-chalk"
+                : "border-line-strong bg-surface-soft text-ink"
+            }`}
         >
           {optionLetter}
         </span>
@@ -761,7 +759,7 @@ function WorldSessionRunner({
     }
     const script = buildProblemSpeechScript(currentProblem, lang);
     const timer = window.setTimeout(() => {
-      speakText(script, { uiLang });
+      speakText(script, { uiLang, contentLang: lang });
     }, 220);
     return () => {
       window.clearTimeout(timer);
@@ -779,6 +777,7 @@ function WorldSessionRunner({
     setSpokenProblemId(id);
     speakText(buildProblemSpeechScript(currentProblem, lang, { includeHint: showHint }), {
       uiLang,
+      contentLang: lang,
       onEnd: () => setSpokenProblemId((cur) => (cur === id ? null : cur)),
     });
   }
@@ -881,13 +880,12 @@ function WorldSessionRunner({
     <main
       id="main-content"
       tabIndex={-1}
-      className={`min-h-screen bg-canvas text-ink flex flex-col overflow-x-clip focus:outline-none ${
-        sheetOpen && !sessionDone
-          ? "pb-48"
-          : showStickyActionBar
-            ? "pb-28"
-            : ""
-      }`}
+      className={`min-h-screen bg-canvas text-ink flex flex-col overflow-x-clip focus:outline-none ${sheetOpen && !sessionDone
+        ? "pb-48"
+        : showStickyActionBar
+          ? "pb-28"
+          : ""
+        }`}
     >
       {/* Calm Full-Focus Lesson / Exam Header */}
       <header className="sticky top-0 z-20 border-b-2 border-line bg-surface text-ink">
@@ -941,11 +939,10 @@ function WorldSessionRunner({
                 type="button"
                 data-testid="open-school-switcher"
                 onClick={() => setSwitcherOpen(true)}
-                className={`min-h-[44px] rounded-xl border-2 px-2.5 sm:px-3 py-1 font-display font-extrabold text-xs cursor-pointer ${
-                  isPrimary
-                    ? "border-danfo-lip bg-danfo/25 text-ink hover:bg-danfo/45"
-                    : "border-adire-lip bg-adire text-chalk hover:bg-ink"
-                }`}
+                className={`min-h-[44px] rounded-xl border-2 px-2.5 sm:px-3 py-1 font-display font-extrabold text-xs cursor-pointer ${isPrimary
+                  ? "border-danfo-lip bg-danfo/25 text-ink hover:bg-danfo/45"
+                  : "border-adire-lip bg-adire text-chalk hover:bg-ink"
+                  }`}
               >
                 {bandMeta.short}
                 {band === "sss" && secondaryFocus !== "all"
@@ -1046,11 +1043,10 @@ function WorldSessionRunner({
                         {band === "sss" && (
                           <span
                             data-testid="problem-track-badge"
-                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${
-                              currentProblem.track === "further"
-                                ? "bg-ankara text-ink"
-                                : "bg-danfo/30 text-ink"
-                            }`}
+                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${currentProblem.track === "further"
+                              ? "bg-ankara text-ink"
+                              : "bg-danfo/30 text-ink"
+                              }`}
                           >
                             {currentProblem.track === "further" ? "Further Maths" : "WAEC Core"}
                           </span>
@@ -1105,11 +1101,10 @@ function WorldSessionRunner({
                           onClick={handleToggleProblemSpeech}
                           whileTap={still ? undefined : { scale: 0.94, y: 1 }}
                           transition={SPRINGS.snap}
-                          className={`shrink-0 min-h-[44px] min-w-[44px] rounded-full border-2 border-b-4 px-3 py-1.5 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
-                            speakingProblem
-                              ? "border-adire-lip bg-adire text-chalk"
-                              : "border-danfo-lip bg-danfo text-ink hover:bg-ankara hover:border-ankara-lip"
-                          }`}
+                          className={`shrink-0 min-h-[44px] min-w-[44px] rounded-full border-2 border-b-4 px-3 py-1.5 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer ${speakingProblem
+                            ? "border-adire-lip bg-adire text-chalk"
+                            : "border-danfo-lip bg-danfo text-ink hover:bg-ankara hover:border-ankara-lip"
+                            }`}
                         >
                           <SpeakerIcon className="w-4 h-4" />
                           <span className="hidden sm:inline">
@@ -1378,10 +1373,10 @@ function WorldSessionRunner({
                     diagnosis={
                       lastDiagnosis
                         ? {
-                            label: lastDiagnosis.label[lang],
-                            explanation: lastDiagnosis.explanation[lang],
-                            tip: lastDiagnosis.tip[lang],
-                          }
+                          label: lastDiagnosis.label[lang],
+                          explanation: lastDiagnosis.explanation[lang],
+                          tip: lastDiagnosis.tip[lang],
+                        }
                         : null
                     }
                     showWorking={showSolvedWorking}
@@ -1440,11 +1435,10 @@ function WorldSessionRunner({
                 onClick={() => setHintTier((prev) => (prev === 0 ? 1 : 0))}
                 whileTap={still ? undefined : { scale: 0.96, y: 1 }}
                 transition={SPRINGS.snap}
-                className={`min-h-[44px] rounded-xl border-2 border-b-4 px-3 py-1.5 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer ${
-                  showHint
-                    ? "border-danfo-lip bg-danfo text-ink"
-                    : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-danfo/20"
-                }`}
+                className={`min-h-[44px] rounded-xl border-2 border-b-4 px-3 py-1.5 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer ${showHint
+                  ? "border-danfo-lip bg-danfo text-ink"
+                  : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-danfo/20"
+                  }`}
               >
                 <HintBulbIcon className="w-3.5 h-3.5" />
                 <span>{showHint ? copy.hideHint : copy.showHint}</span>
@@ -1458,11 +1452,10 @@ function WorldSessionRunner({
                   onClick={() => setFormulaPeekOpen((prev) => !prev)}
                   whileTap={still ? undefined : { scale: 0.96, y: 1 }}
                   transition={SPRINGS.snap}
-                  className={`min-h-[44px] rounded-xl border-2 border-b-4 px-3 py-1.5 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer ${
-                    formulaPeekOpen
-                      ? "border-adire-lip bg-adire text-chalk"
-                      : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-adire/12"
-                  }`}
+                  className={`min-h-[44px] rounded-xl border-2 border-b-4 px-3 py-1.5 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer ${formulaPeekOpen
+                    ? "border-adire-lip bg-adire text-chalk"
+                    : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-adire/12"
+                    }`}
                 >
                   <span>Quick Rule</span>
                 </motion.button>
@@ -1488,11 +1481,10 @@ function WorldSessionRunner({
                 onClick={() => setScratchpadOpen((prev) => !prev)}
                 whileTap={still ? undefined : { scale: 0.96, y: 1 }}
                 transition={SPRINGS.snap}
-                className={`min-h-[44px] rounded-xl border-2 border-b-4 px-3 py-1.5 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer ${
-                  scratchpadOpen
-                    ? "border-ink-lip bg-ink text-danfo"
-                    : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-danfo/20"
-                }`}
+                className={`min-h-[44px] rounded-xl border-2 border-b-4 px-3 py-1.5 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer ${scratchpadOpen
+                  ? "border-ink-lip bg-ink text-danfo"
+                  : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-danfo/20"
+                  }`}
               >
                 <span>{copy.scratchpad}</span>
               </motion.button>
@@ -1527,11 +1519,10 @@ function WorldSessionRunner({
                   }}
                   whileTap={still || !selectedChoiceId ? undefined : { scale: 0.96, y: 1 }}
                   transition={SPRINGS.snap}
-                  className={`min-h-[46px] min-w-[136px] rounded-2xl border-2 border-b-4 px-5 py-2 font-display font-extrabold text-sm sm:text-base cursor-pointer ${
-                    selectedChoiceId
-                      ? "border-leaf-lip bg-leaf text-chalk hover:bg-adire hover:border-adire-lip"
-                      : "border-line border-b-line-strong bg-surface-soft text-ink/45 cursor-not-allowed"
-                  }`}
+                  className={`min-h-[46px] min-w-[136px] rounded-2xl border-2 border-b-4 px-5 py-2 font-display font-extrabold text-sm sm:text-base cursor-pointer ${selectedChoiceId
+                    ? "border-leaf-lip bg-leaf text-chalk hover:bg-adire hover:border-adire-lip"
+                    : "border-line border-b-line-strong bg-surface-soft text-ink/45 cursor-not-allowed"
+                    }`}
                 >
                   {lang === "pcm" ? "Check Am" : "Check Answer"}
                 </motion.button>

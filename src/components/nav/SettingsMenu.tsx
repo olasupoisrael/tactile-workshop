@@ -8,6 +8,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import * as ToggleGroup from "@radix-ui/react-toggle-group";
 import { AnimatePresence, motion } from "motion/react";
+import { AccountAuthModal } from "@/components/auth/AccountAuthModal";
 import { AdultGateModal } from "@/components/nav/AdultGateModal";
 import { ProfileSwitcherModal } from "@/components/profiles/ProfileSwitcherModal";
 import { SPRINGS } from "@/config/motion";
@@ -27,6 +28,7 @@ import {
 import { useOnlineStatus } from "@/lib/online-status";
 import { useProfilesStore } from "@/lib/profiles-storage";
 import { setUserRole, useRolePrefs, type UserRole } from "@/lib/role-prefs";
+import { useAuthSession } from "@/lib/supabase-auth";
 import {
   VOICE_ACCENTS,
   VOICE_ACCENT_LABELS,
@@ -125,6 +127,7 @@ export function SettingsMenu({
 }: SettingsMenuProps): JSX.Element {
   const [open, setOpen] = useState(false);
   const [profilesOpen, setProfilesOpen] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
   const [pendingRole, setPendingRole] = useState<UserRole | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -161,6 +164,7 @@ export function SettingsMenu({
   const installState = useInstallState();
   const profilesStore = useProfilesStore();
   const rolePrefs = useRolePrefs();
+  const authSession = useAuthSession();
 
   useEffect(() => {
     if (!open) return;
@@ -436,8 +440,26 @@ export function SettingsMenu({
                   </motion.button>
                 </div>
 
-                {/* Switch Learner + Instant SPA Role Workspace Links */}
+                {/* Switch Learner + Cloud Account + Instant SPA Role Workspace Links */}
                 <div className="border-t border-line pt-2.5 flex flex-col gap-2">
+                  <button
+                    type="button"
+                    data-testid="settings-account-btn"
+                    onClick={() => {
+                      setOpen(false);
+                      setAuthOpen(true);
+                    }}
+                    className={`min-h-[42px] rounded-xl border-2 px-3 py-1.5 font-display font-extrabold text-xs cursor-pointer touch-manipulation truncate ${
+                      authSession
+                        ? "border-leaf-lip bg-leaf/15 text-ink hover:bg-leaf hover:text-chalk"
+                        : "border-adire-lip bg-adire text-chalk hover:bg-ink"
+                    }`}
+                  >
+                    {authSession
+                      ? `Synced · ${authSession.email || "Cloud Account"}`
+                      : "Save Progress to Account"}
+                  </button>
+
                   <div className="grid grid-cols-2 gap-1.5">
                     <button
                       type="button"
@@ -539,7 +561,7 @@ export function SettingsMenu({
                     {isOnline ? copy.offlineReady : copy.offlineNow}
                   </span>
                   <span className="text-[11px] font-bold text-ink/55">
-                    Saved locally
+                    {authSession ? "Cloud auto-sync" : "Saved locally"}
                   </span>
                 </div>
               </motion.div>
@@ -550,6 +572,10 @@ export function SettingsMenu({
 
       {profilesOpen && (
         <ProfileSwitcherModal open={profilesOpen} onClose={() => setProfilesOpen(false)} />
+      )}
+
+      {authOpen && (
+        <AccountAuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
       )}
 
       {pendingRole && (

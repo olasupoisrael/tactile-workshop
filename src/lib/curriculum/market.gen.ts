@@ -20,6 +20,12 @@ export function generateMarketProblems(
     const total = rng.pick([6, 8, 10] as const);
     const cols = total === 6 ? 3 : total === 8 ? 4 : 5;
     const numerator = rng.int(1, total - 1);
+    const snack = rng.pick([
+      { en: "cupcake", plural: "cupcakes", pcm: "cupcake" },
+      { en: "juice pack", plural: "juice packs", pcm: "juice pack" },
+      { en: "puff-puff", plural: "puff-puff", pcm: "puff-puff" },
+      { en: "apple", plural: "apples", pcm: "apple" },
+    ] as const);
     return {
       instanceId: nextId("mk-frac"),
       worldId,
@@ -27,10 +33,10 @@ export function generateMarketProblems(
       band,
       topicId: "mk-tray-frac",
       nerdcTag: "NERDC P1-3 Fractions of a Group",
-      topicLabel: { en: "Pack puff-puff fraction", pcm: "Share puff-puff tray" },
+      topicLabel: { en: "Snack box fraction", pcm: "Share snack box" },
       prompt: {
-        en: `Tray holds ${total} puff-puff. Tap ${numerator}/${total} of the tray.`,
-        pcm: `Tray get ${total} puff-puff. Tap ${numerator}/${total} inside tray.`,
+        en: `Box holds ${total} ${snack.plural}. Tap ${numerator}/${total} of the box.`,
+        pcm: `Box get ${total} ${snack.pcm}. Tap ${numerator}/${total} inside box.`,
       },
       hint: {
         en: `Out of ${total} equal spaces, fill ${numerator}.`,
@@ -38,7 +44,7 @@ export function generateMarketProblems(
       },
       workingSteps: {
         en: [
-          `Denominator ${total} = total puff-puff.`,
+          `Denominator ${total} = total ${snack.plural}.`,
           `Numerator ${numerator} = tap ${numerator} pieces.`,
         ],
         pcm: [
@@ -47,8 +53,8 @@ export function generateMarketProblems(
         ],
       },
       rightReaction: {
-        en: `Fresh and neatly packed: ${numerator}/${total} ready.`,
-        pcm: `Hot puff-puff ready: ${numerator}/${total} complete.`,
+        en: `Neatly packed: ${numerator}/${total} ready.`,
+        pcm: `Sharp pack: ${numerator}/${total} complete.`,
       },
       wrongReaction: {
         en: `Count carefully. Shade only ${numerator} out of ${total}.`,
@@ -59,7 +65,7 @@ export function generateMarketProblems(
         totalCells: total,
         targetShaded: numerator,
         columns: cols,
-        itemLabel: { en: "puff-puff", pcm: "puff-puff" },
+        itemLabel: { en: snack.en, pcm: snack.pcm },
       },
       displayAnswer: `${numerator}/${total}`,
     };
@@ -72,6 +78,12 @@ export function generateMarketProblems(
         ? rng.pick([150, 200, 250, 350] as const)
         : rng.pick([300, 450, 550, 650, 750] as const);
     const change = notePaid - cost;
+    const item = rng.pick([
+      { en: "A juice carton", short: "Juice carton", pcm: "Juice carton" },
+      { en: "A loaf of bread", short: "Bread loaf", pcm: "Bread" },
+      { en: "A notebook", short: "Notebook", pcm: "Notebook" },
+      { en: "A bowl of garri", short: "Garri bowl", pcm: "Garri" },
+    ] as const);
     return {
       instanceId: nextId("mk-change"),
       worldId,
@@ -79,10 +91,10 @@ export function generateMarketProblems(
       band,
       topicId: "mk-change-notes",
       nerdcTag: "NERDC P1-3 Naira Change",
-      topicLabel: { en: "Count Naira change", pcm: "Balance customer change" },
+      topicLabel: { en: "Shopping change", pcm: "Balance change" },
       prompt: {
-        en: `Garri costs ₦${cost}. Buyer gives ₦${notePaid}. Build the change.`,
-        pcm: `Garri na ₦${cost}. Buyer drop ₦${notePaid}. Give exact change.`,
+        en: `${item.en} costs ₦${cost}. Buyer gives ₦${notePaid}. Build the change.`,
+        pcm: `${item.pcm} costs ₦${cost}. Buyer drop ₦${notePaid}. Give exact change.`,
       },
       hint: {
         en: `Subtract ₦${cost} from ₦${notePaid}.`,
@@ -99,8 +111,8 @@ export function generateMarketProblems(
         ],
       },
       rightReaction: {
-        en: `₦${change} exact. Buyer leaves smiling.`,
-        pcm: `₦${change} balance sharp. Customer go happy.`,
+        en: `₦${change} exact. Receipt and change match!`,
+        pcm: `₦${change} balance sharp. Customer happy!`,
       },
       wrongReaction: {
         en: `Check your notes: ₦${cost} plus your change equals ₦${notePaid}.`,
@@ -109,7 +121,7 @@ export function generateMarketProblems(
       diagram: {
         kind: "market-crate",
         items: [
-          { label: { en: "Garri bowl", pcm: "Garri" }, value: `₦${cost}`, accent: "laterite" },
+          { label: { en: item.short, pcm: item.pcm }, value: `₦${cost}`, accent: "laterite" },
           { label: { en: "Paid note", pcm: "Money paid" }, value: `₦${notePaid}`, accent: "danfo" },
         ],
       },
@@ -178,6 +190,16 @@ export function generateMarketProblems(
     const base = rng.pick([100, 150, 200, 250, 300] as const);
     const ans = isDouble ? base * 2 : base;
     const shown = isDouble ? base : base * 2;
+    const dblItem = rng.pick([
+      { oneEn: "One milk tin", twoEn: "2 tins", onePcm: "One milk tin", twoPcm: "2 tins", tag1: "1 Tin", tag2: "2 Tins" },
+      { oneEn: "One cereal pack", twoEn: "2 packs", onePcm: "One cereal pack", twoPcm: "2 packs", tag1: "1 Pack", tag2: "2 Packs" },
+      { oneEn: "One cup of garri", twoEn: "2 cups", onePcm: "One cup garri", twoPcm: "2 cups", tag1: "1 Cup", tag2: "2 Cups" },
+    ] as const);
+    const halfItem = rng.pick([
+      { en: "A bakery cake", pcm: "Bakery cake", tag1: "Full Cake", tag2: "Half Cake" },
+      { en: "A watermelon", pcm: "Watermelon", tag1: "Full Melon", tag2: "Half Melon" },
+      { en: "A full yam tuber", pcm: "Full yam", tag1: "Full Yam", tag2: "Half Yam" },
+    ] as const);
     return {
       instanceId: nextId("mk-dblh"),
       worldId,
@@ -188,12 +210,12 @@ export function generateMarketProblems(
       topicLabel: { en: "Double or half price", pcm: "Double & half price" },
       prompt: isDouble
         ? {
-            en: `One cup of garri costs ₦${shown}. How much do 2 cups cost?`,
-            pcm: `One cup garri na ₦${shown}. How much 2 cups go cost?`,
+            en: `${dblItem.oneEn} costs ₦${shown}. How much do ${dblItem.twoEn} cost?`,
+            pcm: `${dblItem.onePcm} na ₦${shown}. How much ${dblItem.twoPcm} go cost?`,
           }
         : {
-            en: `A full yam tuber costs ₦${shown}. What is half of that price?`,
-            pcm: `Full yam na ₦${shown}. Wetin be half of the price?`,
+            en: `${halfItem.en} costs ₦${shown}. What is half of that price?`,
+            pcm: `${halfItem.pcm} na ₦${shown}. Wetin be half of the price?`,
           },
       hint: isDouble
         ? {
@@ -214,7 +236,7 @@ export function generateMarketProblems(
             pcm: [`Half of ₦${shown}:`, `₦${shown} ÷ 2 = ₦${ans}.`],
           },
       rightReaction: {
-        en: `₦${ans} sharp! Fast market mental maths.`,
+        en: `₦${ans} sharp! Fast shopping mental maths.`,
         pcm: `₦${ans} correct! Your head sharp.`,
       },
       wrongReaction: isDouble
@@ -230,12 +252,12 @@ export function generateMarketProblems(
         kind: "market-crate",
         items: [
           {
-            label: { en: isDouble ? "1 Cup" : "Full Yam", pcm: isDouble ? "1 Cup" : "Full Yam" },
+            label: { en: isDouble ? dblItem.tag1 : halfItem.tag1, pcm: isDouble ? dblItem.tag1 : halfItem.tag1 },
             value: `₦${shown}`,
             accent: "laterite",
           },
           {
-            label: { en: isDouble ? "2 Cups" : "Half Yam", pcm: isDouble ? "2 Cups" : "Half Yam" },
+            label: { en: isDouble ? dblItem.tag2 : halfItem.tag2, pcm: isDouble ? dblItem.tag2 : halfItem.tag2 },
             value: "?",
             accent: "danfo",
           },
@@ -252,6 +274,12 @@ export function generateMarketProblems(
     const listPrice = pct === 25 ? mult * 400 : mult * 500;
     const discount = (listPrice * pct) / 100;
     const salePrice = listPrice - discount;
+    const item = rng.pick([
+      { en: "Supermarket cereal pack", pcm: "Supermarket cereal" },
+      { en: "Mall school backpack", pcm: "Mall school bag" },
+      { en: "Bookstore maths kit", pcm: "Bookshop maths kit" },
+      { en: "Bag of beans", pcm: "Bag of beans" },
+    ] as const);
     return {
       instanceId: nextId("mk-disc"),
       worldId,
@@ -259,10 +287,10 @@ export function generateMarketProblems(
       band,
       topicId: "mk-discount-pct",
       nerdcTag: "NERDC P4-6 Percentage Discount",
-      topicLabel: { en: "Market discount", pcm: "Discount price" },
+      topicLabel: { en: "Sale % discount", pcm: "Discount price" },
       prompt: {
-        en: `Bag of beans is ₦${listPrice}. Mama takes ${pct}% off. Find new price.`,
-        pcm: `Bag of beans na ₦${listPrice}. Mama comot ${pct}% off. Wetin be new price?`,
+        en: `${item.en} is ₦${listPrice}. Shop takes ${pct}% off. What is the new price?`,
+        pcm: `${item.pcm} na ₦${listPrice}. Shop comot ${pct}% off. Wetin be new price?`,
       },
       hint: {
         en: `Find ${pct}% of ₦${listPrice} first, then subtract it.`,
@@ -473,6 +501,7 @@ export function generateMarketProblems(
     const r = rng.pick([4, 5, 6] as const);
     const t = rng.pick([2, 3] as const);
     const interest = (p * r * t) / 100;
+    const saver = rng.pick(["Tunde", "Amina", "Mama", "Chidi"] as const);
     return {
       instanceId: nextId("mk-si"),
       worldId,
@@ -480,10 +509,10 @@ export function generateMarketProblems(
       band,
       topicId: "mk-simple-interest",
       nerdcTag: "NERDC JSS Simple Interest",
-      topicLabel: { en: "Co-op simple interest", pcm: "Ajo simple interest" },
+      topicLabel: { en: "Savings simple interest", pcm: "Savings simple interest" },
       prompt: {
-        en: `Mama saves ₦${p} at ${r}% simple interest per year for ${t} years. Find interest.`,
-        pcm: `Mama save ₦${p} for ${r}% yearly simple interest over ${t} years. Find interest.`,
+        en: `${saver} saves ₦${p} at ${r}% simple interest per year for ${t} years. Find the simple interest.`,
+        pcm: `${saver} save ₦${p} for ${r}% yearly simple interest over ${t} years. Find the simple interest.`,
       },
       hint: {
         en: `Use SI = (P × R × T) / 100.`,

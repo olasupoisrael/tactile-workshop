@@ -39,6 +39,7 @@ import {
 import { useLanguage } from "@/lib/language-prefs";
 import { useMotionEnabled } from "@/lib/motion-prefs";
 import { buildWhatsAppUrl } from "@/lib/progress-share";
+import { buildProblemSpeechScript, speakText, stopSpeech } from "@/lib/speech-prefs";
 import {
   CLASS_BANDS,
   CLASS_BAND_META,
@@ -731,18 +732,33 @@ function StudentHomeworkSession({
                   <span className="rounded-full bg-adire/10 text-adire px-3 py-0.5 font-display font-extrabold text-xs">
                     Question {idx + 1} of {questions.length} · Set {cfg.seed}
                   </span>
-                  <button
-                    type="button"
-                    aria-pressed={scratchOpen}
-                    onClick={() => setScratchOpen((s) => !s)}
-                    className={`min-h-[40px] rounded-xl border-2 px-3 py-1 font-display font-extrabold text-xs cursor-pointer ${
-                      scratchOpen
-                        ? "border-ink-lip bg-ink text-danfo"
-                        : "border-line bg-surface-soft text-ink hover:bg-danfo/20"
-                    }`}
-                  >
-                    Scratchpad
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      data-testid="hw-listen-btn"
+                      onClick={() =>
+                        speakText(buildProblemSpeechScript(current, lang), { contentLang: lang })
+                      }
+                      className="min-h-[40px] rounded-xl border-2 border-danfo-lip bg-danfo/30 text-ink px-3 py-1 font-display font-extrabold text-xs cursor-pointer hover:bg-danfo"
+                    >
+                      Listen
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={scratchOpen}
+                      onClick={() => {
+                        stopSpeech();
+                        setScratchOpen((s) => !s);
+                      }}
+                      className={`min-h-[40px] rounded-xl border-2 px-3 py-1 font-display font-extrabold text-xs cursor-pointer ${
+                        scratchOpen
+                          ? "border-ink-lip bg-ink text-danfo"
+                          : "border-line bg-surface-soft text-ink hover:bg-danfo/20"
+                      }`}
+                    >
+                      Scratchpad
+                    </button>
+                  </div>
                 </div>
 
                 <h2 className="font-display font-extrabold text-lg sm:text-2xl leading-snug">

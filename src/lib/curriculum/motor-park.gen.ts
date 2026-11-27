@@ -40,6 +40,20 @@ export function generateMotorParkProblems(
     const farePerSeat = rng.pick([100, 150, 200] as const);
     const total = seats * farePerSeat;
     const corridor = rng.pick(CORRIDORS);
+    const rider = rng.pick([
+      {
+        en: `Big sister books ${seats} bus seats to ${corridor[2]} at ₦${farePerSeat} each. Build the total fare.`,
+        pcm: `Big sister pay for ${seats} bus seat go ${corridor[2]} at ₦${farePerSeat} each. Arrange total.`,
+      },
+      {
+        en: `School shuttle has ${seats} seats to ${corridor[2]} at ₦${farePerSeat} each. Build the total fare.`,
+        pcm: `School shuttle get ${seats} seat go ${corridor[2]} at ₦${farePerSeat} each. Arrange total.`,
+      },
+      {
+        en: `Uncle books ${seats} Keke seats to ${corridor[2]} at ₦${farePerSeat} each. Build the total fare.`,
+        pcm: `Uncle pay for ${seats} Keke seat go ${corridor[2]} at ₦${farePerSeat} each. Arrange total.`,
+      },
+    ] as const);
     return {
       instanceId: nextId("mp-fare"),
       worldId,
@@ -47,28 +61,25 @@ export function generateMotorParkProblems(
       band,
       topicId: "mp-fare-tray",
       nerdcTag: "NERDC P1-3 Money & Addition",
-      topicLabel: { en: "Bus fare count", pcm: "Bus money count" },
-      prompt: {
-        en: `${seats} seats to ${corridor[2]} cost ₦${farePerSeat} each. Build the total fare in the tray.`,
-        pcm: `${seats} seat go ${corridor[2]} na ₦${farePerSeat} each. Arrange the full fare inside tray.`,
-      },
+      topicLabel: { en: "Trip ticket notes", pcm: "Trip money count" },
+      prompt: rider,
       hint: {
         en: `Add ₦${farePerSeat} ${seats} times.`,
         pcm: `Add ₦${farePerSeat} join each other ${seats} times.`,
       },
       workingSteps: {
         en: [
-          `1 seat = ₦${farePerSeat}.`,
+          `1 ticket = ₦${farePerSeat}.`,
           `${seats} × ₦${farePerSeat} = ₦${total}.`,
         ],
         pcm: [
-          `One seat na ₦${farePerSeat}.`,
+          `One ticket na ₦${farePerSeat}.`,
           `${seats} × ₦${farePerSeat} give ₦${total}.`,
         ],
       },
       rightReaction: {
-        en: `₦${total} complete. Hop inside the Danfo.`,
-        pcm: `₦${total} complete well. Enter bus!`,
+        en: `₦${total} complete. Safe trip ahead!`,
+        pcm: `₦${total} complete well. Safe journey!`,
       },
       wrongReaction: {
         en: `Count again. Check how many seats you paid for.`,
@@ -103,6 +114,12 @@ export function generateMotorParkProblems(
         { en: `${Math.max(1, leg2 - 1)} km`, pcm: `${Math.max(1, leg2 - 1)} km` },
       ],
     );
+    const ride = rng.pick([
+      { en: "Mum's car", pcm: "Mummy car" },
+      { en: "Dad's car", pcm: "Daddy car" },
+      { en: "The school bus", pcm: "School bus" },
+      { en: "A family cab", pcm: "Family cab" },
+    ] as const);
     return {
       instanceId: nextId("mp-dist"),
       worldId,
@@ -112,8 +129,8 @@ export function generateMotorParkProblems(
       nerdcTag: "NERDC P1-3 Whole Number Subtraction",
       topicLabel: { en: "Remaining stops", pcm: "Road wey remain" },
       prompt: {
-        en: `A bus is on a ${total} km trip. Drove ${leg1} km so far. How many km are left?`,
-        pcm: `Bus dey ${total} km road. We don drive ${leg1} km. How many km remain?`,
+        en: `${ride.en} is on a ${total} km trip. Drove ${leg1} km. How many km are left?`,
+        pcm: `${ride.pcm} dey ${total} km road. E drive ${leg1} km. How many km remain?`,
       },
       hint: {
         en: `Take ${leg1} away from ${total}.`,
@@ -168,6 +185,11 @@ export function generateMotorParkProblems(
     );
     const spanLabel = addMins === 30 ? "half hour" : "1 hour 30 min";
     const spanPcm = addMins === 30 ? "half hour" : "1 hour 30 min";
+    const mode = rng.pick([
+      { en: "The school bus", pcm: "School bus" },
+      { en: "Parent's car", pcm: "Mummy car" },
+      { en: "A family cab", pcm: "Family cab" },
+    ] as const);
     return {
       instanceId: nextId("mp-chalf"),
       worldId,
@@ -175,10 +197,10 @@ export function generateMotorParkProblems(
       band,
       topicId: "mp-clock-half",
       nerdcTag: "NERDC P1-3 Telling Time (Hours & Half-Hours)",
-      topicLabel: { en: "Half-hour clock", pcm: "Half-hour bus clock" },
+      topicLabel: { en: "Half-hour trip clock", pcm: "Half-hour clock" },
       prompt: {
-        en: `A bus leaves at ${formatClock(startTotal)}. Trip is ${spanLabel}. What is the arrival time?`,
-        pcm: `Bus comot at ${formatClock(startTotal)}. Drive na ${spanPcm}. Wetin be the arrival time?`,
+        en: `${mode.en} leaves at ${formatClock(startTotal)}. Trip is ${spanLabel}. What is the arrival time?`,
+        pcm: `${mode.pcm} comot at ${formatClock(startTotal)}. Drive na ${spanPcm}. Wetin be the arrival time?`,
       },
       hint: {
         en: `Half hour equals 30 minutes on the clock.`,
@@ -277,6 +299,12 @@ export function generateMotorParkProblems(
     const toHour = 60 - startM;
     const pastHour = endTotal - (startH + 1) * 60;
     const endM = endTotal % 60;
+    const veh = rng.pick([
+      { en: "A family car", pcm: "Family car" },
+      { en: "A school bus", pcm: "School bus" },
+      { en: "A city cab", pcm: "City cab" },
+      { en: "An express bus", pcm: "Express bus" },
+    ] as const);
     return {
       instanceId: nextId("mp-clock"),
       worldId,
@@ -286,39 +314,39 @@ export function generateMotorParkProblems(
       nerdcTag: "NERDC P4-6 Time & Elapsed Minutes",
       topicLabel: { en: "Elapsed trip minutes", pcm: "How many min trip" },
       prompt: {
-        en: `A bus leaves ${corridor[0]} at ${formatClock(startTotal)} and arrives at ${formatClock(endTotal)}. How many minutes did the trip take?`,
-        pcm: `Bus comot ${corridor[0]} at ${formatClock(startTotal)}, reach at ${formatClock(endTotal)}. How many minutes the trip take?`,
+        en: `${veh.en} leaves ${corridor[0]} at ${formatClock(startTotal)} and arrives at ${formatClock(endTotal)}. How many minutes did the trip take?`,
+        pcm: `${veh.pcm} comot ${corridor[0]} at ${formatClock(startTotal)}, reach at ${formatClock(endTotal)}. How many minutes the trip take?`,
       },
       hint: crossHour
         ? {
-            en: `Count minutes up to the next hour, then add remaining minutes.`,
-            pcm: `Count min reach next hour first, add remaining min.`,
-          }
+          en: `Count minutes up to the next hour, then add remaining minutes.`,
+          pcm: `Count min reach next hour first, add remaining min.`,
+        }
         : {
-            en: `Both times share hour ${startH}; subtract start minutes from arrival minutes.`,
-            pcm: `Both time dey inside ${startH} hour; minus minutes only.`,
-          },
+          en: `Both times share hour ${startH}; subtract start minutes from arrival minutes.`,
+          pcm: `Both time dey inside ${startH} hour; minus minutes only.`,
+        },
       workingSteps: crossHour
         ? {
-            en: [
-              `From ${formatClock(startTotal)} to ${startH + 1}:00 = ${toHour} min.`,
-              `Plus ${pastHour} min = ${elapsedMins} min total.`,
-            ],
-            pcm: [
-              `${formatClock(startTotal)} to ${startH + 1}:00 na ${toHour} min.`,
-              `Add ${pastHour} min = ${elapsedMins} min.`,
-            ],
-          }
+          en: [
+            `From ${formatClock(startTotal)} to ${startH + 1}:00 = ${toHour} min.`,
+            `Plus ${pastHour} min = ${elapsedMins} min total.`,
+          ],
+          pcm: [
+            `${formatClock(startTotal)} to ${startH + 1}:00 na ${toHour} min.`,
+            `Add ${pastHour} min = ${elapsedMins} min.`,
+          ],
+        }
         : {
-            en: [
-              `Both times are in hour ${startH}.`,
-              `Elapsed = ${endM} − ${startM} = ${elapsedMins} min.`,
-            ],
-            pcm: [
-              `Both time still dey inside ${startH} hour.`,
-              `Elapsed = ${endM} − ${startM} = ${elapsedMins} min.`,
-            ],
-          },
+          en: [
+            `Both times are in hour ${startH}.`,
+            `Elapsed = ${endM} − ${startM} = ${elapsedMins} min.`,
+          ],
+          pcm: [
+            `Both time still dey inside ${startH} hour.`,
+            `Elapsed = ${endM} − ${startM} = ${elapsedMins} min.`,
+          ],
+        },
       rightReaction: {
         en: `${elapsedMins} minutes timed to the dot.`,
         pcm: `${elapsedMins} minutes sharp! You sabi read clock.`,
@@ -343,6 +371,12 @@ export function generateMotorParkProblems(
     const hours = rng.int(2, 4);
     const speed = rng.pick([30, 40, 45, 50, 60] as const);
     const dist = speed * hours;
+    const veh = rng.pick([
+      { en: "A family car", pcm: "Family car" },
+      { en: "A school bus", pcm: "School bus" },
+      { en: "A ride-hail cab", pcm: "Bolt cab" },
+      { en: "An express bus", pcm: "Express bus" },
+    ] as const);
     return {
       instanceId: nextId("mp-speed"),
       worldId,
@@ -350,10 +384,10 @@ export function generateMotorParkProblems(
       band,
       topicId: "mp-speed-kmh",
       nerdcTag: "NERDC P4-6 Average Speed",
-      topicLabel: { en: "Highway speed", pcm: "Bus speed" },
+      topicLabel: { en: "Average road speed", pcm: "Road speed" },
       prompt: {
-        en: `Bus travels ${dist} km from ${corridor[0]} in ${hours} hours. Find speed in km/h.`,
-        pcm: `Bus run ${dist} km for ${hours} hours. Wetin be the speed (km/h)?`,
+        en: `${veh.en} travels ${dist} km from ${corridor[0]} in ${hours} hours. Find the average speed in km/h.`,
+        pcm: `${veh.pcm} run ${dist} km for ${hours} hours. Wetin be the average speed (km/h)?`,
       },
       hint: {
         en: `Distance divided by hours gives km/h.`,
@@ -513,6 +547,12 @@ export function generateMotorParkProblems(
     const targetLitres = baseLitres + rng.int(3, 6);
     const baseKm = kmPerLitre * baseLitres;
     const answerKm = kmPerLitre * targetLitres;
+    const veh = rng.pick([
+      { en: "A family SUV", pcm: "Family SUV" },
+      { en: "A ride-hail car", pcm: "Cab motor" },
+      { en: "A school bus", pcm: "School bus" },
+      { en: "A danfo bus", pcm: "Danfo bus" },
+    ] as const);
     return {
       instanceId: nextId("mp-fuel"),
       worldId,
@@ -522,8 +562,8 @@ export function generateMotorParkProblems(
       nerdcTag: "NERDC JSS Direct Proportion & Rates",
       topicLabel: { en: "Fuel proportion", pcm: "Fuel & road ratio" },
       prompt: {
-        en: `A danfo burns ${baseLitres} L of fuel for ${baseKm} km. How far can it travel on ${targetLitres} L?`,
-        pcm: `Bus take ${baseLitres} L fuel go ${baseKm} km. How many km e fit travel with ${targetLitres} L?`,
+        en: `${veh.en} burns ${baseLitres} L of fuel for ${baseKm} km. How far can it travel on ${targetLitres} L?`,
+        pcm: `${veh.pcm} take ${baseLitres} L fuel go ${baseKm} km. How many km e fit travel with ${targetLitres} L?`,
       },
       hint: {
         en: `Find distance for 1 litre first, then multiply by ${targetLitres}.`,
@@ -559,25 +599,30 @@ export function generateMotorParkProblems(
   };
 
   const makeJssBestRate = (): GeneratedProblem => {
+    const pair = rng.pick([
+      { a: "City Cab", b: "Express BRT" },
+      { a: "Family Car", b: "Express Bus" },
+      { a: "Local Danfo", b: "Express BRT" },
+    ] as const);
     const aHrs = rng.pick([2, 3] as const);
     const aSpd = rng.pick([40, 48, 54] as const);
     const aKm = aHrs * aSpd;
     const bHrs = rng.pick([3, 4] as const);
-    const danfoFaster = rng.int(0, 1) === 0;
+    const aFaster = rng.int(0, 1) === 0;
     const delta = rng.pick([8, 12] as const);
-    const bSpd = danfoFaster ? aSpd - delta : aSpd + delta;
+    const bSpd = aFaster ? aSpd - delta : aSpd + delta;
     const bKm = bHrs * bSpd;
-    const ansText = danfoFaster
-      ? `Local Danfo (${aSpd} km/h)`
-      : `Express BRT (${bSpd} km/h)`;
-    const loserText = danfoFaster
-      ? `Express BRT (${bSpd} km/h)`
-      : `Local Danfo (${aSpd} km/h)`;
+    const ansText = aFaster
+      ? `${pair.a} (${aSpd} km/h)`
+      : `${pair.b} (${bSpd} km/h)`;
+    const loserText = aFaster
+      ? `${pair.b} (${bSpd} km/h)`
+      : `${pair.a} (${aSpd} km/h)`;
     const fastSpd = Math.max(aSpd, bSpd);
     const slowSpd = Math.min(aSpd, bSpd);
-    const fakeFast = danfoFaster
-      ? `Local Danfo (${aSpd + 10} km/h)`
-      : `Express BRT (${bSpd + 10} km/h)`;
+    const fakeFast = aFaster
+      ? `${pair.a} (${aSpd + 10} km/h)`
+      : `${pair.b} (${bSpd + 10} km/h)`;
     const { options: opts, correctId } = buildChoices(
       rng,
       { en: ansText, pcm: ansText },
@@ -594,23 +639,23 @@ export function generateMotorParkProblems(
       band,
       topicId: "mp-unit-rate",
       nerdcTag: "NERDC JSS Comparing Rates",
-      topicLabel: { en: "Compare route speeds", pcm: "Compare bus rate" },
+      topicLabel: { en: "Compare travel speeds", pcm: "Compare speed rate" },
       prompt: {
-        en: `Danfo goes ${aKm} km in ${aHrs} h. BRT goes ${bKm} km in ${bHrs} h. Which is faster?`,
-        pcm: `Danfo run ${aKm} km in ${aHrs} h. BRT run ${bKm} km in ${bHrs} h. Which one fast pass?`,
+        en: `${pair.a} goes ${aKm} km in ${aHrs} h. ${pair.b} goes ${bKm} km in ${bHrs} h. Which is faster?`,
+        pcm: `${pair.a} run ${aKm} km in ${aHrs} h. ${pair.b} run ${bKm} km in ${bHrs} h. Which one fast pass?`,
       },
       hint: {
         en: `Compute unit speed km/h for each vehicle.`,
-        pcm: `Find km for 1 hour for Danfo and BRT.`,
+        pcm: `Find km for 1 hour for ${pair.a} and ${pair.b}.`,
       },
       workingSteps: {
         en: [
-          `Danfo = ${aKm} / ${aHrs} = ${aSpd} km/h.`,
-          `BRT = ${bKm} / ${bHrs} = ${bSpd} km/h (${fastSpd} > ${slowSpd}).`,
+          `${pair.a} = ${aKm} / ${aHrs} = ${aSpd} km/h.`,
+          `${pair.b} = ${bKm} / ${bHrs} = ${bSpd} km/h (${fastSpd} > ${slowSpd}).`,
         ],
         pcm: [
-          `Danfo = ${aKm} / ${aHrs} = ${aSpd} km/h.`,
-          `BRT = ${bKm} / ${bHrs} = ${bSpd} km/h.`,
+          `${pair.a} = ${aKm} / ${aHrs} = ${aSpd} km/h.`,
+          `${pair.b} = ${bKm} / ${bHrs} = ${bSpd} km/h.`,
         ],
       },
       rightReaction: {

@@ -20,6 +20,11 @@ export function generateWorkshopProblems(
     const l = rng.int(5, 11);
     const w = rng.int(2, l - 1);
     const perim = 2 * (l + w);
+    const space = rng.pick([
+      { en: "Bedroom rug", pcm: "Room rug" },
+      { en: "Garden patio", pcm: "Garden floor" },
+      { en: "Study room", pcm: "Study room" },
+    ] as const);
     return {
       instanceId: nextId("ws-perim"),
       worldId,
@@ -27,10 +32,10 @@ export function generateWorkshopProblems(
       band,
       topicId: "ws-perim-box",
       nerdcTag: "NERDC P1-3 Perimeter of Rectangle",
-      topicLabel: { en: "Site fence perimeter", pcm: "Measure round block" },
+      topicLabel: { en: "Room & garden perimeter", pcm: "Measure round floor" },
       prompt: {
-        en: `Slab is ${l} m by ${w} m. Find perimeter.`,
-        pcm: `Slab na ${l} m by ${w} m. Measure all round.`,
+        en: `${space.en} is ${l} m by ${w} m. Find the perimeter.`,
+        pcm: `${space.pcm} na ${l} m by ${w} m. Measure all round.`,
       },
       hint: {
         en: `Add all 4 sides: ${l} + ${w} + ${l} + ${w}.`,

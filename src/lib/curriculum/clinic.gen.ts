@@ -217,6 +217,11 @@ export function generateClinicProblems(
     const l = rng.int(1, 5);
     const ml = rng.pick([150, 250, 400, 500, 750] as const);
     const total = l * 1000 + ml;
+    const vessel = rng.pick([
+      { en: "Sports water jug", pcm: "Sports water jug" },
+      { en: "Science lab beaker", pcm: "Science lab jug" },
+      { en: "Pharmacy saline bottle", pcm: "Pharmacy bottle" },
+    ] as const);
     return {
       instanceId: nextId("cl-ml"),
       worldId,
@@ -226,8 +231,8 @@ export function generateClinicProblems(
       nerdcTag: "NERDC P4-6 Litres to Millilitres",
       topicLabel: { en: "Litres to millilitres", pcm: "Convert L to mL" },
       prompt: {
-        en: `Saline bottle holds ${l} L ${ml} mL. Convert this volume into millilitres.`,
-        pcm: `Saline bottle hold ${l} L ${ml} mL. Change am to mL.`,
+        en: `${vessel.en} holds ${l} L ${ml} mL. Convert this volume into millilitres.`,
+        pcm: `${vessel.pcm} hold ${l} L ${ml} mL. Change am to mL.`,
       },
       hint: {
         en: `1 L = 1000 mL, so ${l} L = ${l * 1000} mL.`,

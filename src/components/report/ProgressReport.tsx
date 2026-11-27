@@ -6,6 +6,7 @@
 import { useId, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
+import { AccountAuthModal } from "@/components/auth/AccountAuthModal";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { AppShell } from "@/components/nav/AppShell";
 import { MeHubTabs } from "@/components/nav/HubTabs";
@@ -29,6 +30,7 @@ import {
 } from "@/lib/progress-share";
 import { savePupilDraft, usePupilDraft, usePupilPerson } from "@/lib/pupil-storage";
 import { setRegionPackId, useRegionPackId } from "@/lib/region-packs";
+import { useAuthSession } from "@/lib/supabase-auth";
 import {
   generateSyncCode,
   getSavedSyncCode,
@@ -96,6 +98,8 @@ export function ProgressReport() {
   const pupilDraft = usePupilDraft();
   const pupilPerson = usePupilPerson();
   const regionPackId = useRegionPackId();
+  const authSession = useAuthSession();
+  const [authModalOpen, setAuthModalOpen] = useState(false);
   const [bandChoice, setBand] = useState<ClassBand | null>(null);
   const band = bandChoice ?? progress.classBand;
   const [copied, setCopied] = useState<"none" | "share" | "backup" | "cloud">("none");
@@ -422,24 +426,40 @@ export function ProgressReport() {
           data-testid="cloud-sync-card"
           className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface text-ink p-4 sm:p-6 flex flex-col gap-4 print:hidden"
         >
-          <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <span className="inline-block rounded-full bg-leaf text-chalk px-3 py-0.5 text-xs font-extrabold">
-                Sync &amp; Backup · No Email Needed
+                Seamless Cloud Sync &amp; Offline Backup
               </span>
               <h2 className="font-display font-black text-lg sm:text-xl mt-1">
-                Move or Sync Progress Across Phones
+                Save Progress to Your Account
               </h2>
               <p className="text-xs sm:text-sm text-ink/75 mt-0.5">
-                Save your progress with a private Sync Code and 4-digit PIN — or expand the offline transfer option below when you have no internet.
+                Sign in with email to automatically sync streaks, avatars, and family profiles across phones and laptops — or use a no-email Sync Code below.
               </p>
             </div>
-            <Link
-              href="/parent"
-              className="min-h-[40px] rounded-xl border-2 border-adire-lip bg-adire text-chalk px-3.5 py-1.5 font-display font-extrabold text-xs inline-flex items-center hover:bg-ink"
-            >
-              Parent &amp; Family Hub &rarr;
-            </Link>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                data-testid="report-account-sync-btn"
+                onClick={() => setAuthModalOpen(true)}
+                className={`min-h-[42px] rounded-xl border-2 border-b-4 px-4 py-1.5 font-display font-extrabold text-xs cursor-pointer ${
+                  authSession
+                    ? "border-leaf-lip bg-leaf text-chalk hover:bg-ink"
+                    : "border-danfo-lip bg-danfo text-ink hover:bg-ankara hover:border-ankara-lip"
+                }`}
+              >
+                {authSession
+                  ? `Auto-Synced (${authSession.email})`
+                  : "Sign In / Create Account"}
+              </button>
+              <Link
+                href="/parent"
+                className="min-h-[42px] rounded-xl border-2 border-adire-lip bg-adire text-chalk px-3.5 py-1.5 font-display font-extrabold text-xs inline-flex items-center hover:bg-ink"
+              >
+                Parent &amp; Family Hub &rarr;
+              </Link>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -659,6 +679,13 @@ export function ProgressReport() {
           </details>
         </section>
       </div>
+
+      {authModalOpen && (
+        <AccountAuthModal
+          open={authModalOpen}
+          onClose={() => setAuthModalOpen(false)}
+        />
+      )}
     </AppShell>
   );
 }

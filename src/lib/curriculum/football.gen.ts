@@ -21,6 +21,22 @@ export function generateFootballProblems(
     const l = e + rng.int(2, 4);
     const f = Math.max(1, e - rng.int(1, 2));
     const total = e + l + f;
+    const event = rng.pick([
+      {
+        labelEn: "Sports score chart",
+        promptEn: "Read the sports chart. How many points did all 3 houses score?",
+        promptPcm: "Check sports chart. How many points all 3 house score?",
+        unit: "points",
+        bars: ["Blue", "Green", "Gold"] as const,
+      },
+      {
+        labelEn: "Match goal chart",
+        promptEn: "Read the chart. How many goals did all 3 teams score?",
+        promptPcm: "Check bar chart. How many goals all 3 team score?",
+        unit: "goals",
+        bars: ["Eagles", "Lions", "Falcons"] as const,
+      },
+    ] as const);
     return {
       instanceId: nextId("fb-chart"),
       worldId,
@@ -28,10 +44,10 @@ export function generateFootballProblems(
       band,
       topicId: "fb-tally-bar",
       nerdcTag: "NERDC P1-3 Pictograms & Bar Addition",
-      topicLabel: { en: "Match goal chart", pcm: "Goal tally chart" },
+      topicLabel: { en: event.labelEn, pcm: "Score tally chart" },
       prompt: {
-        en: `Read the chart. How many goals did all 3 teams score?`,
-        pcm: `Check bar chart. How many goals all 3 house score?`,
+        en: event.promptEn,
+        pcm: event.promptPcm,
       },
       hint: {
         en: `Read each bar height on the chart, then add all 3.`,
@@ -39,32 +55,32 @@ export function generateFootballProblems(
       },
       workingSteps: {
         en: [
-          `Eagles = ${e}, Lions = ${l}, Falcons = ${f}.`,
+          `${event.bars[0]} = ${e}, ${event.bars[1]} = ${l}, ${event.bars[2]} = ${f}.`,
           `Total = ${e} + ${l} + ${f} = ${total}.`,
         ],
         pcm: [
-          `Eagles = ${e}, Lions = ${l}, Falcons = ${f}.`,
-          `All goals = ${e} + ${l} + ${f} = ${total}.`,
+          `${event.bars[0]} = ${e}, ${event.bars[1]} = ${l}, ${event.bars[2]} = ${f}.`,
+          `Total = ${e} + ${l} + ${f} = ${total}.`,
         ],
       },
       rightReaction: {
-        en: `${total} goals counted clean! Good reading of the bars.`,
-        pcm: `${total} goals confirm! Your eye sharp for chart.`,
+        en: `${total} ${event.unit} counted cleanly!`,
+        pcm: `${total} ${event.unit} confirm! Eye sharp for chart.`,
       },
       wrongReaction: {
-        en: `Read the height of every bar on the pitch chart.`,
+        en: `Read the height of every bar on the arena chart.`,
         pcm: `Count height of all 3 bar join together.`,
       },
       diagram: {
         kind: "bar-chart",
         bars: [
-          { label: "Eagles", value: e },
-          { label: "Lions", value: l },
-          { label: "Falcons", value: f },
+          { label: event.bars[0], value: e },
+          { label: event.bars[1], value: l },
+          { label: event.bars[2], value: f },
         ],
-        unit: "goals",
+        unit: event.unit,
       },
-      interaction: { kind: "keypad", answer: String(total), unit: "goals" },
+      interaction: { kind: "keypad", answer: String(total), unit: event.unit },
       displayAnswer: `${total}`,
     };
   };
@@ -656,34 +672,34 @@ export function generateFootballProblems(
       },
       hint: askX
         ? {
-            en: `Add both equations so +y and −y cancel out.`,
-            pcm: `Add two equation make +y and −y cancel.`,
-          }
+          en: `Add both equations so +y and −y cancel out.`,
+          pcm: `Add two equation make +y and −y cancel.`,
+        }
         : {
-            en: `Subtract second equation from first so x cancels.`,
-            pcm: `Subtract bottom equation from top make x cancel.`,
-          },
+          en: `Subtract second equation from first so x cancels.`,
+          pcm: `Subtract bottom equation from top make x cancel.`,
+        },
       workingSteps: askX
         ? {
-            en: [
-              `Add equations: (x + y) + (x − y) = ${s} + ${d} -> 2x = ${2 * x}.`,
-              `x = ${2 * x} / 2 = ${x}.`,
-            ],
-            pcm: [
-              `Add both: 2x = ${s + d}.`,
-              `x = ${2 * x} / 2 = ${x}.`,
-            ],
-          }
+          en: [
+            `Add equations: (x + y) + (x − y) = ${s} + ${d} -> 2x = ${2 * x}.`,
+            `x = ${2 * x} / 2 = ${x}.`,
+          ],
+          pcm: [
+            `Add both: 2x = ${s + d}.`,
+            `x = ${2 * x} / 2 = ${x}.`,
+          ],
+        }
         : {
-            en: [
-              `Subtract equations: (x + y) − (x − y) = ${s} − ${d} -> 2y = ${2 * y}.`,
-              `y = ${2 * y} / 2 = ${y}.`,
-            ],
-            pcm: [
-              `Subtract: 2y = ${s - d}.`,
-              `y = ${2 * y} / 2 = ${y}.`,
-            ],
-          },
+          en: [
+            `Subtract equations: (x + y) − (x − y) = ${s} − ${d} -> 2y = ${2 * y}.`,
+            `y = ${2 * y} / 2 = ${y}.`,
+          ],
+          pcm: [
+            `Subtract: 2y = ${s - d}.`,
+            `y = ${2 * y} / 2 = ${y}.`,
+          ],
+        },
       rightReaction: {
         en: `${targetVar} = ${ans} locked in! Elimination nailed.`,
         pcm: `${targetVar} = ${ans} confirm! Simultaneous clean.`,
@@ -1062,56 +1078,56 @@ export function generateFootballProblems(
       topicLabel: { en: "Range & variance σ²", pcm: "Range & variance stats" },
       prompt: askVar
         ? {
-            en: `Match stats shown have mean ${mean}. Compute the population variance σ².`,
-            pcm: `4 match score for chart get mean ${mean}. Find variance σ².`,
-          }
+          en: `Match stats shown have mean ${mean}. Compute the population variance σ².`,
+          pcm: `4 match score for chart get mean ${mean}. Find variance σ².`,
+        }
         : {
-            en: `Read the 4 match scores on the chart. Find the range.`,
-            pcm: `Check 4 match score for bar chart. Find range (big minus small).`,
-          },
+          en: `Read the 4 match scores on the chart. Find the range.`,
+          pcm: `Check 4 match score for bar chart. Find range (big minus small).`,
+        },
       hint: askVar
         ? {
-            en: `Square each (x − ${mean})², sum all 4, then divide by 4.`,
-            pcm: `Square each (x − ${mean})², add all 4, divide by 4.`,
-          }
+          en: `Square each (x − ${mean})², sum all 4, then divide by 4.`,
+          pcm: `Square each (x − ${mean})², add all 4, divide by 4.`,
+        }
         : {
-            en: `Range = highest bar minus lowest bar.`,
-            pcm: `Range = biggest bar minus smallest bar.`,
-          },
+          en: `Range = highest bar minus lowest bar.`,
+          pcm: `Range = biggest bar minus smallest bar.`,
+        },
       workingSteps: askVar
         ? {
-            en: [
-              `Deviations from ${mean}: ${pat.offsets.join(", ")}.`,
-              `Squares sum = ${pat.variance * 4}. Variance σ² = ${pat.variance * 4} / 4 = ${pat.variance}.`,
-            ],
-            pcm: [
-              `Gaps from ${mean}: ${pat.offsets.join(", ")}.`,
-              `Sum of squares = ${pat.variance * 4}. σ² = ${pat.variance * 4} / 4 = ${pat.variance}.`,
-            ],
-          }
+          en: [
+            `Deviations from ${mean}: ${pat.offsets.join(", ")}.`,
+            `Squares sum = ${pat.variance * 4}. Variance σ² = ${pat.variance * 4} / 4 = ${pat.variance}.`,
+          ],
+          pcm: [
+            `Gaps from ${mean}: ${pat.offsets.join(", ")}.`,
+            `Sum of squares = ${pat.variance * 4}. σ² = ${pat.variance * 4} / 4 = ${pat.variance}.`,
+          ],
+        }
         : {
-            en: [
-              `Max = ${Math.max(...vals)}, Min = ${Math.min(...vals)}.`,
-              `Range = ${Math.max(...vals)} − ${Math.min(...vals)} = ${pat.range}.`,
-            ],
-            pcm: [
-              `Biggest = ${Math.max(...vals)}, Smallest = ${Math.min(...vals)}.`,
-              `Range = ${pat.range}.`,
-            ],
-          },
+          en: [
+            `Max = ${Math.max(...vals)}, Min = ${Math.min(...vals)}.`,
+            `Range = ${Math.max(...vals)} − ${Math.min(...vals)} = ${pat.range}.`,
+          ],
+          pcm: [
+            `Biggest = ${Math.max(...vals)}, Smallest = ${Math.min(...vals)}.`,
+            `Range = ${pat.range}.`,
+          ],
+        },
       rightReaction: {
         en: `${askVar ? "Variance σ²" : "Range"} = ${ans} exact! Dispersion mastered.`,
         pcm: `${askVar ? "Variance" : "Range"} = ${ans} confirm! Stats sharp.`,
       },
       wrongReaction: askVar
         ? {
-            en: `Square every deviation from mean ${mean} before averaging over 4.`,
-            pcm: `Square every (x − ${mean}) first, add all 4, divide by 4.`,
-          }
+          en: `Square every deviation from mean ${mean} before averaging over 4.`,
+          pcm: `Square every (x − ${mean}) first, add all 4, divide by 4.`,
+        }
         : {
-            en: `Subtract the smallest score from the largest score.`,
-            pcm: `Comot smallest bar from biggest bar.`,
-          },
+          en: `Subtract the smallest score from the largest score.`,
+          pcm: `Comot smallest bar from biggest bar.`,
+        },
       diagram: {
         kind: "bar-chart",
         bars: vals.map((v, i) => ({ label: `G${i + 1}`, value: v })),
@@ -1387,13 +1403,13 @@ export function generateFootballProblems(
       prompt:
         rem === 0
           ? {
-              en: `Given ${divisor} is a factor of f(x) = ${poly}, find constant p.`,
-              pcm: `If ${divisor} divide f(x) = ${poly} with remainder 0, find p.`,
-            }
+            en: `Given ${divisor} is a factor of f(x) = ${poly}, find constant p.`,
+            pcm: `If ${divisor} divide f(x) = ${poly} with remainder 0, find p.`,
+          }
           : {
-              en: `When f(x) = ${poly} is divided by ${divisor}, the remainder is ${rem}. Find p.`,
-              pcm: `When f(x) = ${poly} divide by ${divisor}, remainder na ${rem}. Find p.`,
-            },
+            en: `When f(x) = ${poly} is divided by ${divisor}, the remainder is ${rem}. Find p.`,
+            pcm: `When f(x) = ${poly} divide by ${divisor}, remainder na ${rem}. Find p.`,
+          },
       hint: {
         en: `Substitute the root of ${divisor} = 0 into f(x), set equal to ${rem}, and solve for p.`,
         pcm: `Put x from ${divisor} = 0 inside f(x) = ${rem}, then solve for p.`,

@@ -82,7 +82,7 @@ function getServerSnapshot(): AudioPreference {
 }
 
 function subscribe(callback: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
+  if (typeof window === "undefined") return () => { };
   const onStorage = (e: StorageEvent) => {
     if (e.key === null || e.key === AUDIO_STORAGE_KEY) callback();
   };
@@ -134,7 +134,7 @@ function getAutoReadServerSnapshot(): AutoReadPreference {
 }
 
 function subscribeAutoRead(callback: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
+  if (typeof window === "undefined") return () => { };
   const onStorage = (e: StorageEvent) => {
     if (e.key === null || e.key === AUTO_READ_STORAGE_KEY) callback();
   };
@@ -187,7 +187,7 @@ function readAccentSnapshot(): VoiceAccent {
 }
 
 function subscribeAccent(callback: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
+  if (typeof window === "undefined") return () => { };
   const onStorage = (e: StorageEvent) => {
     if (e.key === null || e.key === VOICE_ACCENT_STORAGE_KEY) callback();
   };
@@ -217,22 +217,109 @@ export function useVoiceAccent(): VoiceAccent {
   return useSyncExternalStore(subscribeAccent, readAccentSnapshot, () => "ng");
 }
 
-/** Formats currency, units, fractions, and math glyphs into natural spoken Nigerian English. */
+function pluralUnit(numStr: string, singular: string, plural: string): string {
+  const n = Number(numStr);
+  return Math.abs(n) === 1 ? `${numStr} ${singular}` : `${numStr} ${plural}`;
+}
+
+/** Formats currency, units, fractions, and math glyphs into natural spoken English/Pidgin. */
 export function formatSpeechText(raw: string): string {
   return raw
-    .replace(/₦\s*([0-9][0-9,]*(?:\.[0-9]+)?)/g, "$1 Naira")
-    .replace(/GH₵\s*([0-9][0-9,]*(?:\.[0-9]+)?)/g, "$1 Cedis")
+    // Strip thousands commas inside numbers so "4,000" reads "four thousand"
+    .replace(/(\d),(?=\d{3}\b)/g, "$1")
+    // Currencies: ₦4000, #4000 (no space after # so "(2 # 3)" binary op stays intact), NGN 4000
+    .replace(/₦\s*(\d+(?:\.\d+)?)/g, "$1 Naira")
+    .replace(/#(\d+(?:\.\d+)?)/g, "$1 Naira")
+    .replace(/\bNGN\s*(\d+(?:\.\d+)?)/gi, "$1 Naira")
     .replace(/\bNGN\b/g, "Naira")
+    .replace(/GH₵\s*(\d+(?:\.\d+)?)/g, "$1 Cedis")
+    // Percentages & temperatures
+    .replace(/(\d+(?:\.\d+)?)\s*%/g, "$1 percent")
+    .replace(/(\d+(?:\.\d+)?)\s*°C\b/gi, "$1 degrees Celsius")
+    .replace(/(\d+(?:\.\d+)?)\s*°/g, "$1 degrees")
+    // Compound units first
+    .replace(/₦\/kg(?![a-zA-Z0-9])/gi, "Naira per kilogram")
     .replace(/\bkm\/h(?![a-zA-Z0-9])/gi, "kilometres per hour")
-    .replace(/\bm\/s²(?![a-zA-Z0-9])/gi, "metres per second squared")
+    .replace(/\bm\/s(?:\^2|²)(?![a-zA-Z0-9])/gi, "metres per second squared")
     .replace(/\bm\/s(?![a-zA-Z0-9])/gi, "metres per second")
-    .replace(/\bcm²(?![a-zA-Z0-9])/gi, "square centimetres")
-    .replace(/\bcm³(?![a-zA-Z0-9])/gi, "cubic centimetres")
+    .replace(/\bcm(?:\^2|²)(?![a-zA-Z0-9])/gi, "square centimetres")
+    .replace(/\bcm(?:\^3|³)(?![a-zA-Z0-9])/gi, "cubic centimetres")
+    .replace(/\bm(?:\^2|²)(?![a-zA-Z0-9])/gi, "square metres")
+    .replace(/\bm(?:\^3|³)(?![a-zA-Z0-9])/gi, "cubic metres")
+    // Ratios (e.g. "ratio 2:3" -> "ratio 2 to 3", preserving clock times like "7:30")
+    .replace(/\bratio\s+(\d+)\s*:\s*(\d+)/gi, "ratio $1 to $2")
+    .replace(/\b(\d+)\s*:\s*(\d+)(?!\d)/g, (match, a: string, b: string) =>
+      b.length === 2 ? match : `${a} to ${b}`,
+    )
+    // Unicode & slash fractions
+    .replace(/½/g, " one half ")
+    .replace(/⅓/g, " one third ")
+    .replace(/¼/g, " one quarter ")
+    .replace(/¾/g, " three quarters ")
     .replace(/\b1\/2\b/g, "one half")
     .replace(/\b1\/4\b/g, "one quarter")
     .replace(/\b3\/4\b/g, "three quarters")
     .replace(/\b(\d+)\/(\d+)\b/g, "$1 over $2")
-    .replace(/(\d+(?:\.\d+)?)\s*°/g, "$1 degrees")
+    // Number bases (e.g. 1011₂, 24₅, 19₁₀) vs variable subscripts (x₁, y₂)
+    .replace(/(\d+)₁₀/g, "$1 base 10")
+    .replace(/([01]{2,})₂/g, "$1 base 2")
+    .replace(/(\d+)₅/g, "$1 base 5")
+    .replace(/([A-Za-z])₁/g, "$1 1")
+    .replace(/([A-Za-z])₂/g, "$1 2")
+    // Standalone SI & time units when preceded by a number
+    .replace(/(\d+(?:\.\d+)?)\s*(?:secs?|s)(?![a-zA-Z0-9/²³°_])/g, (_, n: string) =>
+      pluralUnit(n, "second", "seconds"),
+    )
+    .replace(/(\d+(?:\.\d+)?)\s*mins?(?![a-zA-Z0-9/])/g, (_, n: string) =>
+      pluralUnit(n, "minute", "minutes"),
+    )
+    .replace(/(\d+(?:\.\d+)?)\s*(?:hrs?|h)(?![a-zA-Z0-9/])/g, (_, n: string) =>
+      pluralUnit(n, "hour", "hours"),
+    )
+    .replace(/(\d+(?:\.\d+)?)\s*km(?![a-zA-Z0-9/²³])/g, (_, n: string) =>
+      pluralUnit(n, "kilometre", "kilometres"),
+    )
+    .replace(/(\d+(?:\.\d+)?)\s*cm(?![a-zA-Z0-9/²³])/g, (_, n: string) =>
+      pluralUnit(n, "centimetre", "centimetres"),
+    )
+    .replace(/(\d+(?:\.\d+)?)\s*mm(?![a-zA-Z0-9/²³])/g, (_, n: string) =>
+      pluralUnit(n, "millimetre", "millimetres"),
+    )
+    .replace(/(\d+(?:\.\d+)?)\s*m(?![a-zA-Z0-9/²³])/g, (_, n: string) =>
+      pluralUnit(n, "metre", "metres"),
+    )
+    .replace(/(\d+(?:\.\d+)?)\s*kg(?![a-zA-Z0-9/])/g, (_, n: string) =>
+      pluralUnit(n, "kilogram", "kilograms"),
+    )
+    .replace(/(\d+(?:\.\d+)?)\s*mg(?![a-zA-Z0-9/])/g, (_, n: string) =>
+      pluralUnit(n, "milligram", "milligrams"),
+    )
+    .replace(/(\d+(?:\.\d+)?)\s*g(?![a-zA-Z0-9/])/g, (_, n: string) =>
+      pluralUnit(n, "gram", "grams"),
+    )
+    .replace(/(\d+(?:\.\d+)?)\s*m[lL](?![a-zA-Z0-9/])/g, (_, n: string) =>
+      pluralUnit(n, "millilitre", "millilitres"),
+    )
+    .replace(/(\d+(?:\.\d+)?)\s*L(?![a-zA-Z0-9/])/g, (_, n: string) =>
+      pluralUnit(n, "litre", "litres"),
+    )
+    .replace(/(\d+(?:\.\d+)?)\s*kW(?![a-zA-Z0-9/])/g, (_, n: string) =>
+      pluralUnit(n, "kilowatt", "kilowatts"),
+    )
+    .replace(/(\d+(?:\.\d+)?)\s*W(?![a-zA-Z0-9/])/g, (_, n: string) =>
+      pluralUnit(n, "watt", "watts"),
+    )
+    .replace(/(\d+(?:\.\d+)?)\s*V(?![a-zA-Z0-9/])/g, (_, n: string) =>
+      pluralUnit(n, "volt", "volts"),
+    )
+    .replace(/(\d+(?:\.\d+)?)\s*A(?![a-zA-Z0-9/])/g, (_, n: string) =>
+      pluralUnit(n, "ampere", "amperes"),
+    )
+    .replace(/(\d+(?:\.\d+)?)\s*Hz(?![a-zA-Z0-9/])/g, "$1 hertz")
+    .replace(/(\d+(?:\.\d+)?)\s+N(?![a-zA-Z0-9/])/g, (_, n: string) =>
+      pluralUnit(n, "newton", "newtons"),
+    )
+    // Powers, logs, roots & math operators
     .replace(/\^2\b|²/g, " squared")
     .replace(/\^3\b|³/g, " cubed")
     .replace(/\^[({]([^(){}]+)[)}]/g, " to the power of $1")
@@ -247,6 +334,7 @@ export function formatSpeechText(raw: string): string {
     .replace(/±/g, " plus or minus ")
     .replace(/×/g, " times ")
     .replace(/÷/g, " divided by ")
+    .replace(/(\s|^)[-−](\d)/g, "$1minus $2")
     .replace(/−/g, " minus ")
     .replace(/\s·\s/g, ", ")
     .replace(/\s+/g, " ")
@@ -258,10 +346,7 @@ export function buildProblemSpeechScript(
   lang: Language,
   options?: { includeHint?: boolean },
 ): string {
-  const parts: string[] = [
-    `${formatSpeechText(problem.topicLabel[lang])}.`,
-    formatSpeechText(problem.prompt[lang]),
-  ];
+  const parts: string[] = [formatSpeechText(problem.prompt[lang])];
 
   if (problem.diagram) {
     parts.push(formatSpeechText(describeVisualDiagram(problem.diagram, lang)));
@@ -286,13 +371,27 @@ export function isSpeechSupported(): boolean {
 }
 
 let castSpeechSeq = 0;
+let pendingSpeakTimer: ReturnType<typeof setTimeout> | null = null;
+// Pin active utterances in module scope so Chromium/WebKit V8 GC never collects them mid-sentence.
+const activeUtterances = new Set<SpeechSynthesisUtterance>();
 
 export function stopSpeech(): void {
   castSpeechSeq += 1;
+  if (pendingSpeakTimer !== null) {
+    clearTimeout(pendingSpeakTimer);
+    pendingSpeakTimer = null;
+  }
+  activeUtterances.clear();
   stopCastVoiceClip();
   if (!isSpeechSupported()) return;
   try {
-    window.speechSynthesis.cancel();
+    if (
+      window.speechSynthesis.speaking ||
+      window.speechSynthesis.pending ||
+      window.speechSynthesis.paused
+    ) {
+      window.speechSynthesis.cancel();
+    }
   } catch {
     // Ignore browser speech synthesis cancellation failures.
   }
@@ -422,8 +521,18 @@ export function pickBestSpeechVoice(
 
 export function speakText(
   text: string,
-  options?: { uiLang?: UiLanguage; accent?: VoiceAccent; onEnd?: () => void },
+  options?: {
+    uiLang?: UiLanguage;
+    contentLang?: Language;
+    accent?: VoiceAccent;
+    onEnd?: () => void;
+  },
 ): void {
+  const seq = ++castSpeechSeq;
+  if (pendingSpeakTimer !== null) {
+    clearTimeout(pendingSpeakTimer);
+    pendingSpeakTimer = null;
+  }
   stopCastVoiceClip();
   if (!isSpeechSupported() || typeof SpeechSynthesisUtterance === "undefined") {
     options?.onEnd?.();
@@ -431,34 +540,69 @@ export function speakText(
   }
 
   try {
-    window.speechSynthesis.cancel();
     const cleaned = formatSpeechText(text);
     if (!cleaned) {
       options?.onEnd?.();
       return;
     }
 
-    const activeAccent = options?.accent ?? readAccentSnapshot();
-    const utterance = new SpeechSynthesisUtterance(cleaned);
-    utterance.rate = activeAccent === "ng" ? 0.94 : 0.96;
-    utterance.pitch = 1;
+    const wasBusy =
+      window.speechSynthesis.speaking ||
+      window.speechSynthesis.pending ||
+      window.speechSynthesis.paused;
+    if (wasBusy) {
+      activeUtterances.clear();
+      window.speechSynthesis.cancel();
+    }
 
-    const voices = ensureVoicesPrewarmed();
-    const { voice, fallbackLang } = pickBestSpeechVoice(voices, options?.uiLang, activeAccent);
+    const enqueue = () => {
+      if (seq !== castSpeechSeq) return;
+      try {
+        if (window.speechSynthesis.paused) {
+          window.speechSynthesis.resume();
+        }
+        const activeAccent = options?.accent ?? readAccentSnapshot();
+        const voiceLangHint: UiLanguage | undefined = options?.contentLang ?? options?.uiLang;
+        const utterance = new SpeechSynthesisUtterance(cleaned);
+        utterance.rate = activeAccent === "ng" ? 0.94 : 0.96;
+        utterance.pitch = 1;
 
-    if (voice) {
-      utterance.voice = voice;
-      utterance.lang = voice.lang;
+        const voices = ensureVoicesPrewarmed();
+        const { voice, fallbackLang } = pickBestSpeechVoice(voices, voiceLangHint, activeAccent);
+
+        if (voice) {
+          utterance.voice = voice;
+          utterance.lang = voice.lang;
+        } else {
+          utterance.lang = fallbackLang;
+        }
+
+        activeUtterances.add(utterance);
+        const cleanup = () => {
+          activeUtterances.delete(utterance);
+          if (seq === castSpeechSeq) {
+            options?.onEnd?.();
+          }
+        };
+        utterance.onend = cleanup;
+        utterance.onerror = cleanup;
+
+        window.speechSynthesis.speak(utterance);
+      } catch {
+        if (seq === castSpeechSeq) {
+          options?.onEnd?.();
+        }
+      }
+    };
+
+    if (wasBusy) {
+      pendingSpeakTimer = setTimeout(() => {
+        pendingSpeakTimer = null;
+        enqueue();
+      }, 45);
     } else {
-      utterance.lang = fallbackLang;
+      enqueue();
     }
-
-    if (options?.onEnd) {
-      utterance.onend = () => options.onEnd?.();
-      utterance.onerror = () => options.onEnd?.();
-    }
-
-    window.speechSynthesis.speak(utterance);
   } catch {
     options?.onEnd?.();
   }

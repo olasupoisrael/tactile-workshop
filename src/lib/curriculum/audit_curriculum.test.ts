@@ -290,7 +290,7 @@ function verifyTopicMath(p: GeneratedProblem) {
   switch (p.topicId) {
     // ---------------- MOTOR PARK ----------------
     case "mp-fare-tray": {
-      const m = prompt.match(/(\d+)\s+seats.*₦(\d+)/);
+      const m = prompt.match(/(\d+)\s+(?:\w+\s+)?seats.*₦(\d+)/);
       expect(m).not.toBeNull();
       const expected = Number(m![1]) * Number(m![2]);
       expect(p.interaction.kind).toBe("naira-tray");
@@ -368,12 +368,13 @@ function verifyTopicMath(p: GeneratedProblem) {
       break;
     }
     case "mp-unit-rate": {
-      const m = prompt.match(/Danfo goes\s+(\d+)\s+km in\s+(\d+)\s+h\.\s+BRT goes\s+(\d+)\s+km in\s+(\d+)\s+h/);
+      const m = prompt.match(/^(.+?)\s+goes\s+(\d+)\s+km in\s+(\d+)\s+h\.\s+(.+?)\s+goes\s+(\d+)\s+km in\s+(\d+)\s+h/);
       expect(m).not.toBeNull();
-      const sA = Number(m![1]) / Number(m![2]);
-      const sB = Number(m![3]) / Number(m![4]);
+      const [, nameA, dA, hA, nameB, dB, hB] = m!;
+      const sA = Number(dA) / Number(hA);
+      const sB = Number(dB) / Number(hB);
       expect(sA).not.toBe(sB);
-      const faster = sB > sA ? `Express BRT (${sB} km/h)` : `Local Danfo (${sA} km/h)`;
+      const faster = sB > sA ? `${nameB} (${sB} km/h)` : `${nameA} (${sA} km/h)`;
       expect(p.displayAnswer).toBe(faster);
       break;
     }
@@ -525,12 +526,12 @@ function verifyTopicMath(p: GeneratedProblem) {
       const m = prompt.match(/₦(\d+)/);
       expect(m).not.toBeNull();
       const price = Number(m![1]);
-      const expected = prompt.includes("2 cups") ? price * 2 : price / 2;
+      const expected = /\b2\s+(cups|tins|packs)\b/.test(prompt) ? price * 2 : price / 2;
       expect(checkProblemAnswer(p, String(expected))).toBe(true);
       break;
     }
     case "mk-discount-pct": {
-      const m = prompt.match(/₦(\d+)\.\s+Mama takes\s+(\d+)%\s+off/);
+      const m = prompt.match(/₦(\d+)\.\s+(?:Mama|Shop|Store)\s+takes\s+(\d+)%\s+off/);
       expect(m).not.toBeNull();
       const sale = Number(m![1]) * (1 - Number(m![2]) / 100);
       expect(Number.isInteger(sale)).toBe(true);

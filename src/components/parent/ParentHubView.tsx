@@ -9,6 +9,7 @@
 import { useId, useState } from "react";
 import Link from "next/link";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
+import { AccountAuthModal } from "@/components/auth/AccountAuthModal";
 import { AppShell } from "@/components/nav/AppShell";
 import { ProfileSwitcherModal } from "@/components/profiles/ProfileSwitcherModal";
 import {
@@ -24,15 +25,18 @@ import {
 import { switchLearnerProfile, useProfilesStore } from "@/lib/profiles-storage";
 import { buildPersonSpec, usePupilPerson } from "@/lib/pupil-storage";
 import { saveRolePrefs, setUserRole, useRolePrefs } from "@/lib/role-prefs";
+import { useAuthSession } from "@/lib/supabase-auth";
 
 export function ParentHubView() {
   const progress = useProgress();
   const pupilPerson = usePupilPerson();
   const profilesStore = useProfilesStore();
   const rolePrefs = useRolePrefs();
+  const authSession = useAuthSession();
   const todayIso = useTodayIsoDate();
 
   const [profilesModalOpen, setProfilesModalOpen] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
   const [pinInput, setPinInput] = useState(rolePrefs.parentPin);
   const [pinMessage, setPinMessage] = useState<string | null>(null);
   const pinId = useId();
@@ -110,14 +114,28 @@ export function ParentHubView() {
                 Tap a child to inspect their report or add up to 6 learners on a shared family phone.
               </p>
             </div>
-            <button
-              type="button"
-              data-testid="parent-manage-children-btn"
-              onClick={() => setProfilesModalOpen(true)}
-              className="min-h-[42px] rounded-xl border-2 border-adire-lip border-b-4 bg-adire text-chalk px-4 py-2 font-display font-extrabold text-xs cursor-pointer hover:bg-ink"
-            >
-              + Add / Manage Children
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                data-testid="parent-account-sync-btn"
+                onClick={() => setAuthModalOpen(true)}
+                className={`min-h-[42px] rounded-xl border-2 border-b-4 px-4 py-2 font-display font-extrabold text-xs cursor-pointer ${
+                  authSession
+                    ? "border-leaf-lip bg-leaf text-chalk hover:bg-ink"
+                    : "border-danfo-lip bg-danfo text-ink hover:bg-ankara hover:border-ankara-lip"
+                }`}
+              >
+                {authSession ? `Account Synced (${authSession.email})` : "Save Family to Account"}
+              </button>
+              <button
+                type="button"
+                data-testid="parent-manage-children-btn"
+                onClick={() => setProfilesModalOpen(true)}
+                className="min-h-[42px] rounded-xl border-2 border-adire-lip border-b-4 bg-adire text-chalk px-4 py-2 font-display font-extrabold text-xs cursor-pointer hover:bg-ink"
+              >
+                + Add / Manage Children
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
@@ -302,6 +320,13 @@ export function ParentHubView() {
         <ProfileSwitcherModal
           open={profilesModalOpen}
           onClose={() => setProfilesModalOpen(false)}
+        />
+      )}
+
+      {authModalOpen && (
+        <AccountAuthModal
+          open={authModalOpen}
+          onClose={() => setAuthModalOpen(false)}
         />
       )}
     </AppShell>

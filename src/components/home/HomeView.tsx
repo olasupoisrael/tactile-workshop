@@ -15,6 +15,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Avatar } from "@/components/avatar/Avatar";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
 import { PEOPLE } from "@/components/avatar/people";
+import { AccountAuthModal } from "@/components/auth/AccountAuthModal";
 import { AppShell } from "@/components/nav/AppShell";
 import { SchoolSwitcherModal } from "@/components/nav/SchoolSwitcherModal";
 import { SPRINGS } from "@/config/motion";
@@ -211,6 +212,7 @@ export function HomeView() {
   const [selectedStopId, setSelectedStopId] = useState<WorldId | null>(null);
   const [speakingHost, setSpeakingHost] = useState<string | null>(null);
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
   const [mobileClassModalOpen, setMobileClassModalOpen] = useState(false);
   const [onboardStep, setOnboardStep] = useState<1 | 2>(1);
   const [onboardRole, setOnboardRole] = useState<UserRole>(rolePrefs.role);
@@ -907,6 +909,15 @@ export function HomeView() {
                     <span>Continue</span>
                     <ArrowRightIcon className="w-4 h-4" />
                   </button>
+
+                  <button
+                    type="button"
+                    data-testid="onboard-signin-btn"
+                    onClick={() => setAuthModalOpen(true)}
+                    className="min-h-[38px] rounded-xl px-3 py-1 font-display font-extrabold text-xs text-adire cursor-pointer hover:underline"
+                  >
+                    Already have an account? Sign in to restore progress
+                  </button>
                 </form>
               ) : (
                 <div data-testid="onboard-step-level" className="flex flex-col gap-4">
@@ -997,6 +1008,19 @@ export function HomeView() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {authModalOpen && (
+        <AccountAuthModal
+          open={authModalOpen}
+          onClose={() => setAuthModalOpen(false)}
+          onSignedIn={() => {
+            try {
+              window.localStorage.setItem(ONBOARDED_KEY, "1");
+            } catch {}
+            setShowOnboarding(false);
+          }}
+        />
+      )}
 
       <SchoolSwitcherModal
         open={mobileClassModalOpen}

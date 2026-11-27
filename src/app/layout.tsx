@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Andika, JetBrains_Mono, Nunito } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { AccountSyncBootstrap } from "@/components/auth/AccountAuthModal";
 import { MotionPrefRoot } from "@/components/motion/MotionControls";
 import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
 import { PaletteStyle } from "@/components/tokens/PaletteStyle";
@@ -119,6 +120,7 @@ export default function RootLayout({
         <PaletteStyle />
         <MotionPrefRoot>
           <ServiceWorkerRegister />
+          <AccountSyncBootstrap />
           {children}
         </MotionPrefRoot>
         {process.env.VERCEL ? (

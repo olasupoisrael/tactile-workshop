@@ -113,10 +113,10 @@ describe("CAST.md section 3-4 skeleton & options", () => {
 });
 
 describe("CAST.md section 5 named people", () => {
-  it("matches Conductor Seyi, Mama Ngozi, Coach Musa, Mr. Bello, Engr. Ada and Tech Amina", () => {
+  it("matches Uncle Seyi, Mama Ngozi, Coach Musa, Mr. Bello, Engr. Ada and Tech Amina", () => {
     expect(PEOPLE["conductor-seyi"]).toEqual({
       id: "conductor-seyi",
-      name: "Conductor Seyi",
+      name: "Uncle Seyi",
       size: "adult",
       skin: 4,
       hair: "low-cut",
@@ -201,7 +201,7 @@ describe("CAST.md section 5 named people", () => {
       createElement(Avatar, { who: "conductor-seyi", pose: "cheer", mood: "happy", still: true }),
     );
     expect(html).toContain('viewBox="0 0 200 400"');
-    expect(html).toContain('aria-label="Conductor Seyi (cheer, happy)"');
+    expect(html).toContain('aria-label="Uncle Seyi (cheer, happy)"');
     expect(html).toContain('data-pose="cheer"');
     expect(html).toContain('data-mood="happy"');
 

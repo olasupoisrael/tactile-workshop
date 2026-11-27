@@ -33,6 +33,11 @@ export function generateSolarLabProblems(
     const tens = rng.int(2, 7);
     const ones = rng.int(1, 8);
     const total = hundreds * 100 + tens * 10 + ones;
+    const source = rng.pick([
+      { en: "A robotics kit", pcm: "Robotics kit" },
+      { en: "A coding lab rack", pcm: "Coding rack" },
+      { en: "A home solar bank", pcm: "Home solar rack" },
+    ] as const);
     return {
       instanceId: nextId("sl-pv"),
       worldId,
@@ -40,10 +45,10 @@ export function generateSolarLabProblems(
       band,
       topicId: "sl-place-value",
       nerdcTag: "NERDC P1-3 Place Value (H, T, U)",
-      topicLabel: { en: "Battery cell place value", pcm: "Hundreds, tens, units" },
+      topicLabel: { en: "Tech kit place value", pcm: "Hundreds, tens, units" },
       prompt: {
-        en: `A solar rack has ${hundreds} hundreds, ${tens} tens, ${ones} units. How many cells are there in total?`,
-        pcm: `Rack get ${hundreds} hundred, ${tens} tens, ${ones} unit cells. How many cells be the total?`,
+        en: `${source.en} has ${hundreds} hundreds, ${tens} tens, ${ones} units. How many cells in total?`,
+        pcm: `${source.pcm} get ${hundreds} hundred, ${tens} tens, ${ones} unit cells. How many cells total?`,
       },
       hint: {
         en: `Put Hundreds, Tens, and Units digits in order.`,

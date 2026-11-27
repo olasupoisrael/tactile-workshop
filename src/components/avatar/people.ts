@@ -6,7 +6,7 @@ import type { PersonSpec } from "./pivots";
 export const PEOPLE = {
   "conductor-seyi": {
     id: "conductor-seyi",
-    name: "Conductor Seyi",
+    name: "Uncle Seyi",
     size: "adult",
     skin: 4,
     hair: "low-cut",
