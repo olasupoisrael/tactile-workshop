@@ -18,6 +18,7 @@ import { NairaTrayInput } from "@/components/manipulatives/NairaTrayInput";
 import { VisualDiagram } from "@/components/manipulatives/VisualDiagram";
 import type { InputFeedbackState } from "@/components/manipulatives/useManipulativeFeedback";
 import { MathFormula, MathText } from "@/components/math/MathText";
+import { AppShell } from "@/components/nav/AppShell";
 import { SchoolSwitcherModal } from "@/components/nav/SchoolSwitcherModal";
 import { SettingsMenu } from "@/components/nav/SettingsMenu";
 import { SPRINGS } from "@/config/motion";
@@ -876,6 +877,89 @@ function WorldSessionRunner({
     qState !== "solved" &&
     qState !== "showing-working";
 
+  if (isExamHall) {
+    const mobileExamClassSlot = (
+      <button
+        type="button"
+        onClick={() => setSwitcherOpen(true)}
+        className="min-h-[36px] rounded-full border border-line-strong bg-surface-soft px-3 py-1 font-display font-extrabold text-xs text-ink inline-flex items-center gap-1 cursor-pointer hover:bg-danfo/25"
+      >
+        <span>{bandMeta.short}</span>
+        <span aria-hidden="true">▾</span>
+      </button>
+    );
+
+    return (
+      <AppShell active="exams" immersive={cbtActive} topSlot={mobileExamClassSlot}>
+        {cbtActive ? (
+          <header className="sticky top-0 z-20 border-b-2 border-line bg-surface text-ink">
+            <div className="mx-auto max-w-5xl px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2.5 sm:gap-4">
+              <button
+                type="button"
+                aria-label="Exit timed exam"
+                data-testid="cbt-header-exit-btn"
+                onClick={() => setCbtExitNonce((n) => n + 1)}
+                className="min-h-[44px] min-w-[44px] shrink-0 rounded-xl border-2 border-line bg-surface-soft text-ink px-2.5 sm:px-3.5 py-1.5 font-display font-extrabold text-sm inline-flex items-center justify-center gap-1.5 cursor-pointer hover:border-laterite-lip hover:bg-laterite/15"
+              >
+                <CloseXIcon className="w-4 h-4" />
+                <span className="hidden sm:inline">Exit Exam</span>
+              </button>
+              <div className="flex-1 min-w-0 max-w-xl text-center font-display font-extrabold text-sm sm:text-base truncate">
+                {displayWorldTitle} · Timed Exam in Progress
+              </div>
+              <SettingsMenu tone="light" />
+            </div>
+          </header>
+        ) : (
+          <div className="mx-auto max-w-4xl w-full px-3 sm:px-6 pt-4 flex items-center justify-between gap-2">
+            <div>
+              <h1 className="font-display font-black text-xl sm:text-2xl text-ink leading-tight">
+                {displayWorldTitle}
+              </h1>
+              <p className="text-xs font-bold text-ink/65">
+                Timed CBT Mock Exams &amp; Worked Review
+              </p>
+            </div>
+            <button
+              type="button"
+              data-testid="open-school-switcher"
+              onClick={() => setSwitcherOpen(true)}
+              className={`min-h-[42px] rounded-xl border-2 px-3 py-1.5 font-display font-extrabold text-xs cursor-pointer ${
+                isPrimary
+                  ? "border-danfo-lip bg-danfo/25 text-ink hover:bg-danfo/45"
+                  : "border-adire-lip bg-adire text-chalk hover:bg-ink"
+              }`}
+            >
+              {bandMeta.short}
+              {band === "sss" && secondaryFocus !== "all"
+                ? ` · ${secondaryFocus === "further" ? "FM" : "Core"}`
+                : ""}
+            </button>
+          </div>
+        )}
+
+        <ExamCbtRunner
+          band={band}
+          secondaryFocus={secondaryFocus}
+          progress={progress}
+          lang={lang}
+          uiLang={uiLang}
+          still={still}
+          exitPromptNonce={cbtExitNonce}
+          onActiveChange={setCbtActive}
+        />
+
+        <SchoolSwitcherModal
+          open={switcherOpen}
+          currentBand={band}
+          currentFocus={secondaryFocus}
+          onClose={() => setSwitcherOpen(false)}
+          onSelect={handleSchoolSelect}
+        />
+      </AppShell>
+    );
+  }
+
   return (
     <main
       id="main-content"
@@ -887,69 +971,48 @@ function WorldSessionRunner({
           : ""
         }`}
     >
-      {/* Calm Full-Focus Lesson / Exam Header */}
+      {/* Calm Full-Focus Lesson Header */}
       <header className="sticky top-0 z-20 border-b-2 border-line bg-surface text-ink">
         <div className="mx-auto max-w-5xl px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2.5 sm:gap-4">
-          {isExamHall && cbtActive ? (
-            <button
-              type="button"
-              aria-label="Exit timed exam"
-              data-testid="cbt-header-exit-btn"
-              onClick={() => setCbtExitNonce((n) => n + 1)}
-              className="min-h-[44px] min-w-[44px] shrink-0 rounded-xl border-2 border-line bg-surface-soft text-ink px-2.5 sm:px-3.5 py-1.5 font-display font-extrabold text-sm inline-flex items-center justify-center gap-1.5 cursor-pointer hover:border-laterite-lip hover:bg-laterite/15"
-            >
-              <CloseXIcon className="w-4 h-4" />
-              <span className="hidden sm:inline">Exit Exam</span>
-            </button>
-          ) : (
-            <Link
-              href="/"
-              aria-label={copy.backToMap}
-              className="min-h-[44px] min-w-[44px] shrink-0 rounded-xl border-2 border-line bg-surface-soft text-ink px-2.5 sm:px-3.5 py-1.5 font-display font-extrabold text-sm inline-flex items-center justify-center gap-1.5 hover:border-line-strong hover:bg-danfo/20"
-            >
-              <CloseXIcon className="w-4 h-4" />
-              <span className="hidden sm:inline truncate max-w-[140px]">
-                {displayWorldTitle}
-              </span>
-            </Link>
-          )}
+          <Link
+            href="/"
+            aria-label={copy.backToMap}
+            className="min-h-[44px] min-w-[44px] shrink-0 rounded-xl border-2 border-line bg-surface-soft text-ink px-2.5 sm:px-3.5 py-1.5 font-display font-extrabold text-sm inline-flex items-center justify-center gap-1.5 hover:border-line-strong hover:bg-danfo/20"
+          >
+            <CloseXIcon className="w-4 h-4" />
+            <span className="hidden sm:inline truncate max-w-[140px]">
+              {displayWorldTitle}
+            </span>
+          </Link>
 
           <div className="flex-1 min-w-0 max-w-xl">
-            {isExamHall ? (
-              <div className="text-center font-display font-extrabold text-sm sm:text-base truncate">
-                {displayWorldTitle} · {cbtActive ? "Timed Exam in Progress" : "Mock Exams & Placement"}
-              </div>
-            ) : (
-              <SessionProgressBar
-                tone="light"
-                contextLabel={`${displayWorldTitle} · ${bandMeta.short}`}
-                segments={progressSegments}
-                stepIdx={stepIdx}
-                sessionDone={sessionDone}
-                isFixItRound={Boolean(currentItem?.isReview && !sessionDone)}
-                comboStreak={comboStreak}
-                still={still}
-              />
-            )}
+            <SessionProgressBar
+              tone="light"
+              contextLabel={`${displayWorldTitle} · ${bandMeta.short}`}
+              segments={progressSegments}
+              stepIdx={stepIdx}
+              sessionDone={sessionDone}
+              isFixItRound={Boolean(currentItem?.isReview && !sessionDone)}
+              comboStreak={comboStreak}
+              still={still}
+            />
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            {!cbtActive && (
-              <button
-                type="button"
-                data-testid="open-school-switcher"
-                onClick={() => setSwitcherOpen(true)}
-                className={`min-h-[44px] rounded-xl border-2 px-2.5 sm:px-3 py-1 font-display font-extrabold text-xs cursor-pointer ${isPrimary
-                  ? "border-danfo-lip bg-danfo/25 text-ink hover:bg-danfo/45"
-                  : "border-adire-lip bg-adire text-chalk hover:bg-ink"
-                  }`}
-              >
-                {bandMeta.short}
-                {band === "sss" && secondaryFocus !== "all"
-                  ? ` · ${secondaryFocus === "further" ? "FM" : "Core"}`
-                  : ""}
-              </button>
-            )}
+            <button
+              type="button"
+              data-testid="open-school-switcher"
+              onClick={() => setSwitcherOpen(true)}
+              className={`min-h-[44px] rounded-xl border-2 px-2.5 sm:px-3 py-1 font-display font-extrabold text-xs cursor-pointer ${isPrimary
+                ? "border-danfo-lip bg-danfo/25 text-ink hover:bg-danfo/45"
+                : "border-adire-lip bg-adire text-chalk hover:bg-ink"
+                }`}
+            >
+              {bandMeta.short}
+              {band === "sss" && secondaryFocus !== "all"
+                ? ` · ${secondaryFocus === "further" ? "FM" : "Core"}`
+                : ""}
+            </button>
 
             <SettingsMenu tone="light" />
           </div>
@@ -957,19 +1020,7 @@ function WorldSessionRunner({
       </header>
 
       {/* Main Session Body */}
-      {isExamHall ? (
-        <ExamCbtRunner
-          band={band}
-          secondaryFocus={secondaryFocus}
-          progress={progress}
-          lang={lang}
-          uiLang={uiLang}
-          still={still}
-          exitPromptNonce={cbtExitNonce}
-          onActiveChange={setCbtActive}
-        />
-      ) : (
-        <div className="mx-auto max-w-3xl w-full flex-1 px-3 py-4 sm:px-6 sm:py-6 flex flex-col gap-4">
+      <div className="mx-auto max-w-3xl w-full flex-1 px-3 py-4 sm:px-6 sm:py-6 flex flex-col gap-4">
           <section className="flex flex-col gap-4 min-w-0">
             {sessionDone ? (
               <RoundScorecard
@@ -1417,7 +1468,6 @@ function WorldSessionRunner({
             </div>
           )}
         </div>
-      )}
 
       {/* Sticky Bottom Lesson Action Bar (Duolingo + Brilliant Hybrid) */}
       {showStickyActionBar && currentProblem && (

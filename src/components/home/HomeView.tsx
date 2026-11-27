@@ -16,6 +16,7 @@ import { Avatar } from "@/components/avatar/Avatar";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
 import { PEOPLE } from "@/components/avatar/people";
 import { AccountAuthModal } from "@/components/auth/AccountAuthModal";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 import { AppShell } from "@/components/nav/AppShell";
 import { SchoolSwitcherModal } from "@/components/nav/SchoolSwitcherModal";
 import { SPRINGS } from "@/config/motion";
@@ -47,7 +48,7 @@ import {
   usePupilDraft,
   usePupilPerson,
 } from "@/lib/pupil-storage";
-import { saveRolePrefs, useRolePrefs, type UserRole } from "@/lib/role-prefs";
+import { loadRolePrefs, saveRolePrefs, useRolePrefs, type UserRole } from "@/lib/role-prefs";
 import { useAuthSession } from "@/lib/supabase-auth";
 import {
   VOICE_ACCENTS,
@@ -217,23 +218,38 @@ export function HomeView() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authDefaultTab, setAuthDefaultTab] = useState<"signup" | "signin">("signup");
   const [mobileClassModalOpen, setMobileClassModalOpen] = useState(false);
-  const [onboardStep, setOnboardStep] = useState<1 | 2>(1);
+  const [onboardStep, setOnboardStep] = useState<0 | 1 | 2 | 3>(0);
   const [onboardRole, setOnboardRole] = useState<UserRole>(rolePrefs.role);
   const [onboardName, setOnboardName] = useState("");
   const [onboardSchool, setOnboardSchool] = useState("");
 
+  function routeToActiveRoleHome(role: UserRole) {
+    if (role === "teacher") {
+      router.push("/classroom");
+    } else if (role === "parent") {
+      router.push("/parent");
+    }
+  }
+
   useEffect(() => {
     try {
       const seen = window.localStorage.getItem(ONBOARDED_KEY);
-      if (!seen && progress.totalSolved === 0 && progress.totalSessions === 0) {
+      if (!seen && !authSession && progress.totalSolved === 0 && progress.totalSessions === 0) {
         const t = window.setTimeout(() => setShowOnboarding(true), 0);
         return () => window.clearTimeout(t);
+      }
+      if (!showOnboarding && (seen === "1" || Boolean(authSession))) {
+        if (rolePrefs.role === "teacher") {
+          router.replace("/classroom");
+        } else if (rolePrefs.role === "parent") {
+          router.replace("/parent");
+        }
       }
     } catch {
       // Ignore storage errors in private mode.
     }
     return undefined;
-  }, [progress.totalSessions, progress.totalSolved]);
+  }, [authSession, progress.totalSessions, progress.totalSolved, rolePrefs.role, router, showOnboarding]);
 
   useEffect(() => {
     return () => {
@@ -259,24 +275,35 @@ export function HomeView() {
     setOnboardStep(2);
   }
 
-  function selectClassBand(nextBand: ClassBand, focus?: SecondaryFocus, fromOnboard = false) {
-    const portal = isPrimaryBand(nextBand) ? "primary" : "secondary";
-    if (focus) setSecondaryFocus(focus);
-    switchSchoolPortal(portal, nextBand);
-    setSelectedStopId(null);
+  function finishOnboardingAndNavigate(role: UserRole) {
     try {
       window.localStorage.setItem(ONBOARDED_KEY, "1");
     } catch {
       // Ignore storage errors.
     }
     setShowOnboarding(false);
+    routeToActiveRoleHome(role);
+  }
+
+  function selectClassBand(nextBand: ClassBand, focus?: SecondaryFocus, fromOnboard = false) {
+    const portal = isPrimaryBand(nextBand) ? "primary" : "secondary";
+    if (focus) setSecondaryFocus(focus);
+    switchSchoolPortal(portal, nextBand);
+    setSelectedStopId(null);
     if (fromOnboard) {
-      if (onboardRole === "teacher") {
-        router.push("/classroom");
-      } else if (onboardRole === "parent") {
-        router.push("/parent");
+      if (authSession) {
+        finishOnboardingAndNavigate(onboardRole);
+      } else {
+        setOnboardStep(3);
       }
+      return;
     }
+    try {
+      window.localStorage.setItem(ONBOARDED_KEY, "1");
+    } catch {
+      // Ignore storage errors.
+    }
+    setShowOnboarding(false);
   }
 
   function handleSpeakHost(hostId: string) {
@@ -380,7 +407,7 @@ export function HomeView() {
         </div>
       </section>
 
-      {/* Learner-Focused Quick Tools */}
+      {/* Learner-Focused Quick Tools (pure student workspace — zero adult clutter) */}
       <section
         data-testid="home-how-to-use"
         className="rounded-2xl border-2 border-line bg-surface p-4 flex flex-col gap-2"
@@ -393,15 +420,6 @@ export function HomeView() {
           className="min-h-[44px] rounded-xl bg-surface-soft px-3 py-2 font-display font-bold text-xs text-ink flex items-center justify-between hover:bg-danfo/20"
         >
           <span>Not sure your level? 3-Min Check</span>
-          <ArrowRightIcon className="w-3.5 h-3.5" />
-        </Link>
-        <Link
-          href="/parent"
-          prefetch={false}
-          data-testid="home-parent-link"
-          className="min-h-[44px] rounded-xl bg-surface-soft px-3 py-2 font-display font-bold text-xs text-ink flex items-center justify-between hover:bg-danfo/20"
-        >
-          <span>Parent &amp; Guardian Hub</span>
           <ArrowRightIcon className="w-3.5 h-3.5" />
         </Link>
         <Link
@@ -830,7 +848,55 @@ export function HomeView() {
               transition={SPRINGS.panel}
               className="w-full max-w-md max-h-[calc(100vh-2rem)] overflow-y-auto rounded-2xl bg-surface border-2 border-line-strong p-5 sm:p-6 flex flex-col gap-4 shadow-xl"
             >
-              {onboardStep === 1 ? (
+              {onboardStep === 0 ? (
+                <div
+                  data-testid="onboard-step-welcome"
+                  className="flex flex-col items-center text-center gap-4 py-1"
+                >
+                  <div className="flex items-center justify-center -space-x-2">
+                    <AvatarBadge who="conductor-seyi" size={56} ring="ink" bg="danfo" mood="happy" still />
+                    <AvatarBadge who="mama-ngozi" size={62} ring="ink" bg="laterite" mood="happy" still />
+                    <AvatarBadge who="engr-ada" size={56} ring="ink" bg="ankara" mood="happy" still />
+                  </div>
+
+                  <div className="flex flex-col items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-adire/10 text-adire px-3 py-0.5 font-display font-extrabold text-xs">
+                      <BrandLogo size={16} variant="dark" />
+                      <span>Primary · BECE · WAEC &amp; Further Maths</span>
+                    </span>
+                    <h2 className="font-display font-black text-2xl text-ink leading-tight">
+                      Master Maths Step by Step
+                    </h2>
+                    <p className="text-xs sm:text-sm text-ink/75 max-w-sm leading-relaxed">
+                      Interactive hands-on lessons, timed mock exams, family progress reports, and live classrooms.
+                    </p>
+                  </div>
+
+                  <div className="w-full flex flex-col gap-2.5 pt-1">
+                    <button
+                      type="button"
+                      data-testid="onboard-get-started-btn"
+                      onClick={() => setOnboardStep(1)}
+                      className="w-full min-h-[52px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-5 py-2.5 font-display font-black text-base inline-flex items-center justify-center gap-2 cursor-pointer hover:bg-adire hover:border-adire-lip"
+                    >
+                      <span>Get Started</span>
+                      <ArrowRightIcon className="w-4 h-4" />
+                    </button>
+
+                    <button
+                      type="button"
+                      data-testid="onboard-have-account-btn"
+                      onClick={() => {
+                        setAuthDefaultTab("signin");
+                        setAuthModalOpen(true);
+                      }}
+                      className="w-full min-h-[48px] rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface-soft text-ink px-5 py-2 font-display font-extrabold text-sm cursor-pointer hover:bg-danfo/20 hover:border-danfo-lip"
+                    >
+                      I Already Have an Account
+                    </button>
+                  </div>
+                </div>
+              ) : onboardStep === 1 ? (
                 <form
                   onSubmit={handleIdentityContinue}
                   data-testid="onboard-step-identity"
@@ -840,7 +906,7 @@ export function HomeView() {
                     <AvatarBadge who="conductor-seyi" size={54} ring="ink" bg="danfo" mood="happy" still />
                     <div>
                       <span className="font-display font-extrabold text-xs text-adire">
-                        Step 1 of 2 · Quick Setup
+                        Step 1 of 3 · Profile Setup
                       </span>
                       <h2 className="font-display font-black text-xl text-ink leading-tight">
                         Who is using SabiMaths?
@@ -851,7 +917,7 @@ export function HomeView() {
                   <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Select your role">
                     {(
                       [
-                        { id: "learner" as const, label: "Learner" },
+                        { id: "learner" as const, label: "Student" },
                         { id: "parent" as const, label: "Parent" },
                         { id: "teacher" as const, label: "Teacher" },
                       ] as const
@@ -923,34 +989,36 @@ export function HomeView() {
                     </div>
                   )}
 
-                  <div className="flex flex-col gap-1.5">
-                    <span className="font-display font-extrabold text-xs text-ink">
-                      Read-aloud voice accent
-                    </span>
-                    <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Voice accent">
-                      {VOICE_ACCENTS.map((acc) => {
-                        const active = voiceAccent === acc;
-                        return (
-                          <button
-                            key={acc}
-                            type="button"
-                            aria-pressed={active}
-                            onClick={() => {
-                              setVoiceAccent(acc as VoiceAccent);
-                              previewVoiceAccent(acc as VoiceAccent, uiLang);
-                            }}
-                            className={`min-h-[40px] rounded-xl border-2 px-2 py-1.5 font-display font-extrabold text-[11px] cursor-pointer ${
-                              active
-                                ? "border-danfo-lip bg-danfo text-ink"
-                                : "border-line bg-surface-soft text-ink/80 hover:text-ink"
-                            }`}
-                          >
-                            {VOICE_ACCENT_LABELS[acc]}
-                          </button>
-                        );
-                      })}
+                  {onboardRole !== "teacher" && (
+                    <div className="flex flex-col gap-1.5">
+                      <span className="font-display font-extrabold text-xs text-ink">
+                        Read-aloud voice accent
+                      </span>
+                      <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Voice accent">
+                        {VOICE_ACCENTS.map((acc) => {
+                          const active = voiceAccent === acc;
+                          return (
+                            <button
+                              key={acc}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() => {
+                                setVoiceAccent(acc as VoiceAccent);
+                                previewVoiceAccent(acc as VoiceAccent, uiLang);
+                              }}
+                              className={`min-h-[40px] rounded-xl border-2 px-2 py-1.5 font-display font-extrabold text-[11px] cursor-pointer ${
+                                active
+                                  ? "border-danfo-lip bg-danfo text-ink"
+                                  : "border-line bg-surface-soft text-ink/80 hover:text-ink"
+                              }`}
+                            >
+                              {VOICE_ACCENT_LABELS[acc]}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
+                  )}
 
                   <button
                     type="submit"
@@ -963,23 +1031,19 @@ export function HomeView() {
 
                   <button
                     type="button"
-                    data-testid="onboard-signin-btn"
-                    onClick={() => {
-                      setAuthDefaultTab("signin");
-                      setAuthModalOpen(true);
-                    }}
-                    className="min-h-[44px] rounded-xl border-2 border-adire-lip bg-adire/10 px-3 py-2 font-display font-extrabold text-xs text-adire cursor-pointer hover:bg-adire hover:text-chalk"
+                    onClick={() => setOnboardStep(0)}
+                    className="min-h-[38px] rounded-xl px-2.5 py-1 font-display font-bold text-xs text-ink/70 cursor-pointer hover:text-ink"
                   >
-                    Have an account? Sign In or Create Account
+                    &larr; Back
                   </button>
                 </form>
-              ) : (
+              ) : onboardStep === 2 ? (
                 <div data-testid="onboard-step-level" className="flex flex-col gap-4">
                   <div className="flex items-center gap-3">
                     <AvatarBadge who="conductor-seyi" size={54} ring="ink" bg="danfo" mood="happy" still />
                     <div>
                       <span className="font-display font-extrabold text-xs text-adire">
-                        Step 2 of 2 · Class Level
+                        Step 2 of 3 · Class Level
                       </span>
                       <h2 className="font-display font-black text-xl text-ink leading-tight">
                         {onboardRole === "teacher"
@@ -1042,19 +1106,78 @@ export function HomeView() {
                     >
                       &larr; Back
                     </button>
-                    <Link
-                      href="/diagnostic"
+                    {onboardRole === "learner" && (
+                      <Link
+                        href="/diagnostic"
+                        onClick={() => {
+                          try {
+                            window.localStorage.setItem(ONBOARDED_KEY, "1");
+                          } catch {}
+                          setShowOnboarding(false);
+                        }}
+                        className="min-h-[40px] text-xs font-display font-extrabold text-adire inline-flex items-center gap-1 hover:underline"
+                      >
+                        <span>Not sure? Take 3-min check</span>
+                        <ArrowRightIcon className="w-3.5 h-3.5" />
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div data-testid="onboard-step-account" className="flex flex-col gap-4">
+                  <div className="flex items-center gap-3">
+                    <AvatarBadge who="mama-ngozi" size={54} ring="ink" bg="laterite" mood="happy" still />
+                    <div>
+                      <span className="font-display font-extrabold text-xs text-adire">
+                        Step 3 of 3 · Save Your Setup
+                      </span>
+                      <h2 className="font-display font-black text-xl text-ink leading-tight">
+                        {onboardRole === "teacher"
+                          ? "Create your Teacher Account"
+                          : onboardRole === "parent"
+                            ? "Create your Family Account"
+                            : "Save your progress to an account"}
+                      </h2>
+                    </div>
+                  </div>
+
+                  <p className="text-xs sm:text-sm text-ink/75 leading-relaxed">
+                    {onboardRole === "teacher"
+                      ? "Keep your school workspace and classrooms synced across your phone and laptop."
+                      : "Keep your streaks, avatar, and learners safe so you can sign in on any phone or computer."}
+                  </p>
+
+                  <div className="flex flex-col gap-2.5">
+                    <button
+                      type="button"
+                      data-testid="onboard-create-account-btn"
                       onClick={() => {
-                        try {
-                          window.localStorage.setItem(ONBOARDED_KEY, "1");
-                        } catch {}
-                        setShowOnboarding(false);
+                        setAuthDefaultTab("signup");
+                        setAuthModalOpen(true);
                       }}
-                      className="min-h-[40px] text-xs font-display font-extrabold text-adire inline-flex items-center gap-1 hover:underline"
+                      className="w-full min-h-[50px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-5 py-2.5 font-display font-black text-base cursor-pointer hover:bg-adire hover:border-adire-lip"
                     >
-                      <span>Not sure? Take 3-min check</span>
-                      <ArrowRightIcon className="w-3.5 h-3.5" />
-                    </Link>
+                      Create Free Account
+                    </button>
+
+                    <button
+                      type="button"
+                      data-testid="onboard-skip-account-btn"
+                      onClick={() => finishOnboardingAndNavigate(onboardRole)}
+                      className="w-full min-h-[42px] rounded-xl px-3 py-2 font-display font-bold text-xs text-ink/70 cursor-pointer hover:bg-surface-soft hover:text-ink"
+                    >
+                      Skip for now — continue on this device
+                    </button>
+                  </div>
+
+                  <div className="pt-1 border-t border-line">
+                    <button
+                      type="button"
+                      onClick={() => setOnboardStep(2)}
+                      className="min-h-[36px] rounded-xl px-2.5 py-1 font-display font-bold text-xs text-ink/70 cursor-pointer hover:text-ink"
+                    >
+                      &larr; Back
+                    </button>
                   </div>
                 </div>
               )}
@@ -1073,6 +1196,7 @@ export function HomeView() {
               window.localStorage.setItem(ONBOARDED_KEY, "1");
             } catch {}
             setShowOnboarding(false);
+            routeToActiveRoleHome(loadRolePrefs().role);
           }}
         />
       )}

@@ -54,7 +54,7 @@ export function AccountSyncBootstrap(): null {
       "cast:progress-change",
       "cast:pupil-change",
       "cast:profiles-change",
-      "cast:role-prefs-change",
+      "cast:role-change",
     ];
     for (const ev of events) {
       window.addEventListener(ev, schedulePush);

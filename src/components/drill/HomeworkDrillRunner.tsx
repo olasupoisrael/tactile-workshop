@@ -168,7 +168,7 @@ function TeacherHomeworkBuilder({
   }
 
   return (
-    <AppShell active="teachers">
+    <AppShell active="drill">
       <div className="mx-auto max-w-4xl w-full px-3 sm:px-6 py-4 sm:py-6 flex flex-col gap-5">
         <TeacherHubTabs active="drill" />
 

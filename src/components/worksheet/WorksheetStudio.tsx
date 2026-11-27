@@ -20,6 +20,7 @@ import {
   type SecondaryFocus,
 } from "@/lib/progress-storage";
 import { useRegionPackId } from "@/lib/region-packs";
+import { useRolePrefs } from "@/lib/role-prefs";
 import {
   WORKSHEET_COUNTS,
   describeManipulativeForPrint,
@@ -30,6 +31,7 @@ import {
 
 export function WorksheetStudio() {
   const regionId = useRegionPackId();
+  const rolePrefs = useRolePrefs();
   const [band, setBand] = useState<ClassBand>("p4_6");
   const [secondaryFocus, setSecondaryFocus] = useState<SecondaryFocus>("all");
   const [worldChoice, setWorldChoice] = useState<WorksheetWorldChoice>("mixed");
@@ -77,9 +79,9 @@ export function WorksheetStudio() {
   }
 
   return (
-    <AppShell active="teachers">
+    <AppShell active="worksheet">
       <div className="mx-auto max-w-5xl w-full px-3 sm:px-6 py-4 sm:py-6 flex flex-col gap-5 print:max-w-none print:p-0">
-        <TeacherHubTabs active="worksheet" />
+        {rolePrefs.role === "teacher" && <TeacherHubTabs active="worksheet" />}
 
         {/* Controls Panel (hidden on print) */}
         <section

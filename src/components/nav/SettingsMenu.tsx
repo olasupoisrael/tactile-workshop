@@ -460,27 +460,29 @@ export function SettingsMenu({
                       : "Save Progress to Account"}
                   </button>
 
-                  <div className="grid grid-cols-2 gap-1.5">
-                    <button
-                      type="button"
-                      data-testid="settings-profiles-btn"
-                      onClick={() => {
-                        setOpen(false);
-                        setProfilesOpen(true);
-                      }}
-                      className="min-h-[42px] rounded-xl border-2 border-line-strong bg-surface-soft text-ink px-2.5 py-1.5 font-display font-extrabold text-xs cursor-pointer touch-manipulation hover:bg-danfo/25"
-                    >
-                      Learners ({profilesStore.profiles.length})
-                    </button>
-                    <Link
-                      href="/pupil"
-                      data-testid="settings-avatar-studio-link"
-                      onClick={() => setOpen(false)}
-                      className="min-h-[42px] rounded-xl border-2 border-danfo-lip bg-danfo/25 text-ink px-2.5 py-1.5 font-display font-extrabold text-xs inline-flex items-center justify-center touch-manipulation hover:bg-danfo"
-                    >
-                      Avatar Studio
-                    </Link>
-                  </div>
+                  {rolePrefs.role !== "teacher" && (
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        data-testid="settings-profiles-btn"
+                        onClick={() => {
+                          setOpen(false);
+                          setProfilesOpen(true);
+                        }}
+                        className="min-h-[42px] rounded-xl border-2 border-line-strong bg-surface-soft text-ink px-2.5 py-1.5 font-display font-extrabold text-xs cursor-pointer touch-manipulation hover:bg-danfo/25"
+                      >
+                        Learners ({profilesStore.profiles.length})
+                      </button>
+                      <Link
+                        href="/pupil"
+                        data-testid="settings-avatar-studio-link"
+                        onClick={() => setOpen(false)}
+                        className="min-h-[42px] rounded-xl border-2 border-danfo-lip bg-danfo/25 text-ink px-2.5 py-1.5 font-display font-extrabold text-xs inline-flex items-center justify-center touch-manipulation hover:bg-danfo"
+                      >
+                        Avatar Studio
+                      </Link>
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-3 gap-1" role="group" aria-label="Workspace mode">
                     {(
