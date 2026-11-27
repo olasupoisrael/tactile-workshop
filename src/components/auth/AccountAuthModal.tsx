@@ -1,5 +1,5 @@
 // src/components/auth/AccountAuthModal.tsx
-// Seamless Cloud Account modal + global background auto-sync bootstrap.
+// Instant 1-click Cloud Account modal (zero email confirmation wait) + global auto-sync bootstrap.
 "use client";
 
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
@@ -10,14 +10,11 @@ import {
   pullAndMergeCloudAccount,
   pushCloudAccountNow,
   readAuthSession,
-  requestEmailOtp,
   signInWithEmailPassword,
   signOutAccount,
-  signUpWithEmailPassword,
-  startGoogleOAuthRedirect,
+  signUpInstant,
   useAccountSyncState,
   useAuthSession,
-  verifyEmailOtp,
 } from "@/lib/supabase-auth";
 import { useProfilesStore } from "@/lib/profiles-storage";
 
@@ -25,9 +22,8 @@ const noopSubscribe = () => () => {};
 
 /**
  * Mounted once in RootLayout:
- * 1. Captures OAuth/Magic-Link URL hash tokens on return.
- * 2. Pulls & merges cloud progress on app boot when signed in.
- * 3. Silently auto-syncs local progress, avatar, and family profiles 2.5s after any change.
+ * 1. Pulls & merges cloud progress on app boot when signed in.
+ * 2. Silently auto-syncs local progress, avatar, and family profiles 2.4s after any change.
  */
 export function AccountSyncBootstrap(): null {
   useEffect(() => {
@@ -79,10 +75,12 @@ export function AccountSyncBootstrap(): null {
 
 export function AccountAuthModal({
   open,
+  defaultTab = "signup",
   onClose,
   onSignedIn,
 }: {
   open: boolean;
+  defaultTab?: "signup" | "signin";
   onClose: () => void;
   onSignedIn?: () => void;
 }) {
@@ -92,17 +90,15 @@ export function AccountAuthModal({
   const profilesStore = useProfilesStore();
   const authReady = isAccountAuthAvailable();
 
-  const [tab, setTab] = useState<"signin" | "signup" | "otp">("signin");
+  const [tab, setTab] = useState<"signup" | "signin">(defaultTab);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpCode, setOtpCode] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
   const emailId = useId();
   const passwordId = useId();
-  const otpId = useId();
 
   if (!open || !isClient) return null;
 
@@ -111,59 +107,16 @@ export function AccountAuthModal({
     0,
   );
 
-  async function handlePasswordSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setStatusMsg(null);
     setBusy(true);
-    if (tab === "signup") {
-      const res = await signUpWithEmailPassword(email, password);
-      setBusy(false);
-      if (!res.ok) {
-        setStatusMsg({ kind: "err", text: res.error });
-        return;
-      }
-      if (res.needsOtp) {
-        setTab("otp");
-        setOtpSent(true);
-        setStatusMsg({ kind: "ok", text: res.message });
-        return;
-      }
-      onSignedIn?.();
-      onClose();
-      return;
-    }
-
-    const res = await signInWithEmailPassword(email, password);
+    const res =
+      tab === "signup"
+        ? await signUpInstant(email, password)
+        : await signInWithEmailPassword(email, password);
     setBusy(false);
-    if (!res.ok) {
-      setStatusMsg({ kind: "err", text: res.error });
-      return;
-    }
-    onSignedIn?.();
-    onClose();
-  }
 
-  async function handleOtpSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setStatusMsg(null);
-    setBusy(true);
-    if (!otpSent) {
-      const res = await requestEmailOtp(email);
-      setBusy(false);
-      if (!res.ok) {
-        setStatusMsg({ kind: "err", text: res.error });
-        return;
-      }
-      setOtpSent(true);
-      setStatusMsg({
-        kind: "ok",
-        text: `Sent a 6-digit login code to ${email.trim().toLowerCase()}.`,
-      });
-      return;
-    }
-
-    const res = await verifyEmailOtp(email, otpCode);
-    setBusy(false);
     if (!res.ok) {
       setStatusMsg({ kind: "err", text: res.error });
       return;
@@ -187,10 +140,14 @@ export function AccountAuthModal({
         <div className="flex items-start justify-between gap-3">
           <div>
             <span className="inline-block rounded-full bg-adire/12 text-adire px-2.5 py-0.5 font-display font-extrabold text-xs">
-              Cloud Account · Auto-Sync
+              Instant Account · No Email Wait
             </span>
             <h2 className="font-display font-black text-xl mt-1">
-              {session ? "Account Connected" : "Save Progress to Your Account"}
+              {session
+                ? "Cloud Account Connected"
+                : tab === "signup"
+                  ? "Create Free Account"
+                  : "Welcome Back — Sign In"}
             </h2>
           </div>
           <button
@@ -246,7 +203,7 @@ export function AccountAuthModal({
                   setBusy(false);
                   setStatusMsg(
                     res.ok
-                      ? { kind: "ok", text: "Cloud account synced up to date!" }
+                      ? { kind: "ok", text: "Synced across devices!" }
                       : { kind: "err", text: res.error ?? "Could not sync right now." },
                   );
                 }}
@@ -270,17 +227,17 @@ export function AccountAuthModal({
         ) : (
           <>
             <p className="text-xs text-ink/75 leading-relaxed">
-              Sign in once to automatically back up your streaks, avatar, and up to 6 children
-              across phones and laptops. Existing device progress merges automatically.
+              {tab === "signup"
+                ? "Activates immediately with zero email confirmation wait. Your current device streaks, avatar, and up to 6 learners sync automatically."
+                : "Sign in to load and auto-sync your saved progress on this phone or laptop."}
             </p>
 
-            {/* Auth Method Tabs */}
-            <div className="grid grid-cols-3 gap-1 rounded-xl border-2 border-line bg-surface-soft p-1">
+            {/* Clean 2-Tab Toggle: Create Account vs Sign In */}
+            <div className="grid grid-cols-2 gap-1 rounded-xl border-2 border-line bg-surface-soft p-1">
               {(
                 [
-                  { id: "signin" as const, label: "Sign In" },
                   { id: "signup" as const, label: "Create Account" },
-                  { id: "otp" as const, label: "Email Code" },
+                  { id: "signin" as const, label: "Sign In" },
                 ] as const
               ).map((item) => (
                 <button
@@ -291,7 +248,7 @@ export function AccountAuthModal({
                     setTab(item.id);
                     setStatusMsg(null);
                   }}
-                  className={`min-h-[38px] rounded-lg px-2 py-1 font-display font-extrabold text-xs cursor-pointer ${
+                  className={`min-h-[40px] rounded-lg px-3 py-1.5 font-display font-extrabold text-xs cursor-pointer ${
                     tab === item.id
                       ? "bg-danfo text-ink"
                       : "text-ink/70 hover:text-ink"
@@ -302,150 +259,78 @@ export function AccountAuthModal({
               ))}
             </div>
 
-            {tab === "otp" ? (
-              <form onSubmit={handleOtpSubmit} className="flex flex-col gap-3">
-                <div className="flex flex-col gap-1">
-                  <label htmlFor={emailId} className="text-xs font-extrabold">
-                    Email Address
-                  </label>
-                  <input
-                    id={emailId}
-                    name="auth-email"
-                    data-testid="account-email-input"
-                    type="email"
-                    required
-                    autoComplete="email"
-                    placeholder="parent.or.student@example.com"
-                    value={email}
-                    onChange={(e) => {
-                      setEmail(e.target.value);
-                      if (otpSent) setOtpSent(false);
-                    }}
-                    className="min-h-[46px] rounded-xl border-2 border-line-strong bg-surface-soft px-3.5 py-2 text-sm font-bold"
-                  />
-                </div>
+            <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+              <div className="flex flex-col gap-1">
+                <label htmlFor={emailId} className="text-xs font-extrabold">
+                  Email Address
+                </label>
+                <input
+                  id={emailId}
+                  name="auth-email"
+                  data-testid="account-email-input"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="min-h-[46px] rounded-xl border-2 border-line-strong bg-surface-soft px-3.5 py-2 text-sm font-bold"
+                />
+              </div>
 
-                {otpSent && (
-                  <div className="flex flex-col gap-1">
-                    <label htmlFor={otpId} className="text-xs font-extrabold">
-                      6-Digit Email Code
-                    </label>
-                    <input
-                      id={otpId}
-                      name="auth-otp"
-                      data-testid="account-otp-input"
-                      type="text"
-                      inputMode="numeric"
-                      maxLength={8}
-                      required
-                      placeholder="123456"
-                      value={otpCode}
-                      onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ""))}
-                      className="min-h-[46px] rounded-xl border-2 border-line-strong bg-surface-soft px-3.5 py-2 font-mono text-base font-bold tracking-widest"
-                    />
-                  </div>
-                )}
-
-                {statusMsg && (
-                  <p
-                    role="status"
-                    className={`rounded-xl px-3 py-2 text-xs font-bold ${
-                      statusMsg.kind === "ok" ? "bg-leaf text-chalk" : "bg-laterite text-chalk"
-                    }`}
-                  >
-                    {statusMsg.text}
-                  </p>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={busy}
-                  data-testid="account-submit-btn"
-                  className="min-h-[48px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-5 py-2.5 font-display font-black text-sm cursor-pointer hover:bg-adire hover:border-adire-lip disabled:opacity-50"
-                >
-                  {busy
-                    ? "Please wait..."
-                    : otpSent
-                      ? "Verify Code & Sync"
-                      : "Send 6-Digit Code"}
-                </button>
-              </form>
-            ) : (
-              <form onSubmit={handlePasswordSubmit} className="flex flex-col gap-3">
-                <div className="flex flex-col gap-1">
-                  <label htmlFor={emailId} className="text-xs font-extrabold">
-                    Email Address
-                  </label>
-                  <input
-                    id={emailId}
-                    name="auth-email"
-                    data-testid="account-email-input"
-                    type="email"
-                    required
-                    autoComplete="email"
-                    placeholder="parent.or.student@example.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="min-h-[46px] rounded-xl border-2 border-line-strong bg-surface-soft px-3.5 py-2 text-sm font-bold"
-                  />
-                </div>
-
-                <div className="flex flex-col gap-1">
+              <div className="flex flex-col gap-1">
+                <div className="flex items-center justify-between gap-2">
                   <label htmlFor={passwordId} className="text-xs font-extrabold">
                     Password (min 6 chars)
                   </label>
-                  <input
-                    id={passwordId}
-                    name="auth-password"
-                    data-testid="account-password-input"
-                    type="password"
-                    required
-                    minLength={6}
-                    autoComplete={tab === "signup" ? "new-password" : "current-password"}
-                    placeholder="Enter password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="min-h-[46px] rounded-xl border-2 border-line-strong bg-surface-soft px-3.5 py-2 text-sm font-bold"
-                  />
-                </div>
-
-                {statusMsg && (
-                  <p
-                    role="status"
-                    data-testid="account-status-msg"
-                    className={`rounded-xl px-3 py-2 text-xs font-bold ${
-                      statusMsg.kind === "ok" ? "bg-leaf text-chalk" : "bg-laterite text-chalk"
-                    }`}
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    className="text-[11px] font-extrabold text-adire cursor-pointer hover:underline"
                   >
-                    {statusMsg.text}
-                  </p>
-                )}
+                    {showPassword ? "Hide" : "Show"}
+                  </button>
+                </div>
+                <input
+                  id={passwordId}
+                  name="auth-password"
+                  data-testid="account-password-input"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  minLength={6}
+                  autoComplete={tab === "signup" ? "new-password" : "current-password"}
+                  placeholder="Choose a password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="min-h-[46px] rounded-xl border-2 border-line-strong bg-surface-soft px-3.5 py-2 text-sm font-bold"
+                />
+              </div>
 
-                <button
-                  type="submit"
-                  disabled={busy}
-                  data-testid="account-submit-btn"
-                  className="min-h-[48px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-5 py-2.5 font-display font-black text-sm cursor-pointer hover:bg-adire hover:border-adire-lip disabled:opacity-50"
+              {statusMsg && (
+                <p
+                  role="status"
+                  data-testid="account-status-msg"
+                  className={`rounded-xl px-3 py-2 text-xs font-bold ${
+                    statusMsg.kind === "ok" ? "bg-leaf text-chalk" : "bg-laterite text-chalk"
+                  }`}
                 >
-                  {busy
-                    ? "Connecting..."
-                    : tab === "signup"
-                      ? "Create Account & Auto-Sync"
-                      : "Sign In & Restore Progress"}
-                </button>
-              </form>
-            )}
+                  {statusMsg.text}
+                </p>
+              )}
 
-            <div className="border-t border-line pt-3 flex flex-col gap-2">
               <button
-                type="button"
-                data-testid="account-google-btn"
-                onClick={startGoogleOAuthRedirect}
-                className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft text-ink px-4 py-2 font-display font-extrabold text-xs cursor-pointer hover:bg-danfo/25"
+                type="submit"
+                disabled={busy}
+                data-testid="account-submit-btn"
+                className="min-h-[48px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-5 py-2.5 font-display font-black text-sm cursor-pointer hover:bg-adire hover:border-adire-lip disabled:opacity-50"
               >
-                Continue with Google
+                {busy
+                  ? "Connecting..."
+                  : tab === "signup"
+                    ? "Create Free Account"
+                    : "Sign In"}
               </button>
-            </div>
+            </form>
           </>
         )}
       </div>

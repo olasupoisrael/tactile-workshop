@@ -9,6 +9,7 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
+import { AccountAuthModal } from "@/components/auth/AccountAuthModal";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { AdultGateModal } from "@/components/nav/AdultGateModal";
 import { SettingsMenu } from "@/components/nav/SettingsMenu";
@@ -17,6 +18,7 @@ import { useLanguage } from "@/lib/language-prefs";
 import { useProgress } from "@/lib/progress-storage";
 import { usePupilPerson } from "@/lib/pupil-storage";
 import { setUserRole, useRolePrefs, type UserRole } from "@/lib/role-prefs";
+import { useAuthSession } from "@/lib/supabase-auth";
 
 export type AppNavKey =
   | "learn"
@@ -125,8 +127,10 @@ export function AppShell({
   const progress = useProgress();
   const pupilPerson = usePupilPerson();
   const rolePrefs = useRolePrefs();
+  const authSession = useAuthSession();
   const isPcm = lang === "pcm";
   const [gateTarget, setGateTarget] = useState<UserRole | null>(null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
 
   const onTeacherRoute =
     pathname.startsWith("/classroom") ||
@@ -341,6 +345,19 @@ export function AppShell({
             </div>
           </Link>
 
+          <button
+            type="button"
+            data-testid="rail-account-btn"
+            onClick={() => setAuthModalOpen(true)}
+            className={`min-h-[40px] rounded-xl border-2 border-b-4 px-3 py-1.5 font-display font-extrabold text-xs truncate cursor-pointer touch-manipulation ${
+              authSession
+                ? "border-leaf-lip bg-leaf/15 text-ink hover:bg-leaf hover:text-chalk"
+                : "border-adire-lip bg-adire text-chalk hover:bg-ink"
+            }`}
+          >
+            {authSession ? `Synced · ${authSession.email}` : "Sign In / Save Progress"}
+          </button>
+
           {effectiveMode === "learner" && (
             <div className="grid grid-cols-2 gap-1.5">
               {pinLockActive ? (
@@ -439,10 +456,22 @@ export function AppShell({
                 Student View
               </Link>
             ) : (
-              <span className="rounded-full bg-danfo/25 px-2.5 py-1 font-display font-extrabold text-xs text-ink">
+              <span className="hidden sm:inline-flex rounded-full bg-danfo/25 px-2.5 py-1 font-display font-extrabold text-xs text-ink">
                 {progress.streakDays}d
               </span>
             )}
+            <button
+              type="button"
+              data-testid="mobile-header-auth-btn"
+              onClick={() => setAuthModalOpen(true)}
+              className={`min-h-[34px] rounded-full border-2 px-2.5 py-1 font-display font-extrabold text-xs whitespace-nowrap cursor-pointer touch-manipulation ${
+                authSession
+                  ? "border-leaf-lip bg-leaf/15 text-ink"
+                  : "border-adire-lip bg-adire text-chalk"
+              }`}
+            >
+              {authSession ? "Synced" : "Sign In"}
+            </button>
             <Link
               href="/pupil"
               aria-label="Customise Avatar"
@@ -512,6 +541,14 @@ export function AppShell({
             setGateTarget(null);
             setUserRole(target);
           }}
+        />
+      )}
+
+      {authModalOpen && (
+        <AccountAuthModal
+          open={authModalOpen}
+          defaultTab={authSession ? "signin" : "signup"}
+          onClose={() => setAuthModalOpen(false)}
         />
       )}
     </div>

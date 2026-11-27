@@ -1,7 +1,7 @@
 // src/lib/supabase-auth.ts
 // Zero-dependency, local-first Supabase Auth & automatic account cloud sync.
-// Supports Email + Password, 6-Digit Email OTP (passwordless), and Google OAuth redirect,
-// while merging guest progress cleanly into the user's cloud account with zero data loss.
+// Uses our `instant-auth` Supabase Edge Function for instant 1-click account creation
+// (zero email-confirmation wait or SMTP rate limits) + conflict-free guest-to-cloud merging.
 "use client";
 
 import { useSyncExternalStore } from "react";
@@ -37,7 +37,6 @@ import {
 } from "@/lib/speech-prefs";
 
 export const AUTH_SESSION_STORAGE_KEY = "cast.auth.session.v1";
-export const AUTH_SYNC_META_KEY = "cast.auth.sync-meta.v1";
 const AUTH_CHANGE_EVENT = "cast:auth-change";
 const ONBOARDED_KEY = "cast.onboarded.v1";
 
@@ -202,10 +201,10 @@ function extractGoTrueError(json: unknown, fallback: string): string {
   if (!json || typeof json !== "object") return fallback;
   const rec = json as Record<string, unknown>;
   const msg =
+    (typeof rec.error === "string" && rec.error) ||
     (typeof rec.msg === "string" && rec.msg) ||
     (typeof rec.error_description === "string" && rec.error_description) ||
-    (typeof rec.message === "string" && rec.message) ||
-    (typeof rec.error === "string" && rec.error);
+    (typeof rec.message === "string" && rec.message);
   return msg || fallback;
 }
 
@@ -269,12 +268,6 @@ export function mergeProgressStates(a: ProgressState, b: ProgressState): Progres
   };
 }
 
-/**
- * Conflict-free merge between local device profiles and cloud account profiles:
- * - Untouched guest device cleanly adopts cloud profiles.
- * - Empty cloud account cleanly adopts local profiles.
- * - Matching learner profiles merge mastery, solved counts, streaks, and stamps.
- */
 export function mergeProfilesStores(
   localRaw: ProfilesStore,
   remoteRaw: ProfilesStore | null,
@@ -359,10 +352,16 @@ function applyMergedStoreLocally(
       parentPin: remoteRole.parentPin || localRole.parentPin,
     });
   }
-  if (remoteSettings?.voiceAccent && (VOICE_ACCENTS as readonly string[]).includes(remoteSettings.voiceAccent)) {
+  if (
+    remoteSettings?.voiceAccent &&
+    (VOICE_ACCENTS as readonly string[]).includes(remoteSettings.voiceAccent)
+  ) {
     setVoiceAccent(remoteSettings.voiceAccent);
   }
-  if (remoteSettings?.uiLang && (UI_LANGUAGES as readonly string[]).includes(remoteSettings.uiLang)) {
+  if (
+    remoteSettings?.uiLang &&
+    (UI_LANGUAGES as readonly string[]).includes(remoteSettings.uiLang)
+  ) {
     setUiLanguage(remoteSettings.uiLang);
   }
 }
@@ -505,41 +504,45 @@ export async function pushCloudAccountNow(
   }
 }
 
-export async function signUpWithEmailPassword(
+/**
+ * Instant 1-click Sign Up via our `instant-auth` Edge Function:
+ * creates the user with `email_confirm: true` and returns an active JWT session immediately
+ * — zero confirmation email wait, zero inbox steps, and zero SMTP rate limits.
+ */
+export async function signUpInstant(
   emailRaw: string,
   password: string,
-): Promise<
-  | { ok: true; needsOtp: false }
-  | { ok: true; needsOtp: true; message: string }
-  | { ok: false; error: string }
-> {
+): Promise<{ ok: true } | { ok: false; error: string }> {
   const cfg = getSupabaseConfig();
   if (!cfg) return { ok: false, error: "Cloud accounts are not configured." };
   const email = emailRaw.trim().toLowerCase();
-  if (!email.includes("@")) return { ok: false, error: "Enter a valid email address." };
-  if (password.length < 6) return { ok: false, error: "Password must be at least 6 characters." };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { ok: false, error: "Enter a valid email address." };
+  }
+  if (password.length < 6) {
+    return { ok: false, error: "Password must be at least 6 characters." };
+  }
 
   try {
-    const res = await fetch(`${cfg.url}/auth/v1/signup`, {
+    const res = await fetch(`${cfg.url}/functions/v1/instant-auth`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", apikey: cfg.key },
-      body: JSON.stringify({ email, password }),
+      headers: {
+        "Content-Type": "application/json",
+        apikey: cfg.key,
+      },
+      body: JSON.stringify({ mode: "signup", email, password }),
     });
-    const json = (await res.json()) as Record<string, unknown>;
-    if (!res.ok) {
+    const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!res.ok || json.ok === false) {
       return { ok: false, error: extractGoTrueError(json, "Could not create account.") };
     }
     const session = parseGoTrueSession(json, email);
-    if (session) {
-      writeAuthSession(session);
-      await pullAndMergeCloudAccount();
-      return { ok: true, needsOtp: false };
+    if (!session) {
+      return { ok: false, error: "Could not start account session." };
     }
-    return {
-      ok: true,
-      needsOtp: true,
-      message: "Check your email for a confirmation code or link to finish signing in.",
-    };
+    writeAuthSession(session);
+    await pullAndMergeCloudAccount();
+    return { ok: true };
   } catch {
     return { ok: false, error: "Network error. Check your internet connection." };
   }
@@ -552,6 +555,9 @@ export async function signInWithEmailPassword(
   const cfg = getSupabaseConfig();
   if (!cfg) return { ok: false, error: "Cloud accounts are not configured." };
   const email = emailRaw.trim().toLowerCase();
+  if (!email.includes("@")) {
+    return { ok: false, error: "Enter a valid email address." };
+  }
 
   try {
     const res = await fetch(`${cfg.url}/auth/v1/token?grant_type=password`, {
@@ -559,9 +565,9 @@ export async function signInWithEmailPassword(
       headers: { "Content-Type": "application/json", apikey: cfg.key },
       body: JSON.stringify({ email, password }),
     });
-    const json = (await res.json()) as Record<string, unknown>;
+    const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
     if (!res.ok) {
-      return { ok: false, error: extractGoTrueError(json, "Invalid email or password.") };
+      return { ok: false, error: "Incorrect email or password." };
     }
     const session = parseGoTrueSession(json, email);
     if (!session) {
@@ -573,74 +579,6 @@ export async function signInWithEmailPassword(
   } catch {
     return { ok: false, error: "Network error. Check your internet connection." };
   }
-}
-
-export async function requestEmailOtp(
-  emailRaw: string,
-): Promise<{ ok: true } | { ok: false; error: string }> {
-  const cfg = getSupabaseConfig();
-  if (!cfg) return { ok: false, error: "Cloud accounts are not configured." };
-  const email = emailRaw.trim().toLowerCase();
-  if (!email.includes("@")) return { ok: false, error: "Enter a valid email address." };
-
-  try {
-    const res = await fetch(`${cfg.url}/auth/v1/otp`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", apikey: cfg.key },
-      body: JSON.stringify({ email, create_user: true }),
-    });
-    if (!res.ok) {
-      const json = await res.json().catch(() => ({}));
-      return { ok: false, error: extractGoTrueError(json, "Could not send code.") };
-    }
-    return { ok: true };
-  } catch {
-    return { ok: false, error: "Network error. Check your internet connection." };
-  }
-}
-
-export async function verifyEmailOtp(
-  emailRaw: string,
-  tokenRaw: string,
-): Promise<{ ok: true } | { ok: false; error: string }> {
-  const cfg = getSupabaseConfig();
-  if (!cfg) return { ok: false, error: "Cloud accounts are not configured." };
-  const email = emailRaw.trim().toLowerCase();
-  const token = tokenRaw.trim().replace(/\s+/g, "");
-  if (token.length < 6) return { ok: false, error: "Enter the 6-digit code from your email." };
-
-  try {
-    for (const verifyType of ["email", "signup"] as const) {
-      const res = await fetch(`${cfg.url}/auth/v1/verify`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", apikey: cfg.key },
-        body: JSON.stringify({ type: verifyType, email, token }),
-      });
-      const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-      if (res.ok) {
-        const session = parseGoTrueSession(json, email);
-        if (session) {
-          writeAuthSession(session);
-          await pullAndMergeCloudAccount();
-          return { ok: true };
-        }
-      }
-      if (verifyType === "signup") {
-        return { ok: false, error: extractGoTrueError(json, "Invalid or expired code.") };
-      }
-    }
-    return { ok: false, error: "Invalid or expired code." };
-  } catch {
-    return { ok: false, error: "Network error. Check your internet connection." };
-  }
-}
-
-export function startGoogleOAuthRedirect(): void {
-  const cfg = getSupabaseConfig();
-  if (!cfg || typeof window === "undefined") return;
-  const redirectTo = window.location.origin;
-  const url = `${cfg.url}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(redirectTo)}`;
-  window.open(url, "_self");
 }
 
 export function signOutAccount(): void {

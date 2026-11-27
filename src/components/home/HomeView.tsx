@@ -48,6 +48,7 @@ import {
   usePupilPerson,
 } from "@/lib/pupil-storage";
 import { saveRolePrefs, useRolePrefs, type UserRole } from "@/lib/role-prefs";
+import { useAuthSession } from "@/lib/supabase-auth";
 import {
   VOICE_ACCENTS,
   VOICE_ACCENT_LABELS,
@@ -190,6 +191,7 @@ export function HomeView() {
   const pupilDraft = usePupilDraft();
   const pupilPerson = usePupilPerson();
   const rolePrefs = useRolePrefs();
+  const authSession = useAuthSession();
   const voiceAccent = useVoiceAccent();
   const lang = useLanguage();
   const uiLang = useUiLanguage();
@@ -213,6 +215,7 @@ export function HomeView() {
   const [speakingHost, setSpeakingHost] = useState<string | null>(null);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authDefaultTab, setAuthDefaultTab] = useState<"signup" | "signin">("signup");
   const [mobileClassModalOpen, setMobileClassModalOpen] = useState(false);
   const [onboardStep, setOnboardStep] = useState<1 | 2>(1);
   const [onboardRole, setOnboardRole] = useState<UserRole>(rolePrefs.role);
@@ -360,13 +363,21 @@ export function HomeView() {
             >
               {copy.editAvatar}
             </Link>
-            <Link
-              href="/report"
-              prefetch={false}
-              className="min-h-[40px] rounded-xl bg-surface-soft text-ink/80 px-3 py-1.5 font-display font-bold text-xs inline-flex items-center justify-center hover:text-ink"
+            <button
+              type="button"
+              data-testid="home-rail-account-btn"
+              onClick={() => {
+                setAuthDefaultTab(authSession ? "signin" : "signup");
+                setAuthModalOpen(true);
+              }}
+              className={`min-h-[40px] rounded-xl border-2 px-3 py-1.5 font-display font-extrabold text-xs inline-flex items-center justify-center cursor-pointer truncate ${
+                authSession
+                  ? "border-leaf-lip bg-leaf/15 text-ink"
+                  : "border-adire-lip bg-adire text-chalk hover:bg-ink"
+              }`}
             >
-              Progress &amp; Sync Code
-            </Link>
+              {authSession ? `Synced · ${authSession.email}` : "Create Free Account"}
+            </button>
           </div>
         </div>
       </section>
@@ -531,6 +542,48 @@ export function HomeView() {
             <ArrowRightIcon className="w-4 h-4" />
           </Link>
         </section>
+
+        {/* Visible Guest Save Prompt on Home Screen (disappears automatically once signed in) */}
+        {!authSession && (
+          <section
+            aria-label="Save progress to account"
+            data-testid="home-guest-auth-banner"
+            className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3"
+          >
+            <div className="min-w-0 flex-1">
+              <p className="font-display font-extrabold text-sm text-ink">
+                Save your progress to a free account
+              </p>
+              <p className="text-xs text-ink/70">
+                Instant 1-click signup — no email confirmation wait. Keep your streaks across any phone or laptop.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                data-testid="home-guest-signup-btn"
+                onClick={() => {
+                  setAuthDefaultTab("signup");
+                  setAuthModalOpen(true);
+                }}
+                className="min-h-[42px] rounded-xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-3.5 py-1.5 font-display font-extrabold text-xs cursor-pointer hover:bg-adire hover:border-adire-lip"
+              >
+                Create Account
+              </button>
+              <button
+                type="button"
+                data-testid="home-guest-signin-btn"
+                onClick={() => {
+                  setAuthDefaultTab("signin");
+                  setAuthModalOpen(true);
+                }}
+                className="min-h-[42px] rounded-xl border-2 border-line-strong bg-surface-soft text-ink px-3 py-1.5 font-display font-extrabold text-xs cursor-pointer hover:bg-danfo/25"
+              >
+                Sign In
+              </button>
+            </div>
+          </section>
+        )}
 
         {/* Winding Stepping-Stone Learning Map */}
         <section aria-label="Learning path" className="relative py-4 flex flex-col items-center">
@@ -913,10 +966,13 @@ export function HomeView() {
                   <button
                     type="button"
                     data-testid="onboard-signin-btn"
-                    onClick={() => setAuthModalOpen(true)}
-                    className="min-h-[38px] rounded-xl px-3 py-1 font-display font-extrabold text-xs text-adire cursor-pointer hover:underline"
+                    onClick={() => {
+                      setAuthDefaultTab("signin");
+                      setAuthModalOpen(true);
+                    }}
+                    className="min-h-[44px] rounded-xl border-2 border-adire-lip bg-adire/10 px-3 py-2 font-display font-extrabold text-xs text-adire cursor-pointer hover:bg-adire hover:text-chalk"
                   >
-                    Already have an account? Sign in to restore progress
+                    Have an account? Sign In or Create Account
                   </button>
                 </form>
               ) : (
@@ -1012,6 +1068,7 @@ export function HomeView() {
       {authModalOpen && (
         <AccountAuthModal
           open={authModalOpen}
+          defaultTab={authDefaultTab}
           onClose={() => setAuthModalOpen(false)}
           onSignedIn={() => {
             try {
