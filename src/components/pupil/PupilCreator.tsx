@@ -35,7 +35,6 @@ import {
   type SecondaryFocus,
 } from "@/lib/progress-storage";
 import {
-  DEFAULT_PUPIL_DRAFT,
   MAX_NICKNAME_LENGTH,
   PUPIL_HEADWEARS,
   PUPIL_OUTFITS,
@@ -49,6 +48,7 @@ import {
   type PupilOutfit,
   type PupilProp,
 } from "@/lib/pupil-storage";
+import { useAuthSession } from "@/lib/supabase-auth";
 
 // Reviewed against CAST.md voice guide.
 const HAIR_LABELS: Record<Hair, string> = {
@@ -163,7 +163,7 @@ const CREATOR_COPY: Record<
     eyebrowPrimary: "PRIMARY PROFILE STUDIO",
     eyebrowSecondary: "SECONDARY PROFILE STUDIO",
     title: "Your Avatar & School Track",
-    subtitle: "Pick your school space, class tier and style. Saved on this device only.",
+    subtitle: "Pick your school space, class tier, and style.",
     home: "Home",
     stepPortal: "1. School space & class tier",
     primarySchool: "Primary School",
@@ -182,12 +182,12 @@ const CREATOR_COPY: Record<
     none: "None",
     noGlasses: "No glasses",
     glasses: "Glasses",
-    hardHatLock: "Locked — complete Construction Site",
+    hardHatLock: "Locked — complete Design & Build Studio",
     hardHatUnlocked: "Unlocked",
-    nicknameHint: "Pick a nickname, not your real name. Saved on this device only.",
+    nicknameHint: "Use your first name or a nickname.",
     save: "Save profile",
     reset: "Reset",
-    saved: "Saved on this device.",
+    saved: "Profile saved.",
     tabLook: "Look & Hair",
     tabWear: "Gear & Colour",
     tabSchool: "School & Name",
@@ -196,7 +196,7 @@ const CREATOR_COPY: Record<
     eyebrowPrimary: "PRIMARY PERSON STUDIO",
     eyebrowSecondary: "SECONDARY PERSON STUDIO",
     title: "Your Person & School Track",
-    subtitle: "Pick your school, class level and style. E save for dis device only.",
+    subtitle: "Pick your school, class level, and style.",
     home: "Home",
     stepPortal: "1. School space & class",
     primarySchool: "Primary School",
@@ -215,12 +215,12 @@ const CREATOR_COPY: Record<
     none: "Nothing",
     noGlasses: "No glasses",
     glasses: "Glasses",
-    hardHatLock: "Locked — finish Site Workshop",
+    hardHatLock: "Locked — finish Design & Build Studio",
     hardHatUnlocked: "Unlocked",
-    nicknameHint: "Use nickname, no be real name. E save for dis device only.",
+    nicknameHint: "Use your first name or nickname.",
     save: "Save am",
     reset: "Start fresh",
-    saved: "Don save for device.",
+    saved: "Profile don save.",
     tabLook: "Face & Hair",
     tabWear: "Wear & Colour",
     tabSchool: "School & Name",
@@ -275,6 +275,7 @@ export function PupilCreator() {
   const copy = CREATOR_COPY[lang];
   const progress = useProgress();
   const savedDraft = usePupilDraft();
+  const authSession = useAuthSession();
   const [localDraft, setLocalDraft] = useState<PupilDraft | null>(null);
   const [mobileTab, setMobileTab] = useState<CreatorMobileTab>("look");
   const [pose, setPose] = useState<Pose>("idle");
@@ -396,17 +397,14 @@ export function PupilCreator() {
     { id: "further", label: "Further Maths" },
   ];
 
-  const statusBadgeText =
-    draft.skin === DEFAULT_PUPIL_DRAFT.skin && !savedDraft.nickname && !hasUnsavedChanges
-      ? "DEFAULT"
-      : hasUnsavedChanges
-        ? "UNSAVED"
-        : "SAVED LOCAL";
+  const statusBadgeText = hasUnsavedChanges
+    ? "UNSAVED"
+    : authSession
+      ? "SYNCED"
+      : "SAVED";
   const statusBadgeClass = hasUnsavedChanges
     ? "bg-ankara text-ink"
-    : savedDraft.nickname || draft.skin !== DEFAULT_PUPIL_DRAFT.skin
-      ? "bg-leaf text-chalk"
-      : "bg-chalk text-ink";
+    : "bg-leaf text-chalk";
 
   function handleTabKeyDown(e: React.KeyboardEvent, idx: number) {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
@@ -1216,7 +1214,7 @@ export function PupilCreator() {
                   className="rounded-full bg-leaf text-chalk px-3 py-1 text-xs font-extrabold inline-flex items-center gap-1.5"
                 >
                   <CheckIcon />
-                  <span>{copy.saved}</span>
+                  <span>{authSession ? "Saved to your account." : copy.saved}</span>
                 </motion.span>
               )}
             </AnimatePresence>

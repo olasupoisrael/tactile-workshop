@@ -4,9 +4,9 @@ import type { Metadata } from "next";
 import { PupilCreator } from "@/components/pupil/PupilCreator";
 
 export const metadata: Metadata = {
-  title: "Pupil Studio — Customise Your Nigerian Maths Avatar",
+  title: "Avatar Studio — Customise Your Maths Avatar",
   description:
-    "Personalise your SabiMaths avatar with Nigerian hairstyles, headwear, school uniforms, agbada, ankara, lab coats, and study props — saved privately on your device.",
+    "Personalise your SabiMaths avatar with hairstyles, headwear, school uniforms, agbada, ankara, lab coats, and study props.",
   alternates: { canonical: "/pupil" },
 };
 

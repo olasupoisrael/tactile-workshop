@@ -141,9 +141,9 @@ export function HowToUseView() {
           num: "2",
           badge: "Practise",
           title: "Tap Any Stop on Your Trail",
-          body: "Each stepping stone teaches real Nigerian school maths with hands-on trays, balance scales, Naira notes, and charts. Every round gives 5 fresh questions.",
+          body: "Each stepping stone teaches real school maths with hands-on trays, balance scales, Naira notes, and charts. Every round gives 5 fresh questions.",
           href: "/motor-park",
-          cta: "Try Motor Park",
+          cta: "Try City Trips & Transit",
         },
         {
           num: "3",
@@ -151,7 +151,7 @@ export function HowToUseView() {
           title: "Hints, Step Coach & Nigerian Voice",
           body: "Stuck on a sum? Tap Small Hint, How E Work, Rough Work, or follow the Step-by-Step Coach. Tap Listen anytime — or turn on Auto-Read for P1-3.",
           href: "/market",
-          cta: "Visit Market Stall",
+          cta: "Visit Shops, Mall & Market",
         },
       ]
     : [
@@ -167,9 +167,9 @@ export function HowToUseView() {
           num: "2",
           badge: "Practise",
           title: "Tap Any Stepping Stone",
-          body: "Each stop pairs everyday Nigerian life with school maths using interactive Naira trays, fraction trays, balance scales, and diagrams. Every round builds 5 fresh questions.",
+          body: "Each stop pairs everyday life with school maths using interactive Naira trays, fraction trays, balance scales, and diagrams. Every round builds 5 fresh questions.",
           href: "/motor-park",
-          cta: "Start at Motor Park",
+          cta: "Explore City Trips & Transit",
         },
         {
           num: "3",
@@ -177,7 +177,7 @@ export function HowToUseView() {
           title: "Hints, Step Coach & Nigerian Voice",
           body: "Never feel stuck: tap Show Hint, Concept Guide, or Scratchpad — and if you miss a sum, get a Coach Tip plus 1-by-1 worked steps. Early readers (P1-3) auto-hear questions aloud.",
           href: "/market",
-          cta: "Try Market Stall",
+          cta: "Explore Shops, Mall & Market",
         },
       ];
 
@@ -215,12 +215,12 @@ export function HowToUseView() {
     {
       who: "For Parents",
       badgeBg: "bg-leaf text-chalk",
-      title: isPcm ? "Check Progress & Cloud Backup" : "Track Progress & Back Up With a Sync Code",
+      title: isPcm ? "Check Progress & Sync Family Account" : "Track Progress & Sync Across Devices",
       body: isPcm
-        ? "See strong topics, weak areas, and exam readiness on one clean sheet. Save one short Sync Code so you fit restore your child's progress on another phone."
-        : "View topic mastery, daily streaks, and areas needing review in one place. Save a free Sync Code (no password or email needed) to move progress to another device.",
+        ? "See strong topics, weak areas, and exam readiness on one clean sheet. Sign in to a free account to sync up to 6 children across any phone or laptop."
+        : "View topic mastery, daily streaks, and areas needing review in one place. Sign in to a free account to keep up to 6 learners synced across any phone or computer.",
       href: "/report",
-      cta: isPcm ? "Open Progress & Backup" : "Open Progress Report",
+      cta: "Open Progress Report",
     },
     {
       who: "For Teachers",
@@ -256,7 +256,7 @@ export function HowToUseView() {
         >
           <div className="flex flex-col gap-2 max-w-2xl">
             <span className="w-fit rounded-full bg-danfo text-ink px-3 py-0.5 text-xs font-extrabold">
-              {isPcm ? "No Login · Works Without Data" : "No Sign-Up Needed · Works Offline"}
+              {isPcm ? "Instant Play · Cloud Sync & Offline" : "Start Instantly · Sync Across Devices"}
             </span>
             <h1 className="font-display font-black text-2xl sm:text-3xl leading-tight">
               {isPcm
@@ -265,8 +265,8 @@ export function HowToUseView() {
             </h1>
             <p className="text-sm sm:text-base text-chalk/90 leading-relaxed">
               {isPcm
-                ? "Everything saves automatically for your phone. Pick your class, tap any Nigerian world to practise, and tap Listen anytime to hear your guide talk."
-                : "Your scores, streaks, and avatar save automatically on your device. Pick your class level, explore any of the 8 everyday Nigerian worlds, and tap Listen anytime to hear your guide."}
+                ? "Start practising right away, and sign in anytime to sync your progress across phones and laptops. Pick your class, tap any world, and tap Listen anytime."
+                : "Start practising right away — and sign in anytime to keep your streaks, avatar, and learners synced across phones and computers. Works offline too."}
             </p>
           </div>
           <div className="flex items-center -space-x-2 shrink-0">

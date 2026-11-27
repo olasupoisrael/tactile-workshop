@@ -68,9 +68,9 @@ export function buildSiteJsonLd(siteUrl: string) {
           educationalRole: ["student", "parent", "teacher"],
         },
         featureList: [
-          "8 Nigerian themed maths worlds mapped to NERDC P1–SSS",
-          "144 native Nigerian English and Pidgin voice clips",
-          "Offline-first PWA with zero account sign-up",
+          "8 inclusive everyday maths worlds mapped to NERDC P1–SSS",
+          "Native Nigerian, British, and Global English voice support",
+          "Instant guest play with cross-device account sync and offline PWA support",
           "Timed WAEC & BECE CBT exam hall with worked review",
           "Live Teacher Classrooms and WhatsApp homework drill links",
         ],
@@ -92,7 +92,7 @@ export function buildSiteJsonLd(siteUrl: string) {
             name: "Does SabiMaths require sign-up or mobile data?",
             acceptedAnswer: {
               "@type": "Answer",
-              text: "No. SabiMaths works immediately with zero accounts or passwords, saves progress directly on your phone or computer, and keeps working offline once installed or visited.",
+              text: "You can start practising immediately with no sign-up, or create a free account anytime to sync your progress across phones and computers. It also works offline once visited.",
             },
           },
           {
@@ -100,7 +100,7 @@ export function buildSiteJsonLd(siteUrl: string) {
             name: "Which Nigerian school classes does SabiMaths cover?",
             acceptedAnswer: {
               "@type": "Answer",
-              text: "SabiMaths covers Primary 1–3 Foundations, Primary 4–6 Common Entrance, JSS 1–3 BECE, and SSS 1–3 WAEC Core and Further Mathematics across 8 Nigerian worlds and ~126 interactive topics.",
+              text: "SabiMaths covers Primary 1–3 Foundations, Primary 4–6 Common Entrance, JSS 1–3 BECE, and SSS 1–3 WAEC Core and Further Mathematics across 8 everyday worlds and ~126 interactive topics.",
             },
           },
           {
@@ -108,7 +108,7 @@ export function buildSiteJsonLd(siteUrl: string) {
             name: "Can teachers and parents track student progress on SabiMaths?",
             acceptedAnswer: {
               "@type": "Answer",
-              text: "Yes. Parents can open /report for mastery summaries, printable reports, and 6-character sync codes, while teachers can create free classrooms at /classroom and share WhatsApp homework links from /drill.",
+              text: "Yes. Parents can open /parent and /report for mastery summaries, printable reports, and cross-device family account sync, while teachers can create free classrooms at /classroom and share WhatsApp homework links from /drill.",
             },
           },
         ],

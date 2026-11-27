@@ -5,7 +5,7 @@ import { ProgressReport } from "@/components/report/ProgressReport";
 
 export const metadata: Metadata = {
   title: "Progress Report",
-  description: "Share a learner's SabiMaths progress and back it up to a new phone.",
+  description: "View mastery by topic, share progress on WhatsApp, and sync across devices with your SabiMaths account.",
   alternates: { canonical: "/report" },
 };
 

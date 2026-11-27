@@ -198,7 +198,7 @@ export function AppShell({
     {
       key: "me",
       href: "/report",
-      label: "Report & Cloud Sync",
+      label: "Progress Report",
       shortLabel: "Report",
       icon: <UserStarIcon />,
     },
@@ -348,14 +348,22 @@ export function AppShell({
           <button
             type="button"
             data-testid="rail-account-btn"
+            title={authSession ? authSession.email : "Sign in or create a free account"}
             onClick={() => setAuthModalOpen(true)}
-            className={`min-h-[40px] rounded-xl border-2 border-b-4 px-3 py-1.5 font-display font-extrabold text-xs truncate cursor-pointer touch-manipulation ${
+            className={`w-full min-h-[40px] rounded-xl border-2 border-b-4 px-3 py-1.5 font-display font-extrabold text-xs flex items-center justify-center gap-2 cursor-pointer touch-manipulation ${
               authSession
                 ? "border-leaf-lip bg-leaf/15 text-ink hover:bg-leaf hover:text-chalk"
                 : "border-adire-lip bg-adire text-chalk hover:bg-ink"
             }`}
           >
-            {authSession ? `Synced · ${authSession.email}` : "Sign In / Save Progress"}
+            {authSession ? (
+              <>
+                <span className="w-2 h-2 rounded-full bg-leaf shrink-0" aria-hidden="true" />
+                <span className="min-w-0 truncate">{authSession.email}</span>
+              </>
+            ) : (
+              <span className="truncate">Sign In / Save Progress</span>
+            )}
           </button>
 
           {effectiveMode === "learner" && (

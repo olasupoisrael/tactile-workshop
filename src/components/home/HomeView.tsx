@@ -363,21 +363,19 @@ export function HomeView() {
             >
               {copy.editAvatar}
             </Link>
-            <button
-              type="button"
-              data-testid="home-rail-account-btn"
-              onClick={() => {
-                setAuthDefaultTab(authSession ? "signin" : "signup");
-                setAuthModalOpen(true);
-              }}
-              className={`min-h-[40px] rounded-xl border-2 px-3 py-1.5 font-display font-extrabold text-xs inline-flex items-center justify-center cursor-pointer truncate ${
-                authSession
-                  ? "border-leaf-lip bg-leaf/15 text-ink"
-                  : "border-adire-lip bg-adire text-chalk hover:bg-ink"
-              }`}
-            >
-              {authSession ? `Synced · ${authSession.email}` : "Create Free Account"}
-            </button>
+            {!authSession && (
+              <button
+                type="button"
+                data-testid="home-rail-account-btn"
+                onClick={() => {
+                  setAuthDefaultTab("signup");
+                  setAuthModalOpen(true);
+                }}
+                className="w-full min-h-[40px] rounded-xl border-2 border-adire-lip bg-adire text-chalk px-3 py-1.5 font-display font-extrabold text-xs text-center truncate cursor-pointer hover:bg-ink"
+              >
+                Save Progress
+              </button>
+            )}
           </div>
         </div>
       </section>
@@ -555,7 +553,7 @@ export function HomeView() {
                 Save your progress to a free account
               </p>
               <p className="text-xs text-ink/70">
-                Instant 1-click signup — no email confirmation wait. Keep your streaks across any phone or laptop.
+                Keep your streaks, avatar, and learners synced across any phone or computer.
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0">

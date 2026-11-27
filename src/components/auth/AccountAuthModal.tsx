@@ -93,12 +93,14 @@ export function AccountAuthModal({
   const [tab, setTab] = useState<"signup" | "signin">(defaultTab);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
   const emailId = useId();
   const passwordId = useId();
+  const confirmPasswordId = useId();
 
   if (!open || !isClient) return null;
 
@@ -110,6 +112,10 @@ export function AccountAuthModal({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setStatusMsg(null);
+    if (tab === "signup" && password !== confirmPassword) {
+      setStatusMsg({ kind: "err", text: "Passwords do not match." });
+      return;
+    }
     setBusy(true);
     const res =
       tab === "signup"
@@ -140,14 +146,14 @@ export function AccountAuthModal({
         <div className="flex items-start justify-between gap-3">
           <div>
             <span className="inline-block rounded-full bg-adire/12 text-adire px-2.5 py-0.5 font-display font-extrabold text-xs">
-              Instant Account · No Email Wait
+              SabiMaths Account
             </span>
             <h2 className="font-display font-black text-xl mt-1">
               {session
-                ? "Cloud Account Connected"
+                ? "Account Connected"
                 : tab === "signup"
                   ? "Create Free Account"
-                  : "Welcome Back — Sign In"}
+                  : "Sign In"}
             </h2>
           </div>
           <button
@@ -228,8 +234,8 @@ export function AccountAuthModal({
           <>
             <p className="text-xs text-ink/75 leading-relaxed">
               {tab === "signup"
-                ? "Activates immediately with zero email confirmation wait. Your current device streaks, avatar, and up to 6 learners sync automatically."
-                : "Sign in to load and auto-sync your saved progress on this phone or laptop."}
+                ? "Save your streaks, avatar, and learners so you can continue on any phone or computer."
+                : "Sign in to load your saved progress on this device."}
             </p>
 
             {/* Clean 2-Tab Toggle: Create Account vs Sign In */}
@@ -273,7 +279,10 @@ export function AccountAuthModal({
                   autoComplete="email"
                   placeholder="you@example.com"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    setStatusMsg(null);
+                  }}
                   className="min-h-[46px] rounded-xl border-2 border-line-strong bg-surface-soft px-3.5 py-2 text-sm font-bold"
                 />
               </div>
@@ -299,12 +308,39 @@ export function AccountAuthModal({
                   required
                   minLength={6}
                   autoComplete={tab === "signup" ? "new-password" : "current-password"}
-                  placeholder="Choose a password"
+                  placeholder={tab === "signup" ? "Choose a password" : "Enter your password"}
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    setStatusMsg(null);
+                  }}
                   className="min-h-[46px] rounded-xl border-2 border-line-strong bg-surface-soft px-3.5 py-2 text-sm font-bold"
                 />
               </div>
+
+              {tab === "signup" && (
+                <div className="flex flex-col gap-1">
+                  <label htmlFor={confirmPasswordId} className="text-xs font-extrabold">
+                    Confirm Password
+                  </label>
+                  <input
+                    id={confirmPasswordId}
+                    name="auth-confirm-password"
+                    data-testid="account-confirm-password-input"
+                    type={showPassword ? "text" : "password"}
+                    required
+                    minLength={6}
+                    autoComplete="new-password"
+                    placeholder="Re-enter your password"
+                    value={confirmPassword}
+                    onChange={(e) => {
+                      setConfirmPassword(e.target.value);
+                      setStatusMsg(null);
+                    }}
+                    className="min-h-[46px] rounded-xl border-2 border-line-strong bg-surface-soft px-3.5 py-2 text-sm font-bold"
+                  />
+                </div>
+              )}
 
               {statusMsg && (
                 <p

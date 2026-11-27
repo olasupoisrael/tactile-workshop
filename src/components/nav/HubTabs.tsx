@@ -7,7 +7,7 @@ import Link from "next/link";
 
 export function MeHubTabs({ active }: { active: "report" | "pupil" }) {
   const tabs: Array<{ id: "report" | "pupil"; label: string; href: string }> = [
-    { id: "report", label: "Progress & Backup", href: "/report" },
+    { id: "report", label: "Progress Report", href: "/report" },
     { id: "pupil", label: "Avatar Studio", href: "/pupil" },
   ];
 
