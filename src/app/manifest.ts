@@ -5,7 +5,7 @@ import { PALETTE } from "@/config/palette";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: `${APP_NAME} — Nigerian Maths Adventure & Studio`,
+    name: APP_NAME,
     short_name: APP_SHORT_NAME,
     description: APP_DESCRIPTION,
     id: "/",
