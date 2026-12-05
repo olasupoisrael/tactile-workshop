@@ -2272,7 +2272,9 @@ export const JSS1_SYLLABUS: Syllabus = {
 };
 
 export {
+  C1 as JSS1_WHOLE,
   C2 as JSS1_FACTORS,
+  C3 as JSS1_BASES,
   C4 as JSS1_FRACTIONS,
   C5 as JSS1_PERCENT,
   C7 as JSS1_INTEGERS,
