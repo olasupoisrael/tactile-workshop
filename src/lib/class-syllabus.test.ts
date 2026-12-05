@@ -148,4 +148,11 @@ describe("section-by-section syllabi", () => {
       expect(fromTerm).toEqual(fm1.chapters.filter((c) => c.term === t).map((c) => c.title));
     }
   });
+  it("lists SSS 2 Further Maths topics in New Further Mathematics Project 2 order", () => {
+    const fm2 = SYLLABI.find((s) => s.level === "ss2" && s.track === "further")!;
+    expect(fm2.chapters).toHaveLength(17);
+    for (const t of [1, 2, 3] as const) {
+      expect(getClassTopics("ss2", t, "further")).toEqual(fm2.chapters.filter((c) => c.term === t).map((c) => c.title));
+    }
+  });
 });
