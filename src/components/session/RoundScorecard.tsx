@@ -177,6 +177,7 @@ export function RoundScorecard({
   nextWorldRoute,
   nextReason,
   still,
+  isWelcomeWarmup = false,
   onPlayFreshRound,
 }: {
   worldId: WorldId;
@@ -206,12 +207,14 @@ export function RoundScorecard({
   nextWorldRoute: string;
   nextReason: "weak-review" | "next-stop" | "continue";
   still: boolean;
+  isWelcomeWarmup?: boolean;
   onPlayFreshRound: () => void;
 }) {
   const sessionDoneLine = getCastLine(hostId, "sessionDone", uiLang, roundNumber);
   const copy = UI_COPY[uiLang];
   const [speakingSummary, setSpeakingSummary] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
+  const [justSignedUp, setJustSignedUp] = useState(false);
   const authSession = useAuthSession();
 
   useEffect(() => {
@@ -247,15 +250,17 @@ export function RoundScorecard({
         <div className="flex flex-col gap-2 min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-leaf text-chalk px-3 py-0.5 text-xs font-extrabold">
-              {contentLang === "pcm"
-                ? "Round Complete!"
-                : uiLang === "ha"
-                  ? "Zango Ya Kammala"
-                  : uiLang === "yo"
-                    ? "Ìpele Ti Parí"
-                    : uiLang === "ig"
-                      ? "Agba Emechiele"
-                      : "Round Complete!"}
+              {isWelcomeWarmup
+                ? "Warm-Up Complete!"
+                : contentLang === "pcm"
+                  ? "Round Complete!"
+                  : uiLang === "ha"
+                    ? "Zango Ya Kammala"
+                    : uiLang === "yo"
+                      ? "Ìpele Ti Parí"
+                      : uiLang === "ig"
+                        ? "Agba Emechiele"
+                        : "Round Complete!"}
             </span>
             <button
               type="button"
@@ -439,69 +444,126 @@ export function RoundScorecard({
         </div>
       </div>
 
-      {/* Guests: offer to save progress after a finished round (play first, sign up later) */}
-      {!authSession && (
+      {/* Peak-motivation post-celebration signup on Welcome Warm-Up vs standard next step */}
+      {isWelcomeWarmup && !authSession ? (
         <div
-          data-testid="scorecard-save-prompt"
-          className="rounded-xl border-2 border-adire-lip bg-adire/10 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2"
+          data-testid="scorecard-welcome-signup-card"
+          className="rounded-2xl border-2 border-leaf-lip bg-leaf/10 p-4 flex flex-col gap-3"
         >
-          <p className="text-xs text-ink">
-            <span className="font-display font-extrabold">Keep this progress safe.</span>{" "}
-            A free account syncs it to any phone.
-          </p>
+          <div>
+            <p className="font-display font-black text-base text-ink">
+              Great start! Save your streak to a free account
+            </p>
+            <p className="text-xs text-ink/75 mt-0.5">
+              Keep your progress, avatar, and streaks synced across any phone or computer.
+            </p>
+          </div>
           <button
             type="button"
-            data-testid="scorecard-save-btn"
+            data-testid="scorecard-welcome-signup-btn"
             onClick={() => setAuthOpen(true)}
-            className="min-h-[40px] rounded-xl border-2 border-adire-lip border-b-4 bg-adire text-chalk px-3 py-1 font-display font-extrabold text-xs cursor-pointer hover:bg-ink"
+            className="min-h-[52px] w-full rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-5 py-2.5 font-display font-black text-base inline-flex items-center justify-center gap-2 cursor-pointer hover:bg-adire hover:border-adire-lip"
           >
-            Save progress
+            <span>Create Free Account &amp; Save Streak</span>
+            <ArrowRightIcon />
           </button>
+          <div className="flex items-center justify-center">
+            <Link
+              href="/"
+              data-testid="scorecard-continue-guest-link"
+              className="min-h-[42px] rounded-xl px-3 py-1.5 font-display font-bold text-xs text-ink/75 inline-flex items-center gap-1 hover:bg-surface-soft hover:text-ink"
+            >
+              <span>Continue without an account</span>
+              <ArrowRightIcon className="w-3.5 h-3.5" />
+            </Link>
+          </div>
         </div>
+      ) : (
+        <>
+          {/* Confirmation banner right after creating an account from Warm-Up Scorecard */}
+          {justSignedUp && authSession && (
+            <div
+              role="status"
+              data-testid="scorecard-account-saved-banner"
+              className="rounded-xl border-2 border-leaf-lip bg-leaf/15 px-3.5 py-2.5 text-xs font-extrabold text-ink flex items-center gap-2"
+            >
+              <CheckCircleIcon className="w-4 h-4 text-leaf shrink-0" />
+              <span>Account created &amp; streak synced to {authSession.email}!</span>
+            </div>
+          )}
+
+          {/* Guests: offer to save progress after a finished round (play first, sign up later) */}
+          {!authSession && (
+            <div
+              data-testid="scorecard-save-prompt"
+              className="rounded-xl border-2 border-adire-lip bg-adire/10 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2"
+            >
+              <p className="text-xs text-ink">
+                <span className="font-display font-extrabold">Keep this progress safe.</span>{" "}
+                A free account syncs it to any phone.
+              </p>
+              <button
+                type="button"
+                data-testid="scorecard-save-btn"
+                onClick={() => setAuthOpen(true)}
+                className="min-h-[40px] rounded-xl border-2 border-adire-lip border-b-4 bg-adire text-chalk px-3 py-1 font-display font-extrabold text-xs cursor-pointer hover:bg-ink"
+              >
+                Save progress
+              </button>
+            </div>
+          )}
+
+          {/* One clear next step; everything else is a quiet secondary link */}
+          <div className="flex flex-col gap-2 pt-1">
+            <Link
+              href={isWelcomeWarmup ? "/" : nextWorldRoute}
+              data-testid="next-up-cta"
+              className="min-h-[52px] w-full rounded-2xl border-2 border-danfo-lip border-b-4 bg-danfo text-ink px-5 py-2.5 font-display font-extrabold text-base inline-flex items-center justify-center gap-2 hover:bg-ankara hover:border-ankara-lip hover:text-ink"
+            >
+              <span>
+                {isWelcomeWarmup
+                  ? "Explore Your Learning Path"
+                  : nextReason === "weak-review"
+                    ? `Next up: Review in ${nextWorldTitle}`
+                    : `Next up: ${nextWorldTitle}`}
+              </span>
+              <ArrowRightIcon />
+            </Link>
+
+            <div className="flex flex-wrap items-center justify-center gap-x-1 gap-y-1">
+              <button
+                type="button"
+                onClick={onPlayFreshRound}
+                data-testid="new-round-btn"
+                className="min-h-[44px] rounded-xl px-3 py-1.5 font-display font-extrabold text-sm text-adire cursor-pointer hover:bg-adire/10"
+              >
+                {accuracyPct < 60 ? "Try this world again" : "Play another round"}
+              </button>
+              <Link
+                href="/report"
+                data-testid="scorecard-report-link"
+                className="min-h-[44px] rounded-xl px-3 py-1.5 font-display font-extrabold text-sm text-ink/75 inline-flex items-center hover:bg-surface-soft hover:text-ink"
+              >
+                {copy.progressReport}
+              </Link>
+              <Link
+                href="/"
+                className="min-h-[44px] rounded-xl px-3 py-1.5 font-display font-extrabold text-sm text-ink/75 inline-flex items-center hover:bg-surface-soft hover:text-ink"
+              >
+                {copy.backToMap}
+              </Link>
+            </div>
+          </div>
+        </>
       )}
 
-      {/* One clear next step; everything else is a quiet secondary link */}
-      <div className="flex flex-col gap-2 pt-1">
-        <Link
-          href={nextWorldRoute}
-          data-testid="next-up-cta"
-          className="min-h-[52px] w-full rounded-2xl border-2 border-danfo-lip border-b-4 bg-danfo text-ink px-5 py-2.5 font-display font-extrabold text-base inline-flex items-center justify-center gap-2 hover:bg-ankara hover:border-ankara-lip hover:text-ink"
-        >
-          <span>
-            {nextReason === "weak-review"
-              ? `Next up: Review in ${nextWorldTitle}`
-              : `Next up: ${nextWorldTitle}`}
-          </span>
-          <ArrowRightIcon />
-        </Link>
-
-        <div className="flex flex-wrap items-center justify-center gap-x-1 gap-y-1">
-          <button
-            type="button"
-            onClick={onPlayFreshRound}
-            data-testid="new-round-btn"
-            className="min-h-[44px] rounded-xl px-3 py-1.5 font-display font-extrabold text-sm text-adire cursor-pointer hover:bg-adire/10"
-          >
-            {accuracyPct < 60 ? "Try this world again" : "Play another round"}
-          </button>
-          <Link
-            href="/report"
-            data-testid="scorecard-report-link"
-            className="min-h-[44px] rounded-xl px-3 py-1.5 font-display font-extrabold text-sm text-ink/75 inline-flex items-center hover:bg-surface-soft hover:text-ink"
-          >
-            {copy.progressReport}
-          </Link>
-          <Link
-            href="/"
-            className="min-h-[44px] rounded-xl px-3 py-1.5 font-display font-extrabold text-sm text-ink/75 inline-flex items-center hover:bg-surface-soft hover:text-ink"
-          >
-            {copy.backToMap}
-          </Link>
-        </div>
-      </div>
-
       {authOpen && (
-        <AccountAuthModal open={authOpen} defaultTab="signup" onClose={() => setAuthOpen(false)} />
+        <AccountAuthModal
+          open={authOpen}
+          defaultTab="signup"
+          onClose={() => setAuthOpen(false)}
+          onSignedIn={() => setJustSignedUp(true)}
+        />
       )}
     </motion.div>
   );

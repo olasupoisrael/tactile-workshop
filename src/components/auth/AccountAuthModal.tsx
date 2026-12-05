@@ -17,6 +17,8 @@ import {
   useAuthSession,
 } from "@/lib/supabase-auth";
 import { useProfilesStore } from "@/lib/profiles-storage";
+import { sanitizeNickname, savePupilDraft, usePupilDraft } from "@/lib/pupil-storage";
+import { useRolePrefs } from "@/lib/role-prefs";
 
 const noopSubscribe = () => () => {};
 
@@ -88,9 +90,12 @@ export function AccountAuthModal({
   const session = useAuthSession();
   const syncState = useAccountSyncState();
   const profilesStore = useProfilesStore();
+  const pupilDraft = usePupilDraft();
+  const rolePrefs = useRolePrefs();
   const authReady = isAccountAuthAvailable();
 
   const [tab, setTab] = useState<"signup" | "signin">(defaultTab);
+  const [firstName, setFirstName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -98,11 +103,15 @@ export function AccountAuthModal({
   const [busy, setBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
+  const nameId = useId();
   const emailId = useId();
   const passwordId = useId();
   const confirmPasswordId = useId();
 
   if (!open || !isClient) return null;
+
+  const needsFirstName =
+    tab === "signup" && rolePrefs.role !== "teacher" && !pupilDraft.nickname.trim();
 
   const totalSolvedAll = profilesStore.profiles.reduce(
     (sum, p) => sum + p.progress.totalSolved,
@@ -115,6 +124,12 @@ export function AccountAuthModal({
     if (tab === "signup" && password !== confirmPassword) {
       setStatusMsg({ kind: "err", text: "Passwords do not match." });
       return;
+    }
+    if (needsFirstName) {
+      const cleanName = sanitizeNickname(firstName);
+      if (cleanName) {
+        savePupilDraft({ ...pupilDraft, nickname: cleanName });
+      }
     }
     setBusy(true);
     const res =
@@ -266,6 +281,26 @@ export function AccountAuthModal({
             </div>
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+              {needsFirstName && (
+                <div className="flex flex-col gap-1">
+                  <label htmlFor={nameId} className="text-xs font-extrabold">
+                    First Name (optional)
+                  </label>
+                  <input
+                    id={nameId}
+                    name="auth-first-name"
+                    data-testid="account-name-input"
+                    type="text"
+                    maxLength={20}
+                    autoComplete="given-name"
+                    placeholder="e.g. Tunde, Amina, Chidi"
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                    className="min-h-[46px] rounded-xl border-2 border-line-strong bg-surface-soft px-3.5 py-2 text-sm font-bold"
+                  />
+                </div>
+              )}
+
               <div className="flex flex-col gap-1">
                 <label htmlFor={emailId} className="text-xs font-extrabold">
                   Email Address

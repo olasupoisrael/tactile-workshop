@@ -50,16 +50,7 @@ import {
 } from "@/lib/pupil-storage";
 import { loadRolePrefs, saveRolePrefs, useRolePrefs, type UserRole } from "@/lib/role-prefs";
 import { useAuthSession } from "@/lib/supabase-auth";
-import {
-  VOICE_ACCENTS,
-  VOICE_ACCENT_LABELS,
-  previewVoiceAccent,
-  setVoiceAccent,
-  speakCastLine,
-  stopSpeech,
-  useVoiceAccent,
-  type VoiceAccent,
-} from "@/lib/speech-prefs";
+import { speakCastLine, stopSpeech } from "@/lib/speech-prefs";
 import { UI_COPY, getWorldTitleForUi } from "@/lib/ui-copy";
 
 const ONBOARDED_KEY = "cast.onboarded.v1";
@@ -193,7 +184,6 @@ export function HomeView() {
   const pupilPerson = usePupilPerson();
   const rolePrefs = useRolePrefs();
   const authSession = useAuthSession();
-  const voiceAccent = useVoiceAccent();
   const lang = useLanguage();
   const uiLang = useUiLanguage();
   const copy = UI_COPY[uiLang];
@@ -222,6 +212,7 @@ export function HomeView() {
   const [onboardRole, setOnboardRole] = useState<UserRole>(rolePrefs.role);
   const [onboardName, setOnboardName] = useState("");
   const [onboardSchool, setOnboardSchool] = useState("");
+  const [onboardChildBand, setOnboardChildBand] = useState<ClassBand>("p4_6");
 
   function routeToActiveRoleHome(role: UserRole) {
     if (role === "teacher") {
@@ -267,12 +258,18 @@ export function HomeView() {
         schoolName: onboardSchool.trim().slice(0, 40),
       });
     } else {
-      saveRolePrefs({ role: onboardRole });
+      saveRolePrefs({ role: "parent" });
       if (cleanName) {
         savePupilDraft({ ...pupilDraft, nickname: cleanName });
       }
+      const portal = isPrimaryBand(onboardChildBand) ? "primary" : "secondary";
+      switchSchoolPortal(portal, onboardChildBand);
     }
-    setOnboardStep(2);
+    if (authSession) {
+      finishOnboardingAndNavigate(onboardRole === "teacher" ? "teacher" : "parent");
+    } else {
+      setOnboardStep(3);
+    }
   }
 
   function finishOnboardingAndNavigate(role: UserRole) {
@@ -292,9 +289,9 @@ export function HomeView() {
     setSelectedStopId(null);
     if (fromOnboard) {
       if (onboardRole === "learner") {
-        // Play first, sign up later: jump straight into the first round.
+        // Play first, sign up after winning: launch curated 3-question First Spark Warm-Up.
         finishOnboardingAndNavigate("learner");
-        router.push(activeWorld.route);
+        router.push("/motor-park?welcome=1");
         return;
       }
       if (authSession) {
@@ -887,22 +884,30 @@ export function HomeView() {
                   className="flex flex-col gap-4"
                 >
                   <div className="flex items-center gap-3">
-                    <AvatarBadge who="conductor-seyi" size={54} ring="ink" bg="danfo" mood="happy" still />
+                    <AvatarBadge
+                      who={onboardRole === "teacher" ? "mr-bello" : "mama-ngozi"}
+                      size={54}
+                      ring="ink"
+                      bg={onboardRole === "teacher" ? "adire" : "laterite"}
+                      mood="happy"
+                      still
+                    />
                     <div>
                       <span className="font-display font-extrabold text-xs text-adire">
-                        Step 1 of 3 · Profile Setup
+                        Step 1 of 2 · Adult Setup
                       </span>
                       <h2 className="font-display font-black text-xl text-ink leading-tight">
-                        Who is using SabiMaths?
+                        {onboardRole === "teacher"
+                          ? "Teacher Studio Setup"
+                          : "Parent & Family Setup"}
                       </h2>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Select your role">
+                  <div className="grid grid-cols-2 gap-2" role="group" aria-label="Select adult role">
                     {(
                       [
-                        { id: "learner" as const, label: "Student" },
-                        { id: "parent" as const, label: "Parent" },
+                        { id: "parent" as const, label: "Parent / Guardian" },
                         { id: "teacher" as const, label: "Teacher" },
                       ] as const
                     ).map((r) => {
@@ -914,7 +919,7 @@ export function HomeView() {
                           aria-pressed={active}
                           data-testid={`onboard-role-${r.id}`}
                           onClick={() => setOnboardRole(r.id)}
-                          className={`min-h-[44px] rounded-xl border-2 border-b-4 px-2 py-2 font-display font-extrabold text-xs cursor-pointer ${
+                          className={`min-h-[44px] rounded-xl border-2 border-b-4 px-3 py-2 font-display font-extrabold text-xs cursor-pointer ${
                             active
                               ? "border-adire-lip bg-adire text-chalk"
                               : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-danfo/20"
@@ -928,15 +933,13 @@ export function HomeView() {
 
                   <div className="flex flex-col gap-1.5">
                     <label htmlFor={nameInputId} className="font-display font-extrabold text-xs text-ink">
-                      {onboardRole === "parent"
-                        ? "Your child's first name"
-                        : onboardRole === "teacher"
-                          ? "Your name (e.g. Mrs. Okafor)"
-                          : "What is your first name?"}
+                      {onboardRole === "teacher"
+                        ? "Your name (e.g. Mrs. Okafor)"
+                        : "Your child's first name"}
                     </label>
                     <input
                       id={nameInputId}
-                      name="learner-name"
+                      name={onboardRole === "teacher" ? "teacher-name" : "child-name"}
                       data-testid="onboard-name-input"
                       type="text"
                       maxLength={20}
@@ -945,17 +948,15 @@ export function HomeView() {
                       value={onboardName}
                       onChange={(e) => setOnboardName(e.target.value)}
                       placeholder={
-                        onboardRole === "parent"
-                          ? "e.g. Kemi, Yusuf"
-                          : onboardRole === "teacher"
-                            ? "e.g. Mrs. Okafor"
-                            : "e.g. Tunde, Amina, Chidi"
+                        onboardRole === "teacher"
+                          ? "e.g. Mrs. Okafor"
+                          : "e.g. Kemi, Yusuf"
                       }
                       className="min-h-[48px] rounded-xl border-2 border-line-strong bg-surface-soft px-3.5 py-2 font-display font-bold text-base text-ink placeholder:text-ink/45 focus-visible:outline-2 focus-visible:outline-adire"
                     />
                   </div>
 
-                  {onboardRole === "teacher" && (
+                  {onboardRole === "teacher" ? (
                     <div className="flex flex-col gap-1.5">
                       <label htmlFor={schoolInputId} className="font-display font-extrabold text-xs text-ink">
                         School name (optional)
@@ -971,32 +972,32 @@ export function HomeView() {
                         className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3.5 py-2 font-display font-bold text-sm text-ink placeholder:text-ink/45"
                       />
                     </div>
-                  )}
-
-                  {onboardRole !== "teacher" && (
+                  ) : (
                     <div className="flex flex-col gap-1.5">
                       <span className="font-display font-extrabold text-xs text-ink">
-                        Read-aloud voice accent
+                        Child&apos;s class level
                       </span>
-                      <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Voice accent">
-                        {VOICE_ACCENTS.map((acc) => {
-                          const active = voiceAccent === acc;
+                      <div
+                        className="grid grid-cols-2 gap-1.5"
+                        role="group"
+                        aria-label="Child class level"
+                      >
+                        {CLASS_BANDS.map((b) => {
+                          const active = onboardChildBand === b;
                           return (
                             <button
-                              key={acc}
+                              key={b}
                               type="button"
                               aria-pressed={active}
-                              onClick={() => {
-                                setVoiceAccent(acc as VoiceAccent);
-                                previewVoiceAccent(acc as VoiceAccent, uiLang);
-                              }}
-                              className={`min-h-[40px] rounded-xl border-2 px-2 py-1.5 font-display font-extrabold text-[11px] cursor-pointer ${
+                              data-testid={`onboard-child-band-${b}`}
+                              onClick={() => setOnboardChildBand(b)}
+                              className={`min-h-[42px] rounded-xl border-2 px-3 py-1.5 font-display font-extrabold text-xs cursor-pointer ${
                                 active
                                   ? "border-danfo-lip bg-danfo text-ink"
                                   : "border-line bg-surface-soft text-ink/80 hover:text-ink"
                               }`}
                             >
-                              {VOICE_ACCENT_LABELS[acc]}
+                              {CLASS_BAND_META[b].short}
                             </button>
                           );
                         })}
@@ -1021,7 +1022,7 @@ export function HomeView() {
                     }}
                     className="min-h-[38px] rounded-xl px-2.5 py-1 font-display font-bold text-xs text-ink/70 cursor-pointer hover:text-ink"
                   >
-                    &larr; Back
+                    &larr; Back to Student Class Picker
                   </button>
                 </form>
               ) : onboardStep === 2 ? (
@@ -1142,17 +1143,22 @@ export function HomeView() {
               ) : (
                 <div data-testid="onboard-step-account" className="flex flex-col gap-4">
                   <div className="flex items-center gap-3">
-                    <AvatarBadge who="mama-ngozi" size={54} ring="ink" bg="laterite" mood="happy" still />
+                    <AvatarBadge
+                      who={onboardRole === "teacher" ? "mr-bello" : "mama-ngozi"}
+                      size={54}
+                      ring="ink"
+                      bg={onboardRole === "teacher" ? "adire" : "laterite"}
+                      mood="happy"
+                      still
+                    />
                     <div>
                       <span className="font-display font-extrabold text-xs text-adire">
-                        Step 3 of 3 · Save Your Setup
+                        Step 2 of 2 · Save Your Account
                       </span>
                       <h2 className="font-display font-black text-xl text-ink leading-tight">
                         {onboardRole === "teacher"
                           ? "Create your Teacher Account"
-                          : onboardRole === "parent"
-                            ? "Create your Family Account"
-                            : "Save your progress to an account"}
+                          : "Create your Family Account"}
                       </h2>
                     </div>
                   </div>
@@ -1160,7 +1166,7 @@ export function HomeView() {
                   <p className="text-xs sm:text-sm text-ink/75 leading-relaxed">
                     {onboardRole === "teacher"
                       ? "Keep your school workspace and classrooms synced across your phone and laptop."
-                      : "Keep your streaks, avatar, and learners safe so you can sign in on any phone or computer."}
+                      : "Keep your children's streaks, avatars, and progress reports synced across any phone or computer."}
                   </p>
 
                   <div className="flex flex-col gap-2.5">
@@ -1182,14 +1188,16 @@ export function HomeView() {
                       onClick={() => finishOnboardingAndNavigate(onboardRole)}
                       className="w-full min-h-[42px] rounded-xl px-3 py-2 font-display font-bold text-xs text-ink/70 cursor-pointer hover:bg-surface-soft hover:text-ink"
                     >
-                      Skip for now — continue on this device
+                      {onboardRole === "teacher"
+                        ? "Skip for now — open Teacher Studio"
+                        : "Skip for now — open Parent Hub"}
                     </button>
                   </div>
 
                   <div className="pt-1 border-t border-line">
                     <button
                       type="button"
-                      onClick={() => setOnboardStep(2)}
+                      onClick={() => setOnboardStep(1)}
                       className="min-h-[36px] rounded-xl px-2.5 py-1 font-display font-bold text-xs text-ink/70 cursor-pointer hover:text-ink"
                     >
                       &larr; Back

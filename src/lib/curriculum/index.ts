@@ -24,6 +24,11 @@ export {
   WORLD_META_MAP,
   getBandTopicCount,
 } from "./world-meta";
+export {
+  WELCOME_WARMUP_SPEC,
+  generateWelcomeWarmupSession,
+  type WarmupSlot,
+} from "./welcome-warmup";
 
 export function generateWorldSession(
   worldId: WorldId,
