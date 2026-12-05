@@ -718,7 +718,7 @@ const C5: SyllabusChapter = {
           const n = rng.pick([20, 25, 40, 50]);
           const k = rng.int(1, Math.floor(n / 4));
           return mk(
-            `In a class of ${n} pupils, ${k} are absent. What percentage are present?`,
+            `In a class of ${n} pupils, ${k} ${k === 1 ? "is" : "are"} absent. What percentage are present?`,
             `${num(((n - k) / n) * 100, 1)}%`,
             [`${num((k / n) * 100, 1)}%`, `${n - k}%`, `${num(((n - k) / 100) * n, 1)}%`],
             [`Present = ${n - k}.`, `${n - k}/${n} × 100% = ${num(((n - k) / n) * 100, 1)}%.`],
