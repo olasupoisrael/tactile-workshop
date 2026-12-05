@@ -975,7 +975,7 @@ export const SS1_TRIANGLES_POLYGONS: SyllabusChapter = {
           const n = rng.pick([5, 6, 7, 8, 9, 10, 12]);
           const s = (n - 2) * 180;
           return {
-            prompt: `Find the sum of the interior angles of a ${POLY_NAMES[n]}.`,
+            prompt: `Find the sum of the interior angles of ${/^[aeiou]/.test(POLY_NAMES[n]) ? "an" : "a"} ${POLY_NAMES[n]}.`,
             options: options(`${s}°`, [`${n * 180}°`, `${(n - 1) * 180}°`, "360°"], (k) => `${s + 180 * k}°`),
             steps: ["Sum of interior angles = (n − 2) × 180°.", `(${n} − 2) × 180° = ${s}°.`],
           };
