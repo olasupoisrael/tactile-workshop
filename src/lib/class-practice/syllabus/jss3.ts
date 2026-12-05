@@ -125,7 +125,7 @@ const C2: SyllabusChapter = {
       ],
     },
     { title: "Numbers in words and figures", makers: pick(JSS1_WHOLE, 4) },
-    { title: "Word problems leading to equations", makers: pick(JSS1_EQUATIONS, 0, 3) },
+    { title: "Word problems leading to equations", makers: pick(JSS1_EQUATIONS, "Translating word problems into equations", "Word problems involving simple equations") },
   ],
 };
 
@@ -936,7 +936,7 @@ const C16: SyllabusChapter = {
   term: 3,
   world: "workshop",
   sections: [
-    { title: "Areas of plane shapes (revision)", makers: pick(SS1_PLANE_MENSURATION, 0) },
+    { title: "Areas of plane shapes (revision)", makers: pick(SS1_PLANE_MENSURATION, "Perimeter and area of plane shapes") },
     {
       title: "Area of a triangle using ½ab sin C",
       makers: [
@@ -977,7 +977,7 @@ const C16: SyllabusChapter = {
             (k) => `${num(A + 22 * k, 2)} cm²`,
           );
         },
-        ...pick(SS1_PLANE_MENSURATION, 3),
+        ...pick(SS1_PLANE_MENSURATION, "Area of a sector"),
       ],
     },
     { title: "Areas in real life", makers: pick(JSS1_AREA, 2) },

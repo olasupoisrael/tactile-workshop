@@ -529,6 +529,51 @@ export const SS1_PLANE_MENSURATION: SyllabusChapter = {
       ],
     },
     {
+      title: "Theorems on areas",
+      makers: [
+        (rng) => {
+          const b = rng.int(5, 16);
+          const h = rng.int(3, 12);
+          const slant = Math.round(Math.sqrt(h * h + rng.int(2, 6) ** 2) * 10) / 10;
+          const kind = rng.int(0, 2);
+          if (kind === 0) {
+            const area = b * h;
+            return {
+              prompt: `ABCD is a parallelogram with AB = ${b} cm and height ${h} cm. E is any point on DC. Find the area of triangle ABE.`,
+              options: options(`${num(area / 2)} cm²`, [`${area} cm²`, `${num(area / 4)} cm²`, `${num((b * slant) / 2)} cm²`], (k) => `${num(area / 2 + k)} cm²`),
+              steps: [
+                "Triangle ABE and parallelogram ABCD stand on the same base AB and lie between the same parallels AB and DC.",
+                "Theorem: such a triangle is half the area of the parallelogram.",
+                `Area of ABCD = base × height = ${b} × ${h} = ${area} cm². Area of ABE = ½ × ${area} = ${num(area / 2)} cm².`,
+              ],
+              tip: "Same base, same parallels: triangle = ½ parallelogram, whatever the position of E on DC.",
+            };
+          }
+          if (kind === 1) {
+            const area = (b * h) / 2;
+            return {
+              prompt: `Triangles ABC and ABD stand on the same base AB and between the same parallels AB and CD. AB = ${b} cm and the distance between the parallels is ${h} cm. Find the area of triangle ABD.`,
+              options: options(`${num(area)} cm²`, [`${b * h} cm²`, `${num((b * slant) / 2)} cm²`, `${num(area / 2)} cm²`], (k) => `${num(area + k)} cm²`),
+              steps: [
+                "Triangles on the same base and between the same parallels are equal in area, because they have the same base and the same height.",
+                `Area = ½ × base × height = ½ × ${b} × ${h} = ${num(area)} cm².`,
+              ],
+            };
+          }
+          const area = b * h;
+          return {
+            prompt: `Parallelograms ABCD and ABEF stand on the same base AB = ${b} cm and between the same parallels, which are ${h} cm apart. The slanting side AF is ${slant} cm. Find the area of ABEF.`,
+            options: options(`${area} cm²`, [`${num(b * slant)} cm²`, `${num(area / 2)} cm²`, `${num(2 * (b + slant))} cm²`], (k) => `${area + k} cm²`),
+            steps: [
+              "Parallelograms on the same base and between the same parallels are equal in area.",
+              `Area = base × perpendicular height = ${b} × ${h} = ${area} cm². The slanting side (${slant} cm) is not the height.`,
+            ],
+            tip: "Area uses the PERPENDICULAR height between the parallels, never the slanting side.",
+          };
+        },
+      ],
+    },
+    {
       title: "Length of an arc",
       makers: [
         (rng) => {

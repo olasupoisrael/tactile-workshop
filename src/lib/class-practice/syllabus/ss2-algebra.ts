@@ -305,6 +305,67 @@ export const SS2_SEQUENCES: SyllabusChapter = {
       ],
     },
     {
+      title: "Series",
+      makers: [
+        (rng) => {
+          const kind = rng.int(0, 2);
+          if (kind === 0) {
+            const a = rng.int(1, 9);
+            const d = rng.int(2, 7);
+            const n = rng.int(4, 6);
+            const terms = Array.from({ length: n }, (_, i) => a + i * d);
+            const sum = terms.reduce((x, y) => x + y, 0);
+            return {
+              prompt: `Write the first ${n} terms of the sequence ${terms.slice(0, 3).join(", ")}, … as a series and find its sum.`,
+              options: options(
+                `${terms.join(" + ")} = ${sum}`,
+                [
+                  `${terms.join(", ")} = ${sum}`,
+                  `${terms.join(" + ")} = ${sum + terms[n - 1] + d}`,
+                  `${terms.slice(0, n - 1).join(" + ")} = ${sum - terms[n - 1]}`,
+                ],
+                (k) => `${terms.join(" + ")} = ${sum + k}`,
+              ),
+              steps: [
+                "A sequence is a list of terms; a series is the SUM of the terms of a sequence.",
+                `The common difference is ${d}, so the first ${n} terms are ${terms.join(", ")}.`,
+                `Series: ${terms.join(" + ")} = ${sum}.`,
+              ],
+            };
+          }
+          if (kind === 1) {
+            const p = rng.int(1, 4);
+            const q = rng.int(1, 6);
+            const n = rng.int(3, 8);
+            const S = (m: number) => p * m * m + q * m;
+            const t = S(n) - S(n - 1);
+            return {
+              prompt: `The sum of the first n terms of a series is Sₙ = ${p === 1 ? "" : p}n² + ${q === 1 ? "" : q}n. Find the ${n}th term.`,
+              options: options(String(t), [String(S(n)), String(S(n - 1)), String(t + 2 * p)], (k) => String(t + k)),
+              steps: [
+                `The ${n}th term = S${"₀₁₂₃₄₅₆₇₈₉"[n]} − S${"₀₁₂₃₄₅₆₇₈₉"[n - 1]} (sum of ${n} terms minus sum of ${n - 1} terms).`,
+                `S${"₀₁₂₃₄₅₆₇₈₉"[n]} = ${p} × ${n * n} + ${q} × ${n} = ${S(n)}; S${"₀₁₂₃₄₅₆₇₈₉"[n - 1]} = ${p} × ${(n - 1) ** 2} + ${q} × ${n - 1} = ${S(n - 1)}.`,
+                `T${"₀₁₂₃₄₅₆₇₈₉"[n]} = ${S(n)} − ${S(n - 1)} = ${t}.`,
+              ],
+              tip: "Any term of a series is Tₙ = Sₙ − Sₙ₋₁.",
+            };
+          }
+          const n = rng.int(3, 6);
+          const pw = rng.pick([2, 3] as const);
+          const terms = Array.from({ length: n }, (_, i) => (i + 1) ** pw);
+          const sum = terms.reduce((x, y) => x + y, 0);
+          return {
+            prompt: `Evaluate Σ r${pw === 2 ? "²" : "³"} from r = 1 to r = ${n}.`,
+            options: options(String(sum), [String(terms[n - 1]), String(sum - terms[n - 1]), String((n * (n + 1)) / 2)], (k) => String(sum + k)),
+            steps: [
+              "Σ means 'add up': put r = 1, 2, 3, … into the expression and add the results.",
+              `${terms.map((v, i) => `${i + 1}${pw === 2 ? "²" : "³"}`).join(" + ")} = ${terms.join(" + ")} = ${sum}.`,
+            ],
+          };
+        },
+      ],
+    },
+    {
       title: "Arithmetic progression (AP)",
       makers: [
         (rng) => {

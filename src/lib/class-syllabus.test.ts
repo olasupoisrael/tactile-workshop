@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getClassQuestions, getClassTopics, SYLLABI } from "./class-practice";
 import { generateSyllabus } from "./class-practice/syllabus";
+import { CURRICULUM_OUTLINES } from "./class-practice/syllabus/outlines";
 import { checkProblemAnswer } from "./curriculum/types";
 import { classQuestionToProblem } from "./past-questions";
 
@@ -171,4 +172,39 @@ describe("section-by-section syllabi", () => {
     expect(seed1.length).toBeGreaterThan(200);
     expect(seed1.map((q) => q.prompt)).not.toEqual(seed2.map((q) => q.prompt));
   });
+});
+
+describe("curriculum outline coverage", () => {
+  it("has an outline for every class syllabus and a syllabus for every outline", () => {
+    const key = (x: { level: string; track: string }) => `${x.level}:${x.track}`;
+    expect(CURRICULUM_OUTLINES.map(key).sort()).toEqual(SYLLABI.map(key).sort());
+  });
+
+  for (const o of CURRICULUM_OUTLINES) {
+    it(`covers every outline chapter and section in code (${o.level} ${o.track})`, () => {
+      const s = SYLLABI.find((x) => x.level === o.level && x.track === o.track)!;
+      expect(s.chapters.map((c) => c.n), `${o.level} ${o.track}: chapters in code vs outline`).toEqual(
+        o.chapters.map((c) => c.n),
+      );
+      const generated = [1, 2].flatMap((seed) => generateSyllabus(s, seed));
+      const missing: string[] = [];
+      for (const oc of o.chapters) {
+        const ch = s.chapters.find((c) => c.n === oc.n)!;
+        expect(oc.items.length, `${o.level} ch ${oc.n} outline has no items`).toBeGreaterThan(0);
+        for (const [item, sections] of oc.items) {
+          const where = `${o.level} (${o.track}) ch ${oc.n} ${oc.title}: "${item}"`;
+          if (sections.length === 0) missing.push(`${where} is not covered by any section`);
+          for (const title of sections) {
+            if (!ch.sections.some((sec) => sec.title === title)) {
+              missing.push(`${where} names section "${title}", which is not in the code`);
+              continue;
+            }
+            const made = generated.filter((q) => q.topic === ch.title && q.section === title).length;
+            if (made === 0) missing.push(`${where}: section "${title}" makes no questions`);
+          }
+        }
+      }
+      expect(missing, missing.join("\n")).toEqual([]);
+    });
+  }
 });

@@ -16,7 +16,16 @@ import { SS3_COORDINATES } from "./ss3-part2";
 import type { SyllabusChapter } from "./types";
 
 const PI = 22 / 7;
-const pick = (ch: SyllabusChapter, ...idx: number[]) => idx.flatMap((i) => ch.sections[i].makers);
+/**
+ * Borrow the makers of other syllabus sections, by section title (preferred:
+ * it survives sections being added) or by index.
+ */
+const pick = (ch: SyllabusChapter, ...refs: (number | string)[]) =>
+  refs.flatMap((r) => {
+    const sec = typeof r === "number" ? ch.sections[r] : ch.sections.find((s) => s.title === r);
+    if (!sec) throw new Error(`pick: no section ${JSON.stringify(r)} in ${ch.title}`);
+    return sec.makers;
+  });
 
 // ---------- Functions ----------
 
@@ -252,8 +261,8 @@ export const SS3_NUMBERS: SyllabusChapter = {
     },
     { title: "Algebraic processes", makers: [...pick(SS1_QUADRATICS, 2, 3), ...pick(SS1_VARIATION, 0)] },
     { title: "Variation: direct, inverse, joint and partial", makers: pick(SS1_VARIATION, 2, 3, 4, 5) },
-    { title: "Arithmetic progression (A.P.)", makers: pick(SS2_SEQUENCES, 2, 3) },
-    { title: "Geometric progression (G.P.)", makers: pick(SS2_SEQUENCES, 5, 6, 7) },
+    { title: "Arithmetic progression (A.P.)", makers: pick(SS2_SEQUENCES, "The nth term of an arithmetic progression", "Sum of terms of an AP") },
+    { title: "Geometric progression (G.P.)", makers: pick(SS2_SEQUENCES, "The nth term of a GP", "Sum of a GP", "The sum of a GP to infinity") },
   ],
 };
 
@@ -335,7 +344,7 @@ export const SS3_SHAPES: SyllabusChapter = {
     {
       title: "Plane shapes: properties, areas and perimeters",
       makers: [
-        ...pick(SS1_PLANE_MENSURATION, 0),
+        ...pick(SS1_PLANE_MENSURATION, "Perimeter and area of plane shapes"),
         (rng) => {
           const [p, q] = [2 * rng.int(3, 12), 2 * rng.int(3, 12)];
           return {
@@ -470,7 +479,7 @@ export const SS3_MENSURATION: SyllabusChapter = {
   sections: [
     {
       title: "Circular arcs, sectors, chords and segments",
-      makers: [...pick(SS1_PLANE_MENSURATION, 1, 2, 3, 4), ...pick(SS2_CHORDS, 0)],
+      makers: [...pick(SS1_PLANE_MENSURATION, "Length of an arc", "Perimeter of sectors and segments", "Area of a sector", "Area of a segment"), ...pick(SS2_CHORDS, 0)],
     },
     { title: "Surface areas and volumes of spheres and hemispheres", makers: pick(SS3_SOLIDS, 1) },
     {

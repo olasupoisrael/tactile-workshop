@@ -127,7 +127,7 @@ export const SS3_LATITUDE: SyllabusChapter = {
         },
       ],
     },
-    { title: "Length of an arc of a circle (revision)", makers: SS1_PLANE_MENSURATION.sections[1].makers },
+    { title: "Length of an arc of a circle (revision)", makers: SS1_PLANE_MENSURATION.sections.find((s) => s.title === "Length of an arc")!.makers },
     {
       title: "Distance along a great circle (a meridian)",
       makers: [
@@ -1395,6 +1395,49 @@ export const SS3_BINARY_OPS: SyllabusChapter = {
             prompt: `For a ∘ b = ab/${k} on the non-zero real numbers, find the identity element.`,
             options: options(String(k), ["1", `1/${k}`, "0"], (j) => String(k + j)),
             steps: ["a ∘ e = a.", `ae/${k} = a, so e = ${k}.`],
+          };
+        },
+      ],
+    },
+    {
+      title: "The distributive property",
+      makers: [
+        (rng) => {
+          const ops = [
+            { rule: "a + b", f: (a: number, b: number) => a + b, show: (a: number, b: number) => `${a} + ${b}` },
+            { rule: "a − b", f: (a: number, b: number) => a - b, show: (a: number, b: number) => `${a} − ${b}` },
+            { rule: "2a + b", f: (a: number, b: number) => 2 * a + b, show: (a: number, b: number) => `2 × ${a} + ${b}` },
+            { rule: "a + b + 1", f: (a: number, b: number) => a + b + 1, show: (a: number, b: number) => `${a} + ${b} + 1` },
+            { rule: "a + b − 3", f: (a: number, b: number) => a + b - 3, show: (a: number, b: number) => `${a} + ${b} − 3` },
+            { rule: "ab", f: (a: number, b: number) => a * b, show: (a: number, b: number) => `${a} × ${b}` },
+          ];
+          const o = rng.pick(ops);
+          const p = rng.int(2, 5);
+          const q = rng.int(1, 6);
+          const r = rng.int(1, 6);
+          const inner = o.f(q, r);
+          const left = p * inner;
+          const right = o.f(p * q, p * r);
+          const equal = left === right;
+          const yes = `Yes: both sides equal ${signed(left)}`;
+          const no = `No: ${signed(left)} ≠ ${signed(right)}`;
+          return {
+            prompt: `a * b = ${o.rule} on the real numbers. Work out ${p} × (${q} * ${r}) and (${p} × ${q}) * (${p} × ${r}). Is × distributive over * here?`,
+            options: options(
+              equal ? yes : no,
+              equal
+                ? [`No: ${signed(left)} ≠ ${signed(left + p)}`, `Yes: both sides equal ${signed(inner)}`, `No: ${signed(inner)} ≠ ${signed(left)}`]
+                : [`Yes: both sides equal ${signed(left)}`, `Yes: both sides equal ${signed(right)}`, `No: ${signed(inner)} ≠ ${signed(right)}`],
+              (k) => `No: ${signed(left + k)} ≠ ${signed(right)}`,
+            ),
+            steps: [
+              `${q} * ${r} = ${o.show(q, r)} = ${signed(inner)}, so ${p} × (${q} * ${r}) = ${p} × ${signed(inner)} = ${signed(left)}.`,
+              `${p} × ${q} = ${p * q} and ${p} × ${r} = ${p * r}, so ${p * q} * ${p * r} = ${o.show(p * q, p * r)} = ${signed(right)}.`,
+              equal
+                ? `Both sides are ${signed(left)}. In fact p(${o.rule.replace(/a/g, "q").replace(/b/g, "r")}) = ${o.rule.replace(/a/g, "pq").replace(/b/g, "pr")} for all values, so × is distributive over *.`
+                : `${signed(left)} ≠ ${signed(right)}, so × is NOT distributive over *: one counter-example is enough.`,
+            ],
+            tip: "∘ is distributive over * when p ∘ (q * r) = (p ∘ q) * (p ∘ r) for ALL p, q, r.",
           };
         },
       ],

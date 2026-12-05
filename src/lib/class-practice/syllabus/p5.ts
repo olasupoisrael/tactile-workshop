@@ -49,6 +49,7 @@ import {
   decimalPlace,
   divide,
 } from "./primary-kit";
+import type { BoardRow, BoardWorking } from "@/lib/past-questions/types";
 import type { Maker, Syllabus, SyllabusChapter } from "./types";
 
 const abacus: Maker = (rng) => {
@@ -326,6 +327,7 @@ const C8: SyllabusChapter = {
       makers: [addSubFractions(false, false, 10, "−"), addSubFractions(false, true, 8, "−")],
     },
     { title: "Adding decimals", makers: [decimalOp("+")] },
+    { title: "Subtracting decimals", makers: [subtractDecimals] },
   ],
 };
 
@@ -778,6 +780,77 @@ const C28: SyllabusChapter = {
     { title: "Probability", makers: [probabilityMaker] },
   ],
 };
+
+/**
+ * Decimal subtraction set out in columns (T | U . t | h), with the points
+ * lined up, empty places filled with 0 and every borrow shown.
+ */
+export function subtractDecimals(rng: Parameters<Maker>[0]): ReturnType<Maker> {
+  // Work in hundredths so the column digits are exact.
+  let top = rng.int(1001, 9899);
+  const bot = rng.int(101, top - 50);
+  if (rng.next() < 0.4) top = Math.round(top / 10) * 10; // e.g. 45.6 − 12.37: fill the gap with 0
+  const ans = top - bot;
+  const show = (h: number, fill = false) => {
+    const t = (h / 100).toFixed(2);
+    return fill ? t : String(Number(t));
+  };
+  const cells = (h: number) => {
+    const t = String(h).padStart(4, " ");
+    return [t[0].trim(), t[1] === " " ? "0" : t[1], ".", t[2], t[3]];
+  };
+  // Borrow marks: for each column (h, t, U, T) whether it borrowed from the left.
+  const td = String(top).padStart(4, "0").split("").map(Number);
+  const bd = String(bot).padStart(4, "0").split("").map(Number);
+  const padded = [top, bot].filter((h) => show(h) !== show(h, true)).map((h) => `${show(h)} as ${show(h, true)}`);
+  const steps: string[] = [
+    `Line up the decimal points${padded.length ? ` and write ${padded.join(" and ")}, so both numbers have two decimal places` : ""}.`,
+  ];
+  const names = ["tens", "units", "tenths", "hundredths"];
+  let lent = 0;
+  for (let i = 3; i >= 0; i--) {
+    if (i === 0 && td[0] === 0 && bd[0] === 0) break;
+    const x = td[i] - lent;
+    const need = x < bd[i];
+    const r = x + (need ? 10 : 0) - bd[i];
+    steps.push(
+      `${names[i][0].toUpperCase()}${names[i].slice(1)}: ${td[i]}${lent ? " − 1 (lent)" : ""}${need ? " + 10 (borrowed)" : ""} − ${bd[i]} = ${r}.`,
+    );
+    lent = need ? 1 : 0;
+  }
+  steps.push(`${show(top)} − ${show(bot)} = ${show(ans)}. Check: ${show(ans)} + ${show(bot)} = ${show(top)}.`);
+  const rows: BoardRow[] = [
+    { c: ["", ...cells(top)] },
+    { c: ["−", ...cells(bot)] },
+    { c: ["", ...cells(ans)], line: true, answer: true },
+  ];
+  const board: BoardWorking = {
+    kind: "table",
+    layout: "place",
+    headers: ["", "T", "U", ".", "t", "h"],
+    rows,
+    note: "Keep the points in one column. Start from the hundredths and borrow from the next column when the top digit is smaller.",
+  };
+  const ctx = rng.int(0, 2);
+  const prompt =
+    ctx === 0
+      ? `Work out: ${show(top)} − ${show(bot)}`
+      : ctx === 1
+        ? `Ada had ₦${show(top, true)} and spent ₦${show(bot, true)}. How much is left?`
+        : `A rope is ${show(top)} m long. ${show(bot)} m is cut off. How much rope is left?`;
+  const fmt = (h: number) => (ctx === 1 ? `₦${show(h, true)}` : ctx === 2 ? `${show(h)} m` : show(h));
+  return {
+    ...mk(
+      prompt,
+      fmt(ans),
+      [fmt(ans + 100), fmt(Math.abs(ans - 10)), fmt(top + bot)].filter((v) => v !== fmt(ans)),
+      steps,
+      (k) => fmt(ans + k),
+      "Line up the decimal points before you subtract.",
+    ),
+    board,
+  };
+}
 
 export const P5_SYLLABUS: Syllabus = {
   level: "p5",

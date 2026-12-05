@@ -10,7 +10,16 @@ import { SS2_APPROXIMATION } from "./ss2-algebra";
 import { SS2_DISCRETE_STATS } from "./ss2-statistics";
 import type { MadeQuestion, Syllabus, SyllabusChapter } from "./types";
 
-export const pick = (ch: SyllabusChapter, ...idx: number[]) => idx.flatMap((i) => ch.sections[i].makers);
+/**
+ * Borrow the makers of other syllabus sections, by section title (preferred:
+ * it survives sections being added) or by index.
+ */
+export const pick = (ch: SyllabusChapter, ...refs: (number | string)[]) =>
+  refs.flatMap((r) => {
+    const sec = typeof r === "number" ? ch.sections[r] : ch.sections.find((s) => s.title === r);
+    if (!sec) throw new Error(`pick: no section ${JSON.stringify(r)} in ${ch.title}`);
+    return sec.makers;
+  });
 
 /** Build a question from an answer and wrong candidates; extra(k) fills gaps. */
 export function mk(
@@ -294,6 +303,64 @@ const C1: SyllabusChapter = {
         },
       ],
     },
+    {
+      title: "Applications of large numbers",
+      makers: [
+        (rng) => {
+          const kind = rng.int(0, 2);
+          if (kind === 0) {
+            const [s1, s2] = rng.pick([
+              ["Kano", "Lagos"],
+              ["Oyo", "Rivers"],
+              ["Kaduna", "Enugu"],
+            ]);
+            const a = rng.int(3_100_000, 9_800_000);
+            const b = rng.int(2_100_000, 8_900_000);
+            const total = a + b;
+            return mk(
+              `${s1} State has ${commas(a)} people and ${s2} State has ${commas(b)} people. How many people live in the two states altogether?`,
+              commas(total),
+              [commas(Math.abs(a - b)), commas(total + 1_000_000), commas(total - 100_000)],
+              [
+                "Line up the digits in place-value columns and add from the units.",
+                `${commas(a)} + ${commas(b)} = ${commas(total)}.`,
+                `In words: ${words(total)}.`,
+              ],
+              (k) => commas(total + k * 10_000),
+            );
+          }
+          if (kind === 1) {
+            const bn = rng.int(12, 980);
+            const m = rng.int(1, 9) * 100;
+            const n = bn * 1e9 + m * 1e6;
+            return mk(
+              `A government budget is ₦${commas(n)}. How is this amount read?`,
+              `${words(n)} naira`,
+              [`${words(n / 1000)} naira`, `${words(n * 1000)} naira`, `${words(bn * 1e6 + m * 1e3)} naira`],
+              [
+                "Group the digits in threes from the right: units, thousands, millions, billions.",
+                `₦${commas(n)} = ${words(n)} naira.`,
+              ],
+              (k) => `${words(n + k * 1e6)} naira`,
+            );
+          }
+          const price = rng.pick([2_500, 4_500, 12_000, 25_000, 150_000]);
+          const qty = rng.pick([1_000, 2_000, 5_000, 20_000, 50_000]);
+          const total = price * qty;
+          return mk(
+            `A company buys ${commas(qty)} tablets at ₦${commas(price)} each. What is the total cost?`,
+            `₦${commas(total)}`,
+            [`₦${commas(total / 10)}`, `₦${commas(total * 10)}`, `₦${commas(price + qty)}`],
+            [
+              `Total cost = number × price = ${commas(qty)} × ₦${commas(price)}.`,
+              `= ₦${commas(total)} (${words(total)} naira).`,
+            ],
+            (k) => `₦${commas(total + k * 1_000_000)}`,
+            "Multiply the non-zero parts, then add on all the zeros.",
+          );
+        },
+      ],
+    },
   ],
 };
 
@@ -483,6 +550,58 @@ const C4: SyllabusChapter = {
   term: 1,
   world: "market",
   sections: [
+    {
+      title: "Meaning of a fraction",
+      makers: [
+        (rng) => {
+          const kind = rng.int(0, 2);
+          const d = rng.int(3, 12);
+          const n = rng.int(1, d - 1);
+          if (kind === 0) {
+            const shape = rng.pick(["circle", "rectangle", "square"]);
+            return mk(
+              `A ${shape} is divided into ${d} equal parts and ${n} of them are shaded. What fraction is shaded?`,
+              `${n}/${d}`,
+              [`${d}/${n}`, `${n}/${d - n}`, `${d - n}/${d}`],
+              [
+                "A fraction = number of shaded parts ÷ number of equal parts.",
+                `Shaded = ${n} parts out of ${d} equal parts = ${n}/${d}.`,
+              ],
+              (k) => `${n}/${d + k}`,
+              "The bottom number (denominator) counts the equal parts; the top number (numerator) counts the parts taken.",
+            );
+          }
+          if (kind === 1) {
+            const which = rng.pick(["numerator", "denominator"] as const);
+            return mk(
+              `In the fraction ${n}/${d}, what is the ${which}?`,
+              String(which === "numerator" ? n : d),
+              [String(which === "numerator" ? d : n), String(n + d), String(d - n)],
+              [
+                "The numerator is the top number: the parts taken.",
+                "The denominator is the bottom number: the number of equal parts in the whole.",
+                `In ${n}/${d}, the ${which} is ${which === "numerator" ? n : d}.`,
+              ],
+              (k) => String(d + k + 1),
+            );
+          }
+          const girls = rng.int(3, 15);
+          const boys = rng.int(3, 15);
+          const total = girls + boys;
+          return mk(
+            `A class has ${girls} girls and ${boys} boys. What fraction of the class are girls?`,
+            frac(girls, total),
+            [frac(boys, total), `${girls}/${boys}`, frac(girls, total + girls)].filter((v) => v !== frac(girls, total)),
+            [
+              `Whole class = ${girls} + ${boys} = ${total} pupils.`,
+              `Girls = ${girls} out of ${total} = ${girls}/${total}${frac(girls, total) !== `${girls}/${total}` ? ` = ${frac(girls, total)} in lowest terms` : ""}.`,
+            ],
+            (k) => frac(girls, total + k),
+            "A fraction compares a part with the WHOLE, not with the other part.",
+          );
+        },
+      ],
+    },
     {
       title: "Equivalent fractions",
       makers: [
@@ -1408,6 +1527,46 @@ const C13: SyllabusChapter = {
   world: "football",
   sections: [
     {
+      title: "Meaning of an equation",
+      makers: [
+        (rng) => {
+          const a = rng.int(2, 9);
+          const x = rng.int(2, 12);
+          const b = rng.int(1, 20);
+          const c = a * x + b;
+          if (rng.next() < 0.5) {
+            const wrong = [
+              `${a}x + ${b}`,
+              `${a}x + ${b} > ${c - 1}`,
+              `${a}(x + ${b})`,
+            ];
+            return mk(
+              "Which of these is an equation?",
+              `${a}x + ${b} = ${c}`,
+              wrong,
+              [
+                "An equation is a statement that two expressions are equal: it must have an equals sign (=).",
+                `${a}x + ${b} = ${c} has an equals sign, so it is an equation. ${a}x + ${b} on its own is an expression, and > makes an inequality.`,
+              ],
+              (k) => `${a + k}x − ${b}`,
+            );
+          }
+          const tries = [x, x + 1, x - 1, x + 2].filter((v) => v > 0);
+          return mk(
+            `Which value of x makes the equation ${a}x + ${b} = ${c} true?`,
+            `x = ${x}`,
+            tries.slice(1).map((v) => `x = ${v}`),
+            [
+              "A solution of an equation is the value that makes both sides equal.",
+              `Try x = ${x}: ${a} × ${x} + ${b} = ${a * x} + ${b} = ${c}. Both sides are ${c}, so x = ${x} is the solution.`,
+            ],
+            (k) => `x = ${x + k + 2}`,
+            "Check a solution by putting it back into the equation.",
+          );
+        },
+      ],
+    },
+    {
       title: "Translating word problems into equations",
       makers: [
         (rng) => {
@@ -1787,7 +1946,7 @@ const C16: SyllabusChapter = {
   sections: [
     {
       title: "Areas of rectangles, squares, parallelograms, triangles and trapeziums",
-      makers: pick(SS1_PLANE_MENSURATION, 0),
+      makers: pick(SS1_PLANE_MENSURATION, "Perimeter and area of plane shapes"),
     },
     {
       title: "Area of a circle",
@@ -2046,6 +2205,42 @@ const C19: SyllabusChapter = {
     { title: "Construction of parallel and perpendicular lines", makers: pick(SS1_CONSTRUCTIONS, 1, 2) },
     { title: "Bisecting a line segment", makers: pick(SS1_CONSTRUCTIONS, 3) },
     {
+      title: "Perpendicular from a point to a line",
+      makers: [
+        (rng) => {
+          const steps = [
+            "With centre P, draw an arc that cuts the line AB at two points, X and Y.",
+            "With centres X and Y and the same radius, draw two arcs that cross on the other side of AB at Q.",
+            "Join P to Q. PQ meets AB at N, and PN is perpendicular to AB.",
+          ];
+          const k = rng.int(0, 2);
+          const wrongs = [
+            "Measure 90° from P with a protractor and draw the line.",
+            "Draw an arc from A only, then join it to P.",
+            "Bisect the line AB and join its mid-point to P.",
+            "Join P to A and to B, then bisect angle APB.",
+          ];
+          const q = [
+            "P is a point above the line AB. What is the FIRST step in constructing the perpendicular from P to AB?",
+            "After drawing an arc from P to cut AB at X and Y, what is the NEXT step in constructing the perpendicular from P to AB?",
+            "In constructing the perpendicular from P to AB, arcs from X and Y meet at Q. What is the LAST step?",
+          ][k];
+          return {
+            prompt: q,
+            options: [steps[k], ...steps.filter((_, i) => i !== k).slice(0, 1), ...wrongs.slice(k, k + 2)] as [
+              string,
+              string,
+              string,
+              string,
+            ],
+            steps: steps.map((t, i) => `Step ${i + 1}: ${t}`),
+            tip: "Only a ruler and a pair of compasses are used. Keep the same radius for the arcs from X and Y.",
+          };
+        },
+        ...pick(SS1_CONSTRUCTIONS, 2),
+      ],
+    },
+    {
       title: "Construction of angles 90° and 60°",
       makers: [
         (rng) => {
@@ -2076,6 +2271,47 @@ const C20: SyllabusChapter = {
   term: 3,
   world: "tailor",
   sections: [
+    {
+      title: "Meaning of an angle",
+      makers: [
+        (rng) => {
+          const turns: [string, number][] = [
+            ["a full turn", 360],
+            ["a half turn", 180],
+            ["a quarter turn", 90],
+            ["three-quarters of a turn", 270],
+            ["one-third of a turn", 120],
+            ["one-sixth of a turn", 60],
+            ["one-eighth of a turn", 45],
+          ];
+          if (rng.next() < 0.5) {
+            const [name, deg] = rng.pick(turns);
+            return mk(
+              `An angle measures the amount of turning. How many degrees are in ${name}?`,
+              `${deg}°`,
+              [deg / 2, 360 - deg, deg + 90, deg * 2].filter((v) => v > 0 && v !== deg).map((v) => `${v}°`),
+              ["One full turn is 360°.", `${name[0].toUpperCase()}${name.slice(1)} = ${deg}°.`],
+              (k) => `${deg + 10 * k}°`,
+            );
+          }
+          const dirs = ["north", "east", "south", "west"];
+          const from = rng.int(0, 3);
+          const steps = rng.int(1, 3);
+          const cw = rng.next() < 0.5;
+          const to = (from + (cw ? steps : 4 - steps)) % 4;
+          return mk(
+            `A girl faces ${dirs[from]} and turns ${cw ? "clockwise" : "anticlockwise"} until she faces ${dirs[to]}. Through what angle does she turn?`,
+            `${steps * 90}°`,
+            [`${(4 - steps) * 90 || 360}°`, `${steps * 45}°`, `${steps * 90 + 45}°`].filter((v) => v !== `${steps * 90}°`),
+            [
+              "Each quarter turn between neighbouring compass points is 90°.",
+              `${dirs[from][0].toUpperCase()}${dirs[from].slice(1)} to ${dirs[to]} ${cw ? "clockwise" : "anticlockwise"} is ${steps} quarter turn${steps > 1 ? "s" : ""} = ${steps} × 90° = ${steps * 90}°.`,
+            ],
+            (k) => `${steps * 90 + 10 * k}°`,
+          );
+        },
+      ],
+    },
     {
       title: "Units of angle and measuring with a protractor",
       makers: [

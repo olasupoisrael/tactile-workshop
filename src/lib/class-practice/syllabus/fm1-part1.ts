@@ -631,10 +631,10 @@ const C5: SyllabusChapter = {
   term: 1,
   world: "football",
   sections: [
-    { title: "Sequences", makers: pick(SS2_SEQUENCES, 0) },
-    { title: "Linear sequence (A.P.)", makers: pick(SS2_SEQUENCES, 1, 2, 3) },
-    { title: "Exponential sequence (G.P.)", makers: pick(SS2_SEQUENCES, 4, 5, 6) },
-    { title: "Series", makers: [sigmaSum, ...pick(SS2_SEQUENCES, 7)] },
+    { title: "Sequences", makers: pick(SS2_SEQUENCES, "Sequences") },
+    { title: "Linear sequence (A.P.)", makers: pick(SS2_SEQUENCES, "Arithmetic progression (AP)", "The nth term of an arithmetic progression", "Sum of terms of an AP") },
+    { title: "Exponential sequence (G.P.)", makers: pick(SS2_SEQUENCES, "Geometric progression (GP)", "The nth term of a GP", "Sum of a GP") },
+    { title: "Series", makers: [sigmaSum, ...pick(SS2_SEQUENCES, "The sum of a GP to infinity")] },
     { title: "Other progressions", makers: [otherProgressions] },
   ],
 };

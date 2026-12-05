@@ -1003,7 +1003,7 @@ export const J2C11: SyllabusChapter = {
   term: 2,
   world: "exam-hall",
   sections: [
-    { title: "Solving equations by the balance method", makers: pick(JSS1_EQUATIONS, 1, 2) },
+    { title: "Solving equations by the balance method", makers: pick(JSS1_EQUATIONS, "Solving simple equations by balancing", "Solving equations by collecting like terms") },
     {
       title: "Equations with brackets",
       makers: [
@@ -1055,6 +1055,6 @@ export const J2C11: SyllabusChapter = {
         },
       ],
     },
-    { title: "Word problems leading to simple equations", makers: pick(JSS1_EQUATIONS, 0, 3) },
+    { title: "Word problems leading to simple equations", makers: pick(JSS1_EQUATIONS, "Translating word problems into equations", "Word problems involving simple equations") },
   ],
 };
