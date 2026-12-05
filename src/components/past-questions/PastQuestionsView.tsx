@@ -8,6 +8,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { MathText } from "@/components/math/MathText";
+import { BoardWorkingView } from "@/components/past-questions/BoardWorkingView";
 import { AppShell } from "@/components/nav/AppShell";
 import { WORLD_META_MAP } from "@/lib/curriculum/world-meta";
 import {
@@ -47,7 +48,7 @@ const TERM_LABELS: Record<Term, string> = {
 };
 
 type Mode = "exam" | "class";
-type CardItem = BankItem & { source: string; examinerNote?: string };
+type CardItem = BankItem & { source: string; examinerNote?: string; section?: string };
 
 const chip = (active: boolean) =>
   `min-h-[42px] rounded-xl border-2 border-b-4 px-3 py-1.5 font-display font-extrabold text-xs cursor-pointer ${
@@ -67,6 +68,7 @@ export function PastQuestionsView() {
   const [level, setLevel] = useState<ClassLevel>("jss1");
   const [term, setTerm] = useState<Term | 0>(0);
   const [topic, setTopic] = useState<string>("");
+  const [seed, setSeed] = useState(1);
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [score, setScore] = useState({ right: 0, done: 0 });
@@ -92,11 +94,14 @@ export function PastQuestionsView() {
       level,
       term: term || undefined,
       track: activeTrack,
+      seed,
     }).map((q) => ({
       ...q,
       source: describeClassItem(q),
     }));
-  }, [mode, exam, activeTrack, level, term]);
+  }, [mode, exam, activeTrack, level, term, seed]);
+
+  const hasFreshNumbers = mode === "class" && scopeItems.some((q) => q.section);
 
   const questions = useMemo(
     () => (topic ? scopeItems.filter((q) => q.topic === topic) : scopeItems),
@@ -299,7 +304,8 @@ export function PastQuestionsView() {
           >
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] font-bold text-ink/60">
               <span>
-                {q.topic} · {q.source}
+                {q.topic}
+                {q.section ? ` · ${q.section}` : ""} · {q.source}
               </span>
               <span>
                 Question {(idx % questions.length) + 1} of {questions.length} · Score {score.right}/{score.done}
@@ -364,6 +370,8 @@ export function PastQuestionsView() {
               </div>
             )}
 
+            {answered && q.board && <BoardWorkingView board={q.board} />}
+
             {answered && q.tip && (
               <div
                 data-testid="pq-tip"
@@ -388,7 +396,21 @@ export function PastQuestionsView() {
               </div>
             )}
 
-            <div className="flex justify-end">
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {hasFreshNumbers && (
+                <button
+                  type="button"
+                  data-testid="pq-fresh"
+                  onClick={() => {
+                    setSeed((v) => v + 1);
+                    setIdx(0);
+                    setPicked(null);
+                  }}
+                  className="min-h-[48px] rounded-2xl border-2 border-b-4 border-line border-b-line-strong bg-surface-soft text-ink px-4 py-2 font-display font-extrabold text-sm cursor-pointer hover:bg-danfo/20"
+                >
+                  New numbers
+                </button>
+              )}
               <button
                 type="button"
                 data-testid="pq-next"

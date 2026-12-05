@@ -4,9 +4,9 @@
 // teacher's guides where they exist (New Method Mathematics Primary 1; New
 // Concept Mathematics JSS 1–3 and SS 1–3), with each book's chapters split
 // into three terms in book order. Primary 2–6 follow the NERDC scheme of work.
-// SSS Further Maths follows school schemes built on "Further Mathematics
-// Project" 1–3. No textbook question is copied.
-import type { BankItem } from "@/lib/past-questions/types";
+// SSS Further Maths follows the chapter order of New Further Mathematics
+// Project 1–3 (see further.ts). No textbook question is copied.
+import type { BankItem, BoardWorking } from "@/lib/past-questions/types";
 import type { ClassBand, WorldId } from "@/lib/progress-storage";
 
 export type ClassLevel = "p1" | "p2" | "p3" | "p4" | "p5" | "p6" | "jss1" | "jss2" | "jss3" | "ss1" | "ss2" | "ss3";
@@ -31,7 +31,13 @@ export const CLASS_LEVEL_META: Record<ClassLevel, { label: string; short: string
 
 export type ClassTrack = "core" | "further";
 
-export type ClassQuestion = BankItem & { level: ClassLevel; term: Term; track: ClassTrack };
+export type ClassQuestion = BankItem & {
+  level: ClassLevel;
+  term: Term;
+  track: ClassTrack;
+  /** The textbook section within the topic (chapter), when known. */
+  section?: string;
+};
 
 /** Compact authoring form: t = topic, w = world, q = prompt, o = options (answer first unless a is set), a = answer index, s = steps, h = quick trick. */
 export type Draft = {
@@ -42,12 +48,20 @@ export type Draft = {
   a?: 0 | 1 | 2 | 3;
   s: readonly string[];
   h?: string;
+  b?: BoardWorking;
 };
 
-export function build(level: ClassLevel, term: Term, drafts: readonly Draft[], track: ClassTrack = "core"): ClassQuestion[] {
+export function build(
+  level: ClassLevel,
+  term: Term,
+  drafts: readonly Draft[],
+  track: ClassTrack = "core",
+  /** Extra id tag for a second set in the same class and term, so ids stay unique. */
+  tag = "",
+): ClassQuestion[] {
   const prefix = track === "further" ? `${level}-fm` : level;
   return drafts.map((d, i) => ({
-    id: `${prefix}-t${term}-${String(i + 1).padStart(2, "0")}`,
+    id: `${prefix}-t${term}-${tag}${String(i + 1).padStart(2, "0")}`,
     level,
     term,
     track,
@@ -58,5 +72,6 @@ export function build(level: ClassLevel, term: Term, drafts: readonly Draft[], t
     answerIndex: d.a ?? 0,
     steps: d.s,
     ...(d.h ? { tip: d.h } : {}),
+    ...(d.b ? { board: d.b } : {}),
   }));
 }
