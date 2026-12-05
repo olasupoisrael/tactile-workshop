@@ -13,7 +13,7 @@ export const SECONDARY_QUESTIONS: readonly ClassQuestion[] = [
     { t: "Factors and multiples", w: "solar-lab", q: "Find the H.C.F. of 36 and 48.", o: ["12", "6", "144", "4"], s: ["36 = 2² × 3² and 48 = 2⁴ × 3.", "Take the lowest power of each common prime: 2² × 3 = 12."] },
     { t: "Factors and multiples", w: "solar-lab", q: "Find the L.C.M. of 12 and 18.", o: ["36", "6", "216", "72"], s: ["12 = 2² × 3 and 18 = 2 × 3².", "Take the highest power of each prime: 2² × 3² = 36."] },
     { t: "Factors and multiples", w: "solar-lab", q: "Express 60 as a product of prime factors.", o: ["2² × 3 × 5", "2 × 3 × 10", "4 × 15", "2 × 3² × 5"], s: ["60 = 2 × 30 = 2 × 2 × 15 = 2 × 2 × 3 × 5.", "= 2² × 3 × 5."] },
-    { t: "Number base system", w: "solar-lab", q: "Convert 23 to base two.", o: ["10111", "11011", "10101", "11101"], s: ["23 = 16 + 4 + 2 + 1.", "16s: 1, 8s: 0, 4s: 1, 2s: 1, 1s: 1, giving 10111₂."] },
+    { t: "Number base system", w: "solar-lab", q: "Convert 23 to base two.", o: ["10111", "11011", "10101", "11101"], s: ["23 = 16 + 4 + 2 + 1.", "16s: 1, 8s: 0, 4s: 1, 2s: 1, 1s: 1, giving 10111₂."], h: "Divide by the base again and again; read the remainders from the bottom up.", b: { kind: "ladder", n: 23, base: 2 } },
     { t: "Fractions", w: "market", q: "Arrange 2/3, 3/5 and 7/10 from smallest to largest.", o: ["3/5, 2/3, 7/10", "2/3, 3/5, 7/10", "7/10, 2/3, 3/5", "3/5, 7/10, 2/3"], s: ["Use a common denominator of 30: 20/30, 18/30, 21/30.", "Smallest to largest: 3/5, 2/3, 7/10."] },
     { t: "Decimals, fractions and percentages", w: "market", q: "Express 0.45 as a fraction in its lowest terms.", o: ["9/20", "45/10", "4/5", "9/2"], s: ["0.45 = 45/100.", "Divide top and bottom by 5: 9/20."] },
     { t: "Decimals, fractions and percentages", w: "market", q: "Write 3/8 as a percentage.", o: ["37.5%", "38%", "3.8%", "26.7%"], s: ["3/8 × 100% = 300/8 %.", "= 37.5%."] },
@@ -86,7 +86,7 @@ export const SECONDARY_QUESTIONS: readonly ClassQuestion[] = [
 
   // ================= JSS 3 =================
   ...build("jss3", 1, [
-    { t: "Binary number system", w: "solar-lab", q: "Convert 45 to base two.", o: ["101101", "110101", "101011", "100101"], s: ["45 = 32 + 8 + 4 + 1.", "32s 1, 16s 0, 8s 1, 4s 1, 2s 0, 1s 1: 101101₂."] },
+    { t: "Binary number system", w: "solar-lab", q: "Convert 45 to base two.", o: ["101101", "110101", "101011", "100101"], s: ["45 = 32 + 8 + 4 + 1.", "32s 1, 16s 0, 8s 1, 4s 1, 2s 0, 1s 1: 101101₂."], h: "Divide by the base again and again; read the remainders from the bottom up.", b: { kind: "ladder", n: 45, base: 2 } },
     { t: "Word problems", w: "football", q: "I think of a number, double it and add 7. The result is 31. What is the number?", o: ["12", "19", "24", "14"], s: ["2n + 7 = 31.", "2n = 24, so n = 12."] },
     { t: "Proportion", w: "football", q: "y varies directly as x, and y = 12 when x = 4. Find y when x = 7.", o: ["21", "15", "28", "48"], s: ["y = kx: 12 = 4k, so k = 3.", "y = 3 × 7 = 21."] },
     { t: "Proportion", w: "workshop", q: "6 workers build a wall in 10 days. How long would 4 workers take at the same rate?", o: ["15 days", "6⅔ days", "12 days", "40 days"], s: ["Fewer workers take longer (inverse proportion).", "Total work = 6 × 10 = 60 worker-days.", "60 ÷ 4 = 15 days."] },
@@ -122,7 +122,7 @@ export const SECONDARY_QUESTIONS: readonly ClassQuestion[] = [
   // ================= SSS 1 =================
   ...build("ss1", 1, [
     { t: "Number base system", w: "solar-lab", q: "Convert 234₅ to base ten.", o: ["69", "234", "59", "79"], s: ["2 × 25 + 3 × 5 + 4 × 1.", "= 50 + 15 + 4 = 69."] },
-    { t: "Number base system", w: "solar-lab", q: "Convert 45 to base eight.", o: ["55₈", "54₈", "45₈", "65₈"], s: ["45 ÷ 8 = 5 remainder 5.", "45 = 55₈."] },
+    { t: "Number base system", w: "solar-lab", q: "Convert 45 to base eight.", o: ["55₈", "54₈", "45₈", "65₈"], s: ["45 ÷ 8 = 5 remainder 5.", "45 = 55₈."], h: "Divide by the base again and again; read the remainders from the bottom up.", b: { kind: "ladder", n: 45, base: 8 } },
     { t: "Modular arithmetic", w: "solar-lab", q: "Today is Monday. What day will it be 30 days from today?", o: ["Wednesday", "Tuesday", "Monday", "Thursday"], s: ["30 = 4 × 7 + 2, so 30 ≡ 2 (mod 7).", "2 days after Monday is Wednesday."] },
     { t: "Modular arithmetic", w: "solar-lab", q: "Find 17 (mod 5).", o: ["2", "3", "12", "0"], s: ["17 = 3 × 5 + 2.", "17 ≡ 2 (mod 5)."] },
     { t: "Indices", w: "market", q: "Evaluate 16^(3/4).", o: ["8", "12", "4", "64"], s: ["Fourth root first: ⁴√16 = 2.", "Then cube: 2³ = 8."] },

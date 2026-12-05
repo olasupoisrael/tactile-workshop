@@ -27,7 +27,29 @@ export type BankItem = {
   steps: readonly string[];
   /** Optional short method or trick (SabiMaths wording) shown after the worked steps. */
   tip?: string;
+  /** Optional chalkboard-style working, laid out the way a teacher writes it on the board. */
+  board?: BoardWorking;
 };
+
+/** One row of a board table. `line` draws the working line above the row; `answer` marks the result row. */
+export type BoardRow = { c: readonly string[]; line?: boolean; answer?: boolean };
+
+export type BoardWorking =
+  /** A ruled table, e.g. the No. | Log | working layout for calculations with log tables. */
+  | { kind: "table"; headers: readonly string[]; rows: readonly BoardRow[]; note?: string }
+  /** Repeated division by the base, remainders down the side, read from the bottom up. */
+  | { kind: "ladder"; n: number; base: number };
+
+/** Rows of a division ladder: each quotient with the remainder left by dividing the row above. */
+export function ladderRows(n: number, base: number): { value: number; remainder: number | null }[] {
+  const rows: { value: number; remainder: number | null }[] = [{ value: n, remainder: null }];
+  let v = n;
+  while (v > 0) {
+    rows.push({ value: Math.floor(v / base), remainder: v % base });
+    v = Math.floor(v / base);
+  }
+  return rows;
+}
 
 export type PastQuestion = BankItem & {
   exam: ExamBoard;

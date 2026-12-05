@@ -3,21 +3,44 @@
 import { shuffleOptions } from "@/lib/past-questions/shuffle";
 import type { ClassBand } from "@/lib/progress-storage";
 import { FMP_SCHEME, FURTHER_QUESTIONS, getFmpBlock } from "./further";
+import { LOG_TABLE_QUESTIONS } from "./log-tables";
 import { PRIMARY_QUESTIONS } from "./primary";
 import { SECONDARY_QUESTIONS } from "./secondary";
+import { SYLLABI, generateSyllabus } from "./syllabus";
 import { CLASS_LEVELS, CLASS_LEVEL_META, type ClassLevel, type ClassQuestion, type ClassTrack, type Term } from "./types";
 
 export { CLASS_LEVELS, CLASS_LEVEL_META };
 export type { ClassLevel, ClassQuestion, ClassTrack, Term };
 
-export const CLASS_QUESTIONS: readonly ClassQuestion[] = [...PRIMARY_QUESTIONS, ...SECONDARY_QUESTIONS, ...FURTHER_QUESTIONS].map(shuffleOptions);
+export const CLASS_QUESTIONS: readonly ClassQuestion[] = [
+  ...PRIMARY_QUESTIONS,
+  ...SECONDARY_QUESTIONS,
+  ...LOG_TABLE_QUESTIONS,
+  ...FURTHER_QUESTIONS,
+].map(shuffleOptions);
 
-/** Defaults to Core Maths; pass track "further" for SSS Further Maths. */
+const generatedCache = new Map<number, readonly ClassQuestion[]>();
+
+/**
+ * Questions made fresh from the section-by-section syllabi. Each seed gives a
+ * new set of numbers; the same seed always gives the same questions.
+ */
+export function getGeneratedQuestions(seed = 1): readonly ClassQuestion[] {
+  let out = generatedCache.get(seed);
+  if (!out) {
+    out = SYLLABI.flatMap((s) => generateSyllabus(s, seed)).map(shuffleOptions);
+    if (generatedCache.size > 20) generatedCache.clear();
+    generatedCache.set(seed, out);
+  }
+  return out;
+}
+
+/** Defaults to Core Maths and seed 1; pass track "further" for SSS Further Maths, or another seed for fresh numbers. */
 export function getClassQuestions(
-  filter: { level?: ClassLevel; term?: Term; topic?: string; band?: ClassBand; track?: ClassTrack } = {},
+  filter: { level?: ClassLevel; term?: Term; topic?: string; band?: ClassBand; track?: ClassTrack; seed?: number } = {},
 ): ClassQuestion[] {
   const track = filter.track ?? "core";
-  return CLASS_QUESTIONS.filter(
+  return [...getGeneratedQuestions(filter.seed ?? 1), ...CLASS_QUESTIONS].filter(
     (q) =>
       q.track === track &&
       (!filter.level || q.level === filter.level) &&
@@ -42,7 +65,7 @@ export function describeClassItem(q: ClassQuestion): string {
   return `${CLASS_LEVEL_META[q.level].label}${q.track === "further" ? " Further Maths" : ""}, ${termName} Term`;
 }
 
-export { FMP_SCHEME, getFmpBlock };
+export { FMP_SCHEME, getFmpBlock, SYLLABI };
 
 /** Which New Further Mathematics Project chapters a class (and term) covers, or undefined outside SSS. */
 export function describeFmpScope(level: ClassLevel, term?: Term): string | undefined {
