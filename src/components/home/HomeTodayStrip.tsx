@@ -74,81 +74,77 @@ export function HomeTodayStrip({
   const [leagueHidden, setLeagueHidden] = useState(false);
   const classCode = leagueHidden ? "" : storedClassCode;
 
+  const dailySubtitle = dailyDone
+    ? `${daily.streakDays}-day streak. Come back tomorrow.`
+    : daily.streakDays > 0
+      ? `3 questions · keep your ${daily.streakDays}-day streak`
+      : "3 fresh questions · share on WhatsApp";
+  const moreCount = total - links.length;
+
   return (
     <section
       aria-label="Today"
       data-testid="home-today-strip"
-      className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+      className="flex flex-col gap-3"
     >
-      {total > 0 ? (
-        <div
-          data-testid="home-review-due"
-          className="rounded-2xl border-2 border-laterite-lip border-b-4 bg-surface p-3.5 flex flex-col gap-2"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <p className="font-display font-extrabold text-sm text-ink">
-              Review due today ({total})
-            </p>
-            <span className="rounded-full bg-laterite text-chalk px-2 py-0.5 text-[11px] font-extrabold">
-              Keeps it in your head
-            </span>
-          </div>
-          <ul className="flex flex-col gap-1.5">
-            {links.map((link) => (
-              <li key={link.topicId}>
-                <Link
-                  href={link.href}
-                  prefetch={false}
-                  className="min-h-[44px] rounded-xl border-2 border-line bg-surface-soft px-3 py-2 flex items-center justify-between gap-2 font-display font-bold text-sm text-ink hover:border-laterite-lip"
-                >
-                  <span className="truncate">{link.label}</span>
-                  <ArrowRight className="w-4 h-4 text-laterite shrink-0" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : (
-        <div
-          data-testid="home-review-clear"
-          className="rounded-2xl border-2 border-line bg-surface p-3.5 flex items-center gap-3"
-        >
-          <p className="text-sm text-ink/75">
-            <span className="font-display font-extrabold text-ink">No reviews due.</span>{" "}
-            Topics you practise come back here on the right day so you don&apos;t forget them.
-          </p>
-        </div>
-      )}
+      <div className="rounded-2xl border-2 border-line border-b-4 bg-surface p-3.5 sm:p-4 flex flex-col gap-3">
+        <h2 className="font-display font-extrabold text-base text-ink">Today</h2>
 
-      <Link
-        href="/daily"
-        prefetch={false}
-        data-testid="home-daily-card"
-        className={`min-h-[60px] rounded-2xl border-2 border-b-4 p-3.5 flex items-center justify-between gap-3 ${
-          dailyDone
-            ? "border-leaf-lip bg-leaf text-chalk"
-            : "border-danfo-lip bg-danfo/25 text-ink hover:bg-danfo/40"
-        }`}
-      >
-        <div>
-          <p className="font-display font-extrabold text-sm">
-            {dailyDone ? "Daily Challenge done" : "Daily Sabi Challenge"}
+        <Link
+          href="/daily"
+          prefetch={false}
+          data-testid="home-daily-card"
+          className={`min-h-[56px] rounded-xl border-2 border-b-4 px-3 py-2.5 flex items-center justify-between gap-3 ${
+            dailyDone
+              ? "border-leaf-lip bg-leaf text-chalk"
+              : "border-danfo-lip bg-danfo/25 text-ink hover:bg-danfo/40"
+          }`}
+        >
+          <span className="min-w-0">
+            <span className="block font-display font-extrabold text-sm">
+              {dailyDone ? "Daily Challenge done" : "Daily Sabi Challenge"}
+            </span>
+            <span className={`block text-xs ${dailyDone ? "text-chalk/85" : "text-ink/70"}`}>
+              {dailySubtitle}
+            </span>
+          </span>
+          <ArrowRight className="w-4 h-4 shrink-0" />
+        </Link>
+
+        {total > 0 ? (
+          <div data-testid="home-review-due" className="flex flex-col gap-1.5">
+            <p className="text-xs font-bold text-ink/70">
+              Review so you don&apos;t forget · {total} due
+            </p>
+            <ul className="flex flex-col gap-1.5">
+              {links.map((link) => (
+                <li key={link.topicId} className="min-w-0">
+                  <Link
+                    href={link.href}
+                    prefetch={false}
+                    className="min-h-[44px] rounded-xl border-2 border-line bg-surface-soft px-3 py-2 flex items-center justify-between gap-2 font-display font-bold text-sm text-ink hover:border-laterite-lip"
+                  >
+                    <span className="min-w-0 leading-snug">{link.label}</span>
+                    <ArrowRight className="w-4 h-4 text-laterite shrink-0" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            {moreCount > 0 && (
+              <p className="text-xs text-ink/60">
+                {moreCount} more will show up here once you finish these.
+              </p>
+            )}
+          </div>
+        ) : (
+          <p data-testid="home-review-clear" className="text-xs text-ink/70">
+            No reviews due. Topics you practise come back here on the right day so you don&apos;t forget them.
           </p>
-          <p className={`text-xs ${dailyDone ? "text-chalk/85" : "text-ink/70"}`}>
-            {dailyDone
-              ? `${daily.streakDays}-day streak. Come back tomorrow.`
-              : daily.streakDays > 0
-                ? `3 questions · keep your ${daily.streakDays}-day streak`
-                : "3 fresh questions · Share on WhatsApp"}
-          </p>
-        </div>
-        <ArrowRight className="w-4 h-4 shrink-0" />
-      </Link>
+        )}
+      </div>
 
       {classCode && (
-        <div className="sm:col-span-2">
-          <ClassLeagueCard classCode={classCode} onForget={() => setLeagueHidden(true)} />
-        </div>
+        <ClassLeagueCard classCode={classCode} onForget={() => setLeagueHidden(true)} />
       )}
     </section>
   );
