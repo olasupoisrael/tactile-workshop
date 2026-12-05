@@ -321,7 +321,7 @@ export const SS3_COORDINATES: SyllabusChapter = {
             ),
             steps: [
               "Mid-point = ((x₁ + x₂)/2, (y₁ + y₂)/2).",
-              `= ((${signed(x1)} + ${signed(x2)})/2, (${signed(y1)} + ${signed(y2)})/2) = (${t(mx)}, ${t(my)}).`,
+              `= ((${signed(x1)} + ${x2 < 0 ? `(${signed(x2)})` : x2})/2, (${signed(y1)} + ${y2 < 0 ? `(${signed(y2)})` : y2})/2) = (${t(mx)}, ${t(my)}).`,
             ],
           };
         },

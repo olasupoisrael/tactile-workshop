@@ -93,7 +93,9 @@ export const SS3_SURDS: SyllabusChapter = {
       makers: [
         (rng) => {
           const b = rng.pick([2, 3, 5]);
-          const [m, n, p] = [rng.int(1, 6), rng.int(1, 6), rng.int(1, 5)];
+          const [m, n] = [rng.int(1, 6), rng.int(1, 6)];
+          let p = rng.int(1, 5);
+          if (p === n) p = p === 5 ? 1 : p + 1;
           const s = rng.next() < 0.5 ? 1 : -1;
           const total = m + s * n + p;
           return {
@@ -702,7 +704,10 @@ export const SS3_LOGARITHMS: SyllabusChapter = {
         },
         (rng) => {
           const b = rng.pick([2, 3, 5]);
-          const [x, y, z] = [rng.int(1, 4), rng.int(1, 4), rng.int(1, 5)];
+          const [x, y] = [rng.int(1, 4), rng.int(1, 4)];
+          let z = rng.int(1, 5);
+          if (z === x || z === y) z = z === 5 ? 1 : z + 1;
+          if (z === x || z === y) z = 5;
           const s = x + y - z;
           const sub = "₀₁₂₃₄₅"[b];
           return {

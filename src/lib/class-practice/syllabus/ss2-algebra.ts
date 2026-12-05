@@ -930,7 +930,7 @@ export const SS2_GRADIENT: SyllabusChapter = {
             ),
             steps: [
               "m = (y₂ − y₁) ÷ (x₂ − x₁).",
-              `m = (${signed(y2)} − (${signed(y1)})) ÷ (${signed(x2)} − (${signed(x1)})) = ${signed(y2 - y1)} ÷ ${signed(x2 - x1)} = ${m}.`,
+              `m = (${signed(y2)} − ${y1 < 0 ? `(${signed(y1)})` : y1}) ÷ (${signed(x2)} − ${x1 < 0 ? `(${signed(x1)})` : x1}) = ${signed(y2 - y1)} ÷ ${signed(x2 - x1)} = ${m}.`,
             ],
             tip: "Change in y over change in x, both in the same order.",
           };

@@ -65,7 +65,7 @@ export const SS3_FUNCTIONS: SyllabusChapter = {
               (k) => signed(v + k + 2),
             ),
             steps: [
-              `Replace x with (${signed(x)}): ${signed(a)}(${signed(x)})²${term(b, `(${signed(x)})`)}${term(c)}.`,
+              `Replace x with (${signed(x)}): ${a === 1 ? "" : a === -1 ? "−" : signed(a)}(${signed(x)})²${term(b, `(${signed(x)})`)}${term(c)}.`,
               `= ${signed(v)}.`,
             ],
           };
@@ -77,7 +77,12 @@ export const SS3_FUNCTIONS: SyllabusChapter = {
           return {
             prompt: `g(x) = ${lin(m, c)}. Find x if g(x) = ${signed(v)}.`,
             options: options(signed(x), [signed(m * v + c), signed(-x), frac(v + c, m)], (k) => signed(x + k)),
-            steps: [`${lin(m, c)} = ${signed(v)}.`, `${lead1(m)}x = ${signed(v - c)}, so x = ${signed(x)}.`],
+            steps: [
+              `${lin(m, c)} = ${signed(v)}.`,
+              m === 1
+                ? `x = ${signed(v)} ${c >= 0 ? "−" : "+"} ${Math.abs(c)} = ${signed(x)}.`
+                : `${lead1(m)}x = ${signed(v - c)}, so x = ${signed(x)}.`,
+            ],
           };
         },
       ],

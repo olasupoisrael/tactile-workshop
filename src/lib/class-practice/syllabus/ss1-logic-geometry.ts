@@ -130,7 +130,7 @@ const NEGATIONS = [
 const COMPOUNDS = [
   { p: "Kemi is a doctor", q: "Kemi lives in Ibadan" },
   { p: "it is raining", q: "the match is postponed" },
-  { p: "x is even", q: "x is greater than 10" },
+  { p: "the number x is even", q: "x is greater than 10" },
   { p: "Obi plays chess", q: "Obi plays draughts" },
   { p: "the light is on", q: "the fan is working" },
 ] as const;

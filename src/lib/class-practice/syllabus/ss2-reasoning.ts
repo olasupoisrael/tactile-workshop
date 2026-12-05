@@ -27,7 +27,7 @@ const NOT_STATEMENTS = [
 const PAIRS = [
   { p: "it rains", q: "the ground is wet" },
   { p: "Ada studies hard", q: "she passes the exam" },
-  { p: "a number is divisible by 4", q: "it is even" },
+  { p: "n is divisible by 4", q: "n is even" },
   { p: "the bus is full", q: "Tunde will walk" },
   { p: "a shape is a square", q: "it has four sides" },
   { p: "NEPA takes the light", q: "we use the generator" },

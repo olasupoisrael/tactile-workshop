@@ -126,7 +126,11 @@ function BoardLadder({ n, base }: { n: number; base: number }) {
                 <td className={`px-3 py-0.5 text-right ${last ? "" : "border-l-2 border-b-2 border-chalk/70"}`}>
                   {row.value}
                 </td>
-                <td className="pl-2 text-danfo">{row.remainder === null ? "" : `r ${row.remainder}`}</td>
+                <td className="pl-2 text-danfo">
+                  {row.remainder === null
+                    ? ""
+                    : `r ${row.remainder}${row.remainder > 9 ? ` (${row.remainder.toString(base).toUpperCase()})` : ""}`}
+                </td>
               </tr>
             );
           })}
