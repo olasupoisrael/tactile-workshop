@@ -723,7 +723,7 @@ const C13: SyllabusChapter = {
             `The areas of two similar shapes are in the ratio ${p} : ${q}. Find the ratio of their corresponding lengths.`,
             `${Math.sqrt(p)} : ${Math.sqrt(q)}`,
             [`${p} : ${q}`, `${p * p} : ${q * q}`, `${p / 2} : ${q / 2}`],
-            [`Length ratio = √(area ratio) = √${p} : √${q} = ${Math.sqrt(p)} : ${Math.sqrt(q)}.`],
+            [`Length ratio = square root of the area ratio = √${p} : √${q} = ${Math.sqrt(p)} : ${Math.sqrt(q)}.`],
             (k) => `${Math.sqrt(p) + k} : ${Math.sqrt(q)}`,
           );
         },

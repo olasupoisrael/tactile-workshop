@@ -1073,7 +1073,7 @@ const binomialMeanVar: Maker = (rng) => {
         askSd ? `Standard deviation σ = √${variance} = ${sd}.` : `So Var(X) = ${variance}.`,
       ],
       (k) => String((askSd ? sd : variance) + k + 1),
-      "For X ~ B(n, p): Mean = np, Variance = np(1 − p), SD = √(npq).",
+      "For X ~ B(n, p): Mean = np, Variance = np(1 − p), SD = √(np(1 − p)).",
     );
   }
   // Recover n and p from mean and variance
