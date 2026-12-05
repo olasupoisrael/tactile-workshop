@@ -154,9 +154,8 @@ const linearHalfPlane: Maker = (rng) => {
 
 const linearSystemPoint: Maker = (rng) => {
   const c1 = rng.int(6, 12);
-  const c2 = rng.int(1, 3);
   const ok: [number, number] = [rng.int(1, 2), rng.int(2, Math.min(4, c1 - 3))];
-  // ensure x + y <= c1 and y - x >= c2 - 2
+  // ensure x + y <= c1 and y - x >= k2
   const k2 = ok[1] - ok[0] - 1;
   const pt = (p: [number, number]) => `(${signed(p[0])}, ${signed(p[1])})`;
   const bad1: [number, number] = [c1, 2]; // fails x + y <= c1
@@ -606,8 +605,7 @@ const det2x2: Maker = (rng) => {
 const singular2x2: Maker = (rng) => {
   const k = nonZero(rng, -6, 7);
   const d = rng.pick([2, 3, 4, 5]);
-  const b = nonZero(rng, -4, 4);
-  // k * d - b * c = 0 => pick c so b*c = k*d; easier: (k, b; c, d) with b = d, c = k
+  // rows (x, m*d) and (k, d) => xd - mdk = 0 => x = mk
   const m = rng.pick([1, 2, -1]);
   const row1b = m * d;
   const row2c = k;
