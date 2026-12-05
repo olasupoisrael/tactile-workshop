@@ -489,12 +489,12 @@ export function AppShell({
         )}
       </div>
 
-      {/* Mobile Persistent 4-Tab Bottom Navigation Bar */}
+      {/* Mobile Persistent Bottom Navigation Bar */}
       {!immersive && (
         <nav
           aria-label="Mobile bottom navigation"
           data-testid="app-bottom-nav"
-          className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface border-t-2 border-line px-2 pt-1 pb-[max(0.35rem,env(safe-area-inset-bottom))] grid grid-cols-4 gap-1 print:hidden"
+          className={`lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface border-t-2 border-line px-2 pt-1 pb-[max(0.35rem,env(safe-area-inset-bottom))] grid ${navItems.length === 3 ? "grid-cols-3" : "grid-cols-4"} gap-1 print:hidden`}
         >
           {navItems.map((item) => {
             const isActive = current === item.key;
