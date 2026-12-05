@@ -4,7 +4,7 @@
 // practise stamina and pacing, not just topics.
 import type { ClassBand, SecondaryFocus } from "./progress-storage";
 
-export type ExamPaperId = "quick" | "common-entrance" | "bece" | "waec" | "jamb";
+export type ExamPaperId = "quick" | "common-entrance" | "bece" | "waec" | "waec-further" | "jamb";
 
 export type ExamPaperFormat = {
   id: ExamPaperId;
@@ -52,6 +52,14 @@ const FULL: Record<ClassBand, readonly ExamPaperFormat[]> = {
       durationSeconds: 90 * 60,
       note: "50 objective questions in 1 hour 30 minutes, like the real Paper 1.",
       focus: "core",
+    },
+    {
+      id: "waec-further",
+      title: "WAEC Further Maths Paper 1 (Objectives)",
+      count: 40,
+      durationSeconds: 90 * 60,
+      note: "40 objective questions in 1 hour 30 minutes: pure maths, statistics, vectors and mechanics.",
+      focus: "further",
     },
     {
       id: "jamb",
