@@ -138,4 +138,14 @@ describe("section-by-section syllabi", () => {
     const all = [1, 2, 3].flatMap((t) => getClassTopics("p6", t as 1 | 2 | 3));
     expect(all).toEqual(p6.chapters.map((c) => c.title));
   });
+  it("lists SSS 1 Further Maths topics in New Further Mathematics Project 1 order", () => {
+    const fm1 = SYLLABI.find((s) => s.level === "ss1" && s.track === "further")!;
+    expect(fm1.chapters).toHaveLength(20);
+    const all = [1, 2, 3].flatMap((t) => getClassTopics("ss1", t as 1 | 2 | 3, "further"));
+    expect(all).toEqual(fm1.chapters.map((c) => c.title));
+    for (const t of [1, 2, 3] as const) {
+      const fromTerm = getClassTopics("ss1", t, "further");
+      expect(fromTerm).toEqual(fm1.chapters.filter((c) => c.term === t).map((c) => c.title));
+    }
+  });
 });
