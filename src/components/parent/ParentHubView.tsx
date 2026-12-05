@@ -25,7 +25,7 @@ import {
 import { switchLearnerProfile, useProfilesStore } from "@/lib/profiles-storage";
 import { buildPersonSpec, usePupilPerson } from "@/lib/pupil-storage";
 import { ParentHubTabs } from "@/components/nav/HubTabs";
-import { saveRolePrefs, setUserRole, useRolePrefs } from "@/lib/role-prefs";
+import { hasParentPin, hashParentPin, saveRolePrefs, setUserRole, useRolePrefs } from "@/lib/role-prefs";
 import { useAuthSession } from "@/lib/supabase-auth";
 
 export function ParentHubView() {
@@ -38,7 +38,7 @@ export function ParentHubView() {
 
   const [profilesModalOpen, setProfilesModalOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [pinInput, setPinInput] = useState(rolePrefs.parentPin);
+  const [pinInput, setPinInput] = useState("");
   const [pinMessage, setPinMessage] = useState<string | null>(null);
   const pinId = useId();
 
@@ -66,13 +66,14 @@ export function ParentHubView() {
       setPinMessage("Enter exactly 4 digits to enable Parent Lock.");
       return;
     }
-    saveRolePrefs({ parentPin: cleaned });
+    saveRolePrefs({ parentPinHash: hashParentPin(cleaned) });
+    setPinInput("");
     setPinMessage("Parent Lock PIN saved for this phone.");
   }
 
   function handleClearPin() {
     setPinInput("");
-    saveRolePrefs({ parentPin: "" });
+    saveRolePrefs({ parentPinHash: "" });
     setPinMessage("Parent Lock turned off.");
   }
 
@@ -270,7 +271,7 @@ export function ParentHubView() {
           <div className="min-w-0 flex-1">
             <h2 className="font-display font-black text-base text-ink">
               Shared-Phone Parent Lock{" "}
-              {rolePrefs.parentPin ? "(Active)" : "(Optional)"}
+              {hasParentPin(rolePrefs) ? "(Active)" : "(Optional)"}
             </h2>
             <p className="text-xs text-ink/70 mt-0.5">
               Set a 4-digit PIN so children in Student Mode cannot open Parent or Teacher settings without your PIN.
@@ -296,7 +297,7 @@ export function ParentHubView() {
                 setPinInput(e.target.value.replace(/\D/g, "").slice(0, 4));
                 setPinMessage(null);
               }}
-              placeholder="4-digit PIN"
+              placeholder={hasParentPin(rolePrefs) ? "New 4-digit PIN" : "4-digit PIN"}
               className="w-36 min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 font-mono text-sm font-bold"
             />
             <button
@@ -306,7 +307,7 @@ export function ParentHubView() {
             >
               Save PIN
             </button>
-            {rolePrefs.parentPin && (
+            {hasParentPin(rolePrefs) && (
               <button
                 type="button"
                 onClick={handleClearPin}

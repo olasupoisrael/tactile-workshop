@@ -55,6 +55,7 @@ create index if not exists pod_submissions_pod_idx
 alter table public.study_pods enable row level security;
 alter table public.pod_challenges enable row level security;
 alter table public.pod_submissions enable row level security;
+revoke all on public.study_pods, public.pod_challenges, public.pod_submissions from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- create_study_pod

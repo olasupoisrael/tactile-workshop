@@ -5,6 +5,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { sha256SyncHex } from "@/lib/sha256";
 
 export const ROLE_STORAGE_KEY = "cast.role.v1";
 export const USER_ROLES = ["learner", "parent", "teacher"] as const;
@@ -14,18 +15,36 @@ export type RolePrefs = {
   role: UserRole;
   teacherName: string;
   schoolName: string;
-  parentPin: string;
+  parentPinHash: string;
 };
 
 export const DEFAULT_ROLE_PREFS: RolePrefs = {
   role: "learner",
   teacherName: "",
   schoolName: "",
-  parentPin: "",
+  parentPinHash: "",
 };
 
 const ROLE_CHANGE_EVENT = "cast:role-change";
 const PIN_RE = /^\d{4}$/;
+const PIN_HASH_RE = /^[0-9a-f]{64}$/;
+
+export function hashParentPin(pin: string): string {
+  const clean = pin.trim();
+  if (!PIN_RE.test(clean)) return "";
+  return sha256SyncHex(`sabimaths-parent-pin-v1:${clean}`);
+}
+
+export function hasParentPin(prefs: Pick<RolePrefs, "parentPinHash">): boolean {
+  return PIN_HASH_RE.test(prefs.parentPinHash);
+}
+
+export function verifyParentPin(candidatePin: string, expectedPinHash: string): boolean {
+  if (!PIN_HASH_RE.test(expectedPinHash)) return true;
+  const clean = candidatePin.trim();
+  if (!PIN_RE.test(clean)) return false;
+  return hashParentPin(clean) === expectedPinHash;
+}
 
 let cachedRaw: string | null | undefined;
 let cachedPrefs: RolePrefs = DEFAULT_ROLE_PREFS;
@@ -46,11 +65,13 @@ export function sanitizeRolePrefs(raw: unknown): RolePrefs {
       : "learner";
   const teacherName = cleanText(obj.teacherName, 24);
   const schoolName = cleanText(obj.schoolName, 40);
-  const parentPin =
-    typeof obj.parentPin === "string" && PIN_RE.test(obj.parentPin)
-      ? obj.parentPin
-      : "";
-  return { role, teacherName, schoolName, parentPin };
+  let parentPinHash = "";
+  if (typeof obj.parentPinHash === "string" && PIN_HASH_RE.test(obj.parentPinHash)) {
+    parentPinHash = obj.parentPinHash;
+  } else if (typeof obj.parentPin === "string" && PIN_RE.test(obj.parentPin)) {
+    parentPinHash = hashParentPin(obj.parentPin);
+  }
+  return { role, teacherName, schoolName, parentPinHash };
 }
 
 export function loadRolePrefs(): RolePrefs {

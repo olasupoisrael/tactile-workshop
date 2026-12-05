@@ -31,7 +31,7 @@ import {
 } from "@/lib/motion-prefs";
 import { useOnlineStatus } from "@/lib/online-status";
 import { useProfilesStore } from "@/lib/profiles-storage";
-import { setUserRole, useRolePrefs, type UserRole } from "@/lib/role-prefs";
+import { hasParentPin, setUserRole, useRolePrefs, type UserRole } from "@/lib/role-prefs";
 import { useAuthSession } from "@/lib/supabase-auth";
 import {
   VOICE_ACCENTS,
@@ -197,7 +197,7 @@ export function SettingsMenu({
   }, [open]);
 
   const pinLockActive =
-    rolePrefs.role === "learner" && rolePrefs.parentPin.length === 4;
+    rolePrefs.role === "learner" && hasParentPin(rolePrefs);
 
   const triggerToneClass =
     tone === "dark"
@@ -625,7 +625,7 @@ export function SettingsMenu({
       {pendingRole && (
         <AdultGateModal
           open={Boolean(pendingRole)}
-          expectedPin={rolePrefs.parentPin}
+          expectedPinHash={rolePrefs.parentPinHash}
           destinationLabel={pendingRole === "parent" ? "Parent Hub" : "Teacher Studio"}
           destinationHref={pendingRole === "parent" ? "/parent" : "/classroom"}
           onClose={() => setPendingRole(null)}

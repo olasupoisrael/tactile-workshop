@@ -36,6 +36,7 @@ import {
   computeQuestionBreakdown,
   fetchPodChallengeResults,
   generatePodQuestions,
+  generatePodUnlockToken,
   loadLocalPodAttempt,
   resolvePodChallengeFocus,
   sanitizePodAlias,
@@ -104,6 +105,7 @@ export function PodChallengeRunner({
     aliases: challenge.submitted_aliases ?? [],
   });
   const [syncState, setSyncState] = useState<"idle" | "syncing" | "synced" | "offline">("idle");
+  const [syncError, setSyncError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [openStepsByIdx, setOpenStepsByIdx] = useState<Record<number, boolean>>({});
   const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -126,6 +128,7 @@ export function PodChallengeRunner({
       const res = await fetchPodChallengeResults({
         challengeId: challenge.id,
         viewerAlias: trimmedAlias,
+        unlockToken: saved?.unlockToken,
       });
       if (!active) return;
       setLocalAttempt(saved);
@@ -157,6 +160,7 @@ export function PodChallengeRunner({
 
   async function syncAttemptToCloud(attempt: LocalPodAttempt) {
     setSyncState("syncing");
+    setSyncError(null);
     const res = await submitPodAttempt({
       challengeId: attempt.challengeId,
       memberAlias: attempt.memberAlias,
@@ -166,15 +170,21 @@ export function PodChallengeRunner({
       perQuestionResults: attempt.perQuestionResults,
       weakTopics: attempt.weakTopics,
       receiptCode: attempt.receiptCode,
+      unlockToken: attempt.unlockToken,
     });
     if (res.ok) {
-      const updated = { ...attempt, syncPending: false };
+      const updated = {
+        ...attempt,
+        unlockToken: res.unlockToken || attempt.unlockToken,
+        syncPending: false,
+      };
       saveLocalPodAttempt(updated);
       setLocalAttempt(updated);
       setSubmissions(res.submissions);
       setSyncState("synced");
     } else {
       setSyncState("offline");
+      setSyncError(res.error);
     }
   }
 
@@ -211,6 +221,7 @@ export function PodChallengeRunner({
       challengeId: challenge.id,
       podCode,
       memberAlias: cleanAlias,
+      unlockToken: generatePodUnlockToken(),
       score,
       total: questions.length,
       durationSec: elapsedSeconds,
@@ -238,6 +249,7 @@ export function PodChallengeRunner({
     const res = await fetchPodChallengeResults({
       challengeId: challenge.id,
       viewerAlias: cleanAlias,
+      unlockToken: localAttempt?.unlockToken,
     });
     setRefreshing(false);
     if (res.ok && res.unlocked) {
@@ -371,19 +383,55 @@ export function PodChallengeRunner({
           </div>
 
           {localAttempt.syncPending && (
-            <div className="rounded-xl border-2 border-danfo-lip bg-danfo/20 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-ink">
-              <span>
-                {syncState === "syncing"
-                  ? "Syncing your score to the Pod..."
-                  : "Saved locally — tap Sync to upload your score to your friends."}
-              </span>
-              <button
-                type="button"
-                onClick={() => void syncAttemptToCloud(localAttempt)}
-                className="min-h-[36px] rounded-lg bg-adire text-chalk px-3 py-1 font-display font-extrabold text-xs cursor-pointer"
-              >
-                Sync to Pod
-              </button>
+            <div className="rounded-xl border-2 border-danfo-lip bg-danfo/20 px-3 py-2 flex flex-col gap-2 text-xs font-bold text-ink">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  {syncState === "syncing"
+                    ? "Syncing your score to the Pod..."
+                    : syncError ||
+                      "Saved locally — tap Sync to upload your score to your friends."}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void syncAttemptToCloud(localAttempt)}
+                  className="min-h-[36px] rounded-lg bg-adire text-chalk px-3 py-1 font-display font-extrabold text-xs cursor-pointer"
+                >
+                  Sync to Pod
+                </button>
+              </div>
+              {syncError && /already submitted/i.test(syncError) && (
+                <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-danfo-lip">
+                  <label htmlFor={`${aliasInputId}-rename`} className="text-[11px] font-extrabold">
+                    Change alias:
+                  </label>
+                  <input
+                    id={`${aliasInputId}-rename`}
+                    name="pod-member-alias-rename"
+                    type="text"
+                    maxLength={24}
+                    value={alias}
+                    onChange={(e) => setAlias(e.target.value)}
+                    className="min-h-[36px] rounded-lg border border-line-strong bg-surface px-2.5 py-1 font-bold text-xs"
+                  />
+                  <button
+                    type="button"
+                    disabled={trimmedAlias.length < 2}
+                    onClick={() => {
+                      const nextAttempt: LocalPodAttempt = {
+                        ...localAttempt,
+                        memberAlias: sanitizePodAlias(alias),
+                        unlockToken: localAttempt.unlockToken || generatePodUnlockToken(),
+                      };
+                      saveLocalPodAttempt(nextAttempt);
+                      setLocalAttempt(nextAttempt);
+                      void syncAttemptToCloud(nextAttempt);
+                    }}
+                    className="min-h-[36px] rounded-lg bg-leaf text-chalk px-3 py-1 font-display font-extrabold text-xs cursor-pointer disabled:opacity-50"
+                  >
+                    Sync with New Name
+                  </button>
+                </div>
+              )}
             </div>
           )}
 

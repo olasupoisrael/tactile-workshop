@@ -349,7 +349,7 @@ function applyMergedStoreLocally(
       role: remoteRole.role,
       teacherName: remoteRole.teacherName || localRole.teacherName,
       schoolName: remoteRole.schoolName || localRole.schoolName,
-      parentPin: remoteRole.parentPin || localRole.parentPin,
+      parentPinHash: remoteRole.parentPinHash || localRole.parentPinHash,
     });
   }
   if (
@@ -504,6 +504,26 @@ export async function pushCloudAccountNow(
   }
 }
 
+const WEAK_PASSWORDS = new Set([
+  "123456",
+  "12345678",
+  "password",
+  "000000",
+  "111111",
+  "qwerty",
+  "sabimaths",
+]);
+
+function validateNewPassword(password: string): string | null {
+  if (password.length < 6) {
+    return "Password must be at least 6 characters.";
+  }
+  if (WEAK_PASSWORDS.has(password.toLowerCase())) {
+    return "Choose a less common password (avoid 123456, password, or qwerty).";
+  }
+  return null;
+}
+
 /**
  * Instant 1-click Sign Up via our `instant-auth` Edge Function:
  * creates the user with `email_confirm: true` and returns an active JWT session immediately
@@ -519,8 +539,9 @@ export async function signUpInstant(
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return { ok: false, error: "Enter a valid email address." };
   }
-  if (password.length < 6) {
-    return { ok: false, error: "Password must be at least 6 characters." };
+  const pwError = validateNewPassword(password);
+  if (pwError) {
+    return { ok: false, error: pwError };
   }
 
   try {
@@ -575,6 +596,66 @@ export async function signInWithEmailPassword(
     }
     writeAuthSession(session);
     await pullAndMergeCloudAccount();
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Network error. Check your internet connection." };
+  }
+}
+
+export async function requestPasswordReset(
+  emailRaw: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const cfg = getSupabaseConfig();
+  if (!cfg) return { ok: false, error: "Cloud accounts are not configured." };
+  const email = emailRaw.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { ok: false, error: "Enter your account email address first." };
+  }
+  const redirectUrl =
+    typeof window !== "undefined" ? `${window.location.origin}/` : undefined;
+  const endpoint = redirectUrl
+    ? `${cfg.url}/auth/v1/recover?redirect_to=${encodeURIComponent(redirectUrl)}`
+    : `${cfg.url}/auth/v1/recover`;
+  try {
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: cfg.key },
+      body: JSON.stringify({ email }),
+    });
+    if (!res.ok) {
+      return { ok: false, error: "Could not send reset email right now. Please try again shortly." };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Network error. Check your internet connection." };
+  }
+}
+
+export async function updateAccountPassword(
+  newPassword: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const cfg = getSupabaseConfig();
+  const session = await ensureFreshSession();
+  if (!cfg || !session) return { ok: false, error: "Please sign in first." };
+  const pwError = validateNewPassword(newPassword);
+  if (pwError) return { ok: false, error: pwError };
+  try {
+    const res = await fetch(`${cfg.url}/auth/v1/user`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: cfg.key,
+        Authorization: `Bearer ${session.accessToken}`,
+      },
+      body: JSON.stringify({ password: newPassword }),
+    });
+    if (!res.ok) {
+      const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+      return {
+        ok: false,
+        error: extractGoTrueError(json, "Could not update password."),
+      };
+    }
     return { ok: true };
   } catch {
     return { ok: false, error: "Network error. Check your internet connection." };

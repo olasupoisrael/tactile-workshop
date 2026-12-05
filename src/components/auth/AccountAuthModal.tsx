@@ -10,9 +10,11 @@ import {
   pullAndMergeCloudAccount,
   pushCloudAccountNow,
   readAuthSession,
+  requestPasswordReset,
   signInWithEmailPassword,
   signOutAccount,
   signUpInstant,
+  updateAccountPassword,
   useAccountSyncState,
   useAuthSession,
 } from "@/lib/supabase-auth";
@@ -102,11 +104,16 @@ export function AccountAuthModal({
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const [showChangePw, setShowChangePw] = useState(false);
+  const [newPw, setNewPw] = useState("");
+  const [confirmNewPw, setConfirmNewPw] = useState("");
 
   const nameId = useId();
   const emailId = useId();
   const passwordId = useId();
   const confirmPasswordId = useId();
+  const newPwId = useId();
+  const confirmNewPwId = useId();
 
   if (!open || !isClient) return null;
 
@@ -244,6 +251,83 @@ export function AccountAuthModal({
                 Sign Out
               </button>
             </div>
+
+            <div className="border-t border-line pt-3">
+              <button
+                type="button"
+                data-testid="account-toggle-changepw-btn"
+                onClick={() => {
+                  setShowChangePw((v) => !v);
+                  setStatusMsg(null);
+                }}
+                className="text-xs font-extrabold text-adire cursor-pointer hover:underline"
+              >
+                {showChangePw ? "Cancel Password Change" : "Change Password"}
+              </button>
+              {showChangePw && (
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    setStatusMsg(null);
+                    if (newPw !== confirmNewPw) {
+                      setStatusMsg({ kind: "err", text: "New passwords do not match." });
+                      return;
+                    }
+                    setBusy(true);
+                    const res = await updateAccountPassword(newPw);
+                    setBusy(false);
+                    if (!res.ok) {
+                      setStatusMsg({ kind: "err", text: res.error });
+                      return;
+                    }
+                    setNewPw("");
+                    setConfirmNewPw("");
+                    setShowChangePw(false);
+                    setStatusMsg({ kind: "ok", text: "Password updated." });
+                  }}
+                  className="mt-2.5 flex flex-col gap-2"
+                >
+                  <label htmlFor={newPwId} className="text-xs font-extrabold">
+                    New Password (min 6 chars)
+                  </label>
+                  <input
+                    id={newPwId}
+                    name="auth-new-password"
+                    type="password"
+                    minLength={6}
+                    required
+                    autoComplete="new-password"
+                    placeholder="Enter new password"
+                    value={newPw}
+                    onChange={(e) => setNewPw(e.target.value)}
+                    className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 text-sm font-bold"
+                  />
+                  <label htmlFor={confirmNewPwId} className="sr-only">
+                    Confirm new password
+                  </label>
+                  <input
+                    id={confirmNewPwId}
+                    name="auth-confirm-new-password"
+                    type="password"
+                    minLength={6}
+                    required
+                    autoComplete="new-password"
+                    aria-label="Confirm new password"
+                    placeholder="Confirm new password"
+                    value={confirmNewPw}
+                    onChange={(e) => setConfirmNewPw(e.target.value)}
+                    className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 text-sm font-bold"
+                  />
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="min-h-[44px] rounded-xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-4 py-2 font-display font-extrabold text-xs cursor-pointer disabled:opacity-50"
+                  >
+                    {busy ? "Saving..." : "Update Password"}
+                  </button>
+                </form>
+              )}
+            </div>
           </div>
         ) : (
           <>
@@ -351,6 +435,32 @@ export function AccountAuthModal({
                   }}
                   className="min-h-[46px] rounded-xl border-2 border-line-strong bg-surface-soft px-3.5 py-2 text-sm font-bold"
                 />
+                {tab === "signin" && (
+                  <div className="flex justify-end pt-0.5">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      data-testid="account-forgot-pw-btn"
+                      onClick={async () => {
+                        setStatusMsg(null);
+                        setBusy(true);
+                        const res = await requestPasswordReset(email);
+                        setBusy(false);
+                        setStatusMsg(
+                          res.ok
+                            ? {
+                                kind: "ok",
+                                text: "If an account uses that email, a password reset link is on its way.",
+                              }
+                            : { kind: "err", text: res.error },
+                        );
+                      }}
+                      className="text-[11px] font-extrabold text-adire cursor-pointer hover:underline disabled:opacity-50"
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
+                )}
               </div>
 
               {tab === "signup" && (

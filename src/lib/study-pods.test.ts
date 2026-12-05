@@ -11,6 +11,7 @@ import {
   encodePodTopicAndFocus,
   generatePodCode,
   generatePodQuestions,
+  generatePodUnlockToken,
   getPodSpecificTopicId,
   getSavedStudyPods,
   isValidPodCode,
@@ -62,10 +63,14 @@ describe("study-pods helpers and breakdown logic", () => {
     expect(getSavedStudyPods()).toHaveLength(1);
     expect(getSavedStudyPods()[0]?.podName).toBe("SS3A Squad");
 
+    const tok = generatePodUnlockToken();
+    expect(tok).toHaveLength(32);
+
     saveLocalPodAttempt({
       challengeId: "chal-1",
       podCode: "POD-SS3ABC",
       memberAlias: "Tunde",
+      unlockToken: tok,
       score: 4,
       total: 5,
       durationSec: 95,
@@ -77,6 +82,7 @@ describe("study-pods helpers and breakdown logic", () => {
     });
     const loaded = loadLocalPodAttempt("chal-1", "tunde");
     expect(loaded?.score).toBe(4);
+    expect(loaded?.unlockToken).toBe(tok);
     expect(loaded?.perQuestionResults).toEqual([true, true, false, true, true]);
 
     removeSavedStudyPod("POD-SS3ABC");

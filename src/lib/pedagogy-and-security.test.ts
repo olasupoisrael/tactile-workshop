@@ -36,8 +36,15 @@ import {
   type TopicMastery,
 } from "@/lib/progress-storage";
 import { DEFAULT_PUPIL_DRAFT } from "@/lib/pupil-storage";
+import { sha256SyncHex } from "@/lib/sha256";
 
 describe("Phase 1 security & correctness hardening", () => {
+  it("computes standard NIST RFC-6234 SHA-256 digests synchronously", () => {
+    expect(sha256SyncHex("abc")).toBe(
+      "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    );
+  });
+
   it("blocks prototype pollution keys, unsafe IDs, and excessive entries in progress sanitization", () => {
     const oversizedMastery: Record<string, unknown> = {
       __proto__: { topicId: "hack", worldId: "market", band: "sss", attempts: 9, masteryPct: 100 },

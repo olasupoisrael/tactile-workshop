@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { generateMarketProblems } from "@/lib/curriculum/market.gen";
 import { createRng } from "@/lib/curriculum/types";
-import { sanitizeRolePrefs } from "@/lib/role-prefs";
+import { hashParentPin, hasParentPin, sanitizeRolePrefs, verifyParentPin } from "@/lib/role-prefs";
 import {
   buildProblemSpeechScript,
   formatSpeechText,
@@ -21,26 +21,31 @@ function fakeVoice(name: string, lang: string): SpeechSynthesisVoice {
 }
 
 describe("Role workspace preferences & neural multi-accent voice ranking", () => {
-  it("sanitizes role preferences and enforces 4-digit Parent PIN format", () => {
-    expect(
-      sanitizeRolePrefs({
-        role: "parent",
-        teacherName: "Mrs. Okafor\n",
-        schoolName: "Unity High",
-        parentPin: "2580",
-      }),
-    ).toEqual({
+  it("sanitizes role preferences, hashes 4-digit Parent PINs, and upgrades legacy plaintext PINs", () => {
+    const expectedHash = hashParentPin("2580");
+    expect(expectedHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(verifyParentPin("2580", expectedHash)).toBe(true);
+    expect(verifyParentPin("9999", expectedHash)).toBe(false);
+
+    const upgraded = sanitizeRolePrefs({
       role: "parent",
-      teacherName: "Mrs. Okafor",
+      teacherName: "Mrs. Okafor\n",
       schoolName: "Unity High",
       parentPin: "2580",
     });
+    expect(upgraded).toEqual({
+      role: "parent",
+      teacherName: "Mrs. Okafor",
+      schoolName: "Unity High",
+      parentPinHash: expectedHash,
+    });
+    expect(hasParentPin(upgraded)).toBe(true);
 
     expect(sanitizeRolePrefs({ role: "invalid", parentPin: "12a4" })).toEqual({
       role: "learner",
       teacherName: "",
       schoolName: "",
-      parentPin: "",
+      parentPinHash: "",
     });
   });
 

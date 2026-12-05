@@ -3,7 +3,7 @@
 // caches static Next chunks/fonts/assets with bounded size eviction, and supports
 // clean client-triggered updates.
 
-const CACHE_VERSION = "sabimaths-v30";
+const CACHE_VERSION = "sabimaths-v31";
 // Filled on demand if previously cached; never trimmed or wiped on upgrade.
 const OFFLINE_PACK_CACHE = "sabimaths-offline-pack-v1";
 const MAX_RUNTIME_ENTRIES = 240;

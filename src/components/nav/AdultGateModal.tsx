@@ -3,18 +3,22 @@
 // Parent Hub or Teacher Studio on a PIN-protected shared family phone.
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
+import { verifyParentPin } from "@/lib/role-prefs";
+
+const MAX_PIN_ATTEMPTS = 5;
+const LOCK_SECONDS = 30;
 
 function AdultGateDialogInner({
-  expectedPin,
+  expectedPinHash,
   destinationLabel,
   destinationHref,
   onUnlock,
   onClose,
 }: {
-  expectedPin: string;
+  expectedPinHash: string;
   destinationLabel: string;
   destinationHref?: string;
   onUnlock: () => void;
@@ -24,19 +28,44 @@ function AdultGateDialogInner({
   const inputId = useId();
   const [pin, setPin] = useState("");
   const [error, setError] = useState(false);
+  const [failedCount, setFailedCount] = useState(0);
+  const [cooldownLeft, setCooldownLeft] = useState(0);
+
+  useEffect(() => {
+    if (cooldownLeft <= 0) return;
+    const id = window.setInterval(() => {
+      setCooldownLeft((prev) => {
+        if (prev <= 1) {
+          setFailedCount(0);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [cooldownLeft]);
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (pin.trim() === expectedPin) {
+    if (cooldownLeft > 0) return;
+    if (verifyParentPin(pin, expectedPinHash)) {
       setPin("");
       setError(false);
+      setFailedCount(0);
+      setCooldownLeft(0);
       onUnlock();
       if (destinationHref) {
         router.push(destinationHref);
       }
       return;
     }
+    const nextFailed = failedCount + 1;
+    setFailedCount(nextFailed);
+    setPin("");
     setError(true);
+    if (nextFailed >= MAX_PIN_ATTEMPTS) {
+      setCooldownLeft(LOCK_SECONDS);
+    }
   }
 
   return createPortal(
@@ -82,11 +111,15 @@ function AdultGateDialogInner({
             placeholder="••••"
             className="min-h-[48px] rounded-xl border-2 border-line-strong bg-surface-soft px-3.5 py-2 font-mono text-lg font-bold tracking-widest text-center"
           />
-          {error && (
+          {cooldownLeft > 0 ? (
+            <p className="text-xs font-bold text-laterite">
+              Too many wrong PINs. Wait {cooldownLeft}s before trying again.
+            </p>
+          ) : error ? (
             <p className="text-xs font-bold text-laterite">
               Incorrect PIN. Please try again.
             </p>
-          )}
+          ) : null}
         </div>
 
         <div className="flex items-center justify-end gap-2 pt-1">
@@ -103,7 +136,7 @@ function AdultGateDialogInner({
           </button>
           <button
             type="submit"
-            disabled={pin.length !== 4}
+            disabled={pin.length !== 4 || cooldownLeft > 0}
             className="min-h-[44px] rounded-xl border-2 border-adire-lip border-b-4 bg-adire text-chalk px-5 py-2 font-display font-extrabold text-xs cursor-pointer touch-manipulation disabled:opacity-45"
           >
             Unlock
@@ -117,14 +150,14 @@ function AdultGateDialogInner({
 
 export function AdultGateModal({
   open,
-  expectedPin,
+  expectedPinHash,
   destinationLabel,
   destinationHref,
   onUnlock,
   onClose,
 }: {
   open: boolean;
-  expectedPin: string;
+  expectedPinHash: string;
   destinationLabel: string;
   destinationHref?: string;
   onUnlock: () => void;
@@ -133,7 +166,7 @@ export function AdultGateModal({
   if (!open || typeof document === "undefined") return null;
   return (
     <AdultGateDialogInner
-      expectedPin={expectedPin}
+      expectedPinHash={expectedPinHash}
       destinationLabel={destinationLabel}
       destinationHref={destinationHref}
       onUnlock={onUnlock}

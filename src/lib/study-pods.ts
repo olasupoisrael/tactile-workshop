@@ -105,6 +105,7 @@ export type LocalPodAttempt = {
   challengeId: string;
   podCode: string;
   memberAlias: string;
+  unlockToken?: string;
   score: number;
   total: number;
   durationSec: number;
@@ -135,6 +136,10 @@ export type PodWeakTopicStat = {
 
 export function generatePodCode(): string {
   return `POD-${randomChars(6)}`;
+}
+
+export function generatePodUnlockToken(): string {
+  return randomChars(32);
 }
 
 export function normalizePodCode(raw: string): string {
@@ -386,7 +391,10 @@ export function loadLocalPodAttempt(
     ) {
       return null;
     }
-    return parsed;
+    return {
+      ...parsed,
+      ...(typeof parsed.unlockToken === "string" ? { unlockToken: parsed.unlockToken } : {}),
+    };
   } catch {
     return null;
   }
@@ -523,14 +531,17 @@ export async function submitPodAttempt(params: {
   perQuestionResults: boolean[];
   weakTopics: string[];
   receiptCode: string;
+  unlockToken?: string;
 }): Promise<
-  | { ok: true; submission: PodSubmission; submissions: PodSubmission[] }
+  | { ok: true; submission: PodSubmission; submissions: PodSubmission[]; unlockToken: string }
   | { ok: false; error: string }
 > {
+  const token = (params.unlockToken ?? "").trim().slice(0, 64);
   const res = await callSupabaseRpc<{
     ok: boolean;
     submission?: PodSubmission;
     submissions?: PodSubmission[];
+    unlock_token?: string;
     error?: string;
   }>("submit_pod_attempt", {
     p_challenge_id: params.challengeId,
@@ -541,6 +552,7 @@ export async function submitPodAttempt(params: {
     p_per_question_results: params.perQuestionResults,
     p_weak_topics: params.weakTopics.slice(0, 8),
     p_receipt_code: params.receiptCode.slice(0, 40),
+    p_unlock_token: token,
   });
   if (!res.ok) return res;
   if (!res.data.ok || !res.data.submission) {
@@ -550,12 +562,14 @@ export async function submitPodAttempt(params: {
     ok: true,
     submission: res.data.submission,
     submissions: res.data.submissions ?? [res.data.submission],
+    unlockToken: res.data.unlock_token ?? token,
   };
 }
 
 export async function fetchPodChallengeResults(params: {
   challengeId: string;
   viewerAlias: string;
+  unlockToken?: string;
 }): Promise<PodChallengeResultsPayload | { ok: false; error: string }> {
   const res = await callSupabaseRpc<{
     ok: boolean;
@@ -567,6 +581,7 @@ export async function fetchPodChallengeResults(params: {
   }>("get_pod_challenge_results", {
     p_challenge_id: params.challengeId,
     p_viewer_alias: params.viewerAlias.trim().slice(0, 24),
+    p_unlock_token: (params.unlockToken ?? "").trim().slice(0, 64),
   });
   if (!res.ok) return res;
   if (!res.data.ok) {
