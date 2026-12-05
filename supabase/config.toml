@@ -1,0 +1,7 @@
+# Minimal Supabase CLI config for SabiMaths. `supabase start` fills in
+# defaults for everything not listed here.
+project_id = "sabimaths"
+
+[functions.instant-auth]
+# The browser calls this with only the publishable key (no user JWT yet).
+verify_jwt = false
