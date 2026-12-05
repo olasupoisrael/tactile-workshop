@@ -83,8 +83,8 @@ export const skipCount =
       c(ans),
       [c(ans + 1), c(ans - 1), c(down ? ans - s : ans + s)].filter((v) => v !== c(ans)),
       [
-        `The numbers go ${down ? "down" : "up"} by ${s} each time.`,
-        `${c(seq[gap - 1])} ${down ? "−" : "+"} ${s} = ${c(ans)}.`,
+        `The numbers go ${down ? "down" : "up"} by ${c(s)} each time.`,
+        `${c(seq[gap - 1])} ${down ? "−" : "+"} ${c(s)} = ${c(ans)}.`,
       ],
       (k) => c(ans + k + 2),
       `Find the jump between two numbers next to each other first.`,
@@ -449,13 +449,14 @@ export const columnSub =
         steps.push(`${name}: bring down ${top}.`);
         continue;
       }
+      const lent = br ? `${top + 1} became ${top} after lending 1; ` : "";
       if (top < bot) {
         steps.push(
-          `${name}: ${top} is less than ${bot}, so borrow 1 from the next place: ${top + 10} − ${bot} = ${top + 10 - bot}.`,
+          `${name}: ${lent}${top} is less than ${bot}, so borrow 1 from the next place: ${top + 10} − ${bot} = ${top + 10 - bot}.`,
         );
         br = 1;
       } else {
-        steps.push(`${name}: ${top} − ${bot} = ${top - bot}.`);
+        steps.push(`${name}: ${lent}${top} − ${bot} = ${top - bot}.`);
         br = 0;
       }
     }
@@ -792,9 +793,9 @@ export const equivalentFraction =
 
 /** Add or subtract fractions. like = same denominators. */
 export const addSubFractions =
-  (like: boolean, mixed = false, maxD = 12): Maker =>
+  (like: boolean, mixed = false, maxD = 12, which: "+" | "−" | "both" = "both"): Maker =>
   (rng) => {
-    const plus = rng.next() < 0.6;
+    const plus = which === "+" || (which === "both" && rng.next() < 0.6);
     let d1 = rng.int(3, maxD);
     let d2 = like ? d1 : rng.int(2, maxD);
     if (!like && d2 === d1) d2 = d1 === 2 ? 3 : d1 - 1;
@@ -1455,17 +1456,18 @@ export const durationMaker: Maker = (rng) => {
   const dm = rng.pick([0, 15, 30, 45]);
   const end = h * 60 + m + dh * 60 + dm;
   const fmt = (t: number) => `${Math.floor(t / 60) % 24}:${String(t % 60).padStart(2, "0")}`;
-  const dur = `${dh} h ${dm} min`;
+  const hm = (H: number, M: number) => (M ? `${H} h ${M} min` : pl(H, "hours"));
+  const dur = hm(dh, dm);
   if (rng.next() < 0.5)
     return mk(
       `A lesson starts at ${fmt(h * 60 + m)} and ends at ${fmt(end)}. How long is it?`,
       dur,
-      [`${dh + 1} h ${dm} min`, `${dh} h ${(dm + 30) % 60} min`, `${dh} h`].filter((v) => v !== dur),
+      [hm(dh + 1, dm), hm(dh, (dm + 30) % 60), hm(dh, dm + 5)].filter((v) => v !== dur),
       [
         `From ${fmt(h * 60 + m)} count on ${dh} hour${dh === 1 ? "" : "s"} to ${fmt(h * 60 + m + dh * 60)}${dm ? `, then ${dm} minutes more to ${fmt(end)}` : ""}.`,
         `Time taken: ${dur}.`,
       ],
-      (k) => `${dh + k + 1} h ${dm} min`,
+      (k) => hm(dh + k + 1, dm),
     );
   return mk(
     `A bus leaves at ${fmt(h * 60 + m)}. The journey takes ${dur}. When does it arrive?`,
@@ -1541,15 +1543,14 @@ export const weeksDays: Maker = (rng) => {
   const n = rng.int(8, 40);
   const w = Math.floor(n / 7);
   const d = n % 7;
-  const ans = `${w} week${w === 1 ? "" : "s"} ${d} day${d === 1 ? "" : "s"}`;
+  const wd = (W: number, D: number) => (D ? `${pl(W, "weeks")} ${pl(D, "days")}` : pl(W, "weeks"));
+  const ans = wd(w, d);
   return mk(
     `How many weeks and days are in ${n} days?`,
     ans,
-    [`${w + 1} weeks ${d} days`, `${w} weeks ${d + 1} days`, `${Math.floor(n / 10)} weeks ${n % 10} days`].filter(
-      (v) => v !== ans,
-    ),
+    [wd(w + 1, d), wd(w, d + 1), wd(Math.floor(n / 10), n % 10)].filter((v) => v !== ans),
     [`1 week = 7 days.`, `${n} ÷ 7 = ${w} remainder ${d}: ${ans}.`],
-    (k) => `${w + k} weeks ${d} days`,
+    (k) => wd(w + k, d),
   );
 };
 
@@ -1690,6 +1691,7 @@ export const pictogramMaker =
         (k) => String(tot + k),
       );
     }
+    if (counts[i] === counts[j]) counts[j] = counts[j] === 8 ? 7 : counts[j] + 1;
     const d = Math.abs(counts[i] - counts[j]) * key;
     const [m, l] = counts[i] >= counts[j] ? [i, j] : [j, i];
     return mk(

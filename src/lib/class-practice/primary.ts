@@ -57,26 +57,24 @@ export const PRIMARY_QUESTIONS: readonly ClassQuestion[] = [
   ]),
 
   ...build("p3", 1, [
+    { t: "Counting and writing numbers", w: "solar-lab", q: "Write 6,085 in words.", o: ["Six thousand and eighty-five", "Six thousand, eight hundred and five", "Six hundred and eighty-five", "Sixty thousand and eighty-five"], s: ["6 thousands, 0 hundreds, 8 tens, 5 units.", "Six thousand and eighty-five."] },
     { t: "Place value", w: "solar-lab", q: "What is the place value of 6 in 4,629?", o: ["Hundreds", "Tens", "Thousands", "Units"], s: ["4,629 = 4 thousands, 6 hundreds, 2 tens, 9 units.", "6 is in the hundreds place."] },
-    { t: "Rounding", w: "solar-lab", q: "Round 47 to the nearest ten.", o: ["50", "40", "47", "45"], s: ["47 is between 40 and 50.", "The units digit 7 is 5 or more, so round up to 50."] },
+    { t: "Fractions", w: "market", q: "Which fraction is equal to 1/2?", o: ["3/6", "2/3", "1/3", "2/5"], s: ["Multiply top and bottom of 1/2 by 3.", "1/2 = 3/6."] },
+    { t: "Fractions", w: "market", q: "Which is bigger, 1/3 or 1/5?", o: ["1/3", "1/5", "They are equal", "You cannot tell"], s: ["Sharing among 3 people gives bigger pieces than sharing among 5.", "1/3 is bigger."] },
     { t: "Addition", w: "market", q: "Add 1,245 + 2,368.", o: ["3,613", "3,503", "3,513", "3,603"], s: ["Units 5 + 8 = 13: write 3 carry 1. Tens 4 + 6 + 1 = 11: write 1 carry 1.", "Hundreds 2 + 3 + 1 = 6. Thousands 1 + 2 = 3.", "Answer: 3,613."] },
     { t: "Subtraction", w: "market", q: "5,000 − 1,236 = ?", o: ["3,764", "4,236", "3,864", "4,764"], s: ["Borrow across the zeros: think of 5,000 as 4 thousands, 9 hundreds, 9 tens and 10 units.", "10 − 6 = 4, 9 − 3 = 6, 9 − 2 = 7, 4 − 1 = 3.", "Answer: 3,764."] },
-    { t: "Writing numbers", w: "solar-lab", q: "Write 6,085 in words.", o: ["Six thousand and eighty-five", "Six thousand, eight hundred and five", "Six hundred and eighty-five", "Sixty thousand and eighty-five"], s: ["6 thousands, 0 hundreds, 8 tens, 5 units.", "Six thousand and eighty-five."] },
   ]),
   ...build("p3", 2, [
+    { t: "Multiplication", w: "market", q: "7 × 8 = ?", o: ["56", "54", "48", "63"], s: ["7 × 8 = 8 + 8 + 8 + 8 + 8 + 8 + 8.", "= 56."] },
+    { t: "Multiplication", w: "market", q: "A crate holds 6 bottles. How many bottles are in 9 crates?", o: ["54", "15", "45", "63"], s: ["9 crates of 6 bottles = 9 × 6.", "= 54 bottles."] },
     { t: "Division", w: "market", q: "Share 12 sweets equally among 3 children. How many does each child get?", o: ["4", "3", "9", "15"], s: ["12 ÷ 3: give one each in turn until they run out.", "Each child gets 4."] },
-    { t: "Times tables", w: "market", q: "7 × 8 = ?", o: ["56", "54", "48", "63"], s: ["7 × 8 = 8 + 8 + 8 + 8 + 8 + 8 + 8.", "= 56."] },
     { t: "Division", w: "market", q: "63 ÷ 9 = ?", o: ["7", "6", "8", "9"], s: ["Which number times 9 gives 63?", "9 × 7 = 63, so 63 ÷ 9 = 7."] },
-    { t: "Multiplication (word problem)", w: "market", q: "A crate holds 6 bottles. How many bottles are in 9 crates?", o: ["54", "15", "45", "63"], s: ["9 crates of 6 bottles = 9 × 6.", "= 54 bottles."] },
-    { t: "Equivalent fractions", w: "market", q: "Which fraction is equal to 1/2?", o: ["3/6", "2/3", "1/3", "2/5"], s: ["Multiply top and bottom of 1/2 by 3.", "1/2 = 3/6."] },
-    { t: "Comparing fractions", w: "market", q: "Which is bigger, 1/3 or 1/5?", o: ["1/3", "1/5", "They are equal", "You cannot tell"], s: ["Sharing among 3 people gives bigger pieces than sharing among 5.", "1/3 is bigger."] },
+    { t: "Money", w: "market", q: "Nkechi buys bread for ₦350 and milk for ₦250. How much does she spend?", o: ["₦600", "₦100", "₦500", "₦650"], s: ["Add the costs: ₦350 + ₦250.", "= ₦600."] },
   ]),
   ...build("p3", 3, [
     { t: "Length", w: "workshop", q: "How many centimetres make 1 metre?", o: ["100", "10", "1,000", "12"], s: ["1 m = 100 cm."] },
     { t: "Perimeter", w: "workshop", q: "Find the perimeter of a square of side 5 cm.", o: ["20 cm", "25 cm", "10 cm", "15 cm"], s: ["A square has 4 equal sides.", "5 + 5 + 5 + 5 = 20 cm."] },
     { t: "Time", w: "motor-park", q: "School starts at 8:00 a.m. and break is at 10:30 a.m. How long is it from the start of school to break?", o: ["2 hours 30 minutes", "3 hours 30 minutes", "2 hours", "10 hours 30 minutes"], s: ["8:00 to 10:00 is 2 hours.", "10:00 to 10:30 is 30 minutes.", "Total: 2 hours 30 minutes."] },
-    { t: "Money", w: "market", q: "Nkechi buys bread for ₦350 and milk for ₦250. How much does she spend?", o: ["₦600", "₦100", "₦500", "₦650"], s: ["Add the costs: ₦350 + ₦250.", "= ₦600."] },
-    { t: "Angles", w: "tailor", q: "A right angle measures:", o: ["90°", "180°", "45°", "360°"], s: ["A right angle is a square corner.", "It measures 90°."] },
   ]),
 
   // ================= PRIMARY 4 =================
@@ -88,6 +86,7 @@ export const PRIMARY_QUESTIONS: readonly ClassQuestion[] = [
     { t: "Fractions", w: "market", q: "Reduce 6/8 to its lowest terms.", o: ["3/4", "2/3", "6/8", "1/2"], s: ["Divide top and bottom by 2.", "6/8 = 3/4."] },
   ]),
   ...build("p4", 2, [
+    { t: "Estimation", w: "solar-lab", q: "Round 47 to the nearest ten.", o: ["50", "40", "47", "45"], s: ["47 is between 40 and 50.", "The units digit 7 is 5 or more, so round up to 50."] },
     { t: "Decimals", w: "market", q: "Write 3/10 as a decimal.", o: ["0.3", "3.10", "0.03", "3.0"], s: ["Tenths go in the first place after the point.", "3/10 = 0.3."] },
     { t: "Decimals", w: "market", q: "2.5 + 1.75 = ?", o: ["4.25", "4.30", "3.80", "4.15"], s: ["Line up the points: 2.50 + 1.75.", "= 4.25."] },
     { t: "Multiplication", w: "market", q: "234 × 6 = ?", o: ["1,404", "1,244", "1,384", "1,424"], s: ["200 × 6 = 1,200; 30 × 6 = 180; 4 × 6 = 24.", "1,200 + 180 + 24 = 1,404."] },
@@ -119,6 +118,7 @@ export const PRIMARY_QUESTIONS: readonly ClassQuestion[] = [
     { t: "Open sentences", w: "football", q: "Find the missing number: □ + 17 = 42.", o: ["25", "59", "35", "24"], s: ["□ = 42 − 17.", "= 25."] },
   ]),
   ...build("p5", 3, [
+    { t: "Angles", w: "tailor", q: "A right angle measures:", o: ["90°", "180°", "45°", "360°"], s: ["A right angle is a square corner.", "It measures 90°."] },
     { t: "Area of a triangle", w: "workshop", q: "Find the area of a triangle with base 10 cm and height 6 cm.", o: ["30 cm²", "60 cm²", "16 cm²", "32 cm²"], s: ["Area = 1/2 × base × height.", "1/2 × 10 × 6 = 30 cm²."] },
     { t: "Volume", w: "workshop", q: "Find the volume of a box 5 cm long, 4 cm wide and 3 cm high.", o: ["60 cm³", "12 cm³", "47 cm³", "20 cm³"], s: ["Volume = length × width × height.", "5 × 4 × 3 = 60 cm³."] },
     { t: "Speed", w: "motor-park", q: "A bus travels 180 km in 3 hours. Find its average speed.", o: ["60 km/h", "540 km/h", "183 km/h", "90 km/h"], s: ["Speed = distance ÷ time.", "180 ÷ 3 = 60 km/h."] },
