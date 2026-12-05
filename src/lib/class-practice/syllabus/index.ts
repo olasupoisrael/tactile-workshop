@@ -7,6 +7,7 @@ import type { BoardWorking } from "@/lib/past-questions/types";
 import type { ClassQuestion } from "../types";
 import { tidyMinus } from "./helpers";
 import { FM1_SYLLABUS } from "./fm1";
+import { FM2_SYLLABUS } from "./fm2";
 import { JSS1_SYLLABUS } from "./jss1";
 import { JSS2_SYLLABUS } from "./jss2";
 import { JSS3_SYLLABUS } from "./jss3";
@@ -37,6 +38,7 @@ export const SYLLABI: readonly Syllabus[] = [
   SS2_SYLLABUS,
   SS3_SYLLABUS,
   FM1_SYLLABUS,
+  FM2_SYLLABUS,
 ];
 
 /** Questions made per section for one seed. */
