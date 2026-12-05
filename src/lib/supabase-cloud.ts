@@ -31,7 +31,7 @@ export function isCloudSyncConfigured(): boolean {
   return getSupabaseConfig() !== null;
 }
 
-function randomChars(len: number): string {
+export function randomChars(len: number): string {
   const out: string[] = [];
   if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
     const buf = new Uint8Array(len);
@@ -171,7 +171,7 @@ export async function hashSecretPin(scope: string, pin: string): Promise<string>
   return sha256FallbackHex(input);
 }
 
-async function callSupabaseRpc<T>(
+export async function callSupabaseRpc<T>(
   fnName: string,
   payload: Record<string, unknown>,
 ): Promise<{ ok: true; data: T } | { ok: false; error: string }> {

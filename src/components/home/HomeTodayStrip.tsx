@@ -6,6 +6,7 @@
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ClassLeagueCard } from "@/components/league/ClassLeagueCard";
+import { CLASS_LEVEL_META, SYLLABI, type ClassLevel } from "@/lib/class-practice";
 import { WORLD_META_MAP } from "@/lib/curriculum/world-meta";
 import { getPupilClassCode } from "@/lib/supabase-cloud";
 import {
@@ -17,15 +18,51 @@ import {
 import type { Language } from "@/lib/language-prefs";
 import {
   getDueReviewTopics,
+  type ClassBand,
   type ProgressState,
+  type SecondaryFocus,
   type TopicMastery,
 } from "@/lib/progress-storage";
+import { useSavedStudyPods } from "@/lib/study-pods";
 
 export type DueReviewLink = {
   topicId: string;
   label: string;
   href: string;
 };
+
+const CLS_TOPIC_RE = /^cls-(p[1-6]|jss[1-3]|ss[1-3])-(core|fm)-c(\d+)$/;
+
+function defaultClassHrefForBand(band: ClassBand, focus: SecondaryFocus): { href: string; subtitle: string } {
+  switch (band) {
+    case "p1_3":
+      return {
+        href: "/past-questions?mode=class&level=p2",
+        subtitle: "Primary 1–3 NERDC chapters · on the board steps",
+      };
+    case "p4_6":
+      return {
+        href: "/past-questions?mode=class&level=p5",
+        subtitle: "Primary 4–6 NERDC chapters · on the board steps",
+      };
+    case "jss":
+      return {
+        href: "/past-questions?mode=class&level=jss2",
+        subtitle: "JSS 1–3 chapters · fresh numbers every tap",
+      };
+    case "sss":
+      if (focus === "further") {
+        return {
+          href: "/past-questions?mode=class&level=ss3&track=further",
+          subtitle: "SSS 1–3 Further Maths · New Further Maths Project 1–3",
+        };
+      }
+      return {
+        href: "/past-questions?mode=class&level=ss2&track=core",
+        subtitle: "SSS 1–3 Core & Further Maths · textbook order",
+      };
+  }
+}
 
 /** Up to `limit` due review topics for the active band, each with a focused drill link. */
 export function buildDueReviewLinks(
@@ -36,6 +73,22 @@ export function buildDueReviewLinks(
 ): { total: number; links: DueReviewLink[] } {
   const due: TopicMastery[] = getDueReviewTopics(progress, progress.classBand, today);
   const links = due.slice(0, limit).map((entry) => {
+    const clsMatch = CLS_TOPIC_RE.exec(entry.topicId);
+    if (clsMatch) {
+      const level = clsMatch[1] as ClassLevel;
+      const track = clsMatch[2] === "fm" ? "further" : "core";
+      const chNum = Number(clsMatch[3]);
+      const syllabus = SYLLABI.find((s) => s.level === level && s.track === track);
+      const chapter = syllabus?.chapters.find((c) => c.n === chNum);
+      const levelShort = CLASS_LEVEL_META[level]?.short ?? level.toUpperCase();
+      if (chapter) {
+        return {
+          topicId: entry.topicId,
+          label: `${chapter.title} (${levelShort}${track === "further" ? " FM" : ""})`,
+          href: `/past-questions?mode=class&level=${level}&track=${track}&topic=${encodeURIComponent(chapter.title)}`,
+        };
+      }
+    }
     const world = WORLD_META_MAP[entry.worldId];
     const topic = world?.bandTopics[entry.band]?.find((t) => t.id === entry.topicId);
     return {
@@ -71,8 +124,11 @@ export function HomeTodayStrip({
   const dailyDone = daily.lastCompletedDate === todayWat;
   const { total, links } = buildDueReviewLinks(progress, lang, todayWat);
   const storedClassCode = useSyncExternalStore(subscribeNothing, getPupilClassCode, () => "");
+  const savedPods = useSavedStudyPods();
   const [leagueHidden, setLeagueHidden] = useState(false);
   const classCode = leagueHidden ? "" : storedClassCode;
+  const classEntry = defaultClassHrefForBand(progress.classBand, progress.secondaryFocus);
+  const latestPod = savedPods[0];
 
   const dailySubtitle = dailyDone
     ? `${daily.streakDays}-day streak. Come back tomorrow.`
@@ -110,6 +166,44 @@ export function HomeTodayStrip({
           </span>
           <ArrowRight className="w-4 h-4 shrink-0" />
         </Link>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <Link
+            href={classEntry.href}
+            prefetch={false}
+            data-testid="home-class-practice-card"
+            className="min-h-[56px] rounded-xl border-2 border-adire-lip/55 border-b-4 bg-adire/10 px-3 py-2.5 flex items-center justify-between gap-2 text-ink hover:bg-adire/20"
+          >
+            <span className="min-w-0">
+              <span className="block font-display font-extrabold text-sm">
+                Class &amp; Textbook Practice
+              </span>
+              <span className="block text-xs text-ink/70 leading-snug">
+                {classEntry.subtitle}
+              </span>
+            </span>
+            <ArrowRight className="w-4 h-4 text-adire shrink-0" />
+          </Link>
+
+          <Link
+            href={latestPod ? `/pods?code=${encodeURIComponent(latestPod.podCode)}` : "/pods"}
+            prefetch={false}
+            data-testid="home-study-pods-card"
+            className="min-h-[56px] rounded-xl border-2 border-leaf-lip/55 border-b-4 bg-leaf/10 px-3 py-2.5 flex items-center justify-between gap-2 text-ink hover:bg-leaf/20"
+          >
+            <span className="min-w-0">
+              <span className="block font-display font-extrabold text-sm truncate">
+                {latestPod ? `Study Pod: ${latestPod.podName}` : "Study Pods · Solve with friends"}
+              </span>
+              <span className="block text-xs text-ink/70 leading-snug">
+                {latestPod
+                  ? `${latestPod.podCode} · Open friend challenges`
+                  : "Create a group or join with a POD code"}
+              </span>
+            </span>
+            <ArrowRight className="w-4 h-4 text-leaf shrink-0" />
+          </Link>
+        </div>
 
         {total > 0 ? (
           <div data-testid="home-review-due" className="flex flex-col gap-1.5">

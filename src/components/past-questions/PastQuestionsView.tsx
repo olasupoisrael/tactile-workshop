@@ -5,15 +5,16 @@
 // items, the mistake examiners keep reporting. Light on data: all bundled text.
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { MathText } from "@/components/math/MathText";
-import { BoardWorkingView } from "@/components/past-questions/BoardWorkingView";
+import { ChalkboardWorking } from "@/components/past-questions/BoardWorkingView";
 import { AppShell } from "@/components/nav/AppShell";
 import { WORLD_META_MAP } from "@/lib/curriculum/world-meta";
 import {
   CLASS_LEVELS,
   CLASS_LEVEL_META,
+  SYLLABI,
   describeClassItem,
   describeFmpScope,
   getClassQuestions,
@@ -22,6 +23,7 @@ import {
   type ClassLevel,
   type Term,
 } from "@/lib/class-practice";
+import { recordAttemptOutcome, type ClassBand } from "@/lib/progress-storage";
 import {
   EXAM_BOARD_LABELS,
   describeSource,
@@ -60,19 +62,52 @@ const chip = (active: boolean) =>
 const selectClass =
   "min-h-[44px] w-full rounded-xl border-2 border-line-strong bg-surface px-3 font-display font-bold text-sm text-ink";
 
+const noopSubscribe = (cb: () => void) => {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("popstate", cb);
+  return () => window.removeEventListener("popstate", cb);
+};
+
 export function PastQuestionsView() {
   const boards = getBankBoards();
-  const [mode, setMode] = useState<Mode>("exam");
+  const search = useSyncExternalStore(
+    noopSubscribe,
+    () => (typeof window === "undefined" ? "" : window.location.search),
+    () => "",
+  );
+  const urlInit = useMemo(() => {
+    const sp = new URLSearchParams(search);
+    const m = sp.get("mode");
+    const lvl = sp.get("level");
+    const tr = sp.get("track");
+    const tm = Number(sp.get("term"));
+    const tp = sp.get("topic");
+    return {
+      mode: m === "class" || m === "exam" ? (m as Mode) : null,
+      level: lvl && (CLASS_LEVELS as readonly string[]).includes(lvl) ? (lvl as ClassLevel) : null,
+      track: tr === "core" || tr === "further" ? (tr as BankTrack) : null,
+      term: tm === 0 || tm === 1 || tm === 2 || tm === 3 ? (tm as Term | 0) : null,
+      topic: tp ?? null,
+    };
+  }, [search]);
+
+  const [modeOverride, setMode] = useState<Mode | null>(null);
   const [exam, setExam] = useState<ExamBoard>(boards.includes("waec") ? "waec" : boards[0]);
-  const [track, setTrack] = useState<BankTrack>("core");
-  const [level, setLevel] = useState<ClassLevel>("jss1");
-  const [term, setTerm] = useState<Term | 0>(0);
-  const [topic, setTopic] = useState<string>("");
+  const [trackOverride, setTrack] = useState<BankTrack | null>(null);
+  const [levelOverride, setLevel] = useState<ClassLevel | null>(null);
+  const [termOverride, setTerm] = useState<Term | 0 | null>(null);
+  const [topicOverride, setTopic] = useState<string | null>(null);
   const [seed, setSeed] = useState(1);
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [score, setScore] = useState({ right: 0, done: 0 });
   const audioOn = useAudioEnabled();
+
+  const mode: Mode = modeOverride ?? urlInit.mode ?? "exam";
+  const level: ClassLevel = levelOverride ?? urlInit.level ?? "jss1";
+  const track: BankTrack = trackOverride ?? urlInit.track ?? "core";
+  const term: Term | 0 = termOverride ?? urlInit.term ?? 0;
+  const topic: string = topicOverride ?? urlInit.topic ?? "";
 
   const showTrack = mode === "exam" ? hasFurtherTrack(exam) : hasClassFurther(level);
   const activeTrack: BankTrack | undefined = showTrack ? track : undefined;
@@ -125,6 +160,33 @@ export function PastQuestionsView() {
     const ok = i === q.answerIndex;
     setScore((s) => ({ right: s.right + (ok ? 1 : 0), done: s.done + 1 }));
     if (audioOn) playFeedbackChime(ok ? "correct" : "wrong");
+
+    if (mode === "class") {
+      const resolvedTrack = activeTrack ?? "core";
+      const syllabus = SYLLABI.find((s) => s.level === level && s.track === resolvedTrack);
+      const ch = syllabus?.chapters.find((c) => c.title === q.topic);
+      const topicKey = ch
+        ? `cls-${level}-${resolvedTrack === "further" ? "fm" : "core"}-c${ch.n}`
+        : `cls-${level}-${resolvedTrack === "further" ? "fm" : "core"}-mix`;
+      recordAttemptOutcome({
+        worldId: q.worldId,
+        band: CLASS_LEVEL_META[level].band,
+        topicId: topicKey,
+        solvedFirstTry: ok,
+        solvedEventually: ok,
+      });
+    } else {
+      const band: ClassBand =
+        exam === "common-entrance" ? "p4_6" : exam === "bece" ? "jss" : "sss";
+      const fallbackTopic = WORLD_META_MAP[q.worldId].bandTopics[band][0]?.id ?? `exam-${exam}`;
+      recordAttemptOutcome({
+        worldId: q.worldId,
+        band,
+        topicId: fallbackTopic,
+        solvedFirstTry: ok,
+        solvedEventually: ok,
+      });
+    }
   }
 
   const insights = WAEC_EXAMINER_INSIGHTS.filter((i) => i.track === track);
@@ -343,34 +405,35 @@ export function PastQuestionsView() {
             </div>
 
             {answered && (
-              <div
-                data-testid="pq-steps"
-                className={`rounded-xl border-2 p-3 flex flex-col gap-1.5 ${
-                  correct ? "border-leaf-lip bg-leaf/10" : "border-laterite-lip bg-laterite/10"
-                }`}
-              >
-                <p className="font-display font-extrabold text-sm text-ink">
-                  {correct ? "Correct!" : `The answer is ${LETTERS[q.answerIndex]}.`} Worked steps:
-                </p>
-                <ol className="list-decimal pl-5 text-sm text-ink/85 flex flex-col gap-0.5">
-                  {q.steps.map((step, i) => (
-                    <li key={i}>
-                      <MathText text={step} />
-                    </li>
-                  ))}
-                </ol>
-                {!correct && (
-                  <Link
-                    href={WORLD_META_MAP[q.worldId].route}
-                    className="text-xs font-display font-extrabold text-adire underline"
-                  >
-                    Practise this in {WORLD_META_MAP[q.worldId].title.en}
-                  </Link>
-                )}
+              <div className="flex flex-col gap-2.5">
+                <div
+                  className={`rounded-xl border-2 px-3 py-2 flex flex-wrap items-center justify-between gap-2 ${
+                    correct ? "border-leaf-lip bg-leaf/10" : "border-laterite-lip bg-laterite/10"
+                  }`}
+                >
+                  <span className="font-display font-extrabold text-sm text-ink">
+                    {correct ? "Correct! See it on the board below." : `Not quite — the answer is ${LETTERS[q.answerIndex]}.`}
+                  </span>
+                  {!correct && (
+                    <Link
+                      href={WORLD_META_MAP[q.worldId].route}
+                      className="text-xs font-display font-extrabold text-adire underline"
+                    >
+                      Practise this in {WORLD_META_MAP[q.worldId].title.en}
+                    </Link>
+                  )}
+                </div>
+
+                <ChalkboardWorking
+                  testId="pq-steps"
+                  title="On the board · Worked steps"
+                  steps={q.steps}
+                  answer={q.options[q.answerIndex]}
+                  board={q.board}
+                  highlightLastStep
+                />
               </div>
             )}
-
-            {answered && q.board && <BoardWorkingView board={q.board} />}
 
             {answered && q.tip && (
               <div

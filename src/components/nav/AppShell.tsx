@@ -22,6 +22,7 @@ import { useAuthSession } from "@/lib/supabase-auth";
 export type AppNavKey =
   | "learn"
   | "daily"
+  | "pods"
   | "exams"
   | "me"
   | "parent"
@@ -97,10 +98,22 @@ function CompassGuideIcon({ className = "w-5 h-5" }: { className?: string }) {
   );
 }
 
+function SquadPodsIcon({ className = "w-5 h-5" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="9" cy="8" r="3" />
+      <circle cx="16.5" cy="9" r="2.4" />
+      <path d="M3.5 19.5a5.5 5.5 0 0 1 11 0" />
+      <path d="M14.5 19.5a4 4 0 0 1 6 0" />
+    </svg>
+  );
+}
+
 function inferActiveKey(pathname: string): AppNavKey {
   if (pathname.startsWith("/parent")) return "parent";
   if (pathname.startsWith("/daily")) return "daily";
-  if (pathname.startsWith("/exam-hall") || pathname.startsWith("/diagnostic")) return "exams";
+  if (pathname.startsWith("/pods")) return "pods";
+  if (pathname.startsWith("/exam-hall") || pathname.startsWith("/diagnostic") || pathname.startsWith("/past-questions")) return "exams";
   if (pathname.startsWith("/pupil") || pathname.startsWith("/report")) return "me";
   if (pathname.startsWith("/drill")) return "drill";
   if (pathname.startsWith("/worksheet")) return "worksheet";
@@ -160,6 +173,13 @@ export function AppShell({
       label: isPcm ? "Daily Sabi" : "Daily Challenge",
       shortLabel: "Daily",
       icon: <BoltCalendarIcon />,
+    },
+    {
+      key: "pods",
+      href: "/pods",
+      label: isPcm ? "Study Squad" : "Study Pods",
+      shortLabel: "Pods",
+      icon: <SquadPodsIcon />,
     },
     {
       key: "exams",
@@ -494,7 +514,7 @@ export function AppShell({
         <nav
           aria-label="Mobile bottom navigation"
           data-testid="app-bottom-nav"
-          className={`lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface border-t-2 border-line px-2 pt-1 pb-[max(0.35rem,env(safe-area-inset-bottom))] grid ${navItems.length === 3 ? "grid-cols-3" : "grid-cols-4"} gap-1 print:hidden`}
+          className={`lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface border-t-2 border-line px-2 pt-1 pb-[max(0.35rem,env(safe-area-inset-bottom))] grid ${navItems.length === 5 ? "grid-cols-5" : navItems.length === 3 ? "grid-cols-3" : "grid-cols-4"} gap-1 print:hidden`}
         >
           {navItems.map((item) => {
             const isActive = current === item.key;
