@@ -4,6 +4,7 @@
 // Web Audio feedback chimes (offline, zero external audio assets).
 "use client";
 
+import { readDataSaverActive } from "./data-saver";
 import { useSyncExternalStore } from "react";
 import type { NamedPersonId } from "@/components/avatar/people";
 import { trackLearningEvent } from "@/lib/analytics";
@@ -643,7 +644,9 @@ export function speakCastLine(
   const extra = options?.extraText?.trim() ?? "";
   const activeAccent = readAccentSnapshot();
   const clipUrl =
-    activeAccent === "ng" ? getVoiceClipUrl(hostId, kind, uiLang, seed) : null;
+    activeAccent === "ng" && !readDataSaverActive()
+      ? getVoiceClipUrl(hostId, kind, uiLang, seed)
+      : null;
 
   const finishIfCurrent = () => {
     if (token !== castSpeechSeq) return;
@@ -682,9 +685,20 @@ export function speakCastLine(
 
 let sharedAudioCtx: AudioContext | null = null;
 
+/** Short buzz on Android phones that support it (no-op on iOS and desktop). */
+export function playFeedbackHaptic(kind: "correct" | "wrong"): void {
+  if (typeof navigator === "undefined" || typeof navigator.vibrate !== "function") return;
+  try {
+    navigator.vibrate(kind === "correct" ? 25 : [40, 60, 40]);
+  } catch {
+    // Some browsers block vibration without a user gesture.
+  }
+}
+
 /** Gentle offline Web Audio chime without external sound files. */
 export function playFeedbackChime(kind: "correct" | "wrong"): void {
   if (typeof window === "undefined") return;
+  playFeedbackHaptic(kind);
   const AudioCtx =
     window.AudioContext ||
     (window as unknown as { webkitAudioContext?: typeof AudioContext })

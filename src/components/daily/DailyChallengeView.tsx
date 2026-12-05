@@ -23,7 +23,7 @@ import {
   dailyRecordKey,
   formatCountdownClock,
   generateDailyChallenge,
-  getDailyEditionNumber,
+  formatDailyDate,
   getSecondsUntilNextWatMidnight,
   getWatDateKey,
   readDailyState,
@@ -76,7 +76,6 @@ export function DailyChallengeView() {
   const [trackOverride, setTrackOverride] = useState<DailyTrack | null>(null);
   const track = trackOverride ?? defaultTrack;
 
-  const edition = getDailyEditionNumber(dateKey);
   const questions = useMemo(
     () => generateDailyChallenge(dateKey, track, regionId),
     [dateKey, track, regionId],
@@ -209,7 +208,7 @@ export function DailyChallengeView() {
         <div className="rounded-2xl border-2 border-adire-lip border-b-4 bg-adire text-chalk p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs font-extrabold text-danfo">
-              Day {edition} · {dateKey} (WAT)
+              {formatDailyDate(dateKey)}
             </p>
             <h1 className="font-display font-black text-xl sm:text-2xl tracking-tight">
               Daily Sabi Challenge
@@ -275,7 +274,7 @@ export function DailyChallengeView() {
                 <BrandLogo size={48} variant="dark" className="shrink-0" />
                 <div>
                   <span className="inline-block rounded-full bg-leaf text-chalk px-3 py-0.5 text-xs font-extrabold">
-                    Daily Sabi Complete · Day {edition}
+                    Daily Sabi Complete · {formatDailyDate(dateKey)}
                   </span>
                   <h2 className="font-display font-black text-2xl sm:text-3xl mt-1">
                     {savedRecord.score} / {savedRecord.total} Correct

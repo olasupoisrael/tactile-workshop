@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { AdaptiveWorldSession } from "@/components/session/AdaptiveWorldSession";
 
 export const metadata: Metadata = {
-  title: "Community Clinic — Statistics, Dosage Rates & Probability",
+  title: "Health, Pharmacy & Lab — Statistics, Dosage Rates & Probability",
   description:
     "Work through dosage rates, patient charts, grouped means, cumulative frequency, IQR, standard deviation, and decay with Nurse Funke.",
   alternates: { canonical: "/clinic" },
