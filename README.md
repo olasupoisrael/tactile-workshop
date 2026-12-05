@@ -4,7 +4,7 @@
 
 - **Live App:** [sabimaths.vercel.app](https://sabimaths.vercel.app)
 - **Design Board (Figma):** [SabiMaths — Design System & Cast Studio](https://www.figma.com/design/t9clFYPcHCsiivLHhLZJdz)
-- **No sign-up required:** Open the link and start practising immediately. Progress saves right on your phone or computer and keeps working even without mobile data.
+- **No sign-up required:** Open the link and start practising immediately. Progress saves right on your phone or computer and keeps working even without mobile data. Create a free account (email and password, no confirmation email) any time to keep progress synced across devices.
 
 ---
 
@@ -24,7 +24,9 @@
 
 ### For Parents & Families
 - **Share one phone across siblings:** Tap the **Settings gear icon** → **Learners** to add separate profiles for each child so everyone keeps their own avatar, class level, and score.
-- **Check progress & back up (`/report`):** Open **Progress & Backup** to see topic mastery, weak areas ready for review, and exam readiness. You can print or share a summary, or save a free **6-character Sync Code** (no email or password needed) to restore progress on another phone.
+- **Check progress (`/report`):** See topic mastery, weak areas ready for review, and exam readiness, then print or share a summary.
+- **Keep progress on every device:** Tap **Save Progress to Account** in Settings (or **Sign In** in the header) to create a free account. Streaks, avatars, and up to 6 learner profiles then sync automatically across phones and computers.
+- **Parent Hub (`/parent`):** Switch between children, read a plain-English readiness and weak-topic digest, assign practice in one tap, and set a 4-digit Parent Lock PIN so young learners stay in Student Mode on a shared phone.
 - **Switch languages:** Inside **Settings**, switch between **English**, **Nigerian Pidgin**, **Hausa**, **Yorùbá**, and **Igbo** anytime.
 - **Play offline:** Tap **Install App** in Settings (or *Add to Home Screen* in your browser) so your child can practise on the road or without data.
 
@@ -71,7 +73,8 @@ SabiMaths covers **~126 practice topics** mapped to the Nigerian school curricul
 | How to Use Guide | `/guide` | 60-second walkthrough for learners, parents & teachers |
 | 3-Min Level Check | `/diagnostic` | Quick placement check to find the best starting stop |
 | Pupil Studio | `/pupil` | Customise your character's look and poses |
-| Progress & Backup | `/report` | Mastery breakdown, printable report & 6-character cloud sync |
+| Progress Report | `/report` | Mastery breakdown, printable report & account sync status |
+| Parent Hub | `/parent` | Family switcher, readiness digest & Parent Lock PIN |
 | Teacher Classrooms | `/classroom` | Free classroom codes & live student scoreboard |
 | Homework Builder | `/drill` | Build & share 5-question topic drill links |
 | Timed CBT Exam | `/exam-hall?mode=cbt` | Countdown mock exam with question grid & worked review |
@@ -81,7 +84,9 @@ SabiMaths covers **~126 practice topics** mapped to the Nigerian school curricul
 
 ## Running Locally (For Developers)
 
-SabiMaths is built with Next.js (App Router), TypeScript, Tailwind CSS, Motion, and Vitest. Everything runs offline locally with zero required keys; cloud Sync Codes and Teacher Classrooms connect to Supabase when `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are set in `.env.local`.
+SabiMaths is built with Next.js (App Router), TypeScript, Tailwind CSS, Motion, and Vitest. Everything runs offline locally with zero required keys; cloud accounts and Teacher Classrooms connect to Supabase when `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are set in `.env.local`.
+
+The Supabase database schema and the `instant-auth` sign-up function live in `supabase/`. See [`supabase/README.md`](supabase/README.md) to set up a fresh project.
 
 ```bash
 npm install
@@ -96,4 +101,5 @@ npm run build         # Build production bundle
 - `src/components/` — Avatars, hands-on manipulatives, session runner, home portals, and guide UI
 - `src/lib/curriculum/` — Topic generators, misconception hints, and concept guides across all 8 worlds
 - `public/audio/voices/` — 144 native Nigerian neural MP3 clips (regenerable via `scripts/generate-nigerian-voices.py`)
+- `supabase/` — Database migrations and the `instant-auth` Edge Function
 - `design/CAST.md` — Visual palette, typography, and character proportions guide
