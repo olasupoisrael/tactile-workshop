@@ -132,4 +132,10 @@ describe("section-by-section syllabi", () => {
     const all = [1, 2, 3].flatMap((t) => getClassTopics("p5", t as 1 | 2 | 3));
     expect(all).toEqual(p5.chapters.map((c) => c.title));
   });
+  it("lists Primary 6 topics in the NERDC scheme order, with no stray topics", () => {
+    const p6 = SYLLABI.find((s) => s.level === "p6")!;
+    expect(p6.chapters).toHaveLength(23);
+    const all = [1, 2, 3].flatMap((t) => getClassTopics("p6", t as 1 | 2 | 3));
+    expect(all).toEqual(p6.chapters.map((c) => c.title));
+  });
 });

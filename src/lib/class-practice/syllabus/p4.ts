@@ -45,7 +45,7 @@ import {
 import type { Maker, Syllabus, SyllabusChapter } from "./types";
 
 /** Multiply or divide a measure (kg or litres) by a whole number. */
-const measureMulDiv =
+export const measureMulDiv =
   (unit: string, thing: string, mode: "×" | "÷" | "both" = "both"): Maker =>
   (rng) => {
     const each = rng.int(2, 25);
