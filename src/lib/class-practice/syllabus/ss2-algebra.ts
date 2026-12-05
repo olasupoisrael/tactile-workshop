@@ -640,7 +640,8 @@ export const SS2_QUADRATICS: SyllabusChapter = {
           const p = rng.pick([1, 2, 3]);
           const q = nonZero(rng, -7, 7);
           const r = 1;
-          const s = nonZero(rng, -7, 7);
+          let s = nonZero(rng, -7, 7);
+          while (s * p === -q || s * p === q) s = nonZero(rng, -7, 7);
           const [a, b, c] = expand(p, q, r, s);
           const roots = [-q / p, -s / r].sort((x, y) => x - y);
           const text = (v: number) => (Number.isInteger(v) ? signed(v) : frac(-q, p));
