@@ -10,14 +10,22 @@ and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are set, it uses Supabase for:
 
 ## What's here
 
-- `migrations/20261205000100_user_accounts.sql`: one row per signed-in user.
-  The browser reads and upserts it directly with the user's own token, and
-  row-level security keeps each user to their own row.
-- `migrations/20261205000200_classrooms.sql`: `classrooms` and
-  `drill_submissions` tables, closed to direct access, plus the three
-  `SECURITY DEFINER` functions the app calls. Teacher PINs arrive already
-  hashed and are never stored in plain text. Ten wrong PINs in a row lock a
-  classroom for 15 minutes. Re-sending the same drill receipt is ignored.
+- `migrations/20261119043501_sabimaths_cloud_sync_and_classrooms.sql`: `classrooms` and
+  `drill_submissions` tables, closed to direct access, plus the classroom &
+  weekly league `SECURITY DEFINER` functions the app calls. Teacher PINs arrive
+  already hashed and are never stored in plain text. Ten wrong PINs in a row
+  lock a classroom for 15 minutes. Re-sending the same drill receipt is ignored.
+- `migrations/20261127032147_create_user_accounts_table.sql`: one row per
+  signed-in user. The browser reads and upserts it directly with the user's own
+  token, and row-level security keeps each user to their own row.
+- `migrations/20261205101248_study_pods.sql`: Study Pods (`POD-XXXXXX`),
+  challenges, and blind peer submissions via `SECURITY DEFINER` RPCs.
+- `migrations/20261205181735_security_hardening_tables.sql` and
+  `migrations/20261205181838_security_hardening_rpcs.sql`: table privilege
+  revocations, payload size check, legacy `cloud_backups` RPC retirement,
+  sliding-window Postgres rate limits, and Study Pods `unlock_token` verification.
+- `migrations/20261205195000_drop_duplicate_drill_index.sql`: drops the
+  legacy duplicate `(class_code, submitted_at desc)` index on `drill_submissions`.
 - `functions/instant-auth/`: sign-up without a confirmation email. It creates
   the user as confirmed, then signs them in and returns the session.
 - `config.toml`: turns off JWT checks for `instant-auth`, because the browser
