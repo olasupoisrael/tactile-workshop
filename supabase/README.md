@@ -36,13 +36,12 @@ Then put the project URL and publishable key in `.env.local` (and in Vercel).
 
 ## Note on the live project
 
-These files were written from the app code on 2026-12-05, because the live
-database had been set up by hand and its schema was not in the repo. Before
-running them against the live project, compare first:
+The live project was set up by hand before these migrations existed. On
+2026-12-05 its schema was compared with this folder. It matched apart from the
+PIN lockout columns, duplicate-receipt protection and the classroom function
+bodies, which `manual/20261205_align_live_project.sql` brings in line. Run that
+once in the SQL Editor; it changes no data and is safe to run again.
 
-```bash
-npx supabase db diff --linked   # shows how the live schema differs
-```
-
-The old `save_cloud_backup` / `load_cloud_backup` Sync Code functions are not
-included: the app no longer calls them.
+The live project still has the old `cloud_backups` table and
+`save_cloud_backup` / `load_cloud_backup` functions. The app no longer calls
+them, so they are not in the migrations. The upgrade script locks the table.

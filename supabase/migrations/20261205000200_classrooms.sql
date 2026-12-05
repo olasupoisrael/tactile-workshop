@@ -28,7 +28,7 @@ create table if not exists public.drill_submissions (
                    'motor-park', 'market', 'football', 'workshop',
                    'solar-lab', 'tailor', 'clinic', 'exam-hall')),
   class_band     text not null check (class_band in ('p1_3', 'p4_6', 'jss', 'sss')),
-  seed           bigint not null,
+  seed           integer not null,
   score          integer not null check (score >= 0),
   total          integer not null check (total between 1 and 50 and score <= total),
   accuracy_pct   integer not null check (accuracy_pct between 0 and 100),
@@ -111,7 +111,7 @@ create or replace function public.submit_drill_result(
   p_drill_title    text,
   p_world_id       text,
   p_class_band     text,
-  p_seed           bigint,
+  p_seed           integer,
   p_score          integer,
   p_total          integer,
   p_accuracy_pct   integer,
@@ -125,9 +125,19 @@ as $$
 declare
   v_id uuid;
   v_topics text[];
+  v_receipt text := left(btrim(coalesce(p_receipt_code, '')), 40);
 begin
   if not exists (select 1 from public.classrooms c where c.class_code = p_class_code) then
     return jsonb_build_object('ok', false, 'error', 'Classroom not found.');
+  end if;
+
+  -- Same receipt already recorded: report the existing submission.
+  select d.id into v_id from public.drill_submissions d
+   where d.class_code = p_class_code and d.receipt_code = v_receipt
+   order by d.submitted_at
+   limit 1;
+  if v_id is not null then
+    return jsonb_build_object('ok', true, 'submission_id', v_id);
   end if;
 
   select coalesce(array_agg(left(t, 80)), '{}')
@@ -140,7 +150,7 @@ begin
     seed, score, total, accuracy_pct, duration_sec, weak_topics
   ) values (
     p_class_code,
-    left(btrim(coalesce(p_receipt_code, '')), 40),
+    v_receipt,
     left(coalesce(nullif(btrim(p_student_alias), ''), 'Learner'), 60),
     left(coalesce(nullif(btrim(p_drill_title), ''), 'Homework Drill'), 120),
     p_world_id, p_class_band, coalesce(p_seed, 0),
@@ -148,18 +158,15 @@ begin
     greatest(0, coalesce(p_duration_sec, 0)),
     v_topics
   )
-  on conflict (class_code, receipt_code) do nothing
   returning id into v_id;
-
-  if v_id is null then
-    -- Same receipt already recorded: report the existing submission.
-    select d.id into v_id from public.drill_submissions d
-     where d.class_code = p_class_code
-       and d.receipt_code = left(btrim(coalesce(p_receipt_code, '')), 40);
-  end if;
 
   return jsonb_build_object('ok', true, 'submission_id', v_id);
 exception
+  when unique_violation then
+    -- Two copies of the same receipt arrived at once; the other one won.
+    select d.id into v_id from public.drill_submissions d
+     where d.class_code = p_class_code and d.receipt_code = v_receipt limit 1;
+    return jsonb_build_object('ok', true, 'submission_id', v_id);
   when check_violation or not_null_violation then
     return jsonb_build_object('ok', false, 'error', 'Submission data was not valid.');
 end;
@@ -255,8 +262,8 @@ end;
 $$;
 
 revoke all on function public.create_classroom(text, text, text, text, text, text) from public;
-revoke all on function public.submit_drill_result(text, text, text, text, text, text, bigint, integer, integer, integer, integer, text[]) from public;
+revoke all on function public.submit_drill_result(text, text, text, text, text, text, integer, integer, integer, integer, integer, text[]) from public;
 revoke all on function public.get_classroom_dashboard(text, text) from public;
 grant execute on function public.create_classroom(text, text, text, text, text, text) to anon, authenticated;
-grant execute on function public.submit_drill_result(text, text, text, text, text, text, bigint, integer, integer, integer, integer, text[]) to anon, authenticated;
+grant execute on function public.submit_drill_result(text, text, text, text, text, text, integer, integer, integer, integer, integer, text[]) to anon, authenticated;
 grant execute on function public.get_classroom_dashboard(text, text) to anon, authenticated;
