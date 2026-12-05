@@ -79,30 +79,29 @@ export const PRIMARY_QUESTIONS: readonly ClassQuestion[] = [
 
   // ================= PRIMARY 4 =================
   ...build("p4", 1, [
-    { t: "Large numbers", w: "solar-lab", q: "Write 2,045,300 in words.", o: ["Two million, forty-five thousand, three hundred", "Two million, four hundred and fifty thousand, three hundred", "Twenty million, forty-five thousand, three hundred", "Two thousand and forty-five, three hundred"], s: ["Split into groups of three: 2 | 045 | 300.", "2 million, 45 thousand, 300."] },
-    { t: "Factors", w: "solar-lab", q: "Which list gives all the factors of 12?", o: ["1, 2, 3, 4, 6, 12", "2, 3, 4, 6", "1, 2, 4, 8, 12", "12, 24, 36"], s: ["Factor pairs of 12: 1 × 12, 2 × 6, 3 × 4.", "Factors: 1, 2, 3, 4, 6, 12."] },
-    { t: "Prime numbers", w: "solar-lab", q: "Which of these is a prime number?", o: ["29", "21", "27", "33"], s: ["21 = 3 × 7, 27 = 3 × 9, 33 = 3 × 11.", "29 has only the factors 1 and 29, so it is prime."] },
-    { t: "Multiples", w: "solar-lab", q: "What are the first three multiples of 7?", o: ["7, 14, 21", "1, 7, 49", "7, 17, 27", "14, 21, 28"], s: ["Multiply 7 by 1, 2 and 3.", "7, 14, 21."] },
-    { t: "Fractions", w: "market", q: "Reduce 6/8 to its lowest terms.", o: ["3/4", "2/3", "6/8", "1/2"], s: ["Divide top and bottom by 2.", "6/8 = 3/4."] },
-  ]),
-  ...build("p4", 2, [
-    { t: "Estimation", w: "solar-lab", q: "Round 47 to the nearest ten.", o: ["50", "40", "47", "45"], s: ["47 is between 40 and 50.", "The units digit 7 is 5 or more, so round up to 50."] },
-    { t: "Decimals", w: "market", q: "Write 3/10 as a decimal.", o: ["0.3", "3.10", "0.03", "3.0"], s: ["Tenths go in the first place after the point.", "3/10 = 0.3."] },
-    { t: "Decimals", w: "market", q: "2.5 + 1.75 = ?", o: ["4.25", "4.30", "3.80", "4.15"], s: ["Line up the points: 2.50 + 1.75.", "= 4.25."] },
+    { t: "Whole numbers", w: "solar-lab", q: "Write 2,045,300 in words.", o: ["Two million, forty-five thousand, three hundred", "Two million, four hundred and fifty thousand, three hundred", "Twenty million, forty-five thousand, three hundred", "Two thousand and forty-five, three hundred"], s: ["Split into groups of three: 2 | 045 | 300.", "2 million, 45 thousand, 300."] },
     { t: "Multiplication", w: "market", q: "234 × 6 = ?", o: ["1,404", "1,244", "1,384", "1,424"], s: ["200 × 6 = 1,200; 30 × 6 = 180; 4 × 6 = 24.", "1,200 + 180 + 24 = 1,404."] },
     { t: "Division", w: "market", q: "845 ÷ 5 = ?", o: ["169", "171", "159", "179"], s: ["8 ÷ 5 = 1 remainder 3; 34 ÷ 5 = 6 remainder 4; 45 ÷ 5 = 9.", "Answer: 169."] },
+    { t: "L.C.M.", w: "solar-lab", q: "What are the first three multiples of 7?", o: ["7, 14, 21", "1, 7, 49", "7, 17, 27", "14, 21, 28"], s: ["Multiply 7 by 1, 2 and 3.", "7, 14, 21."] },
+    { t: "H.C.F.", w: "solar-lab", q: "Which list gives all the factors of 12?", o: ["1, 2, 3, 4, 6, 12", "2, 3, 4, 6", "1, 2, 4, 8, 12", "12, 24, 36"], s: ["Factor pairs of 12: 1 × 12, 2 × 6, 3 × 4.", "Factors: 1, 2, 3, 4, 6, 12."] },
+  ]),
+  ...build("p4", 2, [
+    { t: "Fractions", w: "market", q: "Reduce 6/8 to its lowest terms.", o: ["3/4", "2/3", "6/8", "1/2"], s: ["Divide top and bottom by 2.", "6/8 = 3/4."] },
+    { t: "Decimals", w: "market", q: "Write 3/10 as a decimal.", o: ["0.3", "3.10", "0.03", "3.0"], s: ["Tenths go in the first place after the point.", "3/10 = 0.3."] },
+    { t: "Decimals", w: "market", q: "2.5 + 1.75 = ?", o: ["4.25", "4.30", "3.80", "4.15"], s: ["Line up the points: 2.50 + 1.75.", "= 4.25."] },
+    { t: "Estimation", w: "solar-lab", q: "Round 47 to the nearest ten.", o: ["50", "40", "47", "45"], s: ["47 is between 40 and 50.", "The units digit 7 is 5 or more, so round up to 50."] },
     { t: "Money", w: "market", q: "Three exercise books cost ₦450. What is the cost of one book?", o: ["₦150", "₦1,350", "₦135", "₦450"], s: ["Cost of one = ₦450 ÷ 3.", "= ₦150."] },
   ]),
   ...build("p4", 3, [
-    { t: "Area", w: "workshop", q: "Find the area of a rectangle 8 m long and 5 m wide.", o: ["40 m²", "26 m²", "13 m²", "80 m²"], s: ["Area = length × width.", "8 × 5 = 40 m²."] },
-    { t: "Time", w: "motor-park", q: "Change 2 hours 15 minutes to minutes.", o: ["135 minutes", "215 minutes", "120 minutes", "75 minutes"], s: ["2 hours = 2 × 60 = 120 minutes.", "120 + 15 = 135 minutes."] },
     { t: "Weight", w: "market", q: "How many grams are in 3 kg?", o: ["3,000 g", "300 g", "30 g", "30,000 g"], s: ["1 kg = 1,000 g.", "3 × 1,000 = 3,000 g."] },
+    { t: "Squares and rectangles", w: "workshop", q: "Find the area of a rectangle 8 m long and 5 m wide.", o: ["40 m²", "26 m²", "13 m²", "80 m²"], s: ["Area = length × width.", "8 × 5 = 40 m²."] },
+    { t: "Time", w: "motor-park", q: "Change 2 hours 15 minutes to minutes.", o: ["135 minutes", "215 minutes", "120 minutes", "75 minutes"], s: ["2 hours = 2 × 60 = 120 minutes.", "120 + 15 = 135 minutes."] },
     { t: "Capacity", w: "market", q: "How many 250 ml cups can be filled from a 1 litre bottle?", o: ["4", "2", "250", "5"], s: ["1 litre = 1,000 ml.", "1,000 ÷ 250 = 4 cups."] },
-    { t: "Average", w: "clinic", q: "Find the average of 6, 8 and 10.", o: ["8", "24", "6", "10"], s: ["Add them: 6 + 8 + 10 = 24.", "Divide by how many there are: 24 ÷ 3 = 8."] },
   ]),
 
   // ================= PRIMARY 5 =================
   ...build("p5", 1, [
+    { t: "Prime numbers", w: "solar-lab", q: "Which of these is a prime number?", o: ["29", "21", "27", "33"], s: ["21 = 3 × 7, 27 = 3 × 9, 33 = 3 × 11.", "29 has only the factors 1 and 29, so it is prime."] },
     { t: "Large numbers", w: "solar-lab", q: "Write 3,500,000,000 in words.", o: ["Three billion, five hundred million", "Three million, five hundred thousand", "Thirty-five billion", "Three hundred and fifty million"], s: ["Groups of three: 3 | 500 | 000 | 000.", "3 billion, 500 million."] },
     { t: "L.C.M.", w: "solar-lab", q: "Find the L.C.M. of 6 and 8.", o: ["24", "48", "2", "14"], s: ["Multiples of 8: 8, 16, 24, …", "24 is the first that 6 also divides."] },
     { t: "H.C.F.", w: "solar-lab", q: "Find the H.C.F. of 18 and 30.", o: ["6", "3", "90", "2"], s: ["Factors of 18: 1, 2, 3, 6, 9, 18.", "Factors of 30: 1, 2, 3, 5, 6, 10, 15, 30.", "Highest common factor: 6."] },
@@ -118,6 +117,7 @@ export const PRIMARY_QUESTIONS: readonly ClassQuestion[] = [
     { t: "Open sentences", w: "football", q: "Find the missing number: □ + 17 = 42.", o: ["25", "59", "35", "24"], s: ["□ = 42 − 17.", "= 25."] },
   ]),
   ...build("p5", 3, [
+    { t: "Measures of central tendency", w: "clinic", q: "Find the average of 6, 8 and 10.", o: ["8", "24", "6", "10"], s: ["Add them: 6 + 8 + 10 = 24.", "Divide by how many there are: 24 ÷ 3 = 8."] },
     { t: "Angles", w: "tailor", q: "A right angle measures:", o: ["90°", "180°", "45°", "360°"], s: ["A right angle is a square corner.", "It measures 90°."] },
     { t: "Area of a triangle", w: "workshop", q: "Find the area of a triangle with base 10 cm and height 6 cm.", o: ["30 cm²", "60 cm²", "16 cm²", "32 cm²"], s: ["Area = 1/2 × base × height.", "1/2 × 10 × 6 = 30 cm²."] },
     { t: "Volume", w: "workshop", q: "Find the volume of a box 5 cm long, 4 cm wide and 3 cm high.", o: ["60 cm³", "12 cm³", "47 cm³", "20 cm³"], s: ["Volume = length × width × height.", "5 × 4 × 3 = 60 cm³."] },
