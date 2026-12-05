@@ -6,6 +6,7 @@ import { hashString } from "@/lib/past-questions/shuffle";
 import type { BoardWorking } from "@/lib/past-questions/types";
 import type { ClassQuestion } from "../types";
 import { tidyMinus } from "./helpers";
+import { FM1_SYLLABUS } from "./fm1";
 import { JSS1_SYLLABUS } from "./jss1";
 import { JSS2_SYLLABUS } from "./jss2";
 import { JSS3_SYLLABUS } from "./jss3";
@@ -35,6 +36,7 @@ export const SYLLABI: readonly Syllabus[] = [
   SS1_SYLLABUS,
   SS2_SYLLABUS,
   SS3_SYLLABUS,
+  FM1_SYLLABUS,
 ];
 
 /** Questions made per section for one seed. */
