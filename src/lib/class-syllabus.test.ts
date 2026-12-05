@@ -87,4 +87,11 @@ describe("section-by-section syllabi", () => {
     const chapterTitles = jss1.chapters.map((c) => c.title);
     expect(all.filter((t) => chapterTitles.includes(t))).toEqual(chapterTitles);
   });
+  it("lists JSS 2 topics in the guide's chapter order", () => {
+    const jss2 = SYLLABI.find((s) => s.level === "jss2")!;
+    expect(jss2.chapters).toHaveLength(22);
+    const all = [1, 2, 3].flatMap((t) => getClassTopics("jss2", t as 1 | 2 | 3));
+    const chapterTitles = jss2.chapters.map((c) => c.title);
+    expect(all.filter((t) => chapterTitles.includes(t))).toEqual(chapterTitles);
+  });
 });
