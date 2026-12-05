@@ -37,7 +37,17 @@ export const c = (n: number) => commas(String(n));
 /** "1 ten", "3 tens": the unit is given in the plural. */
 export const pl = (n: number, many: string, one = many.replace(/s$/, "")) => `${n} ${n === 1 ? one : many}`;
 export const naira = (n: number) => `₦${commas(String(n))}`;
-const PLACE = ["units", "tens", "hundreds", "thousands", "ten thousands", "hundred thousands", "millions"];
+const PLACE = [
+  "units",
+  "tens",
+  "hundreds",
+  "thousands",
+  "ten thousands",
+  "hundred thousands",
+  "millions",
+  "ten millions",
+  "hundred millions",
+];
 const COLS = ["M", "HTh", "TTh", "Th", "H", "T", "U"];
 
 /** Candidates near n (within lo..hi) as strings. */
@@ -831,7 +841,7 @@ export const addSubFractions =
         mixedAns(num + 1, L),
         mixedAns(Math.abs(num - 1) || 2, L),
         `${plus ? n1 + n2 : n1 - n2}/${d1 + d2}`,
-      ].filter((v) => v !== ans),
+      ].filter((v) => v !== ans && !/^(0\/|-|−)/.test(v)),
       [
         ...(mixed ? [`Change to improper fractions: ${A}/${d1} ${op} ${B}/${d2}.`] : []),
         like
@@ -925,7 +935,10 @@ export const mulDivFractions =
             `Turn the second fraction upside down and multiply: ${n1}/${d1} × ${d2}/${n2}.`,
             `= ${p}/${q}${`${p}/${q}` === ans ? "" : ` = ${ans}`}.`,
           ]
-        : [`Multiply tops and bottoms: (${n1} × ${n2})/(${d1} × ${d2}) = ${p}/${q}.`, `= ${ans}.`],
+        : [
+            `Multiply tops and bottoms: (${n1} × ${n2})/(${d1} × ${d2}) = ${p}/${q}.`,
+            ...(`${p}/${q}` === ans ? [] : [`Simplify: ${ans}.`]),
+          ],
       (k) => frac(p + k, q),
       div ? "Keep, change, flip: keep the first, change ÷ to ×, flip the second." : undefined,
     );
@@ -940,8 +953,9 @@ const dpOf = (x: number) => (dec(x).split(".")[1] ?? "").length;
 export const decimalOp =
   (op: "+" | "−" | "×" | "÷"): Maker =>
   (rng) => {
-    const a = rng.int(11, 999) / (rng.next() < 0.5 ? 10 : 100);
-    const b = op === "×" || op === "÷" ? rng.int(2, 9) : rng.int(11, 99) / (rng.next() < 0.5 ? 10 : 100);
+    const notTen = (n: number) => (n % 10 === 0 ? n + rng.int(1, 9) : n);
+    const a = notTen(rng.int(11, 989)) / (rng.next() < 0.5 ? 10 : 100);
+    const b = op === "×" || op === "÷" ? rng.int(2, 9) : notTen(rng.int(11, 89)) / (rng.next() < 0.5 ? 10 : 100);
     if (op === "÷") {
       const q = rng.int(11, 99) / 10;
       const A = Math.round(q * b * 100) / 100;
@@ -962,10 +976,10 @@ export const decimalOp =
     return mk(
       `Work out: ${dec(x)} ${op} ${dec(y)}`,
       dec(r),
-      [dec(r * 10), dec(r / 10), dec(r + (op === "×" ? y : 0.1))],
+      [commas(dec(r * 10)), dec(r / 10), dec(r + (op === "×" ? y : 0.1))],
       op === "×"
         ? [
-            `Multiply without the point: ${Math.round(x * 10 ** dpOf(x))} × ${y} = ${Math.round(x * 10 ** dpOf(x)) * y}.`,
+            `Multiply without the point: ${c(Math.round(x * 10 ** dpOf(x)))} × ${y} = ${c(Math.round(x * 10 ** dpOf(x)) * y)}.`,
             `Put back the decimal places: ${dec(r)}.`,
           ]
         : [`Line up the decimal points (fill gaps with 0).`, `${dec(x)} ${op} ${dec(y)} = ${dec(r)}.`],
@@ -1280,7 +1294,7 @@ export const profitLoss =
         [`${Math.round((diff / sp) * 1000) / 10}%`, `${diff}%`, `${p + 5}%`],
         [
           `${gain ? "Profit" : "Loss"} = ${naira(Math.max(cp, sp))} − ${naira(Math.min(cp, sp))} = ${naira(diff)}.`,
-          `${gain ? "Profit" : "Loss"} % = ${diff}/${cp} × 100% = ${p}%.`,
+          `${gain ? "Profit" : "Loss"} % = ${c(diff)}/${c(cp)} × 100% = ${p}%.`,
         ],
         (k) => `${p + k}%`,
         "Always divide by the cost price.",
@@ -1365,7 +1379,7 @@ export const convertUnits =
       `Change ${c(n)} ${small} to ${big}${rest ? ` and ${small}` : ""}.`,
       ans,
       [
-        rest ? `${whole} ${big} ${rest * 10} ${small}` : `${whole * 10} ${big}`,
+        rest ? `${whole} ${big} ${c(rest * 10)} ${small}` : `${whole * 10} ${big}`,
         `${whole + 1} ${big}${rest ? ` ${rest} ${small}` : ""}`,
         `${c(n)} ${big}`,
       ],
@@ -2211,7 +2225,7 @@ export const speedMaker: Maker = (rng) => {
     return mk(
       `A bus travels ${d} km in ${t} hours. Find its average speed.`,
       `${s} km/h`,
-      [`${d * t} km/h`, `${d + t} km/h`, `${s + 5} km/h`],
+      [`${c(d * t)} km/h`, `${c(d + t)} km/h`, `${s + 5} km/h`],
       [`Speed = distance ÷ time.`, `= ${d} ÷ ${t} = ${s} km/h.`],
       (k) => `${s + k * 5} km/h`,
       "Speed = Distance ÷ Time (cover the one you want in the D/S×T triangle).",

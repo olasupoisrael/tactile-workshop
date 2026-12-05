@@ -649,14 +649,14 @@ export const PRIMARY_QUESTIONS: readonly ClassQuestion[] = [
       s: ["Multiply before you add (BODMAS).", "4 × 3 = 12, then 8 + 12 = 20."],
     },
     {
-      t: "Approximation",
+      t: "Approximation and estimation",
       w: "market",
       q: "Round 3.476 to 1 decimal place.",
       o: ["3.5", "3.4", "3.48", "3.0"],
       s: ["Look at the second decimal digit: 7.", "7 is 5 or more, so 3.4 rounds up to 3.5."],
     },
     {
-      t: "Estimation",
+      t: "Approximation and estimation",
       w: "market",
       q: "Estimate 49 × 21 by rounding each number to the nearest ten.",
       o: ["1,000", "1,029", "900", "800"],
@@ -670,7 +670,7 @@ export const PRIMARY_QUESTIONS: readonly ClassQuestion[] = [
       s: ["Each cm is 5 km.", "7 × 5 = 35 km."],
     },
     {
-      t: "L.C.M.",
+      t: "LCM and HCF",
       w: "solar-lab",
       q: "Find the L.C.M. of 4, 6 and 9.",
       o: ["36", "72", "24", "216"],
@@ -679,7 +679,7 @@ export const PRIMARY_QUESTIONS: readonly ClassQuestion[] = [
   ]),
   ...build("p6", 2, [
     {
-      t: "Proportion",
+      t: "Ratio and proportion",
       w: "market",
       q: "If 4 pens cost ₦200, how much do 7 pens cost?",
       o: ["₦350", "₦280", "₦1,400", "₦300"],
@@ -714,7 +714,7 @@ export const PRIMARY_QUESTIONS: readonly ClassQuestion[] = [
       s: ["Longest side² = 5² + 12² = 25 + 144 = 169.", "√169 = 13 cm."],
     },
     {
-      t: "Perimeter",
+      t: "Perimeter and area",
       w: "workshop",
       q: "Find the perimeter of a rectangular farm 15 m long and 9 m wide.",
       o: ["48 m", "24 m", "135 m", "33 m"],
@@ -730,28 +730,28 @@ export const PRIMARY_QUESTIONS: readonly ClassQuestion[] = [
       s: ["Sum = (n − 2) × 180° with n = 5.", "3 × 180° = 540°."],
     },
     {
-      t: "Speed, distance and time",
+      t: "Time, distance and average speed",
       w: "motor-park",
       q: "A car travels at 80 km/h for 2½ hours. How far does it go?",
       o: ["200 km", "160 km", "32 km", "82.5 km"],
       s: ["Distance = speed × time.", "80 × 2.5 = 200 km."],
     },
     {
-      t: "Capacity",
+      t: "Volume and capacity",
       w: "market",
       q: "How many litres is 4,500 cm³?",
       o: ["4.5 litres", "45 litres", "0.45 litres", "450 litres"],
       s: ["1 litre = 1,000 cm³.", "4,500 ÷ 1,000 = 4.5 litres."],
     },
     {
-      t: "Statistics",
+      t: "Statistics and probability",
       w: "clinic",
       q: "Find the mode of 3, 5, 5, 7, 8, 5, 3.",
       o: ["5", "3", "7", "8"],
       s: ["The mode is the number that appears most often.", "5 appears 3 times."],
     },
     {
-      t: "Probability",
+      t: "Statistics and probability",
       w: "clinic",
       q: "A coin is tossed once. What is the probability of getting a head?",
       o: ["1/2", "1", "0", "1/4"],
