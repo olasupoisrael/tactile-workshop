@@ -2,10 +2,17 @@
 // Query helpers for the exam question bank, plus a converter so bank items can
 // run inside the Exam Hall CBT like any generated problem.
 import type { GeneratedProblem } from "@/lib/curriculum/types";
-import type { ClassBand } from "@/lib/progress-storage";
+import type { ClassBand, SecondaryFocus } from "@/lib/progress-storage";
 import type { ExamPaperId } from "@/lib/exam-formats";
+import {
+  CLASS_LEVEL_META,
+  describeClassItem,
+  getClassQuestions,
+  type ClassQuestion,
+} from "@/lib/class-practice";
 import { PAST_QUESTION_BANK } from "./bank";
-import { EXAM_BOARD_LABELS, type ExamBoard, type PastQuestion } from "./types";
+import { hashString } from "./shuffle";
+import { EXAM_BOARD_LABELS, type BankItem, type ExamBoard, type PastQuestion } from "./types";
 
 export { PAST_QUESTION_BANK, EXAM_BOARD_LABELS };
 export type { ExamBoard, PastQuestion };
@@ -18,21 +25,28 @@ export const EXAM_BOARD_BAND: Record<ExamBoard, ClassBand> = {
   jamb: "sss",
 };
 
-const PAPER_BOARDS: Partial<Record<ExamPaperId, readonly ExamBoard[]>> = {
-  "common-entrance": ["common-entrance"],
-  bece: ["bece"],
-  waec: ["waec", "neco"],
-  jamb: ["jamb"],
-};
+export type BankTrack = "core" | "further";
 
-export function getBankQuestions(filter?: { exam?: ExamBoard; topic?: string }): PastQuestion[] {
+export function trackOf(q: PastQuestion): BankTrack {
+  return q.track ?? "core";
+}
+
+export function getBankQuestions(filter?: { exam?: ExamBoard; topic?: string; track?: BankTrack }): PastQuestion[] {
   return PAST_QUESTION_BANK.filter(
-    (q) => (!filter?.exam || q.exam === filter.exam) && (!filter?.topic || q.topic === filter.topic),
+    (q) =>
+      (!filter?.exam || q.exam === filter.exam) &&
+      (!filter?.topic || q.topic === filter.topic) &&
+      (!filter?.track || trackOf(q) === filter.track),
   );
 }
 
-export function getBankTopics(exam: ExamBoard): string[] {
-  return Array.from(new Set(getBankQuestions({ exam }).map((q) => q.topic))).sort();
+export function getBankTopics(exam: ExamBoard, track?: BankTrack): string[] {
+  return Array.from(new Set(getBankQuestions({ exam, track }).map((q) => q.topic))).sort();
+}
+
+/** True when a board has Further Maths items, so the bank can show a Core / Further switch. */
+export function hasFurtherTrack(exam: ExamBoard): boolean {
+  return PAST_QUESTION_BANK.some((q) => q.exam === exam && q.track === "further");
 }
 
 export function getBankBoards(): ExamBoard[] {
@@ -45,23 +59,24 @@ export function describeSource(q: PastQuestion): string {
   if (q.source === "official") {
     return `${EXAM_BOARD_LABELS[q.exam]} ${q.year ?? ""}${q.paper ? ` ${q.paper}` : ""}${q.number ? `, Q${q.number}` : ""}`.trim();
   }
-  return `${EXAM_BOARD_LABELS[q.exam]}-style practice`;
+  return `${EXAM_BOARD_LABELS[q.exam]}${q.track === "further" ? " Further Maths" : ""}-style practice`;
 }
 
 const OPTION_IDS = ["a", "b", "c", "d"] as const;
 
-/** Wraps a bank item as a multiple-choice GeneratedProblem for the CBT runner. */
-export function bankQuestionToProblem(q: PastQuestion): GeneratedProblem {
-  const band = EXAM_BOARD_BAND[q.exam];
+function itemToProblem(
+  q: BankItem,
+  meta: { band: ClassBand; track?: BankTrack; topicId: string; tag: string },
+): GeneratedProblem {
   const both = (text: string) => ({ en: text, pcm: text });
   return {
     instanceId: `bank-${q.id}`,
     worldId: "exam-hall",
     hostId: "mr-bello",
-    band,
-    track: band === "sss" ? "core" : undefined,
-    topicId: `bank-${q.exam}`,
-    nerdcTag: describeSource(q),
+    band: meta.band,
+    track: meta.band === "sss" ? (meta.track ?? "core") : undefined,
+    topicId: meta.topicId,
+    nerdcTag: meta.tag,
     topicLabel: both(q.topic),
     prompt: both(q.prompt),
     hint: both(q.steps[0] ?? ""),
@@ -77,23 +92,60 @@ export function bankQuestionToProblem(q: PastQuestion): GeneratedProblem {
   };
 }
 
-/** Bank items that belong in a given full paper (empty for quick mocks). */
-export function getBankProblemsForPaper(paper: ExamPaperId, seed: number, limit: number): GeneratedProblem[] {
-  const boards = PAPER_BOARDS[paper];
-  if (!boards) return [];
-  const pool = PAST_QUESTION_BANK.filter((q) => boards.includes(q.exam));
-  // Deterministic shuffle so a retake shows a different order.
-  const shuffled = [...pool].sort(
-    (a, b) => hashString(`${a.id}:${seed}`) - hashString(`${b.id}:${seed}`),
-  );
-  return shuffled.slice(0, limit).map(bankQuestionToProblem);
+/** Wraps a bank item as a multiple-choice GeneratedProblem for the CBT runner. */
+export function bankQuestionToProblem(q: PastQuestion): GeneratedProblem {
+  return itemToProblem(q, {
+    band: EXAM_BOARD_BAND[q.exam],
+    track: trackOf(q),
+    topicId: `bank-${q.exam}${q.track === "further" ? "-further" : ""}`,
+    tag: describeSource(q),
+  });
 }
 
-function hashString(s: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 16777619);
+/** Wraps a class-practice item for the CBT runner. */
+export function classQuestionToProblem(q: ClassQuestion): GeneratedProblem {
+  return itemToProblem(q, {
+    band: CLASS_LEVEL_META[q.level].band,
+    topicId: `class-${q.level}`,
+    tag: describeClassItem(q),
+  });
+}
+
+function paperPool(paper: ExamPaperId, opts: { band?: ClassBand; focus?: SecondaryFocus }): GeneratedProblem[] {
+  const bank = (boards: readonly ExamBoard[], track: BankTrack) =>
+    PAST_QUESTION_BANK.filter((q) => boards.includes(q.exam) && trackOf(q) === track).map(bankQuestionToProblem);
+  const classItems = (band: ClassBand) => getClassQuestions({ band }).map(classQuestionToProblem);
+  switch (paper) {
+    case "common-entrance":
+      return [...bank(["common-entrance"], "core"), ...classItems("p4_6")];
+    case "bece":
+      return [...bank(["bece"], "core"), ...classItems("jss")];
+    case "waec":
+      return [...bank(["waec", "neco"], "core"), ...classItems("sss")];
+    case "jamb":
+      return [...bank(["jamb"], "core"), ...classItems("sss")];
+    case "waec-further":
+      return bank(["waec", "neco"], "further");
+    case "quick":
+      if (!opts.band) return [];
+      if (opts.band === "sss" && opts.focus === "further") return bank(["waec", "neco"], "further");
+      return classItems(opts.band);
   }
-  return h >>> 0;
+}
+
+/**
+ * Bank and class-practice items for a paper, in a seeded order so a retake
+ * shows different questions. Quick mocks need the learner's band.
+ */
+export function getBankProblemsForPaper(
+  paper: ExamPaperId,
+  seed: number,
+  limit: number,
+  opts: { band?: ClassBand; focus?: SecondaryFocus } = {},
+): GeneratedProblem[] {
+  const pool = paperPool(paper, opts);
+  const shuffled = [...pool].sort(
+    (a, b) => hashString(`${a.instanceId}:${seed}`) - hashString(`${b.instanceId}:${seed}`),
+  );
+  return shuffled.slice(0, limit);
 }
