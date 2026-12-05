@@ -540,7 +540,7 @@ const C10: SyllabusChapter = {
               ...(a + b * m === 1
                 ? []
                 : [
-                    { l: lead(a + b * m, "x"), r: signed(rhs - b * c) },
+                    ...(b * c === 0 ? [] : [{ l: lead(a + b * m, "x"), r: signed(rhs - b * c) }]),
                     { l: "x", r: `${signed(rhs - b * c)} ÷ ${a + b * m < 0 ? `(${signed(a + b * m)})` : a + b * m} = ${signed(x)}`, answer: true },
                   ]),
               ...(a + b * m === 1 ? [{ l: "x", r: signed(x), answer: true }] : []),

@@ -309,17 +309,17 @@ function BoardLadder({ n, base }: { n: number; base: number }) {
 
 /**
  * Working written line under line, the way it goes on the board: every line lined up
- * on its = sign, with a short side note. On a phone the note drops under its line.
+ * on its = sign. Side notes are kept in the data but not shown, so the board stays clean.
  */
 function BoardLines({ rows, note }: { rows: readonly BoardLine[]; note?: string }) {
   const hasTag = rows.some((r) => r.tag);
   return (
     <>
       <div
-        className={`grid items-baseline gap-y-0.5 [&>div>span]:px-1 text-sm sm:text-base font-bold tabular-nums ${
+        className={`grid items-baseline gap-y-0.5 [&>div>span]:px-0.5 sm:[&>div>span]:px-1 text-[13px] sm:text-base font-bold tabular-nums ${
           hasTag
-            ? "grid-cols-[repeat(3,max-content)] sm:grid-cols-[repeat(4,max-content)_minmax(10rem,1fr)]"
-            : "grid-cols-[repeat(3,max-content)] sm:grid-cols-[repeat(3,max-content)_minmax(10rem,1fr)]"
+            ? "grid-cols-[repeat(4,max-content)]"
+            : "grid-cols-[repeat(3,max-content)]"
         }`}
       >
         {rows.map((row, i) => {
@@ -329,11 +329,11 @@ function BoardLines({ rows, note }: { rows: readonly BoardLine[]; note?: string 
             <div key={i} className="contents">
               {hasTag &&
                 (row.tag ? (
-                  <span className="col-span-full sm:col-span-1 pt-1 sm:pt-0 text-xs font-mono text-danfo whitespace-nowrap sm:!pr-3">
+                  <span className="text-[11px] sm:text-xs font-mono text-danfo whitespace-nowrap sm:!pr-3">
                     {row.tag}
                   </span>
                 ) : (
-                  <span className="hidden sm:block" />
+                  <span />
                 ))}
               <span className={`text-right whitespace-nowrap ${rule}`}>
                 {row.l ?? ""}
@@ -342,16 +342,6 @@ function BoardLines({ rows, note }: { rows: readonly BoardLine[]; note?: string 
               <span className={`whitespace-nowrap ${rule} ${row.answer ? "text-danfo" : "text-chalk"}`}>
                 {row.r}
               </span>
-              {row.note ? (
-                <span className="col-span-full w-0 min-w-full sm:col-span-1 sm:w-auto sm:min-w-0 pb-1 sm:pb-0 text-xs font-semibold italic text-chalk/70">
-                  <span aria-hidden="true" className="hidden sm:inline">
-                    ←{" "}
-                  </span>
-                  {row.note}
-                </span>
-              ) : (
-                <span className="hidden sm:block" />
-              )}
             </div>
           );
         })}
