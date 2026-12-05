@@ -36,7 +36,14 @@ export type BoardRow = { c: readonly string[]; line?: boolean; answer?: boolean 
 
 export type BoardWorking =
   /** A ruled table, e.g. the No. | Log | working layout for calculations with log tables. */
-  | { kind: "table"; headers: readonly string[]; rows: readonly BoardRow[]; note?: string }
+  | {
+      kind: "table";
+      headers: readonly string[];
+      rows: readonly BoardRow[];
+      note?: string;
+      /** "place": a column sum (H | T | U), every column alike; default: the last column holds side notes. */
+      layout?: "place";
+    }
   /** Repeated division by the base, remainders down the side, read from the bottom up. */
   | { kind: "ladder"; n: number; base: number };
 

@@ -36,28 +36,26 @@ export const PRIMARY_QUESTIONS: readonly ClassQuestion[] = [
 
   // ================= PRIMARY 2 =================
   ...build("p2", 1, [
+    { t: "Place value", w: "solar-lab", q: "Write 'four hundred and seven' in figures.", o: ["407", "470", "4007", "47"], s: ["4 hundreds, 0 tens, 7 units.", "= 407."] },
+    { t: "Whole numbers 1–300", w: "solar-lab", q: "What is 10 more than 95?", o: ["105", "96", "85", "195"], s: ["95 + 10 = 105."] },
     { t: "Place value", w: "solar-lab", q: "What is the value of the 3 in 352?", o: ["300", "3", "30", "352"], s: ["352 = 3 hundreds, 5 tens, 2 units.", "The 3 stands for 300."] },
-    { t: "Writing numbers", w: "solar-lab", q: "Write 'four hundred and seven' in figures.", o: ["407", "470", "4007", "47"], s: ["4 hundreds, 0 tens, 7 units.", "= 407."] },
-    { t: "Addition with carrying", w: "market", q: "36 + 27 = ?", o: ["63", "53", "513", "62"], s: ["Units: 6 + 7 = 13. Write 3, carry 1.", "Tens: 3 + 2 + 1 = 6.", "Answer: 63."] },
-    { t: "Counting on", w: "solar-lab", q: "What is 10 more than 95?", o: ["105", "96", "85", "195"], s: ["95 + 10 = 105."] },
-    { t: "Ordering numbers", w: "solar-lab", q: "Which number is the smallest: 302, 230, 320 or 203?", o: ["203", "230", "302", "320"], s: ["Compare hundreds: 230 and 203 both have 2 hundreds.", "Compare tens: 203 has 0 tens, so it is smallest."] },
+    { t: "Ordering of numbers", w: "solar-lab", q: "Which number is the smallest: 302, 230, 320 or 203?", o: ["203", "230", "302", "320"], s: ["Compare hundreds: 230 and 203 both have 2 hundreds.", "Compare tens: 203 has 0 tens, so it is smallest."] },
+    { t: "Fractions (halves and quarters)", w: "market", q: "A cake is cut into 4 equal pieces. Bola eats 1 piece. What fraction of the cake did she eat?", o: ["1/4", "1/3", "4/1", "3/4"], s: ["There are 4 equal pieces and she ate 1.", "Fraction = 1/4."] },
   ]),
   ...build("p2", 2, [
-    { t: "Subtraction with borrowing", w: "market", q: "52 − 18 = ?", o: ["34", "46", "44", "36"], s: ["Units: 2 − 8 is not possible, so borrow 1 ten: 12 − 8 = 4.", "Tens: 4 − 1 = 3.", "Answer: 34."] },
+    { t: "Addition of 2- and 3-digit numbers", w: "market", q: "36 + 27 = ?", o: ["63", "53", "513", "62"], s: ["Units: 6 + 7 = 13. Write 3, carry 1.", "Tens: 3 + 2 + 1 = 6.", "Answer: 63."] },
+    { t: "Subtraction of 2- and 3-digit numbers", w: "market", q: "52 − 18 = ?", o: ["34", "46", "44", "36"], s: ["Units: 2 − 8 is not possible, so borrow 1 ten: 12 − 8 = 4.", "Tens: 4 − 1 = 3.", "Answer: 34."] },
     { t: "Multiplication", w: "market", q: "There are 3 baskets with 4 oranges in each. How many oranges are there?", o: ["12", "7", "34", "10"], s: ["3 groups of 4 = 4 + 4 + 4.", "= 12 oranges."] },
     { t: "Multiplication", w: "market", q: "5 × 2 = ?", o: ["10", "7", "52", "3"], s: ["5 × 2 means 5 + 5.", "= 10."] },
-    { t: "Sharing", w: "market", q: "Share 12 sweets equally among 3 children. How many does each child get?", o: ["4", "3", "9", "15"], s: ["12 ÷ 3: give one each in turn until they run out.", "Each child gets 4."] },
-    { t: "Fractions", w: "market", q: "A cake is cut into 4 equal pieces. Bola eats 1 piece. What fraction of the cake did she eat?", o: ["1/4", "1/3", "4/1", "3/4"], s: ["There are 4 equal pieces and she ate 1.", "Fraction = 1/4."] },
   ]),
   ...build("p2", 3, [
-    { t: "Time", w: "motor-park", q: "The short hand is on 3 and the long hand is on 12. What time is it?", o: ["3 o'clock", "12 o'clock", "Half past 3", "Quarter past 12"], s: ["The long hand on 12 means 'o'clock'.", "The short hand shows the hour: 3 o'clock."] },
-    { t: "Days of the week", w: "motor-park", q: "How many days are in a week?", o: ["7", "5", "12", "30"], s: ["Sunday, Monday, Tuesday, Wednesday, Thursday, Friday, Saturday.", "7 days."] },
     { t: "Money", w: "market", q: "A biscuit costs ₦50. You pay with ₦100. How much change do you get?", o: ["₦50", "₦150", "₦100", "₦5"], s: ["Change = money paid − cost.", "₦100 − ₦50 = ₦50."] },
+    { t: "Time", w: "motor-park", q: "How many days are in a week?", o: ["7", "5", "12", "30"], s: ["Sunday, Monday, Tuesday, Wednesday, Thursday, Friday, Saturday.", "7 days."] },
+    { t: "Time", w: "motor-park", q: "The short hand is on 3 and the long hand is on 12. What time is it?", o: ["3 o'clock", "12 o'clock", "Half past 3", "Quarter past 12"], s: ["The long hand on 12 means 'o'clock'.", "The short hand shows the hour: 3 o'clock."] },
     { t: "Weight", w: "market", q: "Which is heavier?", o: ["A bag of rice", "A feather", "A sheet of paper", "A leaf"], s: ["A bag of rice is hard to lift; the others are very light.", "The bag of rice is heaviest."] },
-    { t: "Shapes", w: "tailor", q: "How many corners does a square have?", o: ["4", "3", "0", "5"], s: ["A square has 4 sides and 4 corners."] },
+    { t: "Two-dimensional shapes", w: "tailor", q: "How many corners does a square have?", o: ["4", "3", "0", "5"], s: ["A square has 4 sides and 4 corners."] },
   ]),
 
-  // ================= PRIMARY 3 =================
   ...build("p3", 1, [
     { t: "Place value", w: "solar-lab", q: "What is the place value of 6 in 4,629?", o: ["Hundreds", "Tens", "Thousands", "Units"], s: ["4,629 = 4 thousands, 6 hundreds, 2 tens, 9 units.", "6 is in the hundreds place."] },
     { t: "Rounding", w: "solar-lab", q: "Round 47 to the nearest ten.", o: ["50", "40", "47", "45"], s: ["47 is between 40 and 50.", "The units digit 7 is 5 or more, so round up to 50."] },
@@ -66,6 +64,7 @@ export const PRIMARY_QUESTIONS: readonly ClassQuestion[] = [
     { t: "Writing numbers", w: "solar-lab", q: "Write 6,085 in words.", o: ["Six thousand and eighty-five", "Six thousand, eight hundred and five", "Six hundred and eighty-five", "Sixty thousand and eighty-five"], s: ["6 thousands, 0 hundreds, 8 tens, 5 units.", "Six thousand and eighty-five."] },
   ]),
   ...build("p3", 2, [
+    { t: "Division", w: "market", q: "Share 12 sweets equally among 3 children. How many does each child get?", o: ["4", "3", "9", "15"], s: ["12 ÷ 3: give one each in turn until they run out.", "Each child gets 4."] },
     { t: "Times tables", w: "market", q: "7 × 8 = ?", o: ["56", "54", "48", "63"], s: ["7 × 8 = 8 + 8 + 8 + 8 + 8 + 8 + 8.", "= 56."] },
     { t: "Division", w: "market", q: "63 ÷ 9 = ?", o: ["7", "6", "8", "9"], s: ["Which number times 9 gives 63?", "9 × 7 = 63, so 63 ÷ 9 = 7."] },
     { t: "Multiplication (word problem)", w: "market", q: "A crate holds 6 bottles. How many bottles are in 9 crates?", o: ["54", "15", "45", "63"], s: ["9 crates of 6 bottles = 9 × 6.", "= 54 bottles."] },

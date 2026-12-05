@@ -25,6 +25,7 @@ export function BoardWorkingView({ board }: { board: BoardWorking }) {
 }
 
 function BoardTable({ board }: { board: Extract<BoardWorking, { kind: "table" }> }) {
+  if (board.layout === "place") return <PlaceTable board={board} />;
   return (
     <>
       <table className="w-full border-collapse text-sm tabular-nums">
@@ -68,11 +69,54 @@ function BoardTable({ board }: { board: Extract<BoardWorking, { kind: "table" }>
   );
 }
 
+/** Column addition or subtraction: a sign column, then one column per place value. */
+function PlaceTable({ board }: { board: Extract<BoardWorking, { kind: "table" }> }) {
+  return (
+    <>
+      <table className="border-collapse text-base tabular-nums self-start">
+        <thead>
+          <tr>
+            {board.headers.map((h, i) => (
+              <th
+                key={i}
+                scope="col"
+                className="border-b-2 border-chalk/60 px-3 pb-1 text-center font-display font-extrabold"
+              >
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {board.rows.map((row, r) => (
+            <tr key={r} className={row.answer ? "font-bold" : undefined}>
+              {row.c.map((cell, i) => (
+                <td
+                  key={i}
+                  className={`px-3 py-1 text-center ${i === 0 ? "text-sm text-chalk/80 text-left" : ""} ${
+                    row.line ? "border-t-2 border-t-chalk" : ""
+                  } ${row.answer && i > 0 ? "text-danfo" : ""}`}
+                >
+                  {cell}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {board.note && <p className="text-xs text-chalk/75">{board.note}</p>}
+    </>
+  );
+}
+
 function BoardLadder({ n, base }: { n: number; base: number }) {
   const rows = ladderRows(n, base);
   return (
     <div className="flex items-stretch gap-3">
-      <table className="border-collapse font-mono text-sm tabular-nums" aria-label={`Dividing ${n} by ${base} repeatedly`}>
+      <table
+        className="border-collapse font-mono text-sm tabular-nums"
+        aria-label={`Dividing ${n} by ${base} repeatedly`}
+      >
         <tbody>
           {rows.map((row, i) => {
             const last = i === rows.length - 1;
