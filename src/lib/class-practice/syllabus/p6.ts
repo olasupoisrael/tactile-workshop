@@ -46,6 +46,7 @@ import {
   speedMaker,
   volumeMaker,
 } from "./primary-kit";
+import type { BoardRow } from "@/lib/past-questions/types";
 import type { Maker, Syllabus, SyllabusChapter } from "./types";
 
 const dec = (n: number) => String(Number(n.toFixed(6)));
@@ -840,6 +841,7 @@ const C18: SyllabusChapter = {
     { title: "Changing base ten to base two", makers: [binaryMaker(["toBin"])] },
     { title: "Changing base two to base ten", makers: [binaryMaker(["toDen"])] },
     { title: "Adding and subtracting in base two", makers: [binaryMaker(["add", "sub"])] },
+    { title: "Multiplying in base two", makers: [multiplyBinary] },
   ],
 };
 
@@ -936,6 +938,50 @@ const C23: SyllabusChapter = {
     { title: "Probability", makers: [probabilityMaker] },
   ],
 };
+
+/**
+ * Long multiplication in base two, set out like a base-ten long
+ * multiplication: one shifted row for every 1 in the multiplier, then the
+ * rows added in base two.
+ */
+export function multiplyBinary(rng: Parameters<Maker>[0]): ReturnType<Maker> {
+  const a = rng.int(5, 15);
+  let b = rng.int(3, 7);
+  if (b === 4) b = 5;
+  const p = a * b;
+  const bin = (v: number) => v.toString(2);
+  const width = bin(p).length;
+  const cell = (v: number, shift = 0) => {
+    const t = (bin(v) + "0".repeat(shift)).padStart(width, " ").split("");
+    return t.map((d) => d.trim());
+  };
+  const places = Array.from({ length: width }, (_, i) => String(2 ** (width - 1 - i)));
+  const bits = bin(b).split("").reverse();
+  const partial = bits.map((d, i) => (d === "1" ? i : -1)).filter((i) => i >= 0);
+  const rows: BoardRow[] = [
+    { c: ["", ...cell(a)] },
+    { c: ["×", ...cell(b)] },
+    ...partial.map((sh, k) => ({ c: [k === 0 ? "" : "+", ...cell(a, sh)], line: k === 0 })),
+    { c: ["", ...cell(p)], line: true, answer: true },
+  ];
+  const steps = [
+    `Multiply ${bin(a)}₂ by each digit of ${bin(b)}₂, starting from the right. 1 × ${bin(a)} = ${bin(a)}; 0 × ${bin(a)} = 0.`,
+    ...partial.map((sh) => `The 1 in the ${["first", "second", "third"][sh]} place gives ${bin(a)}${"0".repeat(sh)}${sh ? ` (shifted ${sh} place${sh > 1 ? "s" : ""} left)` : ""}.`),
+    `Add the rows in base two: ${partial.map((sh) => bin(a) + "0".repeat(sh)).join(" + ")} = ${bin(p)}₂.`,
+    `Check in base ten: ${a} × ${b} = ${p}, and ${bin(p)}₂ = ${p}.`,
+  ];
+  return {
+    ...mk(
+      `Work out ${bin(a)}₂ × ${bin(b)}₂, giving your answer in base two.`,
+      `${bin(p)}₂`,
+      [`${bin(p + a)}₂`, `${bin(a + b)}₂`, `${bin(p - a)}₂`].filter((v) => v !== `${bin(p)}₂`),
+      steps,
+      (k) => `${bin(p + k + 1)}₂`,
+      "Multiplying by 10₂ just adds a 0, the same way multiplying by 10 does in base ten.",
+    ),
+    board: { kind: "table", layout: "place", headers: ["", ...places], rows },
+  };
+}
 
 export const P6_SYLLABUS: Syllabus = {
   level: "p6",

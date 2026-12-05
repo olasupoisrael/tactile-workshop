@@ -265,6 +265,50 @@ export const SS2_SINE_COSINE: SyllabusChapter = {
   world: "workshop",
   sections: [
     {
+      title: "Trigonometric ratios from 0° to 360°",
+      makers: [
+        (rng) => {
+          const q = rng.int(2, 4);
+          const exact = rng.next() < 0.6;
+          const alpha = exact ? rng.pick([30, 45, 60]) : rng.int(11, 79);
+          const theta = q === 2 ? 180 - alpha : q === 3 ? 180 + alpha : 360 - alpha;
+          const fn = rng.pick(["sin", "cos", "tan"] as const);
+          const positive = (q === 2 && fn === "sin") || (q === 3 && fn === "tan") || (q === 4 && fn === "cos");
+          const sign = positive ? "" : "−";
+          const flip = positive ? "−" : "";
+          const EXACT: Record<string, Record<number, string>> = {
+            sin: { 30: "1/2", 45: "1/√2", 60: "√3/2" },
+            cos: { 30: "√3/2", 45: "1/√2", 60: "1/2" },
+            tan: { 30: "1/√3", 45: "1", 60: "√3" },
+          };
+          const f = { sin: Math.sin, cos: Math.cos, tan: Math.tan }[fn];
+          const val = exact ? EXACT[fn][alpha] : fixed(f(rad(alpha)), 4);
+          const other = exact
+            ? EXACT[fn === "sin" ? "cos" : fn === "cos" ? "sin" : "tan"][fn === "tan" ? 90 - alpha : alpha]
+            : fixed(Math.abs((fn === "tan" ? (x: number) => 1 / Math.tan(x) : fn === "sin" ? Math.cos : Math.sin)(rad(alpha))), 4);
+          const ans = `${sign}${val}`;
+          const rule =
+            q === 2 ? `θ = 180° − ${alpha}°` : q === 3 ? `θ = 180° + ${alpha}°` : `θ = 360° − ${alpha}°`;
+          return {
+            prompt: exact
+              ? `Find the exact value of ${fn} ${theta}° (leave it in surd or fraction form).`
+              : `Given that ${fn} ${alpha}° = ${val}, find ${fn} ${theta}°.`,
+            options: options(ans, [`${flip}${val}`, `${sign}${other}`, `${flip}${other}`], (k) =>
+              exact
+                ? ["0", "1", "−1", "√3", "−√3", "1/2", "−1/2", "√3/2", "−√3/2", "1/√3", "−1/√3"][k % 11]
+                : `${sign}${fixed(Number(val) + k / 100, 4)}`,
+            ),
+            steps: [
+              `${theta}° is in the ${["", "first", "second", "third", "fourth"][q]} quadrant: ${rule}, so the reference (acute) angle is ${alpha}°.`,
+              `In quadrant ${q} only ${q === 2 ? "sin" : q === 3 ? "tan" : "cos"} is positive (All, Sin, Tan, Cos going round), so ${fn} ${theta}° is ${positive ? "positive" : "negative"}.`,
+              `${fn} ${theta}° = ${sign}${fn} ${alpha}° = ${ans}.`,
+            ],
+            tip: "Find the acute angle to the x-axis, then fix the sign with the quadrant: All, Sin, Tan, Cos.",
+          };
+        },
+      ],
+    },
+    {
       title: "The sine rule",
       makers: [
         (rng) => {
