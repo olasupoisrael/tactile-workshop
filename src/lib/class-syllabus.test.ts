@@ -101,4 +101,11 @@ describe("section-by-section syllabi", () => {
     const chapterTitles = jss3.chapters.map((c) => c.title);
     expect(all.filter((t) => chapterTitles.includes(t))).toEqual(chapterTitles);
   });
+  it("lists Primary 1 topics in the guide's chapter order", () => {
+    const p1 = SYLLABI.find((s) => s.level === "p1")!;
+    expect(p1.chapters).toHaveLength(16);
+    const all = [1, 2, 3].flatMap((t) => getClassTopics("p1", t as 1 | 2 | 3));
+    const chapterTitles = p1.chapters.map((c) => c.title);
+    expect(all.filter((t) => chapterTitles.includes(t))).toEqual(chapterTitles);
+  });
 });
