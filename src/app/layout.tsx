@@ -117,6 +117,12 @@ export default function RootLayout({
         >
           Skip to main content
         </a>
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              'window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__sabiDeferredInstallPrompt=e;});window.addEventListener("appinstalled",function(){window.__sabiAppInstalled=true;window.__sabiDeferredInstallPrompt=null;});',
+          }}
+        />
         <PaletteStyle />
         <MotionPrefRoot>
           <ServiceWorkerRegister />

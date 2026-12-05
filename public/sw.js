@@ -3,40 +3,20 @@
 // caches static Next chunks/fonts/assets with bounded size eviction, and supports
 // clean client-triggered updates.
 
-const CACHE_VERSION = "sabimaths-v28";
-// Filled on demand by the "Download for offline" button; never trimmed or wiped on upgrade.
+const CACHE_VERSION = "sabimaths-v29";
+// Filled on demand if previously cached; never trimmed or wiped on upgrade.
 const OFFLINE_PACK_CACHE = "sabimaths-offline-pack-v1";
 const MAX_RUNTIME_ENTRIES = 240;
 
 const PRECACHE_URLS = [
   "/",
-  "/daily",
-  "/pods",
-  "/parent",
-  "/worksheet",
-  "/guide",
-  "/pupil",
-  "/report",
-  "/diagnostic",
-  "/drill",
-  "/classroom",
-  "/motor-park",
-  "/market",
-  "/football",
-  "/workshop",
-  "/solar-lab",
-  "/tailor",
-  "/clinic",
-  "/exam-hall",
-  "/past-questions",
-  "/help",
-  "/algebra-scale",
   "/offline",
   "/manifest.webmanifest",
   "/icon.svg",
   "/icons/apple-touch-icon.png",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
+  "/icons/icon-maskable-512.png",
 ];
 
 async function trimCache(cacheName, maxEntries) {

@@ -1,14 +1,22 @@
 // src/lib/install-prompt.ts
-// Captures the browser's `beforeinstallprompt` event so SabiMaths can offer a
-// one-tap "Install app" button (Android Chrome / Edge / desktop Chromium).
+// Captures the browser's `beforeinstallprompt` event (including any early event
+// queued before React hydration) so SabiMaths can offer a reliable "Install app"
+// control on Android Chrome, Edge, Samsung Internet, and desktop Chromium.
 "use client";
 
 import { useSyncExternalStore } from "react";
 
-type BeforeInstallPromptEvent = Event & {
+export type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 };
+
+declare global {
+  interface Window {
+    __sabiDeferredInstallPrompt?: BeforeInstallPromptEvent | null;
+    __sabiAppInstalled?: boolean;
+  }
+}
 
 export type InstallState = "unavailable" | "available" | "installed";
 
@@ -25,18 +33,29 @@ export function initInstallPromptCapture(): void {
   if (initialized || typeof window === "undefined") return;
   initialized = true;
 
-  if (window.matchMedia?.("(display-mode: standalone)").matches) {
+  if (
+    window.__sabiAppInstalled ||
+    window.matchMedia?.("(display-mode: standalone)").matches
+  ) {
     installed = true;
+  }
+
+  if (window.__sabiDeferredInstallPrompt && !installed) {
+    deferred = window.__sabiDeferredInstallPrompt;
   }
 
   window.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
-    deferred = event as BeforeInstallPromptEvent;
+    const promptEvt = event as BeforeInstallPromptEvent;
+    deferred = promptEvt;
+    window.__sabiDeferredInstallPrompt = promptEvt;
     emit();
   });
   window.addEventListener("appinstalled", () => {
     installed = true;
     deferred = null;
+    window.__sabiAppInstalled = true;
+    window.__sabiDeferredInstallPrompt = null;
     emit();
   });
 }
@@ -61,11 +80,27 @@ export function useInstallState(): InstallState {
 }
 
 export async function promptInstall(): Promise<boolean> {
-  if (!deferred) return false;
-  const evt = deferred;
+  const evt =
+    deferred ??
+    (typeof window !== "undefined" ? (window.__sabiDeferredInstallPrompt ?? null) : null);
+  if (!evt) return false;
   deferred = null;
+  if (typeof window !== "undefined") {
+    window.__sabiDeferredInstallPrompt = null;
+  }
   emit();
   await evt.prompt();
   const choice = await evt.userChoice;
   return choice.outcome === "accepted";
+}
+
+/** Plain manual install guidance when browser prompt isn't available yet (in-app WebView, iOS Safari, etc.). */
+export function getManualInstallHint(ua: string): string {
+  if (/FBAN|FBAV|Instagram|WhatsApp|Line|MicroMessenger|\bwv\b/i.test(ua)) {
+    return "You are inside an app browser. Tap ⋮ (or Share) and choose Open in Chrome, then tap ⋮ → Add to Home screen → Install.";
+  }
+  if (/iPhone|iPad|iPod/i.test(ua)) {
+    return "In Safari, tap the Share button at the bottom and choose Add to Home Screen.";
+  }
+  return "In Chrome or Samsung Internet, tap the ⋮ menu and choose Add to Home screen → Install app.";
 }

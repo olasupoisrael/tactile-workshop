@@ -14,7 +14,7 @@ import { AccountAuthModal } from "@/components/auth/AccountAuthModal";
 import { AdultGateModal } from "@/components/nav/AdultGateModal";
 import { ProfileSwitcherModal } from "@/components/profiles/ProfileSwitcherModal";
 import { SPRINGS } from "@/config/motion";
-import { promptInstall, useInstallState } from "@/lib/install-prompt";
+import { getManualInstallHint, promptInstall, useInstallState } from "@/lib/install-prompt";
 import {
   UI_LANGUAGES,
   uiLanguageOptionLabel,
@@ -130,6 +130,7 @@ export function SettingsMenu({
   className = "",
 }: SettingsMenuProps): JSX.Element {
   const [open, setOpen] = useState(false);
+  const [showInstallHelp, setShowInstallHelp] = useState(false);
   const [profilesOpen, setProfilesOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
   const [pendingRole, setPendingRole] = useState<UserRole | null>(null);
@@ -218,6 +219,7 @@ export function SettingsMenu({
         data-testid="settings-menu-trigger"
         onClick={(e) => {
           if (!open) {
+            setShowInstallHelp(false);
             setPlacement(computePlacement(e.currentTarget.getBoundingClientRect()));
           }
           setOpen((prev) => !prev);
@@ -546,7 +548,7 @@ export function SettingsMenu({
                     })}
                   </div>
 
-                  {installState === "available" && (
+                  {installState === "available" ? (
                     <button
                       type="button"
                       data-testid="settings-install-btn"
@@ -558,6 +560,35 @@ export function SettingsMenu({
                     >
                       {copy.installApp}
                     </button>
+                  ) : installState === "installed" ? (
+                    <span
+                      data-testid="settings-installed-badge"
+                      className="rounded-xl border border-leaf-lip bg-leaf/15 text-ink px-3 py-1.5 text-center font-display font-extrabold text-xs"
+                    >
+                      App installed on this device
+                    </span>
+                  ) : (
+                    <div className="flex flex-col gap-1.5">
+                      <button
+                        type="button"
+                        aria-expanded={showInstallHelp}
+                        data-testid="settings-install-help-btn"
+                        onClick={() => setShowInstallHelp((prev) => !prev)}
+                        className="min-h-[40px] rounded-xl border border-adire-lip bg-adire text-chalk px-3 py-1.5 font-display font-extrabold text-xs cursor-pointer touch-manipulation hover:bg-ink hover:text-danfo"
+                      >
+                        {copy.installApp}
+                      </button>
+                      {showInstallHelp && (
+                        <p
+                          data-testid="settings-install-hint"
+                          className="rounded-xl border border-adire-lip/40 bg-adire/10 p-2.5 text-[11px] font-bold text-ink leading-snug"
+                        >
+                          {getManualInstallHint(
+                            typeof navigator !== "undefined" ? navigator.userAgent : "",
+                          )}
+                        </p>
+                      )}
+                    </div>
                   )}
                 </div>
 

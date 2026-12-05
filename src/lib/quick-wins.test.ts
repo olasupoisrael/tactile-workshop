@@ -9,6 +9,7 @@ import {
   isDataSaverActive,
   parseDataSaverPreference,
 } from "./data-saver";
+import { getManualInstallHint } from "./install-prompt";
 import { isBetaUiLanguage, uiLanguageOptionLabel } from "./language-prefs";
 import { DEFAULT_PROGRESS_STATE, type ProgressState } from "./progress-storage";
 import { ALL_VOICE_CLIP_FILENAMES } from "./voice-clips";
@@ -71,5 +72,17 @@ describe("copy fixes", () => {
     expect(isBetaUiLanguage("ha")).toBe(true);
     expect(uiLanguageOptionLabel("yo")).toBe("Yorùbá (Beta)");
     expect(uiLanguageOptionLabel("pcm")).toBe("Pidgin");
+  });
+
+  it("provides browser-appropriate manual PWA install guidance", () => {
+    expect(
+      getManualInstallHint("Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36 [FBAN/Messenger]"),
+    ).toContain("Open in Chrome");
+    expect(
+      getManualInstallHint("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1"),
+    ).toContain("Share");
+    expect(
+      getManualInstallHint("Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36"),
+    ).toContain("Add to Home screen");
   });
 });
