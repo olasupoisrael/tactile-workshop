@@ -67,9 +67,19 @@ export function SkillBadges({
 
       <div className="flex flex-col gap-3">
         {worlds.map((w) => (
-          <details key={w.id} className="rounded-xl border border-line bg-surface-soft px-3 py-2">
-            <summary className="cursor-pointer font-display font-extrabold text-sm min-h-[36px] flex items-center">
-              {w.title[lang]}
+          <details key={w.id} className="group rounded-xl border border-line bg-surface-soft px-3 py-2">
+            <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden font-display font-extrabold text-sm min-h-[40px] flex items-center justify-between gap-2">
+              <span className="min-w-0">{w.title[lang]}</span>
+              <span className="flex items-center gap-2 shrink-0 text-xs font-bold text-ink/65">
+                {w.bandTopics[band].filter((t) => {
+                  const b = getMasteryBadge(progress.topicMastery[masteryKey(band, t.id)]);
+                  return b === "sabi" || b === "master";
+                }).length}{" "}
+                of {w.bandTopics[band].length} sabi
+                <svg viewBox="0 0 24 24" className="w-4 h-4 group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M6 9l6 6 6-6" />
+                </svg>
+              </span>
             </summary>
             <ul className="flex flex-col gap-1.5 pt-2">
               {w.bandTopics[band].map((t) => {
