@@ -24,6 +24,7 @@ import {
 } from "@/lib/progress-share";
 import { switchLearnerProfile, useProfilesStore } from "@/lib/profiles-storage";
 import { buildPersonSpec, usePupilPerson } from "@/lib/pupil-storage";
+import { ParentHubTabs } from "@/components/nav/HubTabs";
 import { saveRolePrefs, setUserRole, useRolePrefs } from "@/lib/role-prefs";
 import { useAuthSession } from "@/lib/supabase-auth";
 
@@ -81,6 +82,8 @@ export function ParentHubView() {
         data-testid="parent-hub-view"
         className="mx-auto max-w-4xl px-3 sm:px-6 py-4 sm:py-7 flex flex-col gap-5"
       >
+        <ParentHubTabs active="family" />
+
         {/* Header Banner */}
         <section className="rounded-2xl border-2 border-adire-lip border-b-4 bg-adire text-chalk p-5 flex flex-wrap items-center justify-between gap-4">
           <div>

@@ -9,7 +9,8 @@ import { AvatarBadge } from "@/components/avatar/AvatarBadge";
 import { AccountAuthModal } from "@/components/auth/AccountAuthModal";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { AppShell } from "@/components/nav/AppShell";
-import { MeHubTabs } from "@/components/nav/HubTabs";
+import { MeHubTabs, ParentHubTabs } from "@/components/nav/HubTabs";
+import { useRolePrefs } from "@/lib/role-prefs";
 import { APP_NAME } from "@/config/brand";
 import {
   CLASS_BAND_META,
@@ -64,6 +65,7 @@ function MasteryBar({ pct, label }: { pct: number; label: string }) {
 }
 
 export function ProgressReport() {
+  const rolePrefs = useRolePrefs();
   const progress = useProgress();
   const pupilPerson = usePupilPerson();
   const authSession = useAuthSession();
@@ -100,10 +102,12 @@ export function ProgressReport() {
     window.open(buildWhatsAppUrl(shareText), "_blank", "noopener,noreferrer");
   }
 
+  const isParentView = rolePrefs.role === "parent";
+
   return (
-    <AppShell active="me">
+    <AppShell active={isParentView ? "parent" : "me"}>
       <div className="mx-auto w-full max-w-4xl px-3 sm:px-6 py-4 sm:py-6 flex flex-col gap-5 print:p-0">
-        <MeHubTabs active="report" />
+        {isParentView ? <ParentHubTabs active="report" /> : <MeHubTabs active="report" />}
 
         {/* Report Card */}
         <section
