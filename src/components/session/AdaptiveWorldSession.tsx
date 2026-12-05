@@ -28,6 +28,7 @@ import {
   WORLD_META_MAP,
   checkProblemAnswer,
   generateVariantForProblem,
+  generateWelcomeWarmupSession,
   generateWorldSession,
   type GeneratedProblem,
 } from "@/lib/curriculum";
@@ -356,15 +357,17 @@ export function AdaptiveWorldSession({ worldId }: { worldId: WorldId }) {
     rawTopic && /^[a-z0-9-]{2,40}$/i.test(rawTopic) ? rawTopic : undefined;
   const focusKey = progress.classBand === "sss" ? progress.secondaryFocus : "all";
   const testOut = params.get("testout") === "1";
+  const welcomeWarmup = params.get("welcome") === "1" && !requestedTopic && worldId !== "exam-hall";
   return (
     <WorldSessionRunner
-      key={`${worldId}:${progress.classBand}:${focusKey}:${requestedTopic ?? "all"}`}
+      key={`${worldId}:${progress.classBand}:${focusKey}:${requestedTopic ?? "all"}:${welcomeWarmup ? "welcome" : "std"}`}
       worldId={worldId}
       band={progress.classBand}
       secondaryFocus={progress.secondaryFocus}
       progress={progress}
       requestedTopic={requestedTopic}
       testOut={Boolean(requestedTopic) && testOut}
+      welcomeWarmup={welcomeWarmup}
     />
   );
 }
@@ -376,6 +379,7 @@ function WorldSessionRunner({
   progress,
   requestedTopic,
   testOut = false,
+  welcomeWarmup = false,
 }: {
   worldId: WorldId;
   band: ClassBand;
@@ -383,6 +387,7 @@ function WorldSessionRunner({
   progress: ProgressState;
   requestedTopic?: string;
   testOut?: boolean;
+  welcomeWarmup?: boolean;
 }) {
   const lang = useLanguage();
   const uiLang = useUiLanguage();
@@ -408,17 +413,19 @@ function WorldSessionRunner({
   const [selectedChoiceId, setSelectedChoiceId] = useState<string | null>(null);
   const [roundNumber, setRoundNumber] = useState(0);
   const [queue, setQueue] = useState<QueueItem[]>(() => {
-    const initial = generateWorldSession(worldId, band, {
-      seed:
-        WORLD_BASE_SEED[worldId] +
-        band.length * 97 +
-        secondaryFocus.length * 31 +
-        progress.totalSessions * 3571 +
-        progress.totalSolved * 131,
-      weakTopics: getWeakTopicsForBand(progress, band),
-      secondaryFocus,
-      topicId: requestedTopic,
-    });
+    const initial = welcomeWarmup
+      ? generateWelcomeWarmupSession(band)
+      : generateWorldSession(worldId, band, {
+          seed:
+            WORLD_BASE_SEED[worldId] +
+            band.length * 97 +
+            secondaryFocus.length * 31 +
+            progress.totalSessions * 3571 +
+            progress.totalSolved * 131,
+          weakTopics: getWeakTopicsForBand(progress, band),
+          secondaryFocus,
+          topicId: requestedTopic,
+        });
     return initial.map((problem) => ({ problem, isReview: false }));
   });
 
@@ -598,7 +605,7 @@ function WorldSessionRunner({
         : "wrong";
       const reactionSeed =
         WORLD_BASE_SEED[worldId] + roundNumber * 31 + stepIdx * 13 + nextAttemptSeed;
-      speakCastLine(meta.hostId, reactionKind, uiLang, reactionSeed);
+      speakCastLine(currentProblem.hostId, reactionKind, uiLang, reactionSeed);
     }
 
     if (correct) {
@@ -612,7 +619,7 @@ function WorldSessionRunner({
         setFirstTryWins((prev) => prev + 1);
       }
       recordAttemptOutcome({
-        worldId,
+        worldId: currentProblem.worldId,
         band,
         topicId: currentProblem.topicId,
         solvedFirstTry,
@@ -968,6 +975,16 @@ function WorldSessionRunner({
     );
   }
 
+  const isActiveWarmup = welcomeWarmup && roundNumber === 0;
+  const activeHostId =
+    isActiveWarmup && currentProblem ? currentProblem.hostId : meta.hostId;
+  const activeHostPerson = PEOPLE[activeHostId];
+  const activeAccentToken =
+    WORLD_ACCENT_TOKEN[
+      isActiveWarmup && currentProblem ? currentProblem.worldId : worldId
+    ];
+  const headerWorldTitle = isActiveWarmup ? "Quick Warm-Up" : displayWorldTitle;
+
   return (
     <main
       id="main-content"
@@ -989,14 +1006,14 @@ function WorldSessionRunner({
           >
             <CloseXIcon className="w-4 h-4" />
             <span className="hidden sm:inline truncate max-w-[140px]">
-              {displayWorldTitle}
+              {headerWorldTitle}
             </span>
           </Link>
 
           <div className="flex-1 min-w-0 max-w-xl">
             <SessionProgressBar
               tone="light"
-              contextLabel={`${displayWorldTitle} · ${bandMeta.short}`}
+              contextLabel={`${headerWorldTitle} · ${bandMeta.short}`}
               segments={progressSegments}
               stepIdx={stepIdx}
               sessionDone={sessionDone}
@@ -1033,7 +1050,7 @@ function WorldSessionRunner({
             {sessionDone ? (
               <RoundScorecard
                 worldId={worldId}
-                worldTitle={displayWorldTitle}
+                worldTitle={headerWorldTitle}
                 accentToken={WORLD_ACCENT_TOKEN[worldId]}
                 bandShort={bandMeta.short}
                 hostId={meta.hostId}
@@ -1059,6 +1076,7 @@ function WorldSessionRunner({
                 nextWorldRoute={nextWorldMeta.route}
                 nextReason={nextRec.reason}
                 still={still}
+                isWelcomeWarmup={isActiveWarmup}
                 onPlayFreshRound={triggerNewRound}
               />
             ) : (
@@ -1131,10 +1149,10 @@ function WorldSessionRunner({
                       {/* Host avatar shows from sm up; on phones the name in the bubble is enough. */}
                       <span className="hidden sm:block shrink-0 mt-0.5">
                         <AvatarBadge
-                          who={meta.hostId}
+                          who={activeHostId}
                           size={52}
                           ring="ink"
-                          bg={WORLD_ACCENT_TOKEN[worldId]}
+                          bg={activeAccentToken}
                           mood={hostMood}
                           still={still}
                         />
@@ -1143,7 +1161,7 @@ function WorldSessionRunner({
                       <div className="flex-1 min-w-0 rounded-2xl border-2 border-line bg-surface-soft px-3 py-2.5 sm:px-4 sm:py-3.5 flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1 flex flex-col gap-1">
                           <span className="text-xs font-extrabold text-adire">
-                            {hostPerson.name}
+                            {activeHostPerson.name}
                           </span>
                           <h2
                             ref={promptHeadingRef}
