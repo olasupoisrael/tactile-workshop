@@ -12,6 +12,7 @@ import { JSS3_SYLLABUS } from "./jss3";
 import { P1_SYLLABUS } from "./p1";
 import { P2_SYLLABUS } from "./p2";
 import { P3_SYLLABUS } from "./p3";
+import { P4_SYLLABUS } from "./p4";
 import { SS1_SYLLABUS } from "./ss1";
 import { SS2_SYLLABUS } from "./ss2";
 import { SS3_SYLLABUS } from "./ss3";
@@ -23,6 +24,7 @@ export const SYLLABI: readonly Syllabus[] = [
   P1_SYLLABUS,
   P2_SYLLABUS,
   P3_SYLLABUS,
+  P4_SYLLABUS,
   JSS1_SYLLABUS,
   JSS2_SYLLABUS,
   JSS3_SYLLABUS,
