@@ -43,6 +43,7 @@ export function HomeworkHelperView() {
           </label>
           <textarea
             id="homework-text"
+            name="homework-text"
             data-testid="helper-input"
             value={text}
             onChange={(e) => setText(e.target.value)}

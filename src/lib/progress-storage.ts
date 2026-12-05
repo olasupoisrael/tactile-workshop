@@ -150,6 +150,7 @@ export const DEFAULT_PROGRESS_STATE: ProgressState = {
   topicMastery: {},
   weakTopics: [],
   unlockedStamps: [],
+  streakFreezes: 0,
 };
 
 let cachedRaw: string | null | undefined;

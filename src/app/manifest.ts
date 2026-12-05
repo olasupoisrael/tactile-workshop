@@ -8,12 +8,19 @@ export default function manifest(): MetadataRoute.Manifest {
     name: `${APP_NAME} — Nigerian Maths Adventure & Studio`,
     short_name: APP_SHORT_NAME,
     description: APP_DESCRIPTION,
+    id: "/",
     start_url: "/",
+    scope: "/",
     display: "standalone",
     orientation: "portrait-primary",
     background_color: PALETTE.chalk,
     theme_color: PALETTE.danfo,
     categories: ["education", "games"],
+    shortcuts: [
+      { name: "Daily Challenge", short_name: "Daily", url: "/daily", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+      { name: "Mock Exams", short_name: "Exams", url: "/exam-hall", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+      { name: "Homework Helper", short_name: "Help", url: "/help", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+    ],
     icons: [
       {
         src: "/icons/icon-192.png",

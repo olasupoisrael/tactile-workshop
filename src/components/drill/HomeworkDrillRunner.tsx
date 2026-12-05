@@ -243,6 +243,8 @@ function TeacherHomeworkBuilder({
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <select
+                id="scheme-term"
+                name="scheme-term"
                 aria-label="Term"
                 data-testid="scheme-term"
                 value={schemeTerm}
@@ -256,6 +258,8 @@ function TeacherHomeworkBuilder({
                 ))}
               </select>
               <select
+                id="scheme-week"
+                name="scheme-week"
                 aria-label="Week"
                 data-testid="scheme-week"
                 value={schemeWeek}

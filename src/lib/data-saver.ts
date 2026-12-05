@@ -109,6 +109,7 @@ export const OFFLINE_PACK_ROUTES = [
   "/exam-hall",
   "/past-questions",
   "/help",
+  "/algebra-scale",
   "/offline",
 ] as const;
 

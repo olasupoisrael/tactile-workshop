@@ -822,6 +822,18 @@ export function HomeView() {
             <ArrowRightIcon className="w-4 h-4 text-adire shrink-0" />
           </Link>
           <Link
+            href="/algebra-scale"
+            prefetch={false}
+            data-testid="home-algebra-card"
+            className="min-h-[60px] rounded-2xl border-2 border-line bg-surface p-3.5 flex items-center justify-between gap-3 hover:border-adire-lip"
+          >
+            <div>
+              <p className="font-display font-extrabold text-sm text-ink">Balance to Algebra</p>
+              <p className="text-xs text-ink/65">Solve equations with bags and weights</p>
+            </div>
+            <ArrowRightIcon className="w-4 h-4 text-adire shrink-0" />
+          </Link>
+          <Link
             href="/past-questions"
             prefetch={false}
             data-testid="home-bank-card"

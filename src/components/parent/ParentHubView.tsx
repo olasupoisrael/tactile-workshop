@@ -19,7 +19,6 @@ import {
 } from "@/lib/progress-storage";
 import {
   buildProgressSummary,
-  buildShareText,
   buildWhatsAppUrl,
   buildParentWeeklyText,
 } from "@/lib/progress-share";

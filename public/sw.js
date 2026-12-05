@@ -29,6 +29,7 @@ const PRECACHE_URLS = [
   "/exam-hall",
   "/past-questions",
   "/help",
+  "/algebra-scale",
   "/offline",
   "/manifest.webmanifest",
   "/icon.svg",

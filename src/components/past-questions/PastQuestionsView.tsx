@@ -91,6 +91,8 @@ export function PastQuestionsView() {
         <label className="flex flex-col gap-1 text-xs font-display font-extrabold text-ink/75">
           Topic
           <select
+            id="pq-topic"
+            name="pq-topic"
             value={topic}
             data-testid="pq-topic"
             onChange={(e) => reset(exam, e.target.value)}
