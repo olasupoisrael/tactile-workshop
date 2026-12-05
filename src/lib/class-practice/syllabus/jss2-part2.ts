@@ -557,7 +557,7 @@ export const J2C18: SyllabusChapter = {
               .filter((p) => p !== end && p !== name)
               .slice(0, 3),
             [
-              `${name} is ${b}° from north. ${cw ? "Add" : "Subtract"} ${turn}°: ${brg(b + (cw ? turn : -turn))}.`,
+              `${name.charAt(0).toUpperCase()}${name.slice(1)} is ${b}° from north. ${cw ? "Add" : "Subtract"} ${turn}°: ${brg(b + (cw ? turn : -turn))}.`,
               `That is ${end}.`,
             ],
             (k) => POINTS[k % 8][0],
@@ -574,7 +574,10 @@ export const J2C18: SyllabusChapter = {
             `What is the three-figure bearing of ${name}?`,
             brg(b),
             [String(b) + "°", brg(360 - b), brg(b + 90)],
-            ["Bearings are measured clockwise from north and written with three figures.", `${name} = ${brg(b)}.`],
+            [
+              "Bearings are measured clockwise from north and written with three figures.",
+              `${name.charAt(0).toUpperCase()}${name.slice(1)} = ${brg(b)}.`,
+            ],
             (k) => brg(b + 10 * k),
           );
         },
