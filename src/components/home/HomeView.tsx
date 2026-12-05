@@ -1087,55 +1087,55 @@ export function HomeView() {
                     ))}
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-line">
+                  <div className="flex flex-col gap-2 pt-2 border-t border-line">
                     {onboardRole === "learner" ? (
-                      <div className="flex flex-wrap items-center gap-1">
-                        <button
-                          type="button"
-                          data-testid="onboard-adult-btn"
+                      <>
+                        <div className="grid grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            data-testid="onboard-have-account-btn"
+                            onClick={() => {
+                              setAuthDefaultTab("signin");
+                              setAuthModalOpen(true);
+                            }}
+                            className="min-h-[44px] rounded-xl border-2 border-adire-lip bg-adire/10 px-3 py-2 font-display font-extrabold text-xs text-adire cursor-pointer hover:bg-adire hover:text-chalk"
+                          >
+                            I Have an Account
+                          </button>
+                          <button
+                            type="button"
+                            data-testid="onboard-adult-btn"
+                            onClick={() => {
+                              setOnboardRole("parent");
+                              setOnboardStep(1);
+                            }}
+                            className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 font-display font-extrabold text-xs text-ink cursor-pointer hover:bg-danfo/20 hover:border-danfo-lip"
+                          >
+                            Parent or Teacher
+                          </button>
+                        </div>
+                        <Link
+                          href="/diagnostic"
                           onClick={() => {
-                            setOnboardRole("parent");
-                            setOnboardStep(1);
+                            try {
+                              window.localStorage.setItem(ONBOARDED_KEY, "1");
+                            } catch {}
+                            setShowOnboarding(false);
                           }}
-                          className="min-h-[40px] rounded-xl px-2.5 py-1 font-display font-bold text-xs text-ink/70 cursor-pointer hover:text-ink"
+                          className="min-h-[38px] text-xs font-display font-extrabold text-adire inline-flex items-center justify-center gap-1 hover:underline"
                         >
-                          I&apos;m a parent or teacher
-                        </button>
-                        <button
-                          type="button"
-                          data-testid="onboard-have-account-btn"
-                          onClick={() => {
-                            setAuthDefaultTab("signin");
-                            setAuthModalOpen(true);
-                          }}
-                          className="min-h-[40px] rounded-xl px-2.5 py-1 font-display font-bold text-xs text-ink/70 cursor-pointer hover:text-ink"
-                        >
-                          I have an account
-                        </button>
-                      </div>
+                          <span>Not sure your class? Take 3-min check</span>
+                          <ArrowRightIcon className="w-3.5 h-3.5" />
+                        </Link>
+                      </>
                     ) : (
                       <button
                         type="button"
                         onClick={() => setOnboardStep(1)}
-                        className="min-h-[40px] rounded-xl px-2.5 py-1 font-display font-bold text-xs text-ink/70 cursor-pointer hover:text-ink"
+                        className="self-start min-h-[40px] rounded-xl px-2.5 py-1 font-display font-bold text-xs text-ink/70 cursor-pointer hover:text-ink"
                       >
                         &larr; Back
                       </button>
-                    )}
-                    {onboardRole === "learner" && (
-                      <Link
-                        href="/diagnostic"
-                        onClick={() => {
-                          try {
-                            window.localStorage.setItem(ONBOARDED_KEY, "1");
-                          } catch {}
-                          setShowOnboarding(false);
-                        }}
-                        className="min-h-[40px] text-xs font-display font-extrabold text-adire inline-flex items-center gap-1 hover:underline"
-                      >
-                        <span>Not sure? Take 3-min check</span>
-                        <ArrowRightIcon className="w-3.5 h-3.5" />
-                      </Link>
                     )}
                   </div>
                 </div>
