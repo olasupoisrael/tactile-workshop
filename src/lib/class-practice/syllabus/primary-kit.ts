@@ -568,7 +568,7 @@ export const repeatedAdd =
 
 /** Long multiplication: digits of a × digits of b. */
 export const longMultiply =
-  (aDigits: number, bDigits: number, opts: { maxB?: number; story?: boolean } = {}): Maker =>
+  (aDigits: number, bDigits: number, opts: { maxB?: number; story?: boolean | "always" } = {}): Maker =>
   (rng) => {
     const a = rng.int(10 ** (aDigits - 1), 10 ** aDigits - 1);
     const b = opts.maxB ? rng.int(2, opts.maxB) : rng.int(Math.max(2, 10 ** (bDigits - 1)), 10 ** bDigits - 1);
@@ -581,7 +581,7 @@ export const longMultiply =
             ...bs.map((d, i) => `${c(a)} × ${d}${"0".repeat(i)} = ${c(a * d * 10 ** i)}.`),
             `Add the rows: ${bs.map((d, i) => c(a * d * 10 ** i)).join(" + ")} = ${c(p)}.`,
           ];
-    const ctx = opts.story !== false && rng.next() < 0.35;
+    const ctx = opts.story === "always" || (opts.story !== false && rng.next() < 0.35);
     const prompt = ctx
       ? rng.pick([
           `One crate holds ${c(a)} eggs. How many eggs are in ${b} crates?`,
@@ -603,14 +603,14 @@ export const longMultiply =
 
 /** Division with or without remainder. */
 export const divide =
-  (aMax: number, bMax: number, remainder: boolean | "any", story = true): Maker =>
+  (aMax: number, bMax: number, remainder: boolean | "any", story: boolean | "always" = true): Maker =>
   (rng) => {
     const b = rng.int(2, bMax);
     let q = rng.int(2, Math.max(2, Math.floor(aMax / b)));
     const r = remainder === true ? rng.int(1, b - 1) : remainder === false ? 0 : rng.int(0, b - 1);
     if (q * b + r > aMax) q = Math.max(1, Math.floor((aMax - r) / b));
     const a = q * b + r;
-    const ctx = story && rng.next() < 0.45;
+    const ctx = story === "always" || (story && rng.next() < 0.45);
     const who = rng.pick(PEOPLE);
     const ans = r ? `${c(q)} remainder ${r}` : c(q);
     const prompt = ctx
@@ -810,6 +810,7 @@ export const addSubFractions =
     if (!plus && A * d2 < B * d1) {
       [A, B, d1, d2, n1, n2, w1, w2] = [B, A, d2, d1, n2, n1, w2, w1];
     }
+    if (!plus && A * d2 === B * d1) return addSubFractions(like, mixed, maxD, which)(rng);
     const L = (d1 * d2) / gcd(d1, d2);
     const num = plus ? (A * L) / d1 + (B * L) / d2 : (A * L) / d1 - (B * L) / d2;
     const show = (w: number, n: number, d: number) => (w ? `${w} ${n}/${d}` : `${n}/${d}`);
@@ -907,8 +908,10 @@ export const mulDivFractions =
   (rng) => {
     const d1 = rng.int(2, 9);
     const d2 = rng.int(2, 9);
-    const n1 = rng.int(1, d1 + 3);
-    const n2 = rng.int(1, d2 + 3);
+    let n1 = rng.int(1, d1 + 3);
+    let n2 = rng.int(1, d2 + 3);
+    if (n1 === d1) n1 = d1 + 1;
+    if (n2 === d2) n2 = d2 === 2 ? 1 : d2 - 1;
     const [p, q] = div ? [n1 * d2, d1 * n2] : [n1 * n2, d1 * d2];
     const ans = frac(p, q);
     return mk(
@@ -918,7 +921,10 @@ export const mulDivFractions =
         (v) => v !== ans,
       ),
       div
-        ? [`Turn the second fraction upside down and multiply: ${n1}/${d1} × ${d2}/${n2}.`, `= ${p}/${q} = ${ans}.`]
+        ? [
+            `Turn the second fraction upside down and multiply: ${n1}/${d1} × ${d2}/${n2}.`,
+            `= ${p}/${q}${`${p}/${q}` === ans ? "" : ` = ${ans}`}.`,
+          ]
         : [`Multiply tops and bottoms: (${n1} × ${n2})/(${d1} × ${d2}) = ${p}/${q}.`, `= ${ans}.`],
       (k) => frac(p + k, q),
       div ? "Keep, change, flip: keep the first, change ÷ to ×, flip the second." : undefined,
@@ -1024,7 +1030,10 @@ export const convertFDP =
         `Write ${dec(D)} as a fraction in its lowest terms.`,
         `${n}/${d}`,
         [`${Math.round(D * 100)}/10`, `${n}/${d + 1}`, `${d}/${n}`],
-        [`${dec(D)} = ${Math.round(D * 1000)}/1000.`, `Reduce: ${n}/${d}.`],
+        [
+          `${dec(D)} = ${Math.round(D * 10 ** dpOf(D))}/${c(10 ** dpOf(D))}.`,
+          ...(Math.round(D * 10 ** dpOf(D)) === n ? [] : [`Reduce: ${n}/${d}.`]),
+        ],
         (k) => `${n}/${d + k}`,
       );
     if (kind === "f2p" || kind === "d2p") {
@@ -1100,8 +1109,9 @@ export const estimate =
   (op: "+" | "−" | "×"): Maker =>
   (rng) => {
     const a = rng.int(op === "×" ? 11 : 110, op === "×" ? 99 : 999);
-    const b = rng.int(op === "×" ? 11 : 110, op === "×" ? 99 : Math.max(111, a - 1));
     const p = op === "×" ? 10 : 100;
+    let b = rng.int(op === "×" ? 11 : 110, op === "×" ? 99 : Math.max(111, a - 1));
+    if (op === "−" && roundTo(a, p) - roundTo(b, p) < p) b = Math.max(110, a - rng.int(2, 6) * p + rng.int(-30, 30));
     const ra = roundTo(a, p);
     const rb = roundTo(b, p);
     const est = op === "+" ? ra + rb : op === "−" ? ra - rb : ra * rb;
@@ -2000,9 +2010,458 @@ export const probabilityMaker: Maker = (rng) => {
     [`${f}/${t - f || 1}`, frac(t - f, t), `${f}/${t + 1}`].filter((v) => v !== ans),
     [
       `Total balls: ${r} + ${b}${g ? ` + ${g}` : ""} = ${t}.`,
-      `${col} balls: ${f}. Probability = ${f}/${t}${ans !== `${f}/${t}` ? ` = ${ans}` : ""}.`,
+      `${col[0].toUpperCase()}${col.slice(1)} balls: ${f}. Probability = ${f}/${t}${ans !== `${f}/${t}` ? ` = ${ans}` : ""}.`,
     ],
     (k) => `${f}/${t + k + 1}`,
     "Probability = number of ways it can happen ÷ total number of outcomes.",
+  );
+};
+
+// ---------------- Upper primary: ratio, algebra, measures, angles, bases ----------------
+
+/** Ratio: simplify, write as a fraction, or share a quantity. */
+export const ratioMaker =
+  (kinds: readonly ("simplify" | "fraction" | "share")[]): Maker =>
+  (rng) => {
+    const kind = rng.pick(kinds);
+    const a = rng.int(1, 7);
+    let b = rng.int(1, 9);
+    while (gcd(a, b) !== 1 || a === b) b = rng.int(1, 9);
+    if (kind === "simplify") {
+      const k = rng.int(2, 9);
+      return mk(
+        `Write the ratio ${a * k} : ${b * k} in its simplest form.`,
+        `${a} : ${b}`,
+        [`${b} : ${a}`, `${a * k} : ${b}`, `${a + 1} : ${b}`],
+        [`Divide both parts by their H.C.F., ${k}.`, `${a * k} ÷ ${k} = ${a}; ${b * k} ÷ ${k} = ${b}: ${a} : ${b}.`],
+        (x) => `${a} : ${b + x}`,
+      );
+    }
+    if (kind === "fraction") {
+      const boys = a;
+      const girls = b;
+      return mk(
+        `In a class the ratio of boys to girls is ${boys} : ${girls}. What fraction of the class are boys?`,
+        `${boys}/${boys + girls}`,
+        [`${boys}/${girls}`, `${girls}/${boys + girls}`, `${girls}/${boys}`],
+        [
+          `Total parts = ${boys} + ${girls} = ${boys + girls}.`,
+          `Boys = ${boys} of the ${boys + girls} parts = ${boys}/${boys + girls}.`,
+        ],
+        (x) => `${boys}/${boys + girls + x}`,
+        "A ratio compares part with part; a fraction compares part with the whole.",
+      );
+    }
+    const k = rng.int(2, 12);
+    const total = (a + b) * k;
+    const [n1, n2] = rng.shuffle(PEOPLE).slice(0, 2);
+    const first = rng.next() < 0.5;
+    const ans = (first ? a : b) * k;
+    return mk(
+      `${n1} and ${n2} share ${naira(total * 10)} in the ratio ${a} : ${b}. How much does ${first ? n1 : n2} get?`,
+      naira(ans * 10),
+      [naira((first ? b : a) * k * 10), naira(total * 5), naira(ans * 10 + 10 * k)].filter(
+        (v) => v !== naira(ans * 10),
+      ),
+      [
+        `Total parts = ${a} + ${b} = ${a + b}.`,
+        `One part = ${naira(total * 10)} ÷ ${a + b} = ${naira(k * 10)}.`,
+        `${first ? n1 : n2} gets ${pl(first ? a : b, "parts", "part")}: ${first ? a : b} × ${naira(k * 10)} = ${naira(ans * 10)}.`,
+      ],
+      (x) => naira(ans * 10 + x * 10),
+    );
+  };
+
+/** One number as a percentage of another, or a percentage of a quantity. */
+export const percentOf =
+  (kinds: readonly ("of" | "as" | "change")[]): Maker =>
+  (rng) => {
+    const kind = rng.pick(kinds);
+    if (kind === "of") {
+      const p = rng.pick([5, 10, 15, 20, 25, 30, 40, 50, 75]);
+      const q = rng.int(2, 40) * 100;
+      const r = (p * q) / 100;
+      return mk(
+        `Find ${p}% of ${naira(q)}.`,
+        naira(r),
+        [naira(r * 10), naira(q - r), naira(p)],
+        [`${p}% of ${naira(q)} = ${p}/100 × ${c(q)}.`, `= ${naira(r)}.`],
+        (k) => naira(r + k * 10),
+      );
+    }
+    if (kind === "as") {
+      const whole = rng.pick([20, 25, 40, 50, 80, 200]);
+      const part =
+        rng.int(1, whole / 5) * 5 > whole ? whole / 2 : Math.max(1, Math.round((rng.int(1, 19) * whole) / 20));
+      const p = Math.round((part / whole) * 1000) / 10;
+      return mk(
+        `Ada scored ${part} out of ${whole}. Express her score as a percentage.`,
+        `${p}%`,
+        [`${part}%`, `${Math.round((whole / part) * 10) / 10}%`, `${p + 5}%`].filter((v) => v !== `${p}%`),
+        [`Percentage = ${part}/${whole} × 100%.`, `= ${p}%.`],
+        (k) => `${p + k}%`,
+      );
+    }
+    const old = rng.int(2, 50) * 100;
+    const p = rng.pick([5, 10, 20, 25, 50]);
+    const up = rng.next() < 0.5;
+    const nw = up ? old + (old * p) / 100 : old - (old * p) / 100;
+    return mk(
+      `The price of a bag of rice ${up ? "goes up" : "comes down"} by ${p}% from ${naira(old)}. What is the new price?`,
+      naira(nw),
+      [naira((old * p) / 100), naira(up ? old - (old * p) / 100 : old + (old * p) / 100), naira(old + p)],
+      [
+        `${p}% of ${naira(old)} = ${naira((old * p) / 100)}.`,
+        `New price = ${naira(old)} ${up ? "+" : "−"} ${naira((old * p) / 100)} = ${naira(nw)}.`,
+      ],
+      (k) => naira(nw + k * 50),
+    );
+  };
+
+/** Simple equations solved by the balance method. */
+export const balanceEquation =
+  (twoStep: boolean): Maker =>
+  (rng) => {
+    const x = rng.int(2, 15);
+    const a = twoStep ? rng.int(2, 9) : 1;
+    const b = rng.int(1, 20);
+    const minus = rng.next() < 0.3;
+    const r = minus ? a * x - b : a * x + b;
+    const lhs = `${a === 1 ? "" : a}x ${minus ? "−" : "+"} ${b}`;
+    const steps = [
+      `${minus ? "Add" : "Subtract"} ${b} on both sides: ${a === 1 ? "" : a}x = ${r} ${minus ? "+" : "−"} ${b} = ${a * x}.`,
+      ...(a > 1 ? [`Divide both sides by ${a}: x = ${a * x} ÷ ${a} = ${x}.`] : []),
+    ];
+    return mk(
+      `Solve: ${lhs} = ${r}`,
+      `x = ${x}`,
+      [`x = ${minus ? r - b : r + b}`, `x = ${x + 1}`, `x = ${a > 1 ? Number(((r + b) / a).toFixed(1)) : r}`].filter(
+        (v) => v !== `x = ${x}`,
+      ),
+      steps,
+      (k) => `x = ${x + k + 1}`,
+      "Whatever you do to one side of the balance, do the same to the other side.",
+    );
+  };
+
+/** Word problem leading to a simple equation. */
+export const equationStory: Maker = (rng) => {
+  const x = rng.int(3, 30);
+  const k = rng.int(2, 5);
+  const add = rng.int(2, 20);
+  return mk(
+    `I think of a number, multiply it by ${k} and add ${add}. The answer is ${k * x + add}. What is the number?`,
+    String(x),
+    [String(k * x + add - add * k), String(x + add), String((k * x + add) / k)].filter((v) => v !== String(x)),
+    [`Let the number be x: ${k}x + ${add} = ${k * x + add}.`, `${k}x = ${k * x}, so x = ${x}.`],
+    (j) => String(x + j + 1),
+  );
+};
+
+/** Volume of cubes and cuboids. */
+export const volumeMaker =
+  (kinds: readonly ("cubes" | "cuboid" | "cube" | "litres")[]): Maker =>
+  (rng) => {
+    const kind = rng.pick(kinds);
+    const l = rng.int(2, 12);
+    const b = rng.int(2, 10);
+    const h = rng.int(2, 8);
+    if (kind === "cubes")
+      return mk(
+        `A box is filled with 1 cm cubes: ${l} cubes long, ${b} cubes wide and ${h} cubes high. How many cubes fill it?`,
+        String(l * b * h),
+        [String(l + b + h), String(l * b), String(2 * (l * b + b * h + l * h))],
+        [`One layer has ${l} × ${b} = ${l * b} cubes.`, `${h} layers: ${l * b} × ${h} = ${l * b * h} cubes.`],
+        (k) => String(l * b * h + k),
+      );
+    if (kind === "cube")
+      return mk(
+        `Find the volume of a cube of side ${l} cm.`,
+        `${c(l ** 3)} cm³`,
+        [`${l * l} cm³`, `${3 * l} cm³`, `${6 * l * l} cm³`],
+        [`V = side × side × side.`, `= ${l} × ${l} × ${l} = ${c(l ** 3)} cm³.`],
+        (k) => `${c(l ** 3 + k)} cm³`,
+      );
+    if (kind === "litres") {
+      const L = rng.int(1, 9);
+      return mk(
+        `A tank holds ${c(L * 1000)} cm³ of water. How many litres is that?`,
+        `${L} litres`,
+        [`${L * 10} litres`, `${L * 100} litres`, `${c(L * 1000)} litres`],
+        [`1 litre = 1,000 cm³.`, `${c(L * 1000)} ÷ 1,000 = ${L} litres.`],
+        (k) => `${L + k} litres`,
+      );
+    }
+    return mk(
+      `Find the volume of a cuboid ${l} cm long, ${b} cm wide and ${h} cm high.`,
+      `${c(l * b * h)} cm³`,
+      [`${l + b + h} cm³`, `${l * b} cm³`, `${2 * (l * b + b * h + l * h)} cm³`],
+      [`V = length × width × height.`, `= ${l} × ${b} × ${h} = ${c(l * b * h)} cm³.`],
+      (k) => `${c(l * b * h + k)} cm³`,
+    );
+  };
+
+/** Speed, distance and time. */
+export const speedMaker: Maker = (rng) => {
+  const s = rng.int(4, 18) * 5;
+  const t = rng.int(2, 6);
+  const d = s * t;
+  const kind = rng.int(0, 2);
+  if (kind === 0)
+    return mk(
+      `A bus travels ${d} km in ${t} hours. Find its average speed.`,
+      `${s} km/h`,
+      [`${d * t} km/h`, `${d + t} km/h`, `${s + 5} km/h`],
+      [`Speed = distance ÷ time.`, `= ${d} ÷ ${t} = ${s} km/h.`],
+      (k) => `${s + k * 5} km/h`,
+      "Speed = Distance ÷ Time (cover the one you want in the D/S×T triangle).",
+    );
+  if (kind === 1)
+    return mk(
+      `A car moves at ${s} km/h for ${t} hours. How far does it go?`,
+      `${d} km`,
+      [`${s + t} km`, `${Math.round(s / t)} km`, `${d + s} km`],
+      [`Distance = speed × time.`, `= ${s} × ${t} = ${d} km.`],
+      (k) => `${d + k * 5} km`,
+    );
+  return mk(
+    `How long does a lorry take to travel ${d} km at ${s} km/h?`,
+    pl(t, "hours"),
+    [pl(t + 1, "hours"), pl(d * s > 999 ? t * 2 : d * s, "hours"), pl(Math.max(1, t - 1), "hours")],
+    [`Time = distance ÷ speed.`, `= ${d} ÷ ${s} = ${t} hours.`],
+    (k) => pl(t + k + 1, "hours"),
+  );
+};
+
+/** Temperature: reading and converting °C ↔ °F. */
+export const temperatureMaker: Maker = (rng) => {
+  const kind = rng.int(0, 2);
+  const C = rng.pick([0, 5, 10, 15, 20, 25, 30, 35, 40, 100]);
+  const F = (C * 9) / 5 + 32;
+  if (kind === 0)
+    return mk(
+      `Change ${C}°C to degrees Fahrenheit.`,
+      `${F}°F`,
+      [`${(C * 9) / 5}°F`, `${C + 32}°F`, `${Math.round(((C - 32) * 5) / 9)}°F`],
+      [`°F = (9/5 × °C) + 32.`, `= 9/5 × ${C} + 32 = ${(C * 9) / 5} + 32 = ${F}°F.`],
+      (k) => `${F + k}°F`,
+      "°F = 9/5 °C + 32; °C = 5/9 (°F − 32).",
+    );
+  if (kind === 1)
+    return mk(
+      `Change ${F}°F to degrees Celsius.`,
+      `${C}°C`,
+      [`${F - 32}°C`, `${Math.round((F * 5) / 9)}°C`, `${C + 32}°C`].filter((v) => v !== `${C}°C`),
+      [`°C = 5/9 × (°F − 32).`, `= 5/9 × (${F} − 32) = 5/9 × ${F - 32} = ${C}°C.`],
+      (k) => `${C + k}°C`,
+    );
+  const a = rng.int(18, 34);
+  const b = rng.int(5, 17);
+  return mk(
+    `At noon Kano was ${a}°C. At night it was ${b}°C. By how many degrees did it fall?`,
+    `${a - b}°C`,
+    [`${a + b}°C`, `${a - b + 1}°C`, `${b}°C`],
+    [`Fall = ${a} − ${b} = ${a - b}°C.`],
+    (k) => `${a - b + k + 2}°C`,
+  );
+};
+
+/** Angles: complements, supplements, angles on a line, round a point, in a triangle. */
+export const angleMaker =
+  (kinds: readonly ("comp" | "supp" | "line" | "point" | "triangle" | "quad" | "type")[]): Maker =>
+  (rng) => {
+    const kind = rng.pick(kinds);
+    if (kind === "type") {
+      const a = rng.pick([35, 60, 90, 120, 150, 180, 210, 300]);
+      const t =
+        a < 90 ? "Acute" : a === 90 ? "Right angle" : a < 180 ? "Obtuse" : a === 180 ? "Straight angle" : "Reflex";
+      return mk(
+        `What type of angle is ${a}°?`,
+        t,
+        ["Acute", "Right angle", "Obtuse", "Straight angle", "Reflex"].filter((x) => x !== t).slice(0, 3),
+        [
+          `Acute < 90° = right < obtuse < 180° = straight < reflex < 360°.`,
+          `${a}° is ${t === "Right angle" || t === "Straight angle" ? "a " : ""}${t.toLowerCase()}.`,
+        ],
+        () => "Round",
+      );
+    }
+    if (kind === "comp" || kind === "supp") {
+      const tot = kind === "comp" ? 90 : 180;
+      const a = rng.int(10, tot - 10);
+      return mk(
+        `Find the ${kind === "comp" ? "complement" : "supplement"} of ${a}°.`,
+        `${tot - a}°`,
+        [
+          `${(kind === "comp" ? 180 : 90) - a > 0 ? (kind === "comp" ? 180 : 90) - a : 360 - a}°`,
+          `${a}°`,
+          `${360 - a}°`,
+        ],
+        [
+          `${kind === "comp" ? "Complementary angles add up to 90°" : "Supplementary angles add up to 180°"}.`,
+          `${tot}° − ${a}° = ${tot - a}°.`,
+        ],
+        (k) => `${tot - a + k}°`,
+      );
+    }
+    if (kind === "line" || kind === "point") {
+      const tot = kind === "line" ? 180 : 360;
+      const a = rng.int(20, kind === "line" ? 80 : 150);
+      const b = rng.int(20, kind === "line" ? 80 : 150);
+      const x = tot - a - b;
+      return mk(
+        `Angles ${a}°, ${b}° and x lie ${kind === "line" ? "together on a straight line" : "round a point"}. Find x.`,
+        `${x}°`,
+        [
+          `${(kind === "line" ? 360 : 180) - a - b > 0 ? (kind === "line" ? 360 : 180) - a - b : x + 10}°`,
+          `${a + b}°`,
+          `${x + 10}°`,
+        ],
+        [
+          `Angles ${kind === "line" ? "on a straight line add up to 180°" : "round a point add up to 360°"}.`,
+          `x = ${tot} − ${a} − ${b} = ${x}°.`,
+        ],
+        (k) => `${x + k}°`,
+      );
+    }
+    const tot = kind === "triangle" ? 180 : 360;
+    const n = kind === "triangle" ? 2 : 3;
+    const xs = Array.from({ length: n }, () => rng.int(40, kind === "triangle" ? 70 : 110));
+    const x = tot - xs.reduce((p, q) => p + q, 0);
+    return mk(
+      `${kind === "triangle" ? "A triangle" : "A quadrilateral"} has angles ${xs.map((v) => `${v}°`).join(", ")} and x. Find x.`,
+      `${x}°`,
+      [
+        `${(kind === "triangle" ? 360 : 180) - xs.reduce((p, q) => p + q, 0) > 0 ? (kind === "triangle" ? 360 : 180) - xs.reduce((p, q) => p + q, 0) : x + 20}°`,
+        `${xs.reduce((p, q) => p + q, 0)}°`,
+        `${x + 10}°`,
+      ],
+      [
+        `The angles of ${kind === "triangle" ? "a triangle add up to 180°" : "a quadrilateral add up to 360°"}.`,
+        `x = ${tot} − ${xs.join(" − ")} = ${x}°.`,
+      ],
+      (k) => `${x + k}°`,
+    );
+  };
+
+/** Base two ↔ base ten, with the division ladder. */
+/** Column-by-column working for binary addition or subtraction, units first. */
+function binaryColumns(a: number, b: number, add: boolean): string[] {
+  const A = a.toString(2).split("").reverse().map(Number);
+  const B = b.toString(2).split("").reverse().map(Number);
+  const out: string[] = [];
+  let carry = 0;
+  for (let i = 0; i < A.length || (add && (i < B.length || carry)); i++) {
+    const x = A[i] ?? 0;
+    const y = B[i] ?? 0;
+    const col = `Column ${i + 1}`;
+    if (add) {
+      const s = x + y + carry;
+      out.push(
+        `${col}: ${x} + ${y}${carry ? " + 1 carried" : ""} = ${s.toString(2)}₂${s >= 2 ? `, write ${s % 2}, carry 1` : ""}.`,
+      );
+      carry = s >= 2 ? 1 : 0;
+    } else {
+      const need = x - carry < y;
+      const r = x - carry + (need ? 2 : 0) - y;
+      out.push(
+        `${col}: ${x}${carry ? " − 1 (lent)" : ""}${need ? " + 2 (borrowed, since 10₂ = 2)" : ""} − ${y} = ${r}.`,
+      );
+      carry = need ? 1 : 0;
+    }
+  }
+  return out;
+}
+
+export const binaryMaker =
+  (kinds: readonly ("toBin" | "toDen" | "add" | "sub")[]): Maker =>
+  (rng) => {
+    const kind = rng.pick(kinds);
+    const n = rng.int(5, 40);
+    const bin = (v: number) => `${v.toString(2)}₂`;
+    if (kind === "toBin")
+      return {
+        ...mk(
+          `Change ${n} (base ten) to base two.`,
+          bin(n),
+          [bin(n + 1), `${n.toString(2).split("").reverse().join("")}₂`, bin(n - 1)].filter((v) => v !== bin(n)),
+          [
+            `Divide by 2 again and again, writing the remainders.`,
+            `Read the remainders from the bottom up: ${bin(n)}.`,
+          ],
+          (k) => bin(n + k + 1),
+          "Read the remainders from the bottom up.",
+        ),
+        board: { kind: "ladder", n, base: 2 },
+      };
+    if (kind === "toDen") {
+      const ds = n.toString(2).split("");
+      const terms = ds.map((d, i) => `${d} × 2${["⁰", "¹", "²", "³", "⁴", "⁵"][ds.length - 1 - i]}`);
+      return mk(
+        `Change ${bin(n)} to base ten.`,
+        String(n),
+        [String(n + 1), n.toString(2), String(n - 1)],
+        [
+          `${bin(n)} = ${terms.join(" + ")}.`,
+          `= ${ds.map((d, i) => Number(d) * 2 ** (ds.length - 1 - i)).join(" + ")} = ${n}.`,
+        ],
+        (k) => String(n + k + 2),
+        "Place values in base two: 1, 2, 4, 8, 16, 32 … from the right.",
+      );
+    }
+    const a = rng.int(5, 30);
+    const b = rng.int(2, kind === "sub" ? a - 1 : 30);
+    const r = kind === "add" ? a + b : a - b;
+    return mk(
+      `Work out ${bin(a)} ${kind === "add" ? "+" : "−"} ${bin(b)}.`,
+      bin(r),
+      [bin(r + 1), bin(Math.max(1, r - 1)), bin(a ^ b)].filter((v) => v !== bin(r)),
+      [
+        ...binaryColumns(a, b, kind === "add"),
+        `Answer: ${bin(r)}. Check in base ten: ${a} ${kind === "add" ? "+" : "−"} ${b} = ${r}.`,
+      ],
+      (k) => bin(r + k + 2),
+    );
+  };
+
+/** Pie chart reading. */
+export const pieChartMaker: Maker = (rng) => {
+  const total = rng.pick([36, 72, 120, 180, 360]);
+  const angs = rng.pick([
+    [90, 120, 60, 90],
+    [180, 90, 60, 30],
+    [120, 120, 60, 60],
+    [150, 90, 80, 40],
+  ]);
+  const items = ["Football", "Ludo", "Ayo", "Draughts"];
+  const i = rng.int(0, 3);
+  const n = (angs[i] / 360) * total;
+  const chart = items.map((x, k) => `${x} ${angs[k]}°`).join(", ");
+  return mk(
+    `A pie chart of ${total} pupils' favourite games shows: ${chart}. How many pupils chose ${items[i]}?`,
+    String(n),
+    [String(angs[i]), String(Math.round((angs[i] / 100) * total)), String(n + total / 12)].filter(
+      (v) => v !== String(n),
+    ),
+    [`Number = angle ÷ 360° × total.`, `= ${angs[i]}/360 × ${total} = ${n}.`],
+    (k) => String(n + k),
+    "The whole circle (360°) stands for everybody.",
+  );
+};
+
+/** Tally marks. */
+export const tallyMaker: Maker = (rng) => {
+  const n = rng.int(6, 23);
+  const marks = `${"卌 ".repeat(Math.floor(n / 5))}${"|".repeat(n % 5)}`.trim();
+  return mk(
+    `How many do these tally marks show? ${marks}`,
+    String(n),
+    [String(n + 1), String(Math.floor(n / 5) + (n % 5)), String(n - 1)],
+    [
+      `Each 卌 is a bundle of 5: ${Math.floor(n / 5)} × 5 = ${Math.floor(n / 5) * 5}.`,
+      `Add the single marks: ${Math.floor(n / 5) * 5} + ${n % 5} = ${n}.`,
+    ],
+    (k) => String(n + k + 1),
+    "Count tally marks in fives.",
   );
 };
