@@ -192,13 +192,6 @@ export function AppShell({
       icon: <FamilyShieldIcon />,
     },
     {
-      key: "me",
-      href: "/report",
-      label: "Progress Report",
-      shortLabel: "Report",
-      icon: <UserStarIcon />,
-    },
-    {
       key: "worksheet",
       href: "/worksheet",
       label: "Print Worksheets",

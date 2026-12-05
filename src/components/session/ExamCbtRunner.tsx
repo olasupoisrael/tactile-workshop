@@ -35,20 +35,9 @@ import {
   type SecondaryFocus,
 } from "@/lib/progress-storage";
 import { UI_COPY } from "@/lib/ui-copy";
+import { getExamPaperFormats, resolveExamPaper, type ExamPaperId } from "@/lib/exam-formats";
+import { getBankProblemsForPaper } from "@/lib/past-questions";
 import { adaptProblemToRegion, useRegionPackId } from "@/lib/region-packs";
-
-type CbtSpec = {
-  title: string;
-  count: number;
-  durationSeconds: number;
-};
-
-const CBT_SPECS: Record<ClassBand, CbtSpec> = {
-  p1_3: { title: "Primary 1–3 Timed Check", count: 8, durationSeconds: 10 * 60 },
-  p4_6: { title: "Common Entrance CBT", count: 10, durationSeconds: 12 * 60 },
-  jss: { title: "BECE Mathematics CBT", count: 12, durationSeconds: 15 * 60 },
-  sss: { title: "WAEC / JAMB Mathematics CBT", count: 15, durationSeconds: 20 * 60 },
-};
 
 const QUICK_FORMULAS: ReadonlyArray<{ label: string; latex: string }> = [
   { label: "Quadratic Formula", latex: "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}" },
@@ -58,6 +47,50 @@ const QUICK_FORMULAS: ReadonlyArray<{ label: string; latex: string }> = [
   { label: "Power Rule Calculus", latex: "\\frac{d}{dx}(ax^n)=anx^{n-1}, \\quad \\int x^n\\,dx = \\frac{x^{n+1}}{n+1}" },
   { label: "SUVAT Kinematics", latex: "v=u+at, \\quad s=ut+\\tfrac{1}{2}at^2, \\quad v^2=u^2+2as" },
 ];
+
+/**
+ * Builds a paper of exactly `count` questions: exam-bank items for full papers
+ * (up to half), topped up with fresh generated questions from every world.
+ */
+export function buildExamPaper(params: {
+  band: ClassBand;
+  paperId: ExamPaperId;
+  count: number;
+  seed: number;
+  weakTopics: ReturnType<typeof getWeakTopicsForBand>;
+  secondaryFocus: SecondaryFocus;
+}): GeneratedProblem[] {
+  const { band, paperId, count, seed, weakTopics, secondaryFocus } = params;
+  const bank = getBankProblemsForPaper(paperId, seed, Math.floor(count / 2));
+  const generated: GeneratedProblem[] = [];
+  const seen = new Set<string>();
+  for (let round = 0; generated.length < count - bank.length && round < 6; round++) {
+    const batch = generateWorldSession("exam-hall", band, {
+      seed: seed + round * 104729,
+      weakTopics,
+      count: count - bank.length - generated.length,
+      secondaryFocus,
+    });
+    for (const p of batch) {
+      const key = `${p.topicId}:${typeof p.prompt === "object" ? p.prompt.en : ""}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      generated.push({ ...p, instanceId: `${p.instanceId}-r${round}` });
+      if (generated.length >= count - bank.length) break;
+    }
+  }
+  // Interleave so bank items are spread through the paper.
+  const paper: GeneratedProblem[] = [];
+  const step = bank.length > 0 ? Math.max(1, Math.floor((bank.length + generated.length) / bank.length)) : 0;
+  let b = 0;
+  let g = 0;
+  for (let i = 0; i < bank.length + generated.length; i++) {
+    if (step > 0 && i % step === 0 && b < bank.length) paper.push(bank[b++]);
+    else if (g < generated.length) paper.push(generated[g++]);
+    else paper.push(bank[b++]);
+  }
+  return paper;
+}
 
 function formatTimer(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
@@ -120,7 +153,10 @@ export function ExamCbtRunner({
 }) {
   const copy = UI_COPY[uiLang];
   const regionId = useRegionPackId();
-  const spec = CBT_SPECS[band];
+  const [paperId, setPaperId] = useState<ExamPaperId>("quick");
+  const paperFormats = getExamPaperFormats(band);
+  const spec = resolveExamPaper(band, paperId);
+  const paperFocus = spec.focus ?? secondaryFocus;
   const [attemptNo, setAttemptNo] = useState(0);
   const [examStarted, setExamStarted] = useState(false);
 
@@ -209,6 +245,8 @@ export function ExamCbtRunner({
       const ok = ans !== undefined && checkProblemAnswer(q, ans);
       if (ok) correctCount++;
       const diagnosis = !ok && ans !== undefined ? diagnoseMisconception(q, ans) : undefined;
+      // Exam-bank items have no world topic to track mastery against.
+      if (q.instanceId.startsWith("bank-")) continue;
       recordAttemptOutcome({
         worldId: "exam-hall",
         band,
@@ -240,11 +278,13 @@ export function ExamCbtRunner({
 
   function startFreshCbt() {
     const nextAttempt = attemptNo + 1;
-    const nextQs = generateWorldSession("exam-hall", band, {
+    const nextQs = buildExamPaper({
+      band,
+      paperId: spec.id,
+      count: spec.count,
       seed: 9109 + nextAttempt * 7919 + progress.totalSessions * 3571 + band.length * 41,
       weakTopics: getWeakTopicsForBand(progress, band),
-      count: spec.count,
-      secondaryFocus,
+      secondaryFocus: paperFocus,
     });
     gradedRef.current = false;
     setAttemptNo(nextAttempt);
@@ -505,6 +545,41 @@ export function ExamCbtRunner({
             )}
           </div>
 
+          {/* Paper length: quick warm-up or the real exam's length and timing */}
+          {paperFormats.length > 1 && (
+            <div className="flex flex-col gap-2 border-t border-line pt-4">
+              <span className="font-display font-extrabold text-xs text-ink/75">Paper length</span>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2" role="group" aria-label="Paper length">
+                {paperFormats.map((f) => {
+                  const active = spec.id === f.id;
+                  return (
+                    <button
+                      key={f.id}
+                      type="button"
+                      aria-pressed={active}
+                      data-testid={`cbt-paper-${f.id}`}
+                      onClick={() => {
+                        setPaperId(f.id);
+                        setSecondsLeft(f.durationSeconds);
+                      }}
+                      className={`min-h-[56px] rounded-xl border-2 border-b-4 px-3 py-2 text-left cursor-pointer ${
+                        active
+                          ? "border-adire-lip bg-adire text-chalk"
+                          : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-danfo/20"
+                      }`}
+                    >
+                      <span className="block font-display font-extrabold text-xs">{f.title}</span>
+                      <span className={`block text-[11px] ${active ? "text-chalk/85" : "text-ink/65"}`}>
+                        {f.count} Qs · {Math.round(f.durationSeconds / 60)} min
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-[11px] text-ink/65">{spec.note}</p>
+            </div>
+          )}
+
           {/* Exam Conditions Checklist */}
           <div className="rounded-2xl border border-line bg-surface-soft p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-bold text-ink/85">
             <div>
@@ -544,6 +619,22 @@ export function ExamCbtRunner({
             </button>
           </div>
         </div>
+
+        {/* Exam question bank: untimed practice by exam and topic */}
+        <Link
+          href="/past-questions"
+          data-testid="cbt-question-bank-link"
+          className="rounded-2xl border-2 border-adire-lip border-b-4 bg-surface p-4 sm:p-5 flex items-center justify-between gap-3 hover:bg-adire/10"
+        >
+          <div>
+            <span className="font-display font-extrabold text-xs text-adire">Exam Question Bank</span>
+            <h2 className="font-display font-black text-lg text-ink">
+              WAEC, JAMB, BECE &amp; Common Entrance questions by topic
+            </h2>
+            <p className="text-xs text-ink/70">Untimed, one at a time, with worked steps after each answer.</p>
+          </div>
+          <span aria-hidden="true" className="font-display font-black text-adire text-xl">&rarr;</span>
+        </Link>
 
         {/* Companion Placement Diagnostic Card */}
         <div className="rounded-2xl border-2 border-line bg-surface p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">

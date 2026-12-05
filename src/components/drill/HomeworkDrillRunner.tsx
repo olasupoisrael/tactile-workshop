@@ -15,6 +15,7 @@ import { NairaTrayInput } from "@/components/manipulatives/NairaTrayInput";
 import { VisualDiagram } from "@/components/manipulatives/VisualDiagram";
 import { MathText } from "@/components/math/MathText";
 import { AppShell } from "@/components/nav/AppShell";
+import { ClassLeagueCard } from "@/components/league/ClassLeagueCard";
 import { TeacherHubTabs } from "@/components/nav/HubTabs";
 import { SettingsMenu } from "@/components/nav/SettingsMenu";
 import { ScratchpadDrawer } from "@/components/session/ScratchpadDrawer";
@@ -32,6 +33,7 @@ import {
   loadLockedHomeworkAttempt,
   parseHomeworkQuery,
   saveLockedHomeworkAttempt,
+  sanitizeHomeworkTitle,
   type HomeworkConfig,
   type HomeworkCount,
   type HomeworkTimerMinutes,
@@ -48,12 +50,14 @@ import {
   type WorldId,
 } from "@/lib/progress-storage";
 import { usePupilPerson } from "@/lib/pupil-storage";
+import { TERMS, TERM_LABELS, WEEKS_PER_TERM, getSchemeWeek, type Term } from "@/lib/scheme-of-work";
 import { useRegionPack } from "@/lib/region-packs";
 import {
   getSavedClassroomCode,
   isValidClassCode,
   normalizeClassCode,
   submitDrillResultToClassroom,
+  rememberPupilClassCode,
 } from "@/lib/supabase-cloud";
 
 function subscribeSearch(cb: () => void): () => void {
@@ -123,6 +127,8 @@ function TeacherHomeworkBuilder({
       : savedClassCode;
   const classCode = classCodeOverride ?? defaultClassCode;
   const [copied, setCopied] = useState(false);
+  const [schemeTerm, setSchemeTerm] = useState<Term>(1);
+  const [schemeWeek, setSchemeWeek] = useState(1);
 
   const titleId = useId();
   const classCodeId = useId();
@@ -222,6 +228,76 @@ function TeacherHomeworkBuilder({
                 className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 font-mono font-bold text-sm uppercase"
               />
             </div>
+          </div>
+
+          {/* Term & week planner: one tap sets world, topic and title from the scheme */}
+          <div
+            data-testid="scheme-planner"
+            className="rounded-xl border-2 border-adire-lip bg-adire/5 p-3 flex flex-col gap-2"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-display font-extrabold text-xs text-adire">
+                Plan by term and week
+              </span>
+              <span className="text-[11px] text-ink/60">Suggested order · {region.bandTrackLabel[band]}</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                id="scheme-term"
+                name="scheme-term"
+                aria-label="Term"
+                data-testid="scheme-term"
+                value={schemeTerm}
+                onChange={(e) => setSchemeTerm(Number(e.target.value) as Term)}
+                className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface px-2 font-bold text-sm"
+              >
+                {TERMS.map((t) => (
+                  <option key={t} value={t}>
+                    {TERM_LABELS[t]}
+                  </option>
+                ))}
+              </select>
+              <select
+                id="scheme-week"
+                name="scheme-week"
+                aria-label="Week"
+                data-testid="scheme-week"
+                value={schemeWeek}
+                onChange={(e) => setSchemeWeek(Number(e.target.value))}
+                className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface px-2 font-bold text-sm"
+              >
+                {Array.from({ length: WEEKS_PER_TERM }, (_, i) => i + 1).map((w) => (
+                  <option key={w} value={w}>
+                    Week {w}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                data-testid="scheme-apply"
+                onClick={() => {
+                  const plan = getSchemeWeek(band, schemeTerm, schemeWeek);
+                  setWorldId(plan.worldId);
+                  setTopicId(plan.topicId ?? "");
+                  setTitle(
+                    sanitizeHomeworkTitle(
+                      `${region.bandTrackLabel[band]} T${schemeTerm} Wk${schemeWeek}: ${plan.topicLabel}`,
+                    ),
+                  );
+                }}
+                className="min-h-[44px] rounded-xl border-2 border-b-4 border-adire-lip bg-adire text-chalk px-3 py-1.5 font-display font-extrabold text-xs cursor-pointer hover:bg-ink"
+              >
+                Use this week
+              </button>
+            </div>
+            <p className="text-[11px] text-ink/70" data-testid="scheme-preview">
+              {(() => {
+                const plan = getSchemeWeek(band, schemeTerm, schemeWeek);
+                return plan.revision
+                  ? `Week ${schemeWeek}: ${plan.topicLabel}.`
+                  : `Week ${schemeWeek}: ${plan.topicLabel} (${WORLD_META_MAP[plan.worldId].title.en}).`;
+              })()}
+            </p>
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -564,6 +640,7 @@ function StudentHomeworkSession({
       weakTopics: missedLabels,
     }).then((res) => {
       setCloudSubmitState(res.ok ? "synced" : "offline");
+      if (res.ok && cfg.classCode) rememberPupilClassCode(cfg.classCode);
     });
   }, [submitted, graded, cfg, pupilPerson.name, elapsedSeconds]);
 
@@ -657,6 +734,10 @@ function StudentHomeworkSession({
                     ? `Offline — classroom ${cfg.classCode} could not be reached. Send your WhatsApp receipt below.`
                     : `Syncing score to Live Classroom ${cfg.classCode}...`}
               </div>
+            )}
+
+            {cfg.classCode && submitted && cloudSubmitState === "synced" && (
+              <ClassLeagueCard classCode={cfg.classCode} highlightAlias={pupilPerson.name} />
             )}
 
             <pre className="rounded-2xl border-2 border-line bg-surface-soft p-3.5 font-mono text-xs whitespace-pre-wrap">

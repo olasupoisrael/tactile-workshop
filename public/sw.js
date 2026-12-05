@@ -3,7 +3,9 @@
 // caches static Next chunks/fonts/assets with bounded size eviction, and supports
 // clean client-triggered updates.
 
-const CACHE_VERSION = "sabimaths-v23";
+const CACHE_VERSION = "sabimaths-v24";
+// Filled on demand by the "Download for offline" button; never trimmed or wiped on upgrade.
+const OFFLINE_PACK_CACHE = "sabimaths-offline-pack-v1";
 const MAX_RUNTIME_ENTRIES = 240;
 
 const PRECACHE_URLS = [
@@ -25,6 +27,9 @@ const PRECACHE_URLS = [
   "/tailor",
   "/clinic",
   "/exam-hall",
+  "/past-questions",
+  "/help",
+  "/algebra-scale",
   "/offline",
   "/manifest.webmanifest",
   "/icon.svg",
@@ -72,7 +77,7 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k !== CACHE_VERSION)
+            .filter((k) => k !== CACHE_VERSION && k !== OFFLINE_PACK_CACHE)
             .map((k) => caches.delete(k)),
         ),
       )

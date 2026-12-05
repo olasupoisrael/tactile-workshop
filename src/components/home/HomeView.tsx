@@ -16,9 +16,9 @@ import { Avatar } from "@/components/avatar/Avatar";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
 import { PEOPLE } from "@/components/avatar/people";
 import { AccountAuthModal } from "@/components/auth/AccountAuthModal";
-import { BrandLogo } from "@/components/brand/BrandLogo";
 import { AppShell } from "@/components/nav/AppShell";
 import { SchoolSwitcherModal } from "@/components/nav/SchoolSwitcherModal";
+import { HomeTodayStrip } from "./HomeTodayStrip";
 import { SPRINGS } from "@/config/motion";
 import { v, type Token } from "@/config/palette";
 import { getCastLine } from "@/lib/cast-voice";
@@ -218,7 +218,7 @@ export function HomeView() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authDefaultTab, setAuthDefaultTab] = useState<"signup" | "signin">("signup");
   const [mobileClassModalOpen, setMobileClassModalOpen] = useState(false);
-  const [onboardStep, setOnboardStep] = useState<0 | 1 | 2 | 3>(0);
+  const [onboardStep, setOnboardStep] = useState<1 | 2 | 3>(2);
   const [onboardRole, setOnboardRole] = useState<UserRole>(rolePrefs.role);
   const [onboardName, setOnboardName] = useState("");
   const [onboardSchool, setOnboardSchool] = useState("");
@@ -291,6 +291,12 @@ export function HomeView() {
     switchSchoolPortal(portal, nextBand);
     setSelectedStopId(null);
     if (fromOnboard) {
+      if (onboardRole === "learner") {
+        // Play first, sign up later: jump straight into the first round.
+        finishOnboardingAndNavigate("learner");
+        router.push(activeWorld.route);
+        return;
+      }
       if (authSession) {
         finishOnboardingAndNavigate(onboardRole);
       } else {
@@ -559,8 +565,11 @@ export function HomeView() {
           </Link>
         </section>
 
+        {/* Today: spaced reviews due + Daily Challenge, right under Up Next */}
+        <HomeTodayStrip progress={progress} lang={lang} />
+
         {/* Visible Guest Save Prompt on Home Screen (disappears automatically once signed in) */}
-        {!authSession && (
+        {!authSession && progress.totalSessions >= 1 && (
           <section
             aria-label="Save progress to account"
             data-testid="home-guest-auth-banner"
@@ -801,15 +810,38 @@ export function HomeView() {
         {/* Mobile Quick Cards Below Trail (since rightRail is xl+ only) */}
         <section className="xl:hidden grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
           <Link
-            href="/daily"
+            href="/help"
             prefetch={false}
-            className="min-h-[60px] rounded-2xl border-2 border-line bg-surface p-3.5 flex items-center justify-between gap-3 hover:border-danfo-lip"
+            data-testid="home-helper-card"
+            className="min-h-[60px] rounded-2xl border-2 border-line bg-surface p-3.5 flex items-center justify-between gap-3 hover:border-adire-lip"
           >
             <div>
-              <p className="font-display font-extrabold text-sm text-ink">
-                Daily Sabi Challenge
-              </p>
-              <p className="text-xs text-ink/65">3 fresh questions · Share on WhatsApp</p>
+              <p className="font-display font-extrabold text-sm text-ink">Stuck on homework?</p>
+              <p className="text-xs text-ink/65">Type the question, see the method</p>
+            </div>
+            <ArrowRightIcon className="w-4 h-4 text-adire shrink-0" />
+          </Link>
+          <Link
+            href="/algebra-scale"
+            prefetch={false}
+            data-testid="home-algebra-card"
+            className="min-h-[60px] rounded-2xl border-2 border-line bg-surface p-3.5 flex items-center justify-between gap-3 hover:border-adire-lip"
+          >
+            <div>
+              <p className="font-display font-extrabold text-sm text-ink">Balance to Algebra</p>
+              <p className="text-xs text-ink/65">Solve equations with bags and weights</p>
+            </div>
+            <ArrowRightIcon className="w-4 h-4 text-adire shrink-0" />
+          </Link>
+          <Link
+            href="/past-questions"
+            prefetch={false}
+            data-testid="home-bank-card"
+            className="min-h-[60px] rounded-2xl border-2 border-line bg-surface p-3.5 flex items-center justify-between gap-3 hover:border-adire-lip"
+          >
+            <div>
+              <p className="font-display font-extrabold text-sm text-ink">Exam Question Bank</p>
+              <p className="text-xs text-ink/65">WAEC, JAMB, BECE &amp; Common Entrance</p>
             </div>
             <ArrowRightIcon className="w-4 h-4 text-adire shrink-0" />
           </Link>
@@ -848,55 +880,7 @@ export function HomeView() {
               transition={SPRINGS.panel}
               className="w-full max-w-md max-h-[calc(100vh-2rem)] overflow-y-auto rounded-2xl bg-surface border-2 border-line-strong p-5 sm:p-6 flex flex-col gap-4 shadow-xl"
             >
-              {onboardStep === 0 ? (
-                <div
-                  data-testid="onboard-step-welcome"
-                  className="flex flex-col items-center text-center gap-4 py-1"
-                >
-                  <div className="flex items-center justify-center -space-x-2">
-                    <AvatarBadge who="conductor-seyi" size={56} ring="ink" bg="danfo" mood="happy" still />
-                    <AvatarBadge who="mama-ngozi" size={62} ring="ink" bg="laterite" mood="happy" still />
-                    <AvatarBadge who="engr-ada" size={56} ring="ink" bg="ankara" mood="happy" still />
-                  </div>
-
-                  <div className="flex flex-col items-center gap-1.5">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-adire/10 text-adire px-3 py-0.5 font-display font-extrabold text-xs">
-                      <BrandLogo size={16} variant="dark" />
-                      <span>Primary · BECE · WAEC &amp; Further Maths</span>
-                    </span>
-                    <h2 className="font-display font-black text-2xl text-ink leading-tight">
-                      Master Maths Step by Step
-                    </h2>
-                    <p className="text-xs sm:text-sm text-ink/75 max-w-sm leading-relaxed">
-                      Interactive hands-on lessons, timed mock exams, family progress reports, and live classrooms.
-                    </p>
-                  </div>
-
-                  <div className="w-full flex flex-col gap-2.5 pt-1">
-                    <button
-                      type="button"
-                      data-testid="onboard-get-started-btn"
-                      onClick={() => setOnboardStep(1)}
-                      className="w-full min-h-[52px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-5 py-2.5 font-display font-black text-base inline-flex items-center justify-center gap-2 cursor-pointer hover:bg-adire hover:border-adire-lip"
-                    >
-                      <span>Get Started</span>
-                      <ArrowRightIcon className="w-4 h-4" />
-                    </button>
-
-                    <button
-                      type="button"
-                      data-testid="onboard-have-account-btn"
-                      onClick={() => {
-                        setAuthDefaultTab("signin");
-                        setAuthModalOpen(true);
-                      }}
-                      className="w-full min-h-[48px] rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface-soft text-ink px-5 py-2 font-display font-extrabold text-sm cursor-pointer hover:bg-danfo/20 hover:border-danfo-lip"
-                    >
-                      I Already Have an Account
-                    </button>
-                  </div>
-                </div>
-              ) : onboardStep === 1 ? (
+              {onboardStep === 1 ? (
                 <form
                   onSubmit={handleIdentityContinue}
                   data-testid="onboard-step-identity"
@@ -1031,7 +1015,10 @@ export function HomeView() {
 
                   <button
                     type="button"
-                    onClick={() => setOnboardStep(0)}
+                    onClick={() => {
+                      setOnboardRole("learner");
+                      setOnboardStep(2);
+                    }}
                     className="min-h-[38px] rounded-xl px-2.5 py-1 font-display font-bold text-xs text-ink/70 cursor-pointer hover:text-ink"
                   >
                     &larr; Back
@@ -1043,14 +1030,16 @@ export function HomeView() {
                     <AvatarBadge who="conductor-seyi" size={54} ring="ink" bg="danfo" mood="happy" still />
                     <div>
                       <span className="font-display font-extrabold text-xs text-adire">
-                        Step 2 of 3 · Class Level
+                        {onboardRole === "learner" ? "Welcome to SabiMaths" : "Step 2 of 3 · Class Level"}
                       </span>
                       <h2 className="font-display font-black text-xl text-ink leading-tight">
                         {onboardRole === "teacher"
                           ? "Which class do you teach most?"
                           : onboardRole === "parent"
                             ? `Which class is ${sanitizeNickname(onboardName) || "your child"} in?`
-                            : `Hi ${sanitizeNickname(onboardName) || "friend"}! Pick your class:`}
+                            : sanitizeNickname(onboardName)
+                              ? `Hi ${sanitizeNickname(onboardName)}! What class are you in?`
+                              : "What class are you in?"}
                       </h2>
                     </div>
                   </div>
@@ -1098,14 +1087,41 @@ export function HomeView() {
                     ))}
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 pt-1 border-t border-line">
-                    <button
-                      type="button"
-                      onClick={() => setOnboardStep(1)}
-                      className="min-h-[40px] rounded-xl px-2.5 py-1 font-display font-bold text-xs text-ink/70 cursor-pointer hover:text-ink"
-                    >
-                      &larr; Back
-                    </button>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-line">
+                    {onboardRole === "learner" ? (
+                      <div className="flex flex-wrap items-center gap-1">
+                        <button
+                          type="button"
+                          data-testid="onboard-adult-btn"
+                          onClick={() => {
+                            setOnboardRole("parent");
+                            setOnboardStep(1);
+                          }}
+                          className="min-h-[40px] rounded-xl px-2.5 py-1 font-display font-bold text-xs text-ink/70 cursor-pointer hover:text-ink"
+                        >
+                          I&apos;m a parent or teacher
+                        </button>
+                        <button
+                          type="button"
+                          data-testid="onboard-have-account-btn"
+                          onClick={() => {
+                            setAuthDefaultTab("signin");
+                            setAuthModalOpen(true);
+                          }}
+                          className="min-h-[40px] rounded-xl px-2.5 py-1 font-display font-bold text-xs text-ink/70 cursor-pointer hover:text-ink"
+                        >
+                          I have an account
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setOnboardStep(1)}
+                        className="min-h-[40px] rounded-xl px-2.5 py-1 font-display font-bold text-xs text-ink/70 cursor-pointer hover:text-ink"
+                      >
+                        &larr; Back
+                      </button>
+                    )}
                     {onboardRole === "learner" && (
                       <Link
                         href="/diagnostic"

@@ -93,6 +93,19 @@ export function hashDailySeed(dateKey: string, track: DailyTrack): number {
 }
 
 /** Human-friendly edition number starting from 2026-01-01 WAT. */
+/** Human date for a WAT date key, e.g. "Saturday 5 December". */
+export function formatDailyDate(dateKey: string): string {
+  const [y, m, d] = dateKey.split("-").map(Number);
+  if (!y || !m || !d) return dateKey;
+  const date = new Date(Date.UTC(y, m - 1, d, 12));
+  return date.toLocaleDateString("en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  });
+}
+
 export function getDailyEditionNumber(dateKey: string): number {
   const [y, m, d] = dateKey.split("-").map(Number);
   if (!y || !m || !d) return 1;

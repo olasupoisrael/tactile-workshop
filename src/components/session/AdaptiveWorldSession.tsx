@@ -53,6 +53,7 @@ import {
 import {
   CLASS_BAND_META,
   completeSession,
+  markTopicTestedOut,
   getRecommendedNextWorld,
   getWeakTopicsForBand,
   getWorldMasteryPct,
@@ -293,7 +294,7 @@ function ChoiceOptionButton({
               ? "selected"
               : "idle"
       }
-      className={`min-h-[56px] rounded-2xl border-2 border-b-4 px-4 py-3 text-left font-bold text-base flex items-center justify-between gap-3 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${cardClass}`}
+      className={`min-h-[52px] sm:min-h-[56px] rounded-2xl border-2 border-b-4 px-3 py-2.5 sm:px-4 sm:py-3 text-left font-bold text-base flex items-center justify-between gap-3 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${cardClass}`}
     >
       <span className="flex items-center gap-3 min-w-0">
         <span
@@ -354,6 +355,7 @@ export function AdaptiveWorldSession({ worldId }: { worldId: WorldId }) {
   const requestedTopic =
     rawTopic && /^[a-z0-9-]{2,40}$/i.test(rawTopic) ? rawTopic : undefined;
   const focusKey = progress.classBand === "sss" ? progress.secondaryFocus : "all";
+  const testOut = params.get("testout") === "1";
   return (
     <WorldSessionRunner
       key={`${worldId}:${progress.classBand}:${focusKey}:${requestedTopic ?? "all"}`}
@@ -362,6 +364,7 @@ export function AdaptiveWorldSession({ worldId }: { worldId: WorldId }) {
       secondaryFocus={progress.secondaryFocus}
       progress={progress}
       requestedTopic={requestedTopic}
+      testOut={Boolean(requestedTopic) && testOut}
     />
   );
 }
@@ -372,12 +375,14 @@ function WorldSessionRunner({
   secondaryFocus,
   progress,
   requestedTopic,
+  testOut = false,
 }: {
   worldId: WorldId;
   band: ClassBand;
   secondaryFocus: SecondaryFocus;
   progress: ProgressState;
   requestedTopic?: string;
+  testOut?: boolean;
 }) {
   const lang = useLanguage();
   const uiLang = useUiLanguage();
@@ -512,6 +517,9 @@ function WorldSessionRunner({
         firstTryCount: firstTryWins,
         totalQuestions: initialCount,
       });
+      if (testOut && requestedTopic && initialCount > 0 && firstTryWins === initialCount) {
+        markTopicTestedOut({ worldId, band, topicId: requestedTopic });
+      }
       trackLearningEvent("world_session_completed", {
         world: worldId,
         band,
@@ -1063,7 +1071,7 @@ function WorldSessionRunner({
                     transition={SPRINGS.panel}
                     data-testid="active-problem-card"
                     data-topic-id={currentProblem.topicId}
-                    className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 sm:p-6 flex flex-col gap-4"
+                    className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-3 sm:p-6 flex flex-col gap-3 sm:gap-4"
                   >
                     {/* Subtle Topic + International Exam Crossover Metadata Strip */}
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1075,7 +1083,7 @@ function WorldSessionRunner({
                         {activePrimer && (
                           <span
                             data-testid="exam-crossover-pill"
-                            className="rounded-full border border-line-strong bg-surface-soft text-ink/80 px-2.5 py-0.5 text-[11px] font-bold"
+                            className="hidden sm:inline-flex rounded-full border border-line-strong bg-surface-soft text-ink/80 px-2.5 py-0.5 text-[11px] font-bold"
                           >
                             {activePrimer.examBadge}
                           </span>
@@ -1112,24 +1120,27 @@ function WorldSessionRunner({
                           </span>
                         )}
                       </div>
-                      <span className="font-mono text-[11px] font-bold text-ink/50">
+                      {/* Curriculum codes are for teachers; keep them off small pupil screens. */}
+                      <span className="hidden sm:inline font-mono text-[11px] font-bold text-ink/50">
                         {currentProblem.nerdcTag}
                       </span>
                     </div>
 
                     {/* Host Avatar + Speech Bubble + Read Aloud */}
                     <div className="flex items-start gap-3">
-                      <AvatarBadge
-                        who={meta.hostId}
-                        size={52}
-                        ring="ink"
-                        bg={WORLD_ACCENT_TOKEN[worldId]}
-                        mood={hostMood}
-                        still={still}
-                        className="shrink-0 mt-0.5"
-                      />
+                      {/* Host avatar shows from sm up; on phones the name in the bubble is enough. */}
+                      <span className="hidden sm:block shrink-0 mt-0.5">
+                        <AvatarBadge
+                          who={meta.hostId}
+                          size={52}
+                          ring="ink"
+                          bg={WORLD_ACCENT_TOKEN[worldId]}
+                          mood={hostMood}
+                          still={still}
+                        />
+                      </span>
 
-                      <div className="flex-1 min-w-0 rounded-2xl border-2 border-line bg-surface-soft px-4 py-3.5 flex items-start justify-between gap-3">
+                      <div className="flex-1 min-w-0 rounded-2xl border-2 border-line bg-surface-soft px-3 py-2.5 sm:px-4 sm:py-3.5 flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1 flex flex-col gap-1">
                           <span className="text-xs font-extrabold text-adire">
                             {hostPerson.name}
@@ -1137,7 +1148,7 @@ function WorldSessionRunner({
                           <h2
                             ref={promptHeadingRef}
                             tabIndex={-1}
-                            className="scroll-mt-32 font-display font-extrabold text-lg sm:text-xl leading-snug text-ink focus:outline-none"
+                            className="scroll-mt-32 font-display font-extrabold text-base sm:text-xl leading-snug text-ink focus:outline-none"
                             data-testid="problem-prompt"
                           >
                             <MathText text={currentProblem.prompt[lang]} />
@@ -1304,7 +1315,11 @@ function WorldSessionRunner({
                         <div
                           role="group"
                           aria-label="Choose an answer option"
-                          className="grid grid-cols-1 sm:grid-cols-2 gap-2.5"
+                          className={`grid ${
+                            currentProblem.interaction.options.every((o) => o.text[lang].length <= 14)
+                              ? "grid-cols-2"
+                              : "grid-cols-1"
+                          } sm:grid-cols-2 gap-2 sm:gap-2.5`}
                           data-testid="manip-choice"
                         >
                           {currentProblem.interaction.options.map((opt, oIdx) => (

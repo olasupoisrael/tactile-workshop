@@ -131,6 +131,8 @@ export type ProgressState = {
   topicMastery: Record<string, TopicMastery>;
   weakTopics: WeakTopicEntry[];
   unlockedStamps: string[];
+  /** Streak freezes banked (max 2). One is earned every 7 streak days; each covers one missed day. */
+  streakFreezes?: number;
 };
 
 export const PROGRESS_STORAGE_KEY = "cast.progress.v1";
@@ -148,6 +150,7 @@ export const DEFAULT_PROGRESS_STATE: ProgressState = {
   topicMastery: {},
   weakTopics: [],
   unlockedStamps: [],
+  streakFreezes: 0,
 };
 
 let cachedRaw: string | null | undefined;
@@ -194,6 +197,50 @@ export function computeNextStreak(
   if (diff === 1) return Math.max(1, prevStreak) + 1;
   if (diff !== null && diff < 0) return Math.max(1, prevStreak);
   return 1;
+}
+
+export const MAX_STREAK_FREEZES = 2;
+export const STREAK_FREEZE_EVERY_DAYS = 7;
+
+/**
+ * Streak update that spends banked freezes on missed days (no data, no power,
+ * no phone) instead of resetting, and earns a freeze at every 7-day milestone.
+ */
+export function computeStreakWithFreezes(
+  prevStreak: number,
+  prevDate: string | null,
+  todayDate: string,
+  freezes: number,
+): { streakDays: number; streakFreezes: number; usedFreezes: number } {
+  let bank = Math.max(0, Math.min(MAX_STREAK_FREEZES, Math.floor(freezes || 0)));
+  let usedFreezes = 0;
+  let streak = computeNextStreak(prevStreak, prevDate, todayDate);
+  if (prevDate && streak === 1 && prevStreak > 0) {
+    const diff = dayDiff(prevDate, todayDate);
+    const missed = diff === null ? Infinity : diff - 1;
+    if (missed >= 1 && missed <= bank) {
+      bank -= missed;
+      usedFreezes = missed;
+      streak = prevStreak + 1;
+    }
+  }
+  const crossedMilestone =
+    streak > prevStreak && streak % STREAK_FREEZE_EVERY_DAYS === 0;
+  if (crossedMilestone) bank = Math.min(MAX_STREAK_FREEZES, bank + 1);
+  return { streakDays: streak, streakFreezes: bank, usedFreezes };
+}
+
+function streakFields(
+  current: ProgressState,
+  today: string,
+): Pick<ProgressState, "streakDays" | "streakFreezes"> {
+  const next = computeStreakWithFreezes(
+    current.streakDays,
+    current.lastActiveDate,
+    today,
+    current.streakFreezes ?? 0,
+  );
+  return { streakDays: next.streakDays, streakFreezes: next.streakFreezes };
 }
 
 const FORBIDDEN_OBJECT_KEYS = new Set(["__proto__", "constructor", "prototype"]);
@@ -478,6 +525,10 @@ export function sanitizeProgressState(raw: unknown): ProgressState {
     topicMastery: sanitizeTopicMastery(obj.topicMastery),
     weakTopics: sanitizeWeakTopics(obj.weakTopics),
     unlockedStamps,
+    streakFreezes:
+      typeof obj.streakFreezes === "number" && Number.isFinite(obj.streakFreezes)
+        ? Math.max(0, Math.min(MAX_STREAK_FREEZES, Math.floor(obj.streakFreezes)))
+        : 0,
   };
 }
 
@@ -536,6 +587,59 @@ export function clearProgress(): ProgressState {
     window.dispatchEvent(new Event(PROGRESS_CHANGE_EVENT));
   }
   return DEFAULT_PROGRESS_STATE;
+}
+
+export type MasteryBadge = "new" | "started" | "sabi" | "master";
+
+export const MASTERY_BADGE_LABELS: Record<MasteryBadge, string> = {
+  new: "Not started",
+  started: "Started",
+  sabi: "Sabi",
+  master: "Master",
+};
+
+/** Khan-style visible mastery level for one topic. */
+export function getMasteryBadge(entry: TopicMastery | undefined): MasteryBadge {
+  if (!entry || entry.attempts === 0) return "new";
+  if (entry.mastered || entry.masteryPct >= 90) return "master";
+  if (entry.masteryPct >= 60) return "sabi";
+  return "started";
+}
+
+/**
+ * "Test out": a perfect first-try focused round on one topic marks it
+ * mastered straight away and schedules its next review far out.
+ */
+export function markTopicTestedOut(params: {
+  worldId: WorldId;
+  band: ClassBand;
+  topicId: string;
+  date?: string;
+}): ProgressState {
+  const current = loadProgress();
+  const today = params.date ?? getTodayIsoDate();
+  const key = masteryKey(params.band, params.topicId);
+  const prev = current.topicMastery[key];
+  const box = LEITNER_INTERVAL_DAYS.length - 1;
+  return saveProgress({
+    ...current,
+    topicMastery: {
+      ...current.topicMastery,
+      [key]: {
+        topicId: params.topicId,
+        worldId: params.worldId,
+        band: params.band,
+        attempts: Math.max(prev?.attempts ?? 0, 5),
+        firstTryWins: Math.max(prev?.firstTryWins ?? 0, 5),
+        mastered: true,
+        masteryPct: 100,
+        lastPracticedDate: today,
+        box,
+        nextReviewDate: addIsoDays(today, LEITNER_INTERVAL_DAYS[box]),
+        misconceptions: prev?.misconceptions,
+      },
+    },
+  });
 }
 
 export function setClassBand(band: ClassBand): ProgressState {
@@ -664,7 +768,7 @@ export function recordAttemptOutcome(params: {
 
   return saveProgress({
     ...current,
-    streakDays: computeNextStreak(current.streakDays, current.lastActiveDate, today),
+    ...streakFields(current, today),
     lastActiveDate: today,
     totalSolved: current.totalSolved + (params.solvedEventually ? 1 : 0),
     lastWorld: params.worldId,
@@ -696,7 +800,7 @@ export function completeSession(params: {
 
   return saveProgress({
     ...current,
-    streakDays: computeNextStreak(current.streakDays, current.lastActiveDate, today),
+    ...streakFields(current, today),
     lastActiveDate: today,
     totalSessions: current.totalSessions + 1,
     lastWorld: params.worldId,

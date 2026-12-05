@@ -494,3 +494,56 @@ export async function fetchClassroomDashboard(params: {
     },
   };
 }
+
+// ---------------------------------------------------------------------------
+// Weekly class league (public, aliases + points only)
+// ---------------------------------------------------------------------------
+export const PUPIL_CLASS_CODE_KEY = "cast.classroom.pupil.v1";
+
+export type ClassLeagueRow = { alias: string; points: number; drills: number };
+
+/** Remembers the class a pupil did homework for, so Home can show their league. */
+export function rememberPupilClassCode(code: string): void {
+  if (typeof window === "undefined") return;
+  const clean = normalizeClassCode(code);
+  if (!isValidClassCode(clean)) return;
+  try {
+    window.localStorage.setItem(PUPIL_CLASS_CODE_KEY, clean);
+  } catch {
+    // Ignore storage failures.
+  }
+}
+
+export function getPupilClassCode(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    return window.localStorage.getItem(PUPIL_CLASS_CODE_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function forgetPupilClassCode(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(PUPIL_CLASS_CODE_KEY);
+  } catch {
+    // Ignore.
+  }
+}
+
+export async function fetchClassLeague(
+  classCode: string,
+): Promise<{ ok: true; weekStart: string; rows: ClassLeagueRow[] } | { ok: false; error: string }> {
+  const code = normalizeClassCode(classCode);
+  if (!isValidClassCode(code)) return { ok: false, error: "Invalid classroom code." };
+  const res = await callSupabaseRpc<{
+    ok: boolean;
+    week_start?: string;
+    rows?: ClassLeagueRow[];
+    error?: string;
+  }>("get_class_league", { p_class_code: code });
+  if (!res.ok) return res;
+  if (!res.data.ok) return { ok: false, error: res.data.error ?? "League unavailable." };
+  return { ok: true, weekStart: res.data.week_start ?? "", rows: res.data.rows ?? [] };
+}
