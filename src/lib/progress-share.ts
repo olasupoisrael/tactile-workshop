@@ -157,12 +157,39 @@ export function buildShareText(summary: ProgressSummary, url?: string): string {
     .sort((a, b) => b.masteryPct - a.masteryPct)[0];
   const lines = [
     `${summary.pupilName} is practising maths on SabiMaths (${summary.bandLabel} · ${summary.readinessGrade}).`,
-    `${summary.totalSolved} solved · ${summary.streakDays}-day streak · ${summary.stampsInBand}/6 stamps · Ref ${summary.verificationTag}.`,
+    `${summary.totalSolved} solved · ${summary.streakDays}-day streak · ${summary.stampsInBand}/${summary.worlds.length} stamps · Ref ${summary.verificationTag}.`,
   ];
   if (best && best.masteryPct > 0) {
     lines.push(`Strongest stop: ${best.title} (${best.masteryPct}%).`);
   }
   lines.push(url ? `Play free, even offline: ${url}` : "Play free, even offline.");
+  return lines.join("\n");
+}
+
+/**
+ * Weekly parent digest for WhatsApp: what was done, one thing to work on, and a
+ * direct link that opens a focused round on that topic.
+ */
+export function buildParentWeeklyText(summary: ProgressSummary, origin?: string): string {
+  const base = origin ? origin.replace(/\/+$/, "") : "";
+  const weak = summary.weakTopics[0];
+  const lines = [
+    `SabiMaths weekly update for ${summary.pupilName} (${summary.bandLabel})`,
+    `Questions solved: ${summary.totalSolved} · Rounds: ${summary.totalSessions} · Streak: ${summary.streakDays} days`,
+    `Exam readiness: ${summary.readinessGrade} (${summary.overallMasteryPct}% overall)`,
+  ];
+  if (summary.dueReviewCount > 0) {
+    lines.push(`Reviews due: ${summary.dueReviewCount} topic${summary.dueReviewCount === 1 ? "" : "s"} to refresh.`);
+  }
+  if (weak) {
+    const route = CURRICULUM_WORLDS.find((w) => w.id === weak.worldId)?.route ?? "/exam-hall";
+    lines.push(`Work on this next: ${weak.topicLabel} (${weak.worldTitle}).`);
+    lines.push(`Practise it: ${base}${route}?topic=${weak.topicId}`);
+  } else {
+    lines.push("No weak topics right now. Keep the streak going!");
+    if (base) lines.push(`Open SabiMaths: ${base}/`);
+  }
+  lines.push(`Ref ${summary.verificationTag}`);
   return lines.join("\n");
 }
 

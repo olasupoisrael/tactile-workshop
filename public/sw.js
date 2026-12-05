@@ -28,6 +28,7 @@ const PRECACHE_URLS = [
   "/clinic",
   "/exam-hall",
   "/past-questions",
+  "/help",
   "/offline",
   "/manifest.webmanifest",
   "/icon.svg",

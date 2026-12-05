@@ -882,6 +882,11 @@ function defaultFormulaForProblem(problem: GeneratedProblem): string {
   return "\\text{Read given values} \\longrightarrow \\text{Apply rule} \\longrightarrow \\text{Check units}";
 }
 
+/** Hand-written primer for a topic, if one exists. */
+export function getTopicPrimer(topicId: string): ConceptPrimer | undefined {
+  return TOPIC_PRIMERS[topicId];
+}
+
 export function getConceptPrimer(problem: GeneratedProblem): ConceptPrimer {
   const exact = TOPIC_PRIMERS[problem.topicId];
   if (exact) return exact;

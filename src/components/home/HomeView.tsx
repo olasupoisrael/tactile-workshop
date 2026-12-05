@@ -810,6 +810,30 @@ export function HomeView() {
         {/* Mobile Quick Cards Below Trail (since rightRail is xl+ only) */}
         <section className="xl:hidden grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
           <Link
+            href="/help"
+            prefetch={false}
+            data-testid="home-helper-card"
+            className="min-h-[60px] rounded-2xl border-2 border-line bg-surface p-3.5 flex items-center justify-between gap-3 hover:border-adire-lip"
+          >
+            <div>
+              <p className="font-display font-extrabold text-sm text-ink">Stuck on homework?</p>
+              <p className="text-xs text-ink/65">Type the question, see the method</p>
+            </div>
+            <ArrowRightIcon className="w-4 h-4 text-adire shrink-0" />
+          </Link>
+          <Link
+            href="/past-questions"
+            prefetch={false}
+            data-testid="home-bank-card"
+            className="min-h-[60px] rounded-2xl border-2 border-line bg-surface p-3.5 flex items-center justify-between gap-3 hover:border-adire-lip"
+          >
+            <div>
+              <p className="font-display font-extrabold text-sm text-ink">Exam Question Bank</p>
+              <p className="text-xs text-ink/65">WAEC, JAMB, BECE &amp; Common Entrance</p>
+            </div>
+            <ArrowRightIcon className="w-4 h-4 text-adire shrink-0" />
+          </Link>
+          <Link
             href="/diagnostic"
             prefetch={false}
             className="min-h-[60px] rounded-2xl border-2 border-line bg-surface p-3.5 flex items-center justify-between gap-3 hover:border-adire-lip"

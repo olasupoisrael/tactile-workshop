@@ -108,6 +108,7 @@ export const OFFLINE_PACK_ROUTES = [
   "/clinic",
   "/exam-hall",
   "/past-questions",
+  "/help",
   "/offline",
 ] as const;
 

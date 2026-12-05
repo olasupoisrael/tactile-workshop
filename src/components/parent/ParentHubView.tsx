@@ -21,6 +21,7 @@ import {
   buildProgressSummary,
   buildShareText,
   buildWhatsAppUrl,
+  buildParentWeeklyText,
 } from "@/lib/progress-share";
 import { switchLearnerProfile, useProfilesStore } from "@/lib/profiles-storage";
 import { buildPersonSpec, usePupilPerson } from "@/lib/pupil-storage";
@@ -55,7 +56,7 @@ export function ParentHubView() {
 
   function handleShareWhatsApp() {
     const origin = typeof window !== "undefined" ? window.location.origin : undefined;
-    const url = buildWhatsAppUrl(buildShareText(summary, origin));
+    const url = buildWhatsAppUrl(buildParentWeeklyText(summary, origin));
     window.open(url, "_blank", "noopener,noreferrer");
   }
 
@@ -196,7 +197,7 @@ export function ParentHubView() {
                 onClick={handleShareWhatsApp}
                 className="min-h-[42px] rounded-xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-4 py-2 font-display font-extrabold text-xs cursor-pointer hover:bg-ink"
               >
-                WhatsApp Summary
+                Weekly Update on WhatsApp
               </button>
               <Link
                 href="/report"
