@@ -8,6 +8,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { MathText } from "@/components/math/MathText";
+import { BoardWorkingView } from "@/components/past-questions/BoardWorkingView";
 import { AppShell } from "@/components/nav/AppShell";
 import { WORLD_META_MAP } from "@/lib/curriculum/world-meta";
 import {
@@ -363,6 +364,8 @@ export function PastQuestionsView() {
                 )}
               </div>
             )}
+
+            {answered && q.board && <BoardWorkingView board={q.board} />}
 
             {answered && q.tip && (
               <div

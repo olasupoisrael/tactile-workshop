@@ -3,6 +3,7 @@
 import { shuffleOptions } from "@/lib/past-questions/shuffle";
 import type { ClassBand } from "@/lib/progress-storage";
 import { FMP_SCHEME, FURTHER_QUESTIONS, getFmpBlock } from "./further";
+import { LOG_TABLE_QUESTIONS } from "./log-tables";
 import { PRIMARY_QUESTIONS } from "./primary";
 import { SECONDARY_QUESTIONS } from "./secondary";
 import { CLASS_LEVELS, CLASS_LEVEL_META, type ClassLevel, type ClassQuestion, type ClassTrack, type Term } from "./types";
@@ -10,7 +11,12 @@ import { CLASS_LEVELS, CLASS_LEVEL_META, type ClassLevel, type ClassQuestion, ty
 export { CLASS_LEVELS, CLASS_LEVEL_META };
 export type { ClassLevel, ClassQuestion, ClassTrack, Term };
 
-export const CLASS_QUESTIONS: readonly ClassQuestion[] = [...PRIMARY_QUESTIONS, ...SECONDARY_QUESTIONS, ...FURTHER_QUESTIONS].map(shuffleOptions);
+export const CLASS_QUESTIONS: readonly ClassQuestion[] = [
+  ...PRIMARY_QUESTIONS,
+  ...SECONDARY_QUESTIONS,
+  ...LOG_TABLE_QUESTIONS,
+  ...FURTHER_QUESTIONS,
+].map(shuffleOptions);
 
 /** Defaults to Core Maths; pass track "further" for SSS Further Maths. */
 export function getClassQuestions(

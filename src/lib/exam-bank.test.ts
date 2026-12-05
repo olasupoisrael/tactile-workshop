@@ -4,6 +4,7 @@ import { checkProblemAnswer } from "@/lib/curriculum/types";
 import { getExamPaperFormats } from "./exam-formats";
 import { CLASS_LEVELS, CLASS_QUESTIONS, FMP_SCHEME, describeFmpScope, getClassQuestions, getClassTopics } from "./class-practice";
 import { PAST_QUESTION_BANK, bankQuestionToProblem, classQuestionToProblem, getBankProblemsForPaper } from "./past-questions";
+import { ladderRows } from "./past-questions/types";
 import { WAEC_EXAMINER_CORE } from "./past-questions/waec-examiner-core";
 import { WAEC_EXAMINER_FURTHER } from "./past-questions/waec-examiner-further";
 
@@ -99,6 +100,22 @@ describe("class practice", () => {
     }
     expect(describeFmpScope("ss2", 2)).toContain("Project 2, chapters 7–12");
     expect(describeFmpScope("jss1")).toBeUndefined();
+  });
+
+  it("has log-table practice with board working, including numbers less than one", () => {
+    const less = getClassQuestions({ level: "ss2", term: 1, topic: "Logarithms of numbers less than one" });
+    expect(less.length).toBeGreaterThanOrEqual(10);
+    expect(less.filter((q) => q.board?.kind === "table").length).toBeGreaterThanOrEqual(4);
+    expect(getClassQuestions({ level: "ss1", term: 1, topic: "Logarithms" }).filter((q) => q.board).length).toBeGreaterThanOrEqual(4);
+    const ladder = CLASS_QUESTIONS.find((q) => q.board?.kind === "ladder");
+    expect(ladder).toBeDefined();
+  });
+
+  it("builds division ladders that read up to the right digits", () => {
+    const rows = ladderRows(45, 2);
+    expect(rows.map((r) => r.value)).toEqual([45, 22, 11, 5, 2, 1, 0]);
+    expect(rows.slice(1).map((r) => r.remainder).reverse().join("")).toBe("101101");
+    expect(ladderRows(45, 8).slice(1).map((r) => r.remainder).reverse().join("")).toBe("55");
   });
 
   it("carries quick tricks through to the CBT worked steps", () => {
