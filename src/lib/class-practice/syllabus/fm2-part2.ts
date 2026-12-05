@@ -298,10 +298,7 @@ const conditional: Maker = (rng) => {
     `In a class of ${total}, ${a} students offer Further Maths, and ${both} of these also offer Physics. A student who offers Further Maths is picked. Find the probability that the student also offers Physics.`,
     ans,
     [frac(both, total), frac(a, total), frac(a - both, a)].filter((v) => v !== ans),
-    [
-      `P(Physics | Further Maths) = P(both) ÷ P(Further Maths).`,
-      `= (${both}/${total}) ÷ (${a}/${total}) = ${both}/${a} = ${ans}.`,
-    ],
+    [`P(Physics | Further Maths) = P(both) ÷ P(Further Maths).`, `= (${both}/${total}) ÷ (${a}/${total}) = ${ans}.`],
     (k) => frac(both + k + 1, a),
     "P(A | B) = P(A ∩ B) ÷ P(B): the given event becomes the new sample space.",
   );
@@ -358,7 +355,8 @@ const crossMaker: Maker = (rng) => {
     ),
     [
       `a × b = (a₂b₃ − a₃b₂)i − (a₁b₃ − a₃b₁)j + (a₁b₂ − a₂b₁)k (the 3 × 3 determinant).`,
-      `= ${signed(c[0])}i ${c[1] >= 0 ? "+" : "−"} ${Math.abs(c[1])}j ${c[2] >= 0 ? "+" : "−"} ${Math.abs(c[2])}k = ${ans}.`,
+      `i: ${bracket(a[1])} × ${bracket(b[2])} − ${bracket(a[2])} × ${bracket(b[1])} = ${signed(c[0])}; j: −[${bracket(a[0])} × ${bracket(b[2])} − ${bracket(a[2])} × ${bracket(b[0])}] = ${signed(c[1])}; k: ${bracket(a[0])} × ${bracket(b[1])} − ${bracket(a[1])} × ${bracket(b[0])} = ${signed(c[2])}.`,
+      `So a × b = ${ans}.`,
     ],
     (k) => vec3([c[0] + k + 1, c[1], c[2]]),
     "a × b is perpendicular to both a and b, and b × a = −(a × b).",

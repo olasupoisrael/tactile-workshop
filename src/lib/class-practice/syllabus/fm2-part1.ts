@@ -132,7 +132,7 @@ const sumProduct: Maker = (rng) => {
     ].filter((x) => x !== ans),
     [
       `For ax² + bx + c = 0: α + β = −b/a and αβ = c/a.`,
-      kind === 0 ? `α + β = −(${signed(b)})/${a} = ${ans}.` : `αβ = ${signed(c)}/${a} = ${ans}.`,
+      kind === 0 ? `α + β = −(${signed(b)})/${a} = ${ans}.` : `αβ = c/a = ${ans}.`,
     ],
     (k) => frac(-b + (k + 1) * a, a),
     "Sum of roots = −b/a; product of roots = c/a.",
@@ -785,7 +785,7 @@ const combMaker: Maker = (rng) => {
   const b = rng.int(1, 3);
   const v = nCr(m, a) * nCr(w, b);
   return mk(
-    `A committee of ${a} men and ${b} women is chosen from ${m} men and ${w} women. How many committees are possible?`,
+    `A committee of ${a} ${a === 1 ? "man" : "men"} and ${b} ${b === 1 ? "woman" : "women"} is chosen from ${m} men and ${w} women. How many committees are possible?`,
     String(v),
     [String(nCr(m, a) + nCr(w, b)), String(nCr(m + w, a + b)), String(nPr(m, a) * nPr(w, b))].filter(
       (x) => x !== String(v),
@@ -841,7 +841,7 @@ const binomCoef: Maker = (rng) => {
     .replace("+ −", "− ");
   const fixedExpr = a === 1 ? expr.replace("(", "(1").replace("(1 ", "(1 ") : expr;
   return mk(
-    `Find the coefficient of x${sup(r)} in the expansion of ${fixedExpr.replace("(11", "(1")}${sup(n)}.`,
+    `Find the coefficient of x${r === 1 ? "" : sup(r)} in the expansion of ${fixedExpr.replace("(11", "(1")}${sup(n)}.`,
     signed(v),
     [signed(nCr(n, r) * b ** r), signed(nCr(n, r) * a ** r * b ** (n - r)), signed(-v)].filter((x) => x !== signed(v)),
     [
@@ -1180,9 +1180,7 @@ const limitMaker: Maker = (rng) => {
       signed(2 * a),
       [signed(a), "0", signed(a * a)].filter((x) => x !== signed(2 * a)),
       [
-        `Factorise: x² − ${a * a} = (x − ${bracket(a)})(x + ${bracket(a)}).`
-          .replace("− (−", "+ (")
-          .replace("+ (−", "− ("),
+        `Factorise: x² − ${a * a} = (x − ${Math.abs(a)})(x + ${Math.abs(a)}).`,
         `Cancel, then put x = ${signed(a)}: ${signed(a)} + ${bracket(a)} = ${signed(2 * a)}.`,
       ],
       (k) => signed(2 * a + k + 1),
