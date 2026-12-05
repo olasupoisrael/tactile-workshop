@@ -129,7 +129,7 @@ const numberLine: Maker = (rng) => {
 const POINTS = ["North", "North-east", "East", "South-east", "South", "South-west", "West", "North-west"];
 
 /** Turning on the eight-point compass, and simple three-figure bearings. */
-const compassTurn: Maker = (rng) => {
+export const compassTurn: Maker = (rng) => {
   const s = rng.int(0, 7);
   if (rng.next() < 0.35) {
     const b3 = (v: number) => String(((v % 360) + 360) % 360).padStart(3, "0") + "°";
@@ -181,7 +181,7 @@ const currency: Maker = (rng) => {
   );
 };
 
-const compositeArea: Maker = (rng) => {
+export const compositeArea: Maker = (rng) => {
   const L = rng.int(8, 16);
   const W = rng.int(6, 12);
   const cl = rng.int(2, L - 3);
@@ -201,7 +201,7 @@ const compositeArea: Maker = (rng) => {
   );
 };
 
-const irregularPerimeter: Maker = (rng) => {
+export const irregularPerimeter: Maker = (rng) => {
   const sides = Array.from({ length: rng.int(5, 6) }, () => rng.int(3, 15));
   const p = sides.reduce((a, b) => a + b, 0);
   return mk(
