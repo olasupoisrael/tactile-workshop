@@ -49,8 +49,8 @@ const QUICK_FORMULAS: ReadonlyArray<{ label: string; latex: string }> = [
 ];
 
 /**
- * Builds a paper of exactly `count` questions: exam-bank items for full papers
- * (up to half), topped up with fresh generated questions from every world.
+ * Builds a paper of exactly `count` questions: exam-bank and class-practice
+ * items, topped up with fresh generated questions from every world.
  */
 export function buildExamPaper(params: {
   band: ClassBand;
@@ -61,7 +61,12 @@ export function buildExamPaper(params: {
   secondaryFocus: SecondaryFocus;
 }): GeneratedProblem[] {
   const { band, paperId, count, seed, weakTopics, secondaryFocus } = params;
-  const bank = getBankProblemsForPaper(paperId, seed, Math.floor(count / 2));
+  // Full papers: up to half from the exam bank and class practice. Quick
+  // mocks: up to a third from the learner's class band.
+  const bank = getBankProblemsForPaper(paperId, seed, Math.floor(count / (paperId === "quick" ? 3 : 2)), {
+    band,
+    focus: secondaryFocus,
+  });
   const generated: GeneratedProblem[] = [];
   const seen = new Set<string>();
   for (let round = 0; generated.length < count - bank.length && round < 6; round++) {
@@ -549,7 +554,11 @@ export function ExamCbtRunner({
           {paperFormats.length > 1 && (
             <div className="flex flex-col gap-2 border-t border-line pt-4">
               <span className="font-display font-extrabold text-xs text-ink/75">Paper length</span>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2" role="group" aria-label="Paper length">
+              <div
+                className={`grid grid-cols-1 gap-2 ${paperFormats.length > 3 ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3"}`}
+                role="group"
+                aria-label="Paper length"
+              >
                 {paperFormats.map((f) => {
                   const active = spec.id === f.id;
                   return (
@@ -629,9 +638,9 @@ export function ExamCbtRunner({
           <div>
             <span className="font-display font-extrabold text-xs text-adire">Exam Question Bank</span>
             <h2 className="font-display font-black text-lg text-ink">
-              WAEC, JAMB, BECE &amp; Common Entrance questions by topic
+              Exam-style questions by topic, plus class practice from Primary 1 to SSS 3
             </h2>
-            <p className="text-xs text-ink/70">Untimed, one at a time, with worked steps after each answer.</p>
+            <p className="text-xs text-ink/70">Untimed, one at a time, with worked steps and examiner warnings after each answer.</p>
           </div>
           <span aria-hidden="true" className="font-display font-black text-adire text-xl">&rarr;</span>
         </Link>

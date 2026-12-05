@@ -15,14 +15,9 @@ export const EXAM_BOARD_LABELS: Record<ExamBoard, string> = {
   "common-entrance": "Common Entrance",
 };
 
-export type PastQuestion = {
+/** Fields shared by exam-bank and class-practice items. */
+export type BankItem = {
   id: string;
-  exam: ExamBoard;
-  source: "official" | "practice";
-  /** Required when source is "official". */
-  year?: number;
-  paper?: string;
-  number?: number;
   topic: string;
   /** World whose practice rounds cover this topic. */
   worldId: WorldId;
@@ -30,4 +25,22 @@ export type PastQuestion = {
   options: readonly [string, string, string, string];
   answerIndex: 0 | 1 | 2 | 3;
   steps: readonly string[];
+  /** Optional short method or trick (SabiMaths wording) shown after the worked steps. */
+  tip?: string;
+};
+
+export type PastQuestion = BankItem & {
+  exam: ExamBoard;
+  source: "official" | "practice";
+  /** WAEC Core (General) Mathematics or Further Mathematics. Defaults to core. */
+  track?: "core" | "further";
+  /** Required when source is "official". */
+  year?: number;
+  paper?: string;
+  number?: number;
+  /**
+   * The mistake WAEC Chief Examiners keep reporting that this original
+   * question is built to catch, in our own words. Shown after answering.
+   */
+  examinerNote?: string;
 };

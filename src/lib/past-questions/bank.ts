@@ -1,10 +1,15 @@
 // src/lib/past-questions/bank.ts
 // Exam-style question bank. Every item here is a SabiMaths original written in
-// the style of the paper (source "practice"). To add real past questions, add
-// items with source "official" plus year, paper and number; tests enforce that.
+// the style of the paper (source "practice"). WAEC items built from the Chief
+// Examiners' reports live in waec-examiner-core.ts and waec-examiner-further.ts.
+// To add real past questions (only with the exam body's written permission),
+// add items with source "official" plus year, paper and number; tests enforce that.
+import { shuffleOptions } from "./shuffle";
 import type { PastQuestion } from "./types";
+import { WAEC_EXAMINER_CORE } from "./waec-examiner-core";
+import { WAEC_EXAMINER_FURTHER } from "./waec-examiner-further";
 
-export const PAST_QUESTION_BANK: readonly PastQuestion[] = [
+const STYLE_BANK: readonly PastQuestion[] = [
   // ---------- WAEC Core Maths (Paper 1 style) ----------
   { id: "waec-p-01", exam: "waec", source: "practice", topic: "Indices", worldId: "market",
     prompt: "Simplify 2³ × 2⁴ ÷ 2⁵.", options: ["2", "4", "8", "16"], answerIndex: 1,
@@ -138,4 +143,15 @@ export const PAST_QUESTION_BANK: readonly PastQuestion[] = [
   { id: "ce-p-06", exam: "common-entrance", source: "practice", topic: "Average", worldId: "clinic",
     prompt: "Find the average of 12, 15 and 18.", options: ["14", "15", "16", "45"], answerIndex: 1,
     steps: ["Sum = 12 + 15 + 18 = 45.", "Average = 45 ÷ 3 = 15."] },
+];
+
+/**
+ * Everything in the exam bank: the original style questions above, plus the
+ * WAEC Core and Further Maths questions built around Chief Examiners' reports
+ * (answers shuffled so the right option isn't always A).
+ */
+export const PAST_QUESTION_BANK: readonly PastQuestion[] = [
+  ...STYLE_BANK,
+  ...WAEC_EXAMINER_CORE.map(shuffleOptions),
+  ...WAEC_EXAMINER_FURTHER.map(shuffleOptions),
 ];
