@@ -33,7 +33,7 @@ export type ClassTrack = "core" | "further";
 
 export type ClassQuestion = BankItem & { level: ClassLevel; term: Term; track: ClassTrack };
 
-/** Compact authoring form: t = topic, w = world, q = prompt, o = options (answer first unless a is set), a = answer index, s = steps. */
+/** Compact authoring form: t = topic, w = world, q = prompt, o = options (answer first unless a is set), a = answer index, s = steps, h = quick trick. */
 export type Draft = {
   t: string;
   w: WorldId;
@@ -41,6 +41,7 @@ export type Draft = {
   o: readonly [string, string, string, string];
   a?: 0 | 1 | 2 | 3;
   s: readonly string[];
+  h?: string;
 };
 
 export function build(level: ClassLevel, term: Term, drafts: readonly Draft[], track: ClassTrack = "core"): ClassQuestion[] {
@@ -56,5 +57,6 @@ export function build(level: ClassLevel, term: Term, drafts: readonly Draft[], t
     options: d.o,
     answerIndex: d.a ?? 0,
     steps: d.s,
+    ...(d.h ? { tip: d.h } : {}),
   }));
 }

@@ -80,7 +80,10 @@ function itemToProblem(
     topicLabel: both(q.topic),
     prompt: both(q.prompt),
     hint: both(q.steps[0] ?? ""),
-    workingSteps: { en: q.steps, pcm: q.steps },
+    workingSteps: {
+      en: q.tip ? [...q.steps, `Quick trick: ${q.tip}`] : q.steps,
+      pcm: q.tip ? [...q.steps, `Quick trick: ${q.tip}`] : q.steps,
+    },
     rightReaction: both("Correct!"),
     wrongReaction: both("Not quite. Check the worked steps."),
     interaction: {

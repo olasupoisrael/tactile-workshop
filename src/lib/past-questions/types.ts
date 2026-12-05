@@ -25,6 +25,8 @@ export type BankItem = {
   options: readonly [string, string, string, string];
   answerIndex: 0 | 1 | 2 | 3;
   steps: readonly string[];
+  /** Optional short method or trick (SabiMaths wording) shown after the worked steps. */
+  tip?: string;
 };
 
 export type PastQuestion = BankItem & {

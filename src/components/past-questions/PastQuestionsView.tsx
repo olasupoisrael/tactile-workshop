@@ -14,6 +14,7 @@ import {
   CLASS_LEVELS,
   CLASS_LEVEL_META,
   describeClassItem,
+  describeFmpScope,
   getClassQuestions,
   getClassTopics,
   hasClassFurther,
@@ -259,6 +260,11 @@ export function PastQuestionsView() {
               </div>
             </div>
             {trackChips}
+            {activeTrack === "further" && describeFmpScope(level, term || undefined) && (
+              <p data-testid="pq-fmp-scope" className="text-xs text-ink/70">
+                {describeFmpScope(level, term || undefined)}
+              </p>
+            )}
           </div>
         )}
 
@@ -358,6 +364,18 @@ export function PastQuestionsView() {
               </div>
             )}
 
+            {answered && q.tip && (
+              <div
+                data-testid="pq-tip"
+                className="rounded-xl border-2 border-adire-lip bg-adire/10 p-3 flex flex-col gap-1"
+              >
+                <p className="font-display font-extrabold text-xs text-ink">Quick trick</p>
+                <p className="text-sm text-ink/85">
+                  <MathText text={q.tip} />
+                </p>
+              </div>
+            )}
+
             {answered && q.examinerNote && (
               <div
                 data-testid="pq-examiner-note"
@@ -432,7 +450,7 @@ export function PastQuestionsView() {
         <p className="text-[11px] text-ink/60">
           {mode === "exam"
             ? "All questions are SabiMaths originals written in each exam's style. WAEC items target the mistakes examiners report; they are not WAEC past questions."
-            : "Original SabiMaths questions. Primary 1 and JSS 1 – SSS 3 follow the chapter order of Learn Africa's New Method and New Concept Mathematics teacher's guides (each book split into three terms); Primary 2–6 follow the NERDC scheme of work; Further Maths follows schemes based on Further Mathematics Project 1–3."}
+            : "Original SabiMaths questions. Primary 1 and JSS 1 – SSS 3 follow the chapter order of Learn Africa's New Method and New Concept Mathematics teacher's guides (each book split into three terms); Primary 2–6 follow the NERDC scheme of work; Further Maths follows the chapter order of New Further Mathematics Project 1–3 (each book split into three terms). Quick tricks are SabiMaths summaries of common exam methods."}
         </p>
       </div>
     </AppShell>

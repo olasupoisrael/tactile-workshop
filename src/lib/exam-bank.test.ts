@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildExamPaper } from "@/components/session/ExamCbtRunner";
 import { checkProblemAnswer } from "@/lib/curriculum/types";
 import { getExamPaperFormats } from "./exam-formats";
-import { CLASS_LEVELS, CLASS_QUESTIONS, getClassQuestions } from "./class-practice";
+import { CLASS_LEVELS, CLASS_QUESTIONS, FMP_SCHEME, describeFmpScope, getClassQuestions, getClassTopics } from "./class-practice";
 import { PAST_QUESTION_BANK, bankQuestionToProblem, classQuestionToProblem, getBankProblemsForPaper } from "./past-questions";
 import { WAEC_EXAMINER_CORE } from "./past-questions/waec-examiner-core";
 import { WAEC_EXAMINER_FURTHER } from "./past-questions/waec-examiner-further";
@@ -85,6 +85,27 @@ describe("class practice", () => {
       }
     }
     expect(getClassQuestions({ band: "sss" }).some((q) => q.track === "further")).toBe(false);
+  });
+
+  it("follows New Further Mathematics Project 1–3 chapter by chapter, in book order", () => {
+    expect(FMP_SCHEME.map((b) => b.chapters.length)).toEqual([7, 7, 6, 6, 6, 5, 6, 5, 5]);
+    for (const block of FMP_SCHEME) {
+      const titles = block.chapters.map((c) => c.title);
+      expect(getClassTopics(block.level, block.term, "further"), `${block.level} term ${block.term}`).toEqual(titles);
+    }
+    for (const book of [1, 2, 3]) {
+      const nums = FMP_SCHEME.filter((b) => b.book === book).flatMap((b) => b.chapters.map((c) => c.n));
+      expect(nums).toEqual(nums.map((_, i) => i + 1));
+    }
+    expect(describeFmpScope("ss2", 2)).toContain("Project 2, chapters 7–12");
+    expect(describeFmpScope("jss1")).toBeUndefined();
+  });
+
+  it("carries quick tricks through to the CBT worked steps", () => {
+    const tipped = CLASS_QUESTIONS.filter((q) => q.tip);
+    expect(tipped.length).toBeGreaterThanOrEqual(50);
+    const p = classQuestionToProblem(tipped[0]);
+    expect(p.workingSteps.en.at(-1)).toBe(`Quick trick: ${tipped[0].tip}`);
   });
 
   it("has unique ids, four distinct options and markable answers", () => {
