@@ -61,7 +61,7 @@ const COPY: Record<Language, SwitcherCopy> = {
     primaryTitle: "Primary School",
     primaryAge: "Ages 6-11 · Winding Trail",
     primaryDesc:
-      "Step-by-step guided stops with Conductor Seyi, Mama Ngozi, Coach Musa and team.",
+      "Step-by-step guided stops with Uncle Seyi, Mama Ngozi, Coach Musa and team.",
     primaryPick: "Choose Primary Class",
     primaryCta: "Enter Primary",
     secondaryTitle: "Secondary Studio",
@@ -85,7 +85,7 @@ const COPY: Record<Language, SwitcherCopy> = {
     primaryTitle: "Primary School",
     primaryAge: "Ages 6-11 · Winding Road",
     primaryDesc:
-      "Step-by-step maths trail with Conductor Seyi, Mama Ngozi, Coach Musa and team.",
+      "Step-by-step maths trail with Uncle Seyi, Mama Ngozi, Coach Musa and team.",
     primaryPick: "Pick Primary Class",
     primaryCta: "Enter Primary",
     secondaryTitle: "Secondary Studio",

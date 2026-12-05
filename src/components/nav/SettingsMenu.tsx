@@ -3,6 +3,8 @@
 // sound, auto-read, motion, learner profile switching, and role workspace switching.
 "use client";
 
+import { DataSaverSettings } from "./DataSaverSettings";
+
 import { useEffect, useRef, useState, useSyncExternalStore, type JSX } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -15,7 +17,9 @@ import { SPRINGS } from "@/config/motion";
 import { promptInstall, useInstallState } from "@/lib/install-prompt";
 import {
   UI_LANGUAGES,
-  UI_LANGUAGE_LABELS,
+  uiLanguageOptionLabel,
+  isBetaUiLanguage,
+  BETA_LANGUAGE_NOTE,
   setUiLanguage,
   useUiLanguage,
   type UiLanguage,
@@ -286,11 +290,16 @@ export function SettingsMenu({
                               : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-danfo/25"
                           }`}
                         >
-                          {UI_LANGUAGE_LABELS[code]}
+                          {uiLanguageOptionLabel(code)}
                         </ToggleGroup.Item>
                       );
                     })}
                   </ToggleGroup.Root>
+                  {isBetaUiLanguage(uiLang) && (
+                    <p className="text-[11px] text-ink/70" data-testid="language-beta-note">
+                      {BETA_LANGUAGE_NOTE}
+                    </p>
+                  )}
                 </div>
 
                 {/* Voice Accent Picker ($0 Native Neural Ranking) */}
@@ -439,6 +448,8 @@ export function SettingsMenu({
                     {animationsOn ? "On" : "Off"}
                   </motion.button>
                 </div>
+
+                <DataSaverSettings />
 
                 {/* Switch Learner + Cloud Account + Instant SPA Role Workspace Links */}
                 <div className="border-t border-line pt-2.5 flex flex-col gap-2">

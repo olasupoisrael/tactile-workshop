@@ -5,6 +5,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { useDataSaverActive } from "./data-saver";
 
 export const MOTION_STORAGE_KEY = "cast.motion.v0";
 export type MotionPreference = "on" | "reduced";
@@ -67,5 +68,8 @@ export function useMotionPreference(): MotionPreference {
 }
 
 export function useMotionEnabled(): boolean {
-  return useMotionPreference() === "on";
+  const pref = useMotionPreference();
+  // Data Saver also calms animations: fewer repaints on low-end phones.
+  const dataSaver = useDataSaverActive();
+  return pref === "on" && !dataSaver;
 }

@@ -7,6 +7,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
+import { AccountAuthModal } from "@/components/auth/AccountAuthModal";
+import { useAuthSession } from "@/lib/supabase-auth";
 import type { NamedPersonId } from "@/components/avatar/people";
 import type { PersonSpec } from "@/components/avatar/pivots";
 import { SPRINGS } from "@/config/motion";
@@ -209,6 +211,8 @@ export function RoundScorecard({
   const sessionDoneLine = getCastLine(hostId, "sessionDone", uiLang, roundNumber);
   const copy = UI_COPY[uiLang];
   const [speakingSummary, setSpeakingSummary] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
+  const authSession = useAuthSession();
 
   useEffect(() => {
     return () => {
@@ -435,12 +439,33 @@ export function RoundScorecard({
         </div>
       </div>
 
-      {/* Clear "Next up" CTA + Round actions */}
-      <div className="flex flex-wrap items-center gap-2.5 pt-1">
+      {/* Guests: offer to save progress after a finished round (play first, sign up later) */}
+      {!authSession && (
+        <div
+          data-testid="scorecard-save-prompt"
+          className="rounded-xl border-2 border-adire-lip bg-adire/10 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2"
+        >
+          <p className="text-xs text-ink">
+            <span className="font-display font-extrabold">Keep this progress safe.</span>{" "}
+            A free account syncs it to any phone.
+          </p>
+          <button
+            type="button"
+            data-testid="scorecard-save-btn"
+            onClick={() => setAuthOpen(true)}
+            className="min-h-[40px] rounded-xl border-2 border-adire-lip border-b-4 bg-adire text-chalk px-3 py-1 font-display font-extrabold text-xs cursor-pointer hover:bg-ink"
+          >
+            Save progress
+          </button>
+        </div>
+      )}
+
+      {/* One clear next step; everything else is a quiet secondary link */}
+      <div className="flex flex-col gap-2 pt-1">
         <Link
           href={nextWorldRoute}
           data-testid="next-up-cta"
-          className="min-h-[48px] flex-1 sm:flex-none rounded-2xl border-2 border-danfo-lip border-b-4 bg-danfo text-ink px-5 py-2.5 font-display font-extrabold text-base inline-flex items-center justify-center gap-2 hover:bg-ankara hover:border-ankara-lip hover:text-ink"
+          className="min-h-[52px] w-full rounded-2xl border-2 border-danfo-lip border-b-4 bg-danfo text-ink px-5 py-2.5 font-display font-extrabold text-base inline-flex items-center justify-center gap-2 hover:bg-ankara hover:border-ankara-lip hover:text-ink"
         >
           <span>
             {nextReason === "weak-review"
@@ -450,32 +475,34 @@ export function RoundScorecard({
           <ArrowRightIcon />
         </Link>
 
-        <motion.button
-          type="button"
-          onClick={onPlayFreshRound}
-          whileTap={still ? undefined : { scale: 0.96, y: 1 }}
-          transition={SPRINGS.snap}
-          data-testid="new-round-btn"
-          className="min-h-[48px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-4 py-2.5 font-display font-extrabold text-base cursor-pointer hover:bg-adire hover:border-adire-lip"
-        >
-          Play Another Round
-        </motion.button>
-
-        <Link
-          href="/report"
-          data-testid="scorecard-report-link"
-          className="min-h-[48px] rounded-2xl border-2 border-adire-lip border-b-4 bg-adire text-chalk px-4 py-2.5 font-display font-extrabold text-sm inline-flex items-center justify-center hover:bg-ink hover:text-danfo"
-        >
-          {copy.progressReport}
-        </Link>
-
-        <Link
-          href="/"
-          className="min-h-[48px] rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface-soft text-ink px-4 py-2.5 font-display font-extrabold text-sm inline-flex items-center justify-center hover:bg-danfo/20"
-        >
-          {copy.backToMap}
-        </Link>
+        <div className="flex flex-wrap items-center justify-center gap-x-1 gap-y-1">
+          <button
+            type="button"
+            onClick={onPlayFreshRound}
+            data-testid="new-round-btn"
+            className="min-h-[44px] rounded-xl px-3 py-1.5 font-display font-extrabold text-sm text-adire cursor-pointer hover:bg-adire/10"
+          >
+            {accuracyPct < 60 ? "Try this world again" : "Play another round"}
+          </button>
+          <Link
+            href="/report"
+            data-testid="scorecard-report-link"
+            className="min-h-[44px] rounded-xl px-3 py-1.5 font-display font-extrabold text-sm text-ink/75 inline-flex items-center hover:bg-surface-soft hover:text-ink"
+          >
+            {copy.progressReport}
+          </Link>
+          <Link
+            href="/"
+            className="min-h-[44px] rounded-xl px-3 py-1.5 font-display font-extrabold text-sm text-ink/75 inline-flex items-center hover:bg-surface-soft hover:text-ink"
+          >
+            {copy.backToMap}
+          </Link>
+        </div>
       </div>
+
+      {authOpen && (
+        <AccountAuthModal open={authOpen} defaultTab="signup" onClose={() => setAuthOpen(false)} />
+      )}
     </motion.div>
   );
 }

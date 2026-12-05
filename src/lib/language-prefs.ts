@@ -20,6 +20,22 @@ export const UI_LANGUAGE_LABELS: Record<UiLanguage, string> = {
   ig: "Igbo",
 };
 
+/**
+ * Languages whose menus are translated but whose questions, hints and worked
+ * steps still fall back to English. Shown as "Beta" so it never feels broken.
+ */
+export const BETA_UI_LANGUAGES: readonly UiLanguage[] = ["ha", "yo", "ig"];
+
+export function isBetaUiLanguage(code: UiLanguage): boolean {
+  return BETA_UI_LANGUAGES.includes(code);
+}
+
+export function uiLanguageOptionLabel(code: UiLanguage): string {
+  return isBetaUiLanguage(code) ? `${UI_LANGUAGE_LABELS[code]} (Beta)` : UI_LANGUAGE_LABELS[code];
+}
+
+export const BETA_LANGUAGE_NOTE = "Beta: menus only. Questions stay in English for now.";
+
 const LANGUAGE_CHANGE_EVENT = "cast:language-change";
 
 let cachedRaw: string | null | undefined;

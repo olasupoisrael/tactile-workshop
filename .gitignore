@@ -43,3 +43,10 @@ next-env.d.ts
 # python
 __pycache__/
 *.pyc
+
+# Android (Play Store TWA) signing key and build outputs
+/android/*.keystore
+/android/*.jks
+/android/app/
+/android/*.aab
+/android/*.apk

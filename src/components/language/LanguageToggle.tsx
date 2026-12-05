@@ -8,7 +8,7 @@ import { useId } from "react";
 import * as ToggleGroup from "@radix-ui/react-toggle-group";
 import {
   UI_LANGUAGES,
-  UI_LANGUAGE_LABELS,
+  uiLanguageOptionLabel,
   isUiLanguage,
   setUiLanguage,
   useUiLanguage,
@@ -39,7 +39,7 @@ export function LanguageToggle({ compact = false }: { compact?: boolean }) {
         >
           {UI_LANGUAGES.map((code) => (
             <option key={code} value={code}>
-              {UI_LANGUAGE_LABELS[code]}
+              {uiLanguageOptionLabel(code)}
             </option>
           ))}
         </select>
@@ -85,7 +85,7 @@ export function LanguageToggle({ compact = false }: { compact?: boolean }) {
                 : "border-line border-b-line-strong bg-surface text-ink hover:bg-danfo/25"
             }`}
           >
-            {UI_LANGUAGE_LABELS[code]}
+            {uiLanguageOptionLabel(code)}
           </ToggleGroup.Item>
         );
       })}

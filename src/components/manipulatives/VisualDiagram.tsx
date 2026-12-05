@@ -276,11 +276,11 @@ export function VisualDiagram({
           data-testid="diagram-market-crate"
         >
           <figcaption className="sr-only">{description}</figcaption>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
             {diagram.items.map((item, idx) => (
               <div
                 key={idx}
-                className={`rounded-xl border-2 border-b-4 px-3.5 py-2.5 flex items-baseline justify-between gap-2 ${bgMap[item.accent]}`}
+                className={`rounded-xl border-2 border-b-4 px-3 py-2 sm:px-3.5 sm:py-2.5 flex items-baseline justify-between gap-2 ${bgMap[item.accent]}`}
               >
                 <span className="font-display font-extrabold text-xs">{item.label[lang]}</span>
                 <span className="font-mono text-base font-bold">{item.value}</span>
