@@ -72,4 +72,12 @@ describe("section-by-section syllabi", () => {
     expect(all.filter((t) => chapterTitles.includes(t))).toEqual(chapterTitles);
     expect(getClassQuestions({ level: "ss1", term: 1, topic: "Logarithms" }).length).toBeGreaterThanOrEqual(20);
   });
+
+  it("lists SSS 3 topics in the guide's chapter order", () => {
+    const ss3 = SYLLABI.find((s) => s.level === "ss3")!;
+    expect(ss3.chapters).toHaveLength(21);
+    const all = [1, 2, 3].flatMap((t) => getClassTopics("ss3", t as 1 | 2 | 3));
+    const chapterTitles = ss3.chapters.map((c) => c.title);
+    expect(all.filter((t) => chapterTitles.includes(t))).toEqual(chapterTitles);
+  });
 });
