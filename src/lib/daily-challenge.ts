@@ -8,7 +8,12 @@ import {
   generateWorldSession,
   type GeneratedProblem,
 } from "@/lib/curriculum";
-import type { ClassBand, WorldId } from "@/lib/progress-storage";
+import {
+  formatSecondaryFocusLabel,
+  type ClassBand,
+  type SecondaryFocus,
+  type WorldId,
+} from "@/lib/progress-storage";
 import { adaptProblemToRegion, type RegionPackId } from "@/lib/region-packs";
 
 export type DailyTrack = "primary" | "secondary";
@@ -29,6 +34,7 @@ const PLAYABLE_WORLDS: readonly WorldId[] = [
 export type DailyCompletionRecord = {
   dateKey: string;
   track: DailyTrack;
+  secondaryFocus?: SecondaryFocus;
   results: boolean[];
   score: number;
   total: number;
@@ -82,8 +88,16 @@ export function formatCountdownClock(totalSeconds: number): string {
 }
 
 /** Simple deterministic 32-bit hash for a WAT date + track. */
-export function hashDailySeed(dateKey: string, track: DailyTrack): number {
-  const input = `sabimaths-daily:${dateKey}:${track}`;
+export function hashDailySeed(
+  dateKey: string,
+  track: DailyTrack,
+  secondaryFocus?: SecondaryFocus,
+): number {
+  const focusSuffix =
+    track === "secondary" && secondaryFocus && secondaryFocus !== "all"
+      ? `:${secondaryFocus}`
+      : "";
+  const input = `sabimaths-daily:${dateKey}:${track}${focusSuffix}`;
   let h = 2166136261;
   for (let i = 0; i < input.length; i++) {
     h ^= input.charCodeAt(i);
@@ -129,8 +143,9 @@ export function generateDailyChallenge(
   dateKey: string,
   track: DailyTrack,
   regionId: RegionPackId = "ng",
+  secondaryFocus: SecondaryFocus = "core",
 ): DailyChallengeQuestion[] {
-  const seed = hashDailySeed(dateKey, track);
+  const seed = hashDailySeed(dateKey, track, secondaryFocus);
   const band = getDailyBandForTrack(track);
   const pickedWorlds: WorldId[] = [];
   const startIdx = seed % PLAYABLE_WORLDS.length;
@@ -147,7 +162,7 @@ export function generateDailyChallenge(
     const [raw] = generateWorldSession(worldId, band, {
       seed: seed + idx * 997,
       count: 1,
-      secondaryFocus: track === "secondary" ? "all" : undefined,
+      secondaryFocus: track === "secondary" ? secondaryFocus : undefined,
     });
     return {
       worldId,
@@ -167,7 +182,14 @@ function getPreviousDateKey(dateKey: string): string {
   return `${py}-${pm}-${pd}`;
 }
 
-export function dailyRecordKey(dateKey: string, track: DailyTrack): string {
+export function dailyRecordKey(
+  dateKey: string,
+  track: DailyTrack,
+  secondaryFocus?: SecondaryFocus,
+): string {
+  if (track === "secondary" && secondaryFocus) {
+    return `${dateKey}:secondary:${secondaryFocus}`;
+  }
   return `${dateKey}:${track}`;
 }
 
@@ -196,7 +218,7 @@ export function recordDailyCompletion(
   current: DailyStorageState,
   record: DailyCompletionRecord,
 ): DailyStorageState {
-  const key = dailyRecordKey(record.dateKey, record.track);
+  const key = dailyRecordKey(record.dateKey, record.track, record.secondaryFocus);
   const alreadyCompletedToday = current.lastCompletedDate === record.dateKey;
   const yesterday = getPreviousDateKey(record.dateKey);
   const nextStreak = alreadyCompletedToday
@@ -272,7 +294,11 @@ export function buildDailyShareText(params: {
 }): string {
   const edition = getDailyEditionNumber(params.record.dateKey);
   const trackLabel =
-    params.record.track === "primary" ? "Primary (P1–6)" : "Secondary (JSS–SSS)";
+    params.record.track === "primary"
+      ? "Primary (P1–6)"
+      : params.record.secondaryFocus
+        ? `Secondary · ${formatSecondaryFocusLabel(params.record.secondaryFocus)}`
+        : "Secondary (JSS–SSS)";
   const grid = params.record.results.map((ok) => (ok ? "[✓]" : "[×]")).join(" ");
   const worldNames = params.record.worlds
     .map((w) => WORLD_META_MAP[w].title.en)

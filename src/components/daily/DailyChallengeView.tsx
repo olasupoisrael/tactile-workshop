@@ -36,7 +36,14 @@ import {
 import { useLanguage, useUiLanguage } from "@/lib/language-prefs";
 import { useMotionEnabled } from "@/lib/motion-prefs";
 import { buildWhatsAppUrl } from "@/lib/progress-share";
-import { isPrimaryBand, recordAttemptOutcome, useProgress } from "@/lib/progress-storage";
+import {
+  formatSecondaryFocusLabel,
+  isPrimaryBand,
+  recordAttemptOutcome,
+  setSecondaryFocus,
+  useProgress,
+  type SecondaryFocus,
+} from "@/lib/progress-storage";
 import { usePupilPerson } from "@/lib/pupil-storage";
 import { useRegionPackId } from "@/lib/region-packs";
 import {
@@ -76,13 +83,20 @@ export function DailyChallengeView() {
   const defaultTrack: DailyTrack = isPrimaryBand(progress.classBand) ? "primary" : "secondary";
   const [trackOverride, setTrackOverride] = useState<DailyTrack | null>(null);
   const track = trackOverride ?? defaultTrack;
+  const secondaryFocus: SecondaryFocus = progress.secondaryFocus;
 
   const questions = useMemo(
-    () => generateDailyChallenge(dateKey, track, regionId),
-    [dateKey, track, regionId],
+    () => generateDailyChallenge(dateKey, track, regionId, secondaryFocus),
+    [dateKey, track, regionId, secondaryFocus],
   );
 
-  const savedRecord = dailyState.completedByKey[dailyRecordKey(dateKey, track)] ?? null;
+  const savedRecord =
+    track === "secondary"
+      ? dailyState.completedByKey[dailyRecordKey(dateKey, track, secondaryFocus)] ??
+        (secondaryFocus === "all"
+          ? dailyState.completedByKey[dailyRecordKey(dateKey, "secondary")] ?? null
+          : null)
+      : dailyState.completedByKey[dailyRecordKey(dateKey, track)] ?? null;
 
   const [stepIdx, setStepIdx] = useState(0);
   const [results, setResults] = useState<boolean[]>([]);
@@ -115,6 +129,16 @@ export function DailyChallengeView() {
   function switchTrack(next: DailyTrack) {
     stopSpeech();
     setTrackOverride(next);
+    setStepIdx(0);
+    setResults([]);
+    setLastOutcome(null);
+    setReplaying(false);
+    setCopied(false);
+  }
+
+  function switchFocus(next: SecondaryFocus) {
+    stopSpeech();
+    setSecondaryFocus(next);
     setStepIdx(0);
     setResults([]);
     setLastOutcome(null);
@@ -161,6 +185,7 @@ export function DailyChallengeView() {
       const record: DailyCompletionRecord = {
         dateKey,
         track,
+        ...(track === "secondary" ? { secondaryFocus } : {}),
         results,
         score,
         total: questions.length,
@@ -233,36 +258,64 @@ export function DailyChallengeView() {
         </div>
 
         {/* Track Selector */}
-        <section className="rounded-2xl border-2 border-line bg-surface p-2 flex flex-wrap items-center justify-between gap-2">
-          <div
-            role="group"
-            aria-label="Daily challenge level"
-            className="grid grid-cols-2 w-full sm:w-auto gap-1"
-          >
-            {(
-              [
-                { id: "primary", label: "Primary (P1–6)" },
-                { id: "secondary", label: "Secondary (JSS–SSS)" },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                aria-pressed={track === opt.id}
-                data-testid={`daily-track-${opt.id}`}
-                onClick={() => switchTrack(opt.id)}
-                className={`min-h-[44px] rounded-xl px-4 py-1.5 font-display font-extrabold text-xs sm:text-sm cursor-pointer ${track === opt.id
-                  ? "bg-danfo text-ink border-b-2 border-danfo-lip"
-                  : "bg-surface-soft text-ink/75 hover:text-ink"
-                  }`}
-              >
-                {opt.label}
-              </button>
-            ))}
+        <section className="rounded-2xl border-2 border-line bg-surface p-2 flex flex-col gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div
+              role="group"
+              aria-label="Daily challenge level"
+              className="grid grid-cols-2 w-full sm:w-auto gap-1"
+            >
+              {(
+                [
+                  { id: "primary", label: "Primary (P1–6)" },
+                  { id: "secondary", label: "Secondary (JSS–SSS)" },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  aria-pressed={track === opt.id}
+                  data-testid={`daily-track-${opt.id}`}
+                  onClick={() => switchTrack(opt.id)}
+                  className={`min-h-[44px] rounded-xl px-4 py-1.5 font-display font-extrabold text-xs sm:text-sm cursor-pointer ${track === opt.id
+                    ? "bg-danfo text-ink border-b-2 border-danfo-lip"
+                    : "bg-surface-soft text-ink/75 hover:text-ink"
+                    }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            <span className="hidden sm:inline text-xs font-bold text-ink/60 px-2">
+              Same 3 questions for every learner today
+            </span>
           </div>
-          <span className="hidden sm:inline text-xs font-bold text-ink/60 px-2">
-            Same 3 questions for every learner today
-          </span>
+
+          {track === "secondary" && (
+            <div
+              role="group"
+              aria-label="Secondary maths track"
+              data-testid="daily-focus-group"
+              className="flex flex-wrap items-center gap-1.5 border-t border-line pt-2 px-1"
+            >
+              <span className="text-xs font-extrabold text-ink/70 pr-1">SSS Track:</span>
+              {(["core", "further", "all"] as const).map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  aria-pressed={secondaryFocus === f}
+                  data-testid={`daily-focus-${f}`}
+                  onClick={() => switchFocus(f)}
+                  className={`min-h-[38px] rounded-lg border px-3 py-1 font-display font-extrabold text-xs cursor-pointer ${secondaryFocus === f
+                    ? "border-adire-lip bg-adire text-chalk"
+                    : "border-line bg-surface-soft text-ink/75 hover:text-ink"
+                    }`}
+                >
+                  {formatSecondaryFocusLabel(f)}
+                </button>
+              ))}
+            </div>
+          )}
         </section>
 
         {showCompleteCard && savedRecord ? (
@@ -281,8 +334,10 @@ export function DailyChallengeView() {
                     {savedRecord.score} / {savedRecord.total} Correct
                   </h2>
                   <p className="text-xs font-bold text-ink/70">
-                    {track === "primary" ? "Primary (P1–6)" : "Secondary (JSS–SSS)"} ·{" "}
-                    {pupilPerson.name} · Streak {Math.max(1, dailyState.streakDays)}d
+                    {track === "primary"
+                      ? "Primary (P1–6)"
+                      : `Secondary · ${formatSecondaryFocusLabel(savedRecord.secondaryFocus ?? secondaryFocus)}`}{" "}
+                    · {pupilPerson.name} · Streak {Math.max(1, dailyState.streakDays)}d
                   </p>
                 </div>
               </div>

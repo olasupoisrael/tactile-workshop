@@ -6,6 +6,7 @@ import {
   clearProgress,
   completeSession,
   computeNextStreak,
+  formatSecondaryFocusLabel,
   getRecommendedNextWorld,
   getSchoolPortalForBand,
   getWorldMasteryPct,
@@ -42,6 +43,10 @@ describe("progress-storage sanitization & streak logic", () => {
   });
 
   it("handles invalid JSON and unknown values safely", () => {
+    expect(DEFAULT_PROGRESS_STATE.secondaryFocus).toBe("core");
+    expect(formatSecondaryFocusLabel("core")).toBe("Core Maths");
+    expect(formatSecondaryFocusLabel("further")).toBe("Further Maths");
+    expect(formatSecondaryFocusLabel("all")).toBe("Core + Further");
     expect(parseProgressJson(null)).toEqual(DEFAULT_PROGRESS_STATE);
     expect(parseProgressJson("{bad json")).toEqual(DEFAULT_PROGRESS_STATE);
     expect(

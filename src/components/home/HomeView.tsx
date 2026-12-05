@@ -519,9 +519,9 @@ export function HomeView() {
                 <span className="text-xs font-bold text-ink/65 pr-0.5">Track:</span>
                 {(
                   [
-                    { id: "all", label: "Core + Further" },
                     { id: "core", label: "Core" },
                     { id: "further", label: "Further" },
+                    { id: "all", label: "Core + Further" },
                   ] as const
                 ).map((t) => (
                   <button

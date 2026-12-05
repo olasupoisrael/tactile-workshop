@@ -8,13 +8,16 @@ import {
   buildPodScoreboardWhatsAppText,
   computePodWeakTopics,
   computeQuestionBreakdown,
+  encodePodTopicAndFocus,
   generatePodCode,
   generatePodQuestions,
+  getPodSpecificTopicId,
   getSavedStudyPods,
   isValidPodCode,
   loadLocalPodAttempt,
   normalizePodCode,
   removeSavedStudyPod,
+  resolvePodChallengeFocus,
   saveLocalPodAttempt,
   saveStudyPodLocally,
   type PodSubmission,
@@ -228,5 +231,53 @@ describe("study-pods helpers and breakdown logic", () => {
     });
     expect(clsQuestions).toHaveLength(5);
     expect(clsQuestions.every((q) => q.topicId === "cls-ss3-fm-c1" && q.workingSteps.en.length > 0)).toBe(true);
+  });
+
+  it("encodes, resolves, filters, and shares SSS Core vs Further Maths pod challenges cleanly", () => {
+    expect(encodePodTopicAndFocus("sss", "", "core")).toBe("focus:core");
+    expect(encodePodTopicAndFocus("sss", "", "further")).toBe("focus:further");
+    expect(encodePodTopicAndFocus("sss", "", "all")).toBe("");
+    expect(encodePodTopicAndFocus("jss", "", "core")).toBe("");
+    expect(getPodSpecificTopicId("focus:core")).toBeUndefined();
+    expect(getPodSpecificTopicId("cls-ss3-fm-c1")).toBe("cls-ss3-fm-c1");
+
+    const base = {
+      id: "c-track",
+      pod_code: "POD-123ABC",
+      title: "SSS Track Test",
+      world_id: "football" as const,
+      class_band: "sss" as const,
+      question_count: 5 as const,
+      seed: 101,
+      timer_minutes: 0 as const,
+      created_by_alias: "Tunde",
+      created_at: "2026-12-05T10:00:00Z",
+    };
+
+    const coreChallenge = { ...base, topic_id: "focus:core" };
+    expect(resolvePodChallengeFocus(coreChallenge)).toBe("core");
+    const coreQuestions = generatePodQuestions(coreChallenge);
+    expect(coreQuestions).toHaveLength(5);
+    expect(coreQuestions.every((q) => q.track !== "further")).toBe(true);
+    expect(
+      buildPodChallengeWhatsAppText({
+        podName: "SS3 Core",
+        challenge: coreChallenge,
+        shareUrl: "https://sabimaths.vercel.app/pods?code=POD-123ABC&c=c-track",
+      }),
+    ).toContain("Core Maths");
+
+    const furtherChallenge = { ...base, topic_id: "focus:further" };
+    expect(resolvePodChallengeFocus(furtherChallenge)).toBe("further");
+    const furtherQuestions = generatePodQuestions(furtherChallenge);
+    expect(furtherQuestions).toHaveLength(5);
+    expect(furtherQuestions.every((q) => q.track === "further")).toBe(true);
+    expect(
+      buildPodChallengeWhatsAppText({
+        podName: "SS3 FM",
+        challenge: furtherChallenge,
+        shareUrl: "https://sabimaths.vercel.app/pods?code=POD-123ABC&c=c-track",
+      }),
+    ).toContain("Further Maths");
   });
 });

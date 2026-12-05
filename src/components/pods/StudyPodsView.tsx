@@ -19,8 +19,10 @@ import {
   CLASS_BAND_META,
   WORLD_IDS,
   formatClassBandOption,
+  formatSecondaryFocusLabel,
   useProgress,
   type ClassBand,
+  type SecondaryFocus,
   type WorldId,
 } from "@/lib/progress-storage";
 import { sanitizeNickname, savePupilDraft, usePupilDraft, usePupilPerson } from "@/lib/pupil-storage";
@@ -29,11 +31,13 @@ import {
   buildPodInviteWhatsAppText,
   createPodChallenge,
   createStudyPod,
+  encodePodTopicAndFocus,
   fetchPodDetail,
   generatePodCode,
   isValidPodCode,
   normalizePodCode,
   removeSavedStudyPod,
+  resolvePodChallengeFocus,
   sanitizePodAlias,
   useSavedStudyPods,
   type PodDetailData,
@@ -73,7 +77,7 @@ export function StudyPodsView() {
 
   // Lobby form states
   const [podName, setPodName] = useState("");
-  const [podBand, setPodBand] = useState<ClassBand>(progress.classBand);
+  const [podBandOverride, setPodBandOverride] = useState<ClassBand | null>(null);
   const [creatorAlias, setCreatorAlias] = useState(() => {
     const name = pupilPerson.name?.trim() ?? "";
     if (!name || name === "Learner" || name === "Pupil") return "";
@@ -92,7 +96,8 @@ export function StudyPodsView() {
   // New Challenge Builder state
   const [builderOpen, setBuilderOpen] = useState(false);
   const [chTitle, setChTitle] = useState("Evening Squad Challenge");
-  const [chBand, setChBand] = useState<ClassBand>(progress.classBand);
+  const [chBandOverride, setChBandOverride] = useState<ClassBand | null>(null);
+  const [chFocusOverride, setChFocusOverride] = useState<SecondaryFocus | null>(null);
   const [chWorld, setChWorld] = useState<WorldId>("football");
   const [chTopic, setChTopic] = useState("");
   const [chCount, setChCount] = useState<HomeworkCount>(5);
@@ -100,6 +105,8 @@ export function StudyPodsView() {
   const [chBusy, setChBusy] = useState(false);
   const [chError, setChError] = useState("");
   const [justCreatedChallengeId, setJustCreatedChallengeId] = useState("");
+
+  const podBand = podBandOverride ?? progress.classBand;
 
   // Sync URL ?code=, ?c=, and deep-link ?new=1 challenge drafts cleanly on mount & popstate
   useEffect(() => {
@@ -121,9 +128,16 @@ export function StudyPodsView() {
         const t = (sp.get("t") ?? "").trim().slice(0, 60);
         const rawTitle = (sp.get("title") ?? "Squad Topic Challenge").trim().slice(0, 60);
         setPendingDraft({ worldId: w, band: b, topicId: t, title: rawTitle });
-        setPodBand(b);
+        setPodBandOverride(b);
         setChWorld(w);
-        setChBand(b);
+        setChBandOverride(b);
+        const parsedTopic = t ? parseClassTopicId(t) : null;
+        const fParam = sp.get("f");
+        if (parsedTopic) {
+          setChFocusOverride(parsedTopic.track);
+        } else if (fParam === "core" || fParam === "further" || fParam === "all") {
+          setChFocusOverride(fParam);
+        }
         setChTopic(t);
         setChTitle(rawTitle);
         setBuilderOpen(true);
@@ -155,6 +169,8 @@ export function StudyPodsView() {
 
   const podDetail =
     routeCode && podDetailState?.pod.pod_code === routeCode ? podDetailState : null;
+  const chBand = chBandOverride ?? podDetail?.pod.class_band ?? progress.classBand;
+  const chFocus: SecondaryFocus = chFocusOverride ?? progress.secondaryFocus;
 
   async function loadPod(code: string) {
     setPodLoading(true);
@@ -168,7 +184,7 @@ export function StudyPodsView() {
     }
     setPodDetailState(res.detail);
     if (!pendingDraft) {
-      setChBand(res.detail.pod.class_band);
+      setChBandOverride(null);
     }
   }
 
@@ -187,7 +203,7 @@ export function StudyPodsView() {
       setPodDetailState(res.detail);
       setPodError("");
       if (!pendingDraft) {
-        setChBand(res.detail.pod.class_band);
+        setChBandOverride(null);
       }
     }
     const t = window.setTimeout(() => {
@@ -209,8 +225,11 @@ export function StudyPodsView() {
   );
 
   const selectedWorldMeta = WORLD_META_MAP[chWorld];
+  const rawTopics = chWorld === "exam-hall" ? [] : selectedWorldMeta?.bandTopics[chBand] ?? [];
   const availableTopics =
-    chWorld === "exam-hall" ? [] : selectedWorldMeta?.bandTopics[chBand] ?? [];
+    chBand === "sss" && chFocus !== "all"
+      ? rawTopics.filter((t) => (t.track ?? "core") === chFocus)
+      : rawTopics;
   const parsedClassTopic = useMemo(() => (chTopic ? parseClassTopicId(chTopic) : null), [chTopic]);
   const validTopicId =
     parsedClassTopic !== null || availableTopics.some((t) => t.id === chTopic) ? chTopic : "";
@@ -270,7 +289,7 @@ export function StudyPodsView() {
       title: chTitle,
       worldId: chWorld,
       classBand: chBand,
-      topicId: validTopicId || undefined,
+      topicId: encodePodTopicAndFocus(chBand, validTopicId, chFocus) || undefined,
       questionCount: chCount,
       seed: randomSeed(),
       timerMinutes: chTimer,
@@ -305,22 +324,24 @@ export function StudyPodsView() {
             const parsed = parseClassTopicId(topicId);
             if (parsed) {
               setChWorld(activeChallenge.world_id);
-              setChBand(challengeBand);
+              setChBandOverride(challengeBand);
+              if (challengeBand === "sss") setChFocusOverride(parsed.track);
               setChTopic(topicId);
               setChTitle(`Rematch: ${parsed.chapterTitle}`.slice(0, 60));
             } else {
               const ownerWorld = CURRICULUM_WORLDS.find((w) =>
                 w.bandTopics[challengeBand].some((t) => t.id === topicId),
               );
+              const meta = ownerWorld?.bandTopics[challengeBand].find((t) => t.id === topicId);
               if (ownerWorld) {
                 setChWorld(ownerWorld.id);
-                const meta = ownerWorld.bandTopics[challengeBand].find(
-                  (t) => t.id === topicId,
-                );
                 setChTopic(topicId);
                 if (meta) setChTitle(`Rematch: ${meta.label.en}`.slice(0, 60));
               }
-              setChBand(challengeBand);
+              setChBandOverride(challengeBand);
+              if (challengeBand === "sss") {
+                setChFocusOverride(meta?.track ?? "core");
+              }
             }
             setBuilderOpen(true);
             navigateToPod(podDetail.pod.pod_code);
@@ -523,7 +544,7 @@ export function StudyPodsView() {
                         name="pod-challenge-band"
                         value={chBand}
                         onChange={(e) => {
-                          setChBand(e.target.value as ClassBand);
+                          setChBandOverride(e.target.value as ClassBand);
                           setChTopic("");
                         }}
                         className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 font-bold text-sm"
@@ -575,7 +596,11 @@ export function StudyPodsView() {
                             {parsedClassTopic.track === "further" ? " FM" : ""})
                           </option>
                         )}
-                        <option value="">Mixed topics across this world</option>
+                        <option value="">
+                          {chBand === "sss"
+                            ? `Mixed ${formatSecondaryFocusLabel(chFocus)} topics in this world`
+                            : "Mixed topics across this world"}
+                        </option>
                         {availableTopics.map((t) => (
                           <option key={t.id} value={t.id}>
                             {t.label.en}
@@ -584,6 +609,41 @@ export function StudyPodsView() {
                       </select>
                     </div>
                   </div>
+
+                  {chBand === "sss" && (
+                    <div
+                      className="flex flex-wrap items-center gap-1.5"
+                      role="group"
+                      aria-label="SSS Maths track"
+                      data-testid="pod-focus-group"
+                    >
+                      <span className="text-xs font-extrabold text-ink/75 pr-1">SSS Maths Track:</span>
+                      {(["core", "further", "all"] as const).map((f) => (
+                        <button
+                          key={f}
+                          type="button"
+                          aria-pressed={chFocus === f}
+                          data-testid={`pod-focus-${f}`}
+                          onClick={() => {
+                            setChFocusOverride(f);
+                            if (chTopic && f !== "all") {
+                              const stillValid =
+                                (parsedClassTopic && parsedClassTopic.track === f) ||
+                                rawTopics.some((t) => t.id === chTopic && (t.track ?? "core") === f);
+                              if (!stillValid) setChTopic("");
+                            }
+                          }}
+                          className={`min-h-[40px] rounded-xl border-2 px-3 py-1 font-display font-extrabold text-xs cursor-pointer ${
+                            chFocus === f
+                              ? "border-danfo-lip bg-danfo text-ink"
+                              : "border-line bg-surface-soft text-ink/75 hover:text-ink"
+                          }`}
+                        >
+                          {formatSecondaryFocusLabel(f)}
+                        </button>
+                      ))}
+                    </div>
+                  )}
 
                   <div className="flex flex-wrap items-center gap-4">
                     <div className="flex items-center gap-1.5" role="group" aria-label="Question count">
@@ -669,8 +729,9 @@ export function StudyPodsView() {
                     const count = ch.submission_count ?? 0;
                     const aliases = ch.submitted_aliases ?? [];
                     const parsedCls = ch.topic_id ? parseClassTopicId(ch.topic_id) : null;
+                    const chFocusTag = resolvePodChallengeFocus(ch);
                     const scopeLine = parsedCls
-                      ? `${parsedCls.levelShort}${parsedCls.track === "further" ? " FM" : ""} · ${parsedCls.chapterTitle}`
+                      ? `${parsedCls.levelShort}${parsedCls.track === "further" ? " Further Maths" : parsedCls.level.startsWith("ss") ? " Core Maths" : ""} · ${parsedCls.chapterTitle}`
                       : `${CLASS_BAND_META[ch.class_band].short} · ${WORLD_META_MAP[ch.world_id]?.title.en ?? ch.world_id}`;
                     const chShareUrl =
                       typeof window !== "undefined"
@@ -690,9 +751,25 @@ export function StudyPodsView() {
                         className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                       >
                         <div className="min-w-0 flex flex-col gap-1">
-                          <h3 className="font-display font-extrabold text-base text-ink">
-                            {ch.title}
-                          </h3>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="font-display font-extrabold text-base text-ink">
+                              {ch.title}
+                            </h3>
+                            {chFocusTag && (
+                              <span
+                                data-testid={`pod-challenge-track-${ch.id}`}
+                                className={`rounded-full border px-2 py-0.5 text-[11px] font-extrabold ${
+                                  chFocusTag === "further"
+                                    ? "border-adire-lip bg-adire/10 text-adire"
+                                    : chFocusTag === "core"
+                                      ? "border-leaf-lip bg-leaf/10 text-leaf"
+                                      : "border-danfo-lip bg-danfo/30 text-ink"
+                                }`}
+                              >
+                                {formatSecondaryFocusLabel(chFocusTag)}
+                              </span>
+                            )}
+                          </div>
                           <p className="text-xs text-ink/70">
                             {scopeLine} · {ch.question_count} Qs
                             {ch.timer_minutes > 0 ? ` · ${ch.timer_minutes} min` : ""} · Set by{" "}
@@ -904,7 +981,7 @@ export function StudyPodsView() {
                 name="pod-class-band"
                 data-testid="create-pod-band-select"
                 value={podBand}
-                onChange={(e) => setPodBand(e.target.value as ClassBand)}
+                onChange={(e) => setPodBandOverride(e.target.value as ClassBand)}
                 className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 font-bold text-sm"
               >
                 {CLASS_BANDS.map((b) => (

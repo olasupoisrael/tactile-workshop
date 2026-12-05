@@ -203,9 +203,9 @@ function SchoolSwitcherContent({
   const primaryOptions: readonly ClassBand[] = ["p1_3", "p4_6"];
   const secondaryOptions: readonly ClassBand[] = ["jss", "sss"];
   const focusOptions: readonly { id: SecondaryFocus; label: string }[] = [
-    { id: "all", label: copy.focusAll },
     { id: "core", label: copy.focusCore },
     { id: "further", label: copy.focusFurther },
+    { id: "all", label: copy.focusAll },
   ];
 
   return (

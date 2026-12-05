@@ -392,9 +392,9 @@ export function PupilCreator() {
 
   const portalBands: readonly ClassBand[] = isPrimary ? ["p1_3", "p4_6"] : ["jss", "sss"];
   const sssFocusOptions: readonly { id: SecondaryFocus; label: string }[] = [
-    { id: "all", label: "All Mix" },
     { id: "core", label: "Core Maths" },
     { id: "further", label: "Further Maths" },
+    { id: "all", label: "All Mix" },
   ];
 
   const statusBadgeText = hasUnsavedChanges

@@ -129,6 +129,31 @@ describe("Phase 1: Daily Sabi Challenge & Printable Worksheet Studio", () => {
     expect(share).toContain("Score: 2/3");
     expect(share).toContain("[✓] [✓] [×]");
     expect(share).toContain("/daily");
+
+    const secCore = generateDailyChallenge(dateKey, "secondary", "ng", "core");
+    expect(secCore).toHaveLength(3);
+    expect(secCore.every((q) => q.problem.track !== "further")).toBe(true);
+
+    const secFurther = generateDailyChallenge(dateKey, "secondary", "ng", "further");
+    expect(secFurther).toHaveLength(3);
+    expect(secFurther.every((q) => q.problem.track === "further")).toBe(true);
+
+    const secState = recordDailyCompletion(EMPTY_DAILY_STATE, {
+      dateKey,
+      track: "secondary",
+      secondaryFocus: "core",
+      results: [true, true, true],
+      score: 3,
+      total: 3,
+      worlds: secCore.map((q) => q.worldId),
+      completedAtIso: "2026-11-20T03:00:00.000Z",
+    });
+    const secShare = buildDailyShareText({
+      record: secState.completedByKey[`${dateKey}:secondary:core`]!,
+      streakDays: secState.streakDays,
+      pupilName: "Kemi",
+    });
+    expect(secShare).toContain("Secondary · Core Maths");
   });
 
   it("generates deterministic printable worksheets for mixed revision and SSS Further Maths", () => {

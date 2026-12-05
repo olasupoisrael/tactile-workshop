@@ -40,7 +40,14 @@ function defaultClassHrefForBand(
   const trackParam = band === "sss" && focus === "further" ? "further" : "core";
   if (exactLevel) {
     const label = EXACT_CLASS_LABELS[exactLevel]?.label ?? exactLevel.toUpperCase();
-    const trackSuffix = band === "sss" && focus === "further" ? " Further Maths" : "";
+    const trackSuffix =
+      band === "sss"
+        ? focus === "further"
+          ? " Further Maths"
+          : focus === "core"
+            ? " Core Maths"
+            : ""
+        : "";
     const trackQs = band === "sss" ? `&track=${trackParam}` : "";
     return {
       href: `/past-questions?mode=class&level=${exactLevel}${trackQs}`,
@@ -64,6 +71,12 @@ function defaultClassHrefForBand(
         subtitle: "JSS 1–3 · chapter by chapter",
       };
     case "sss":
+      if (focus === "core") {
+        return {
+          href: "/past-questions?mode=class&level=ss2&track=core",
+          subtitle: "SSS 1–3 Core Maths · chapter by chapter",
+        };
+      }
       if (focus === "further") {
         return {
           href: "/past-questions?mode=class&level=ss3&track=further",

@@ -24,7 +24,7 @@ import { parseClassTopicId, resolveTopicLink } from "@/lib/class-practice/resolv
 import { useLanguage } from "@/lib/language-prefs";
 import { useMotionEnabled } from "@/lib/motion-prefs";
 import { buildWhatsAppUrl } from "@/lib/progress-share";
-import { CLASS_BAND_META, recordAttemptOutcome } from "@/lib/progress-storage";
+import { CLASS_BAND_META, formatSecondaryFocusLabel, recordAttemptOutcome } from "@/lib/progress-storage";
 import { sanitizeNickname, savePupilDraft, usePupilDraft, usePupilPerson } from "@/lib/pupil-storage";
 import { useRegionPack } from "@/lib/region-packs";
 import { buildProblemSpeechScript, speakText, stopSpeech } from "@/lib/speech-prefs";
@@ -37,6 +37,7 @@ import {
   fetchPodChallengeResults,
   generatePodQuestions,
   loadLocalPodAttempt,
+  resolvePodChallengeFocus,
   sanitizePodAlias,
   saveLocalPodAttempt,
   submitPodAttempt,
@@ -284,6 +285,7 @@ export function PodChallengeRunner({
   const current = questions[idx];
   const answeredCount = Object.keys(answers).length;
   const worldMeta = WORLD_META_MAP[challenge.world_id];
+  const challengeFocus = resolvePodChallengeFocus(challenge);
 
   function setNumericDraft(val: number | null) {
     setAnswers((prev) => {
@@ -339,8 +341,10 @@ export function PodChallengeRunner({
               </h1>
               <p className="text-xs text-ink/70 mt-0.5">
                 {parsedClassTopic
-                  ? `${parsedClassTopic.levelShort}${parsedClassTopic.track === "further" ? " FM" : ""} · ${parsedClassTopic.chapterTitle}`
-                  : `${CLASS_BAND_META[challenge.class_band].short} · ${worldMeta?.title.en ?? challenge.world_id}`}
+                  ? `${parsedClassTopic.levelShort}${parsedClassTopic.track === "further" ? " Further Maths" : parsedClassTopic.level.startsWith("ss") ? " Core Maths" : ""} · ${parsedClassTopic.chapterTitle}`
+                  : challengeFocus
+                    ? `${CLASS_BAND_META[challenge.class_band].short} · ${formatSecondaryFocusLabel(challengeFocus)} · ${worldMeta?.title.en ?? challenge.world_id}`
+                    : `${CLASS_BAND_META[challenge.class_band].short} · ${worldMeta?.title.en ?? challenge.world_id}`}
               </p>
             </div>
 
@@ -653,6 +657,14 @@ export function PodChallengeRunner({
               {CLASS_BAND_META[challenge.class_band].short} · {challenge.question_count} Questions
               {challenge.timer_minutes > 0 ? ` · ${challenge.timer_minutes} min` : " · Untimed"}
             </span>
+            {challengeFocus && (
+              <span
+                data-testid="pod-entry-track-badge"
+                className="rounded-full border border-leaf-lip bg-leaf/15 text-leaf px-3 py-0.5 text-xs font-extrabold"
+              >
+                {formatSecondaryFocusLabel(challengeFocus)}
+              </span>
+            )}
           </div>
 
           <div>

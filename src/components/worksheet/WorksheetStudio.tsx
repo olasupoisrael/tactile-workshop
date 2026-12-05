@@ -16,6 +16,8 @@ import { CURRICULUM_WORLDS, WORLD_META_MAP } from "@/lib/curriculum";
 import {
   CLASS_BANDS,
   CLASS_BAND_META,
+  formatSecondaryFocusLabel,
+  useProgress,
   type ClassBand,
   type SecondaryFocus,
 } from "@/lib/progress-storage";
@@ -32,8 +34,11 @@ import {
 export function WorksheetStudio() {
   const regionId = useRegionPackId();
   const rolePrefs = useRolePrefs();
-  const [band, setBand] = useState<ClassBand>("p4_6");
-  const [secondaryFocus, setSecondaryFocus] = useState<SecondaryFocus>("all");
+  const progress = useProgress();
+  const [bandOverride, setBandOverride] = useState<ClassBand | null>(null);
+  const [focusOverride, setFocusOverride] = useState<SecondaryFocus | null>(null);
+  const band = bandOverride ?? progress.classBand;
+  const secondaryFocus: SecondaryFocus = focusOverride ?? progress.secondaryFocus;
   const [worldChoice, setWorldChoice] = useState<WorksheetWorldChoice>("mixed");
   const [count, setCount] = useState<WorksheetCount>(10);
   const [seed, setSeed] = useState<number>(2026);
@@ -131,7 +136,7 @@ export function WorksheetStudio() {
                     type="button"
                     aria-pressed={band === b}
                     data-testid={`worksheet-band-${b}`}
-                    onClick={() => setBand(b)}
+                    onClick={() => setBandOverride(b)}
                     className={`min-h-[40px] rounded-xl border-2 font-display font-extrabold text-xs cursor-pointer ${band === b
                       ? "border-adire-lip bg-adire text-chalk"
                       : "border-line bg-surface-soft text-ink hover:bg-danfo/25"
@@ -168,18 +173,19 @@ export function WorksheetStudio() {
 
               {band === "sss" && (
                 <div className="flex gap-1 pt-1">
-                  {(["all", "core", "further"] as const).map((f) => (
+                  {(["core", "further", "all"] as const).map((f) => (
                     <button
                       key={f}
                       type="button"
                       aria-pressed={secondaryFocus === f}
-                      onClick={() => setSecondaryFocus(f)}
-                      className={`flex-1 min-h-[36px] rounded-lg border font-display font-extrabold text-[11px] capitalize cursor-pointer ${secondaryFocus === f
+                      data-testid={`worksheet-focus-${f}`}
+                      onClick={() => setFocusOverride(f)}
+                      className={`flex-1 min-h-[36px] rounded-lg border font-display font-extrabold text-[11px] cursor-pointer ${secondaryFocus === f
                         ? "border-ink-lip bg-ink text-danfo"
                         : "border-line bg-surface-soft text-ink"
                         }`}
                     >
-                      {f}
+                      {formatSecondaryFocusLabel(f)}
                     </button>
                   ))}
                 </div>

@@ -14,7 +14,13 @@ import {
   type HomeworkTimerMinutes,
 } from "@/lib/homework-drill";
 import { classQuestionToProblem } from "@/lib/past-questions";
-import { CLASS_BAND_META, type ClassBand, type WorldId } from "@/lib/progress-storage";
+import {
+  CLASS_BAND_META,
+  formatSecondaryFocusLabel,
+  type ClassBand,
+  type SecondaryFocus,
+  type WorldId,
+} from "@/lib/progress-storage";
 import { adaptProblemToRegion, type RegionPackId } from "@/lib/region-packs";
 import { callSupabaseRpc, randomChars } from "@/lib/supabase-cloud";
 
@@ -148,16 +154,57 @@ export function sanitizePodName(raw: string): string {
   return raw.replace(/[\r\n\t<>]+/g, " ").trim().slice(0, 40);
 }
 
+export function encodePodTopicAndFocus(
+  band: ClassBand,
+  topicId: string,
+  focus: SecondaryFocus,
+): string {
+  const clean = topicId.trim();
+  if (clean) return clean;
+  if (band === "sss" && (focus === "core" || focus === "further")) {
+    return `focus:${focus}`;
+  }
+  return "";
+}
+
+export function getPodSpecificTopicId(topicId: string): string | undefined {
+  const clean = (topicId ?? "").trim();
+  if (!clean || clean === "focus:core" || clean === "focus:further") {
+    return undefined;
+  }
+  return clean;
+}
+
+export function resolvePodChallengeFocus(
+  challenge: Pick<PodChallengeSummary, "class_band" | "world_id" | "topic_id">,
+): SecondaryFocus | null {
+  if (challenge.class_band !== "sss") return null;
+  const raw = (challenge.topic_id ?? "").trim();
+  if (raw === "focus:core") return "core";
+  if (raw === "focus:further") return "further";
+  if (raw) {
+    const parsedCls = parseClassTopicId(raw);
+    if (parsedCls) return parsedCls.track;
+    const topicMeta = WORLD_META_MAP[challenge.world_id]?.bandTopics.sss.find(
+      (t) => t.id === raw,
+    );
+    if (topicMeta) return topicMeta.track ?? "core";
+  }
+  return "all";
+}
+
 export function podChallengeToHomeworkConfig(ch: PodChallengeSummary): HomeworkConfig {
+  const specificTopicId = getPodSpecificTopicId(ch.topic_id);
+  const resolvedFocus = resolvePodChallengeFocus(ch) ?? "all";
   return {
     worldId: ch.world_id,
     band: ch.class_band,
-    ...(ch.topic_id ? { topicId: ch.topic_id } : {}),
+    ...(specificTopicId ? { topicId: specificTopicId } : {}),
     count: ([5, 8, 10, 15].includes(ch.question_count) ? ch.question_count : 5) as HomeworkCount,
     seed: ch.seed,
     timerMinutes: ([0, 10, 15].includes(ch.timer_minutes) ? ch.timer_minutes : 0) as HomeworkTimerMinutes,
     title: ch.title,
-    secondaryFocus: "all",
+    secondaryFocus: resolvedFocus,
   };
 }
 
@@ -646,9 +693,13 @@ export function buildPodChallengeWhatsAppText(params: {
   shareUrl: string;
 }): string {
   const parsedCls = params.challenge.topic_id ? parseClassTopicId(params.challenge.topic_id) : null;
+  const focus = resolvePodChallengeFocus(params.challenge);
+  const worldTitle = WORLD_META_MAP[params.challenge.world_id]?.title.en ?? params.challenge.world_id;
   const scopeLabel = parsedCls
-    ? `${parsedCls.levelShort}${parsedCls.track === "further" ? " FM" : ""} · ${parsedCls.chapterTitle}`
-    : `${CLASS_BAND_META[params.challenge.class_band].short} · ${WORLD_META_MAP[params.challenge.world_id]?.title.en ?? params.challenge.world_id}`;
+    ? `${parsedCls.levelShort}${parsedCls.track === "further" ? " Further Maths" : parsedCls.level.startsWith("ss") ? " Core Maths" : ""} · ${parsedCls.chapterTitle}`
+    : focus
+      ? `${CLASS_BAND_META[params.challenge.class_band].short} · ${formatSecondaryFocusLabel(focus)} · ${worldTitle}`
+      : `${CLASS_BAND_META[params.challenge.class_band].short} · ${worldTitle}`;
   const timerNote =
     params.challenge.timer_minutes > 0 ? ` · ${params.challenge.timer_minutes} min` : "";
   return [

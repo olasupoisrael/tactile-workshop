@@ -87,6 +87,17 @@ export const SCHOOL_PORTALS: readonly SchoolPortal[] = ["primary", "secondary"];
 export type SecondaryFocus = "all" | "core" | "further";
 export const SECONDARY_FOCUSES: readonly SecondaryFocus[] = ["all", "core", "further"];
 
+export function formatSecondaryFocusLabel(focus: SecondaryFocus): string {
+  switch (focus) {
+    case "core":
+      return "Core Maths";
+    case "further":
+      return "Further Maths";
+    case "all":
+      return "Core + Further";
+  }
+}
+
 export function isPrimaryBand(band: ClassBand): boolean {
   return band === "p1_3" || band === "p4_6";
 }
@@ -215,7 +226,7 @@ const PROGRESS_CHANGE_EVENT = "cast:progress-change";
 
 export const DEFAULT_PROGRESS_STATE: ProgressState = {
   classBand: "p4_6",
-  secondaryFocus: "all",
+  secondaryFocus: "core",
   schoolPicked: false,
   streakDays: 0,
   lastActiveDate: null,

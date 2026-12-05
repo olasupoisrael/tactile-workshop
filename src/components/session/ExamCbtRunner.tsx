@@ -160,8 +160,9 @@ export function ExamCbtRunner({
   const copy = UI_COPY[uiLang];
   const regionId = useRegionPackId();
   const [paperId, setPaperId] = useState<ExamPaperId>("quick");
-  const paperFormats = getExamPaperFormats(band);
-  const spec = resolveExamPaper(band, paperId);
+  const activeFocus = band === "sss" ? secondaryFocus : undefined;
+  const paperFormats = getExamPaperFormats(band, activeFocus);
+  const spec = resolveExamPaper(band, paperId, activeFocus);
   const paperFocus = spec.focus ?? secondaryFocus;
   const [attemptNo, setAttemptNo] = useState(0);
   const [examStarted, setExamStarted] = useState(false);
@@ -526,16 +527,20 @@ export function ExamCbtRunner({
                 <span className="text-xs font-bold text-ink/70">SSS Paper Track:</span>
                 {(
                   [
-                    { id: "all" as const, label: "Core + Further" },
-                    { id: "core" as const, label: "WAEC Core" },
+                    { id: "core" as const, label: "Core Maths" },
                     { id: "further" as const, label: "Further Maths" },
+                    { id: "all" as const, label: "Core + Further" },
                   ] as const
                 ).map((t) => (
                   <button
                     key={t.id}
                     type="button"
                     aria-pressed={secondaryFocus === t.id}
-                    onClick={() => setSecondaryFocus(t.id)}
+                    data-testid={`cbt-focus-${t.id}`}
+                    onClick={() => {
+                      setSecondaryFocus(t.id);
+                      setSecondsLeft(resolveExamPaper(band, paperId, t.id).durationSeconds);
+                    }}
                     className={`min-h-[36px] rounded-lg border px-3 py-1 font-display font-extrabold text-xs cursor-pointer ${
                       secondaryFocus === t.id
                         ? "border-danfo-lip bg-danfo text-ink"
@@ -554,7 +559,13 @@ export function ExamCbtRunner({
             <div className="flex flex-col gap-2 border-t border-line pt-4">
               <span className="font-display font-extrabold text-xs text-ink/75">Paper length</span>
               <div
-                className={`grid grid-cols-1 gap-2 ${paperFormats.length > 3 ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3"}`}
+                className={`grid grid-cols-1 gap-2 ${
+                  paperFormats.length === 2
+                    ? "sm:grid-cols-2"
+                    : paperFormats.length === 3
+                      ? "sm:grid-cols-3"
+                      : "sm:grid-cols-2 lg:grid-cols-4"
+                }`}
                 role="group"
                 aria-label="Paper length"
               >

@@ -72,10 +72,42 @@ const FULL: Record<ClassBand, readonly ExamPaperFormat[]> = {
   ],
 };
 
-export function getExamPaperFormats(band: ClassBand): ExamPaperFormat[] {
-  return [QUICK[band], ...FULL[band]];
+export function getExamPaperFormats(band: ClassBand, focus?: SecondaryFocus): ExamPaperFormat[] {
+  const all = [QUICK[band], ...FULL[band]];
+  if (band !== "sss" || !focus || focus === "all") {
+    return all;
+  }
+  if (focus === "core") {
+    return all
+      .filter((f) => f.focus !== "further")
+      .map((f) =>
+        f.id === "quick"
+          ? {
+              ...f,
+              title: "WAEC / JAMB Core Quick Mock",
+              note: "15 Core Maths questions to warm up.",
+            }
+          : f,
+      );
+  }
+  return all
+    .filter((f) => f.id === "quick" || f.focus === "further")
+    .map((f) =>
+      f.id === "quick"
+        ? {
+            ...f,
+            title: "Further Maths Quick Mock",
+            note: "15 Further Maths questions to warm up.",
+          }
+        : f,
+    );
 }
 
-export function resolveExamPaper(band: ClassBand, id: ExamPaperId): ExamPaperFormat {
-  return getExamPaperFormats(band).find((f) => f.id === id) ?? QUICK[band];
+export function resolveExamPaper(
+  band: ClassBand,
+  id: ExamPaperId,
+  focus?: SecondaryFocus,
+): ExamPaperFormat {
+  const list = getExamPaperFormats(band, focus);
+  return list.find((f) => f.id === id) ?? list[0] ?? QUICK[band];
 }

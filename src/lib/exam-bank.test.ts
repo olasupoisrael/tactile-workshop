@@ -157,10 +157,16 @@ describe("full-length papers", () => {
     }
   });
 
-  it("matches the real WAEC Paper 1 and JAMB maths lengths", () => {
+  it("matches the real WAEC Paper 1 and JAMB maths lengths and filters SSS formats by track", () => {
     const sss = getExamPaperFormats("sss");
     expect(sss.find((f) => f.id === "waec")).toMatchObject({ count: 50, durationSeconds: 90 * 60 });
     expect(sss.find((f) => f.id === "waec-further")).toMatchObject({ count: 40, durationSeconds: 90 * 60, focus: "further" });
     expect(sss.find((f) => f.id === "jamb")?.count).toBe(40);
+
+    const coreOnly = getExamPaperFormats("sss", "core").map((f) => f.id);
+    expect(coreOnly).toEqual(["quick", "waec", "jamb"]);
+
+    const furtherOnly = getExamPaperFormats("sss", "further").map((f) => f.id);
+    expect(furtherOnly).toEqual(["quick", "waec-further"]);
   });
 });

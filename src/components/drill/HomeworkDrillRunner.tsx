@@ -46,7 +46,9 @@ import {
   CLASS_BANDS,
   CLASS_BAND_META,
   recordAttemptOutcome,
+  useProgress,
   type ClassBand,
+  type SecondaryFocus,
   type WorldId,
 } from "@/lib/progress-storage";
 import { usePupilPerson } from "@/lib/pupil-storage";
@@ -111,8 +113,10 @@ function TeacherHomeworkBuilder({
 }) {
   const search = useSearchQuery();
   const savedClassCode = useSavedClassCodeClient();
+  const progress = useProgress();
   const region = useRegionPack();
-  const [band, setBand] = useState<ClassBand>("sss");
+  const [bandOverride, setBandOverride] = useState<ClassBand | null>(null);
+  const [focusOverride, setFocusOverride] = useState<SecondaryFocus | null>(null);
   const [worldId, setWorldId] = useState<WorldId>("football");
   const [topicId, setTopicId] = useState<string>("");
   const [count, setCount] = useState<HomeworkCount>(10);
@@ -120,6 +124,8 @@ function TeacherHomeworkBuilder({
   const [seed, setSeed] = useState(4821);
   const [title, setTitle] = useState("Class Maths Assignment");
   const [classCodeOverride, setClassCode] = useState<string | null>(null);
+  const band = bandOverride ?? progress.classBand;
+  const secondaryFocus: SecondaryFocus = focusOverride ?? progress.secondaryFocus;
   const queryClassCandidate = new URLSearchParams(search).get("class");
   const defaultClassCode =
     queryClassCandidate && isValidClassCode(normalizeClassCode(queryClassCandidate))
@@ -136,7 +142,11 @@ function TeacherHomeworkBuilder({
   const topicSelectId = useId();
 
   const worldMeta = WORLD_META_MAP[worldId];
-  const availableTopics = worldId === "exam-hall" ? [] : worldMeta.bandTopics[band];
+  const rawTopics = worldId === "exam-hall" ? [] : worldMeta.bandTopics[band];
+  const availableTopics =
+    band === "sss" && secondaryFocus !== "all"
+      ? rawTopics.filter((t) => (t.track ?? "core") === secondaryFocus)
+      : rawTopics;
   const validTopicId = availableTopics.some((t) => t.id === topicId) ? topicId : "";
   const cleanClassCode = normalizeClassCode(classCode);
 
@@ -148,7 +158,7 @@ function TeacherHomeworkBuilder({
     seed,
     timerMinutes,
     title,
-    secondaryFocus: "all",
+    secondaryFocus: band === "sss" ? secondaryFocus : "all",
     ...(isValidClassCode(cleanClassCode) ? { classCode: cleanClassCode } : {}),
   };
 
@@ -309,7 +319,7 @@ function TeacherHomeworkBuilder({
                   type="button"
                   aria-pressed={band === b}
                   data-testid={`homework-band-${b}`}
-                  onClick={() => setBand(b)}
+                  onClick={() => setBandOverride(b)}
                   className={`min-h-[44px] rounded-xl border-2 border-b-4 px-3 py-2 font-display font-extrabold text-xs cursor-pointer ${
                     band === b
                       ? "border-adire-lip bg-adire text-chalk"
@@ -320,6 +330,37 @@ function TeacherHomeworkBuilder({
                 </button>
               ))}
             </div>
+            {band === "sss" && (
+              <div
+                role="group"
+                aria-label="SSS Maths track"
+                className="flex flex-wrap items-center gap-1.5 pt-1"
+              >
+                <span className="text-xs font-extrabold text-ink/70 pr-1">SSS Track:</span>
+                {(
+                  [
+                    { id: "core" as const, label: "Core Maths" },
+                    { id: "further" as const, label: "Further Maths" },
+                    { id: "all" as const, label: "Core + Further" },
+                  ] as const
+                ).map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    aria-pressed={secondaryFocus === f.id}
+                    data-testid={`homework-focus-${f.id}`}
+                    onClick={() => setFocusOverride(f.id)}
+                    className={`min-h-[38px] rounded-lg border px-3 py-1 font-display font-extrabold text-xs cursor-pointer ${
+                      secondaryFocus === f.id
+                        ? "border-danfo-lip bg-danfo text-ink"
+                        : "border-line bg-surface-soft text-ink/75 hover:text-ink"
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

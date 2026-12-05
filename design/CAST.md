@@ -2,7 +2,7 @@
 
 Save as `design/CAST.md`, in the same folder as `.agents/`. Add 3–4 reference photos to `design/refs/`.
 
-**Status:** starter defaults written by Claude on 13 Nov 2026 so the build can start. Nothing here is sacred. Lines marked ✎ are the ones most worth rewriting in your own words. When you change a line here, the agents follow the change.
+**Status:** starter defaults written on 13 Nov 2026 so the build can start. Nothing here is sacred. Lines marked ✎ are the ones most worth rewriting in your own words. When you change a line here, the agents follow the change.
 
 ## 1. The idea
 
@@ -10,7 +10,7 @@ A Nigerian maths game where the people you meet look and sound like home. **One 
 
 ## 2. Palette
 
-Tokens live in `src/config/palette.ts`. These are Claude's defaults, taken from Nigerian street colour, not yet sampled from your photos. ✎ Re-check them once `design/refs/` has photos in it.
+Tokens live in `src/config/palette.ts`. These are initial defaults, taken from Nigerian street colour, not yet sampled from your photos. ✎ Re-check them once `design/refs/` has photos in it.
 
 | token | hex | use |
 |---|---|---|
