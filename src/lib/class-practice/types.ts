@@ -31,7 +31,13 @@ export const CLASS_LEVEL_META: Record<ClassLevel, { label: string; short: string
 
 export type ClassTrack = "core" | "further";
 
-export type ClassQuestion = BankItem & { level: ClassLevel; term: Term; track: ClassTrack };
+export type ClassQuestion = BankItem & {
+  level: ClassLevel;
+  term: Term;
+  track: ClassTrack;
+  /** The textbook section within the topic (chapter), when known. */
+  section?: string;
+};
 
 /** Compact authoring form: t = topic, w = world, q = prompt, o = options (answer first unless a is set), a = answer index, s = steps, h = quick trick. */
 export type Draft = {
