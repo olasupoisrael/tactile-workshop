@@ -363,7 +363,7 @@ export function FeedbackSheet({
             </div>
           </div>
 
-          {/* Worked steps drawer inside sheet */}
+          {/* Worked steps drawer inside sheet (Nigerian chalkboard style) */}
           <AnimatePresence initial={false}>
             {workingOpen && (
               <motion.div
@@ -373,14 +373,14 @@ export function FeedbackSheet({
                 exit={still ? undefined : { opacity: 0, y: 6 }}
                 transition={still ? { duration: 0 } : SPRINGS.panel}
                 data-testid="worked-solution-box"
-                className="rounded-2xl border-2 border-line bg-surface text-ink p-3.5 max-h-[34vh] overflow-y-auto flex flex-col gap-2"
+                className="rounded-2xl border-4 border-ink-lip bg-ink text-chalk p-3.5 max-h-[34vh] overflow-y-auto flex flex-col gap-2"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
-                  <span className="rounded-lg bg-ankara/20 text-ink px-2.5 py-0.5 text-xs font-extrabold">
-                    {copy.stepWorkingTitle}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-chalk/25 pb-2">
+                  <span className="font-display font-extrabold text-xs text-chalk/90">
+                    On the board · {copy.stepWorkingTitle}
                     {totalSteps > 1 ? ` · ${visibleStepCount}/${totalSteps}` : ""}
                   </span>
-                  <span className="rounded-lg bg-danfo/30 text-ink px-2.5 py-0.5 font-mono text-xs font-bold">
+                  <span className="rounded-lg bg-danfo text-ink px-2.5 py-0.5 font-mono text-xs font-extrabold">
                     {copy.answerPrefix}: <MathText text={displayAnswer} />
                   </span>
                 </div>
@@ -390,20 +390,21 @@ export function FeedbackSheet({
                     return (
                       <li
                         key={idx}
-                        className={`flex items-start gap-2 rounded-xl px-2 py-1.5 ${isLatest && totalSteps > 1 ? "bg-danfo/20" : ""
-                          }`}
+                        className={`flex items-start gap-2 rounded-xl px-2 py-1.5 ${
+                          isLatest && totalSteps > 1 ? "bg-chalk/10" : ""
+                        }`}
                       >
                         <span className="w-5 h-5 rounded-full bg-danfo text-ink font-mono text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                           {idx + 1}
                         </span>
-                        <span className="pt-0.5 min-w-0 flex-1">
+                        <span className="pt-0.5 min-w-0 flex-1 text-chalk">
                           <MathText text={line} />
                         </span>
                         <button
                           type="button"
                           aria-label={`Read step ${idx + 1} aloud`}
                           onClick={() => speakText(`Step ${idx + 1}: ${line}`, { uiLang })}
-                          className="shrink-0 min-h-[32px] min-w-[32px] rounded-lg border border-line-strong bg-surface-soft text-ink inline-flex items-center justify-center cursor-pointer hover:bg-danfo"
+                          className="shrink-0 min-h-[32px] min-w-[32px] rounded-lg border border-chalk/30 bg-surface text-ink inline-flex items-center justify-center cursor-pointer hover:bg-danfo"
                         >
                           <SpeakerIcon className="w-3.5 h-3.5" />
                         </button>
@@ -412,7 +413,7 @@ export function FeedbackSheet({
                   })}
                 </ol>
                 {hasMoreSteps && (
-                  <div className="flex flex-wrap items-center gap-2 pt-1.5 border-t border-line">
+                  <div className="flex flex-wrap items-center gap-2 pt-1.5 border-t border-chalk/25">
                     <button
                       type="button"
                       data-testid="coach-next-step-btn"
@@ -422,7 +423,7 @@ export function FeedbackSheet({
                           [feedbackKey]: Math.min(totalSteps, (prev[feedbackKey] ?? 1) + 1),
                         }))
                       }
-                      className="min-h-[40px] rounded-xl border-2 border-adire-lip border-b-4 bg-adire text-chalk px-3.5 py-1 text-xs font-extrabold cursor-pointer hover:bg-ink hover:text-danfo"
+                      className="min-h-[44px] rounded-xl border-2 border-danfo-lip border-b-4 bg-danfo text-ink px-3.5 py-1 text-xs font-extrabold cursor-pointer hover:bg-surface"
                     >
                       Next Step ({visibleStepCount + 1}/{totalSteps})
                     </button>
@@ -435,7 +436,7 @@ export function FeedbackSheet({
                           [feedbackKey]: totalSteps,
                         }))
                       }
-                      className="min-h-[40px] rounded-xl border-2 border-line-strong bg-surface-soft text-ink px-3.5 py-1 text-xs font-extrabold cursor-pointer hover:bg-danfo/30"
+                      className="min-h-[44px] rounded-xl border-2 border-chalk/40 bg-surface text-ink px-3.5 py-1 text-xs font-extrabold cursor-pointer hover:bg-danfo"
                     >
                       Show All Steps
                     </button>

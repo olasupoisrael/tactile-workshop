@@ -3,6 +3,8 @@
 // Chalkboard-style working: the layout a teacher writes on the board, such as
 // the No. | Log table for log-table sums or the repeated-division ladder for
 // changing number bases.
+import type { ReactNode } from "react";
+import { MathText } from "@/components/math/MathText";
 import { ladderRows, type BoardWorking } from "@/lib/past-questions/types";
 
 const SUBSCRIPT_DIGITS = ["₀", "₁", "₂", "₃", "₄", "₅", "₆", "₇", "₈", "₉"];
@@ -20,6 +22,82 @@ export function BoardWorkingView({ board }: { board: BoardWorking }) {
     >
       <p className="font-display font-extrabold text-xs text-chalk/80">On the board</p>
       {board.kind === "table" ? <BoardTable board={board} /> : <BoardLadder n={board.n} base={board.base} />}
+    </div>
+  );
+}
+
+/** Dark Nigerian classroom chalkboard panel for step-by-step solving + optional tables/ladders. */
+export function ChalkboardWorking({
+  title = "On the board",
+  steps,
+  answer,
+  board,
+  highlightLastStep = false,
+  stepCounterLabel,
+  footer,
+  testId,
+  className = "",
+}: {
+  title?: string;
+  steps: readonly string[];
+  answer?: string;
+  board?: BoardWorking;
+  highlightLastStep?: boolean;
+  stepCounterLabel?: string;
+  footer?: ReactNode;
+  testId?: string;
+  className?: string;
+}) {
+  return (
+    <div
+      data-testid={testId}
+      className={`rounded-2xl border-4 border-ink-lip bg-ink text-chalk p-3.5 sm:p-4 flex flex-col gap-2.5 overflow-x-auto ${className}`}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-chalk/25 pb-2">
+        <span className="font-display font-extrabold text-xs text-chalk/90">
+          {title}
+          {stepCounterLabel ? ` · ${stepCounterLabel}` : ""}
+        </span>
+        {answer && (
+          <span className="rounded-lg bg-danfo text-ink px-2.5 py-0.5 font-mono text-xs font-extrabold">
+            Answer: <MathText text={answer} />
+          </span>
+        )}
+      </div>
+
+      {steps.length > 0 && (
+        <ol className="flex flex-col gap-1.5 text-xs sm:text-sm font-bold">
+          {steps.map((line, i) => {
+            const isHighlighted = highlightLastStep && i === steps.length - 1 && steps.length > 1;
+            return (
+              <li
+                key={i}
+                className={`flex items-start gap-2 rounded-xl px-2 py-1.5 ${
+                  isHighlighted ? "bg-chalk/10" : ""
+                }`}
+              >
+                <span className="w-5 h-5 rounded-full bg-danfo text-ink font-mono text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                  {i + 1}
+                </span>
+                <span className="pt-0.5 min-w-0 flex-1 text-chalk">
+                  <MathText text={line} />
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+
+      {board && (
+        <div
+          data-testid="pq-board"
+          className="rounded-xl border border-chalk/30 bg-ink-lip/40 p-2.5 flex flex-col gap-2 overflow-x-auto"
+        >
+          {board.kind === "table" ? <BoardTable board={board} /> : <BoardLadder n={board.n} base={board.base} />}
+        </div>
+      )}
+
+      {footer}
     </div>
   );
 }

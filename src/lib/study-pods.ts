@@ -1,0 +1,638 @@
+// src/lib/study-pods.ts
+// Study Pods (POD-XXXXXX): peer challenge groups with deterministic shared sets,
+// server-enforced anti-peeking, "Who Cracked What" question breakdowns, and
+// 1-tap pre-filled WhatsApp discussion prompts for paper-and-pen explanation.
+
+import { useSyncExternalStore } from "react";
+import { WORLD_META_MAP, type GeneratedProblem } from "@/lib/curriculum";
+import {
+  type HomeworkConfig,
+  type HomeworkCount,
+  type HomeworkTimerMinutes,
+} from "@/lib/homework-drill";
+import { CLASS_BAND_META, type ClassBand, type WorldId } from "@/lib/progress-storage";
+import { callSupabaseRpc, randomChars } from "@/lib/supabase-cloud";
+
+export const SAVED_PODS_KEY = "cast.study-pods.v1";
+const POD_ATTEMPT_PREFIX = "cast.pod-attempt.v1.";
+const POD_CODE_RE = /^POD-[A-Z0-9]{6}$/;
+
+export type SavedStudyPod = {
+  podCode: string;
+  podName: string;
+  classBand: ClassBand;
+  lastOpenedAt: string;
+};
+
+export type StudyPodMeta = {
+  pod_code: string;
+  pod_name: string;
+  class_band: ClassBand;
+  created_by_alias: string;
+  created_at: string;
+  last_activity_at: string;
+};
+
+export type PodChallengeSummary = {
+  id: string;
+  pod_code: string;
+  title: string;
+  world_id: WorldId;
+  class_band: ClassBand;
+  topic_id: string;
+  question_count: HomeworkCount;
+  seed: number;
+  timer_minutes: HomeworkTimerMinutes;
+  created_by_alias: string;
+  created_at: string;
+  submission_count?: number;
+  submitted_aliases?: string[];
+};
+
+export type PodSubmission = {
+  id: string;
+  member_alias: string;
+  score: number;
+  total: number;
+  duration_sec: number;
+  per_question_results: boolean[];
+  weak_topics: string[];
+  receipt_code: string;
+  submitted_at: string;
+};
+
+export type PodStanding = {
+  member_alias: string;
+  challenges_played: number;
+  total_score: number;
+  total_questions: number;
+  accuracy_pct: number;
+};
+
+export type PodDetailData = {
+  pod: StudyPodMeta;
+  challenges: PodChallengeSummary[];
+  standings: PodStanding[];
+};
+
+export type PodChallengeResultsPayload =
+  | {
+      ok: true;
+      unlocked: true;
+      submission_count: number;
+      submitted_aliases: string[];
+      submissions: PodSubmission[];
+    }
+  | {
+      ok: true;
+      unlocked: false;
+      submission_count: number;
+      submitted_aliases: string[];
+    };
+
+export type LocalPodAttempt = {
+  challengeId: string;
+  podCode: string;
+  memberAlias: string;
+  score: number;
+  total: number;
+  durationSec: number;
+  perQuestionResults: boolean[];
+  weakTopics: string[];
+  receiptCode: string;
+  submittedAt: string;
+  syncPending: boolean;
+};
+
+export type QuestionBreakdownRow = {
+  index: number;
+  problem: GeneratedProblem;
+  solvedBy: string[];
+  missedBy: string[];
+  viewerCorrect: boolean;
+  solveRatePct: number;
+  isHardest: boolean;
+};
+
+export type PodWeakTopicStat = {
+  topicId: string;
+  label: string;
+  worldId: WorldId;
+  band: ClassBand;
+  missCount: number;
+};
+
+export function generatePodCode(): string {
+  return `POD-${randomChars(6)}`;
+}
+
+export function normalizePodCode(raw: string): string {
+  return raw.trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
+}
+
+export function isValidPodCode(code: string): boolean {
+  return POD_CODE_RE.test(normalizePodCode(code));
+}
+
+export function sanitizePodAlias(raw: string): string {
+  const cleaned = raw.replace(/[\r\n\t<>]+/g, " ").trim().slice(0, 24);
+  return cleaned || "Learner";
+}
+
+export function sanitizePodName(raw: string): string {
+  return raw.replace(/[\r\n\t<>]+/g, " ").trim().slice(0, 40);
+}
+
+export function podChallengeToHomeworkConfig(ch: PodChallengeSummary): HomeworkConfig {
+  return {
+    worldId: ch.world_id,
+    band: ch.class_band,
+    ...(ch.topic_id ? { topicId: ch.topic_id } : {}),
+    count: ([5, 8, 10, 15].includes(ch.question_count) ? ch.question_count : 5) as HomeworkCount,
+    seed: ch.seed,
+    timerMinutes: ([0, 10, 15].includes(ch.timer_minutes) ? ch.timer_minutes : 0) as HomeworkTimerMinutes,
+    title: ch.title,
+    secondaryFocus: "all",
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Saved Pods localStorage store (cached snapshot for React 19 useSyncExternalStore)
+// ---------------------------------------------------------------------------
+const EMPTY_PODS: readonly SavedStudyPod[] = [];
+let cachedPodsRaw: string | null | undefined = undefined;
+let cachedPodsSnapshot: readonly SavedStudyPod[] = EMPTY_PODS;
+
+export function getSavedStudyPods(): readonly SavedStudyPod[] {
+  if (typeof window === "undefined") return EMPTY_PODS;
+  try {
+    const raw = window.localStorage.getItem(SAVED_PODS_KEY);
+    if (raw === cachedPodsRaw) return cachedPodsSnapshot;
+    cachedPodsRaw = raw;
+    if (!raw) {
+      cachedPodsSnapshot = EMPTY_PODS;
+      return cachedPodsSnapshot;
+    }
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) {
+      cachedPodsSnapshot = EMPTY_PODS;
+      return cachedPodsSnapshot;
+    }
+    const valid = parsed.filter(
+      (item): item is SavedStudyPod =>
+        Boolean(item) &&
+        typeof item === "object" &&
+        typeof item.podCode === "string" &&
+        isValidPodCode(item.podCode) &&
+        typeof item.podName === "string" &&
+        typeof item.classBand === "string",
+    );
+    cachedPodsSnapshot = valid.slice(0, 12);
+    return cachedPodsSnapshot;
+  } catch {
+    return EMPTY_PODS;
+  }
+}
+
+export function saveStudyPodLocally(pod: {
+  podCode: string;
+  podName: string;
+  classBand: ClassBand;
+}): void {
+  if (typeof window === "undefined") return;
+  const code = normalizePodCode(pod.podCode);
+  if (!isValidPodCode(code)) return;
+  const existing = getSavedStudyPods().filter((p) => p.podCode !== code);
+  const next: SavedStudyPod[] = [
+    {
+      podCode: code,
+      podName: sanitizePodName(pod.podName) || code,
+      classBand: pod.classBand,
+      lastOpenedAt: new Date().toISOString(),
+    },
+    ...existing,
+  ].slice(0, 12);
+  try {
+    const json = JSON.stringify(next);
+    cachedPodsRaw = json;
+    cachedPodsSnapshot = next;
+    window.localStorage.setItem(SAVED_PODS_KEY, json);
+    window.dispatchEvent(new Event("cast:study-pods"));
+  } catch {
+    // Ignore private-mode storage failures.
+  }
+}
+
+export function removeSavedStudyPod(podCode: string): void {
+  if (typeof window === "undefined") return;
+  const code = normalizePodCode(podCode);
+  const next = getSavedStudyPods().filter((p) => p.podCode !== code);
+  try {
+    const json = JSON.stringify(next);
+    cachedPodsRaw = json;
+    cachedPodsSnapshot = next;
+    window.localStorage.setItem(SAVED_PODS_KEY, json);
+    window.dispatchEvent(new Event("cast:study-pods"));
+  } catch {
+    // Ignore storage failures.
+  }
+}
+
+function subscribeSavedPods(cb: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  const onStorage = (ev: StorageEvent) => {
+    if (ev.key === null || ev.key === SAVED_PODS_KEY) {
+      cachedPodsRaw = undefined;
+      cb();
+    }
+  };
+  const onCustom = () => {
+    cachedPodsRaw = undefined;
+    cb();
+  };
+  window.addEventListener("storage", onStorage);
+  window.addEventListener("cast:study-pods", onCustom);
+  return () => {
+    window.removeEventListener("storage", onStorage);
+    window.removeEventListener("cast:study-pods", onCustom);
+  };
+}
+
+export function useSavedStudyPods(): readonly SavedStudyPod[] {
+  return useSyncExternalStore(subscribeSavedPods, getSavedStudyPods, () => EMPTY_PODS);
+}
+
+// ---------------------------------------------------------------------------
+// Per-challenge local attempt lock (anti-peeking + offline sync queue)
+// ---------------------------------------------------------------------------
+function attemptStorageKey(challengeId: string, memberAlias: string): string {
+  const key = sanitizePodAlias(memberAlias).toLowerCase().replace(/[^a-z0-9_-]/g, "_");
+  return `${POD_ATTEMPT_PREFIX}${challengeId}.${key}`;
+}
+
+export function loadLocalPodAttempt(
+  challengeId: string,
+  memberAlias: string,
+): LocalPodAttempt | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(attemptStorageKey(challengeId, memberAlias));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as LocalPodAttempt;
+    if (
+      !parsed ||
+      parsed.challengeId !== challengeId ||
+      !Array.isArray(parsed.perQuestionResults)
+    ) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function saveLocalPodAttempt(attempt: LocalPodAttempt): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(
+      attemptStorageKey(attempt.challengeId, attempt.memberAlias),
+      JSON.stringify(attempt),
+    );
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Supabase RPC wrappers
+// ---------------------------------------------------------------------------
+export async function createStudyPod(params: {
+  podCode?: string;
+  podName: string;
+  classBand: ClassBand;
+  creatorAlias: string;
+}): Promise<{ ok: true; pod: StudyPodMeta } | { ok: false; error: string }> {
+  const podCode = normalizePodCode(params.podCode || generatePodCode());
+  const podName = sanitizePodName(params.podName);
+  const creatorAlias = sanitizePodAlias(params.creatorAlias);
+  if (!isValidPodCode(podCode)) {
+    return { ok: false, error: "Pod code must look like POD-XXXXXX." };
+  }
+  if (podName.length < 2) {
+    return { ok: false, error: "Give your Study Pod a name (at least 2 letters)." };
+  }
+
+  const res = await callSupabaseRpc<{ ok: boolean; pod?: StudyPodMeta; error?: string }>(
+    "create_study_pod",
+    {
+      p_pod_code: podCode,
+      p_pod_name: podName,
+      p_class_band: params.classBand,
+      p_creator_alias: creatorAlias,
+    },
+  );
+  if (!res.ok) return res;
+  if (!res.data.ok || !res.data.pod) {
+    return { ok: false, error: res.data.error ?? "Unable to create Study Pod." };
+  }
+  saveStudyPodLocally({
+    podCode: res.data.pod.pod_code,
+    podName: res.data.pod.pod_name,
+    classBand: res.data.pod.class_band,
+  });
+  return { ok: true, pod: res.data.pod };
+}
+
+export async function createPodChallenge(params: {
+  podCode: string;
+  title: string;
+  worldId: WorldId;
+  classBand: ClassBand;
+  topicId?: string;
+  questionCount: HomeworkCount;
+  seed: number;
+  timerMinutes: HomeworkTimerMinutes;
+  creatorAlias: string;
+}): Promise<{ ok: true; challenge: PodChallengeSummary } | { ok: false; error: string }> {
+  const podCode = normalizePodCode(params.podCode);
+  if (!isValidPodCode(podCode)) {
+    return { ok: false, error: "Pod code must look like POD-XXXXXX." };
+  }
+  const res = await callSupabaseRpc<{
+    ok: boolean;
+    challenge?: PodChallengeSummary;
+    error?: string;
+  }>("create_pod_challenge", {
+    p_pod_code: podCode,
+    p_title: params.title.trim().slice(0, 60) || "Pod Maths Challenge",
+    p_world_id: params.worldId,
+    p_class_band: params.classBand,
+    p_topic_id: (params.topicId ?? "").trim().slice(0, 60),
+    p_question_count: params.questionCount,
+    p_seed: Math.max(1, Math.min(999_999, Math.trunc(params.seed) || 1001)),
+    p_timer_minutes: params.timerMinutes,
+    p_creator_alias: sanitizePodAlias(params.creatorAlias),
+  });
+  if (!res.ok) return res;
+  if (!res.data.ok || !res.data.challenge) {
+    return { ok: false, error: res.data.error ?? "Unable to create challenge." };
+  }
+  return { ok: true, challenge: res.data.challenge };
+}
+
+export async function fetchPodDetail(
+  podCode: string,
+): Promise<{ ok: true; detail: PodDetailData } | { ok: false; error: string }> {
+  const code = normalizePodCode(podCode);
+  if (!isValidPodCode(code)) {
+    return { ok: false, error: "Pod code must look like POD-XXXXXX." };
+  }
+  const res = await callSupabaseRpc<{
+    ok: boolean;
+    pod?: StudyPodMeta;
+    challenges?: PodChallengeSummary[];
+    standings?: PodStanding[];
+    error?: string;
+  }>("get_pod_detail", { p_pod_code: code });
+  if (!res.ok) return res;
+  if (!res.data.ok || !res.data.pod) {
+    return { ok: false, error: res.data.error ?? "Study Pod not found." };
+  }
+  saveStudyPodLocally({
+    podCode: res.data.pod.pod_code,
+    podName: res.data.pod.pod_name,
+    classBand: res.data.pod.class_band,
+  });
+  return {
+    ok: true,
+    detail: {
+      pod: res.data.pod,
+      challenges: res.data.challenges ?? [],
+      standings: res.data.standings ?? [],
+    },
+  };
+}
+
+export async function submitPodAttempt(params: {
+  challengeId: string;
+  memberAlias: string;
+  score: number;
+  total: number;
+  durationSec: number;
+  perQuestionResults: boolean[];
+  weakTopics: string[];
+  receiptCode: string;
+}): Promise<
+  | { ok: true; submission: PodSubmission; submissions: PodSubmission[] }
+  | { ok: false; error: string }
+> {
+  const res = await callSupabaseRpc<{
+    ok: boolean;
+    submission?: PodSubmission;
+    submissions?: PodSubmission[];
+    error?: string;
+  }>("submit_pod_attempt", {
+    p_challenge_id: params.challengeId,
+    p_member_alias: sanitizePodAlias(params.memberAlias),
+    p_score: params.score,
+    p_total: params.total,
+    p_duration_sec: Math.max(0, Math.round(params.durationSec)),
+    p_per_question_results: params.perQuestionResults,
+    p_weak_topics: params.weakTopics.slice(0, 8),
+    p_receipt_code: params.receiptCode.slice(0, 40),
+  });
+  if (!res.ok) return res;
+  if (!res.data.ok || !res.data.submission) {
+    return { ok: false, error: res.data.error ?? "Unable to submit Pod attempt." };
+  }
+  return {
+    ok: true,
+    submission: res.data.submission,
+    submissions: res.data.submissions ?? [res.data.submission],
+  };
+}
+
+export async function fetchPodChallengeResults(params: {
+  challengeId: string;
+  viewerAlias: string;
+}): Promise<PodChallengeResultsPayload | { ok: false; error: string }> {
+  const res = await callSupabaseRpc<{
+    ok: boolean;
+    unlocked?: boolean;
+    submission_count?: number;
+    submitted_aliases?: string[];
+    submissions?: PodSubmission[];
+    error?: string;
+  }>("get_pod_challenge_results", {
+    p_challenge_id: params.challengeId,
+    p_viewer_alias: params.viewerAlias.trim().slice(0, 24),
+  });
+  if (!res.ok) return res;
+  if (!res.data.ok) {
+    return { ok: false, error: res.data.error ?? "Unable to load Pod results." };
+  }
+  if (!res.data.unlocked) {
+    return {
+      ok: true,
+      unlocked: false,
+      submission_count: res.data.submission_count ?? 0,
+      submitted_aliases: res.data.submitted_aliases ?? [],
+    };
+  }
+  return {
+    ok: true,
+    unlocked: true,
+    submission_count: res.data.submission_count ?? 0,
+    submitted_aliases: res.data.submitted_aliases ?? [],
+    submissions: res.data.submissions ?? [],
+  };
+}
+
+// ---------------------------------------------------------------------------
+// "Who Cracked What" Breakdown & Pod Weak Topics
+// ---------------------------------------------------------------------------
+export function computeQuestionBreakdown(
+  questions: readonly GeneratedProblem[],
+  submissions: readonly PodSubmission[],
+  viewerAlias: string,
+): QuestionBreakdownRow[] {
+  const viewerKey = sanitizePodAlias(viewerAlias).toLowerCase();
+  const baseRows = questions.map((problem, index) => {
+    const solvedBy: string[] = [];
+    const missedBy: string[] = [];
+    let viewerCorrect = false;
+    for (const sub of submissions) {
+      const ok = Boolean(sub.per_question_results[index]);
+      if (ok) {
+        solvedBy.push(sub.member_alias);
+      } else {
+        missedBy.push(sub.member_alias);
+      }
+      if (sub.member_alias.trim().toLowerCase() === viewerKey) {
+        viewerCorrect = ok;
+      }
+    }
+    const solveRatePct =
+      submissions.length > 0 ? Math.round((solvedBy.length / submissions.length) * 100) : 0;
+    return {
+      index,
+      problem,
+      solvedBy,
+      missedBy,
+      viewerCorrect,
+      solveRatePct,
+      isHardest: false,
+    };
+  });
+
+  if (submissions.length > 0) {
+    let minRate = 101;
+    let hardestIdx = -1;
+    for (const row of baseRows) {
+      if (row.missedBy.length > 0 && row.solveRatePct < minRate) {
+        minRate = row.solveRatePct;
+        hardestIdx = row.index;
+      }
+    }
+    if (hardestIdx >= 0) {
+      baseRows[hardestIdx] = { ...baseRows[hardestIdx]!, isHardest: true };
+    }
+  }
+  return baseRows;
+}
+
+export function computePodWeakTopics(
+  questions: readonly GeneratedProblem[],
+  submissions: readonly PodSubmission[],
+): PodWeakTopicStat[] {
+  const map = new Map<string, PodWeakTopicStat>();
+  for (let i = 0; i < questions.length; i++) {
+    const q = questions[i]!;
+    let misses = 0;
+    for (const sub of submissions) {
+      if (!sub.per_question_results[i]) misses += 1;
+    }
+    if (misses === 0) continue;
+    const prev = map.get(q.topicId);
+    if (prev) {
+      prev.missCount += misses;
+    } else {
+      map.set(q.topicId, {
+        topicId: q.topicId,
+        label: q.topicLabel.en,
+        worldId: q.worldId,
+        band: q.band,
+        missCount: misses,
+      });
+    }
+  }
+  return [...map.values()].sort((a, b) => b.missCount - a.missCount).slice(0, 5);
+}
+
+// ---------------------------------------------------------------------------
+// Pre-filled WhatsApp prompt builders (Paper-and-pen explanation bridge)
+// ---------------------------------------------------------------------------
+export function buildPodInviteWhatsAppText(params: {
+  podName: string;
+  podCode: string;
+  classBand: ClassBand;
+  shareUrl: string;
+}): string {
+  return [
+    `Join my SabiMaths Study Pod: *${params.podName}* (${CLASS_BAND_META[params.classBand].short})`,
+    `Pod Code: ${params.podCode}`,
+    `Let's solve together and compare how we cracked each question:`,
+    params.shareUrl,
+  ].join("\n");
+}
+
+export function buildPodChallengeWhatsAppText(params: {
+  podName: string;
+  challenge: PodChallengeSummary;
+  shareUrl: string;
+}): string {
+  const worldTitle = WORLD_META_MAP[params.challenge.world_id]?.title.en ?? params.challenge.world_id;
+  const timerNote =
+    params.challenge.timer_minutes > 0 ? ` · ${params.challenge.timer_minutes} min` : "";
+  return [
+    `New Challenge in *${params.podName}*: ${params.challenge.title}`,
+    `${CLASS_BAND_META[params.challenge.class_band].short} · ${worldTitle} · ${params.challenge.question_count} Qs${timerNote}`,
+    `Solve yours to unlock everyone's scores and see who cracked what:`,
+    params.shareUrl,
+  ].join("\n");
+}
+
+export function buildPodQuestionHelpWhatsAppText(params: {
+  podName: string;
+  challengeTitle: string;
+  questionNumber: number;
+  promptText: string;
+  solvedBy: readonly string[];
+  totalAttempts: number;
+  shareUrl: string;
+}): string {
+  const header = `Study Pod *${params.podName}* — ${params.challengeTitle} (Q${params.questionNumber})`;
+  const qLine = `Question: ${params.promptText}`;
+  const askLine =
+    params.solvedBy.length > 0
+      ? `${params.solvedBy.join(", ")} cracked Q${params.questionNumber} (${params.solvedBy.length}/${params.totalAttempts} solved). Please snap your paper working or send a voice note in this group so we see your steps!`
+      : `Nobody cracked Q${params.questionNumber} yet (0/${params.totalAttempts}). Who wants to try it on paper and drop a photo here?`;
+  return [header, qLine, askLine, params.shareUrl].join("\n");
+}
+
+export function buildPodScoreboardWhatsAppText(params: {
+  podName: string;
+  challengeTitle: string;
+  submissions: readonly PodSubmission[];
+  shareUrl: string;
+}): string {
+  const lines = params.submissions
+    .slice(0, 8)
+    .map((s, idx) => `${idx + 1}. ${s.member_alias} — ${s.score}/${s.total}`);
+  return [
+    `*${params.podName}* · ${params.challengeTitle} Scoreboard`,
+    ...lines,
+    `Open breakdown & discuss mistakes: ${params.shareUrl}`,
+  ].join("\n");
+}
