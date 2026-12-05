@@ -22,13 +22,13 @@ import {
 } from "./logs";
 import type { MadeQuestion, SyllabusChapter } from "./types";
 
-const H = ["No.", "Log", "Working"] as const;
+export const H = ["No.", "Log", "Working"] as const;
 
 /** A number a × 10ⁿ written out, to 3 significant figures. */
-const written = (a: number, n: number) => trimZeros(placeDecimal(a, n, 3));
+export const written = (a: number, n: number) => trimZeros(placeDecimal(a, n, 3));
 
 /** How an answer is written: plain to 3 s.f., or standard form when very small. */
-function answerText(v: number): string {
+export function answerText(v: number): string {
   if (v < 0.001) {
     const n = Math.floor(Math.log10(v) + 1e-12);
     return stdForm(sig(v / 10 ** n, 3), n);
@@ -37,13 +37,16 @@ function answerText(v: number): string {
 }
 
 /** Same value with the decimal point moved k places, written the same way. */
-const shifted = (v: number, k: number) => answerText(v * 10 ** k);
+export const shifted = (v: number, k: number) => answerText(v * 10 ** k);
 
 const antilogRule =
   "Antilog with a bar: 1̄ → 0.x, 2̄ → 0.0x, 3̄ → 0.00x. A bar of n gives n − 1 zeros straight after the point.";
 
 /** Retry a maker until its table answer agrees with the true value to 3 s.f. */
-function agreeing(rng: Rng, build: (rng: Rng) => { q: MadeQuestion; table: number; exact: number }): MadeQuestion {
+export function agreeing(
+  rng: Rng,
+  build: (rng: Rng) => { q: MadeQuestion; table: number; exact: number },
+): MadeQuestion {
   let last: MadeQuestion | undefined;
   for (let i = 0; i < 25; i++) {
     const { q, table, exact } = build(rng);
@@ -66,7 +69,7 @@ function bigNumber(rng: Rng, nMax = 2) {
   return { a, n, x: a * 10 ** n, text: written(a, n), log: logOf(a, n) };
 }
 
-const antilogNote = (l: Log4) =>
+export const antilogNote = (l: Log4) =>
   l.c < 0 ? `antilog: ${charText(l.c)} → ${l.c === -1 ? "0.x" : `0.${"0".repeat(-l.c - 1)}x`}` : "antilog";
 
 export const SS2_LOGS_CHAPTER: SyllabusChapter = {
