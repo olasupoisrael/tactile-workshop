@@ -3,7 +3,23 @@
 // and series, quadratic equations, simultaneous linear and quadratic
 // equations, and gradient of a curve. One set of makers per guide section.
 import type { Rng } from "@/lib/curriculum/types";
-import { commas, fixed, frac, gcd, lead, lin, nonZero, num, options, quad, rootsText, sig, signed, sup, term } from "./helpers";
+import {
+  commas,
+  fixed,
+  frac,
+  gcd,
+  lead,
+  lin,
+  nonZero,
+  num,
+  options,
+  quad,
+  rootsText,
+  sig,
+  signed,
+  sup,
+  term,
+} from "./helpers";
 import type { SyllabusChapter } from "./types";
 
 const PLACES = [
@@ -29,14 +45,22 @@ export const SS2_APPROXIMATION: SyllabusChapter = {
           const p = rng.pick(PLACES);
           let x = rng.int(10000, 999999);
           // Make sure the deciding digit is interesting (not always rounding down).
-          if (rng.next() < 0.5) x = Math.floor(x / p.unit) * p.unit + Math.round(p.unit * 0.5) + rng.int(0, p.unit / 2 - 1);
+          if (rng.next() < 0.5)
+            x = Math.floor(x / p.unit) * p.unit + Math.round(p.unit * 0.5) + rng.int(0, p.unit / 2 - 1);
           const ans = roundTo(x, p.unit);
           const down = Math.floor(x / p.unit) * p.unit;
           const up = down + p.unit;
           return {
             prompt: `Round ${commas(x)} to the nearest ${p.name}.`,
-            options: options(commas(ans), [commas(ans === up ? down : up), commas(roundTo(x, p.unit * 10)), commas(roundTo(x, p.unit / 10))], (k) => commas(ans + k * p.unit)),
-            steps: [`Look at the digit just after the ${p.name}s place.`, `5 or more rounds up, less than 5 rounds down: ${commas(ans)}.`],
+            options: options(
+              commas(ans),
+              [commas(ans === up ? down : up), commas(roundTo(x, p.unit * 10)), commas(roundTo(x, p.unit / 10))],
+              (k) => commas(ans + k * p.unit),
+            ),
+            steps: [
+              `Look at the digit just after the ${p.name}s place.`,
+              `5 or more rounds up, less than 5 rounds down: ${commas(ans)}.`,
+            ],
             tip: "Only the digit straight after the place you are rounding to decides up or down.",
           };
         },
@@ -52,8 +76,13 @@ export const SS2_APPROXIMATION: SyllabusChapter = {
           const trunc = (Math.floor(x * 10 ** dp) / 10 ** dp).toFixed(dp);
           return {
             prompt: `Round ${num(x, 5)} to ${dp} decimal place${dp === 1 ? "" : "s"}.`,
-            options: options(ans, [trunc, fixed(x, dp + 1), fixed(x, Math.max(0, dp - 1))], (k) => (Number(ans) + k / 10 ** dp).toFixed(dp)),
-            steps: [`Keep ${dp} digit${dp === 1 ? "" : "s"} after the point and look at the next digit.`, `Rounded: ${ans}.`],
+            options: options(ans, [trunc, fixed(x, dp + 1), fixed(x, Math.max(0, dp - 1))], (k) =>
+              (Number(ans) + k / 10 ** dp).toFixed(dp),
+            ),
+            steps: [
+              `Keep ${dp} digit${dp === 1 ? "" : "s"} after the point and look at the next digit.`,
+              `Rounded: ${ans}.`,
+            ],
             tip: "Decimal places count from the point. Keep trailing zeros: 2.50 to 2 d.p. stays 2.50.",
           };
         },
@@ -64,13 +93,20 @@ export const SS2_APPROXIMATION: SyllabusChapter = {
       makers: [
         (rng) => {
           const small = rng.next() < 0.5;
-          const x = small ? rng.int(10000, 99999) / 10 ** rng.int(6, 8) : rng.int(100000, 9999999) / 10 ** rng.int(0, 2);
+          const x = small
+            ? rng.int(10000, 99999) / 10 ** rng.int(6, 8)
+            : rng.int(100000, 9999999) / 10 ** rng.int(0, 2);
           const sf = rng.int(2, 3);
           const ans = sig(x, sf);
           return {
             prompt: `Write ${num(x, 9)} correct to ${sf} significant figures.`,
             options: options(ans, [truncSig(x, sf), sig(x, sf + 1), sig(x, sf - 1)], (k) => sig(x * (1 + k / 100), sf)),
-            steps: [small ? "Zeros before the first non-zero digit are not significant." : "Count from the first non-zero digit.", `Keep ${sf} significant figures and round: ${ans}.`],
+            steps: [
+              small
+                ? "Zeros before the first non-zero digit are not significant."
+                : "Count from the first non-zero digit.",
+              `Keep ${sf} significant figures and round: ${ans}.`,
+            ],
             tip: "Leading zeros never count as significant figures; zeros between digits always do.",
           };
         },
@@ -90,7 +126,9 @@ export const SS2_APPROXIMATION: SyllabusChapter = {
           const ans = num(est, 2);
           return {
             prompt: `By rounding each number to 1 significant figure, estimate (${a} × ${b}) ÷ ${c}.`,
-            options: options(ans, [num((a * b) / c, 1), num(ra * rb, 2), num(est * 10, 2)], (k) => num(est + k * 10, 2)),
+            options: options(ans, [num((a * b) / c, 1), num(ra * rb, 2), num(est * 10, 2)], (k) =>
+              num(est + k * 10, 2),
+            ),
             steps: [`${a} ≈ ${ra}, ${b} ≈ ${rb}, ${c} ≈ ${rc}.`, `(${ra} × ${rb}) ÷ ${rc} = ${ans}.`],
             tip: "Estimate first, then check your exact answer is close to it.",
           };
@@ -108,8 +146,15 @@ export const SS2_APPROXIMATION: SyllabusChapter = {
           const ans = `${num(pct, 2)}%`;
           return {
             prompt: `A length of ${t} cm was measured as ${m} cm. Find the percentage error, to 2 decimal places where needed.`,
-            options: options(ans, [`${num((e / m) * 100, 2)}%`, `${e}%`, `${num((m / t) * 100, 2)}%`], (k) => `${num(pct + k, 2)}%`),
-            steps: [`Error = |${m} − ${t}| = ${e} cm.`, `Percentage error = (error ÷ true value) × 100% = (${e} ÷ ${t}) × 100% = ${ans}.`],
+            options: options(
+              ans,
+              [`${num((e / m) * 100, 2)}%`, `${e}%`, `${num((m / t) * 100, 2)}%`],
+              (k) => `${num(pct + k, 2)}%`,
+            ),
+            steps: [
+              `Error = |${m} − ${t}| = ${e} cm.`,
+              `Percentage error = (error ÷ true value) × 100% = (${e} ÷ ${t}) × 100% = ${ans}.`,
+            ],
             tip: "Always divide the error by the TRUE value, not the measured one.",
           };
         },
@@ -118,9 +163,16 @@ export const SS2_APPROXIMATION: SyllabusChapter = {
           const pct = (0.05 / v) * 100;
           return {
             prompt: `A rod is measured as ${v.toFixed(1)} m, correct to the nearest 0.1 m. Find the percentage error, to 2 decimal places.`,
-            options: options(`${fixed(pct, 2)}%`, [`${fixed((0.1 / v) * 100, 2)}%`, `${fixed(0.05 * 100, 2)}%`, `${fixed((0.5 / v) * 100, 2)}%`], (k) => `${fixed(pct + k / 10, 2)}%`),
-            steps: ["To the nearest 0.1 m, the greatest possible error is half of 0.1 = 0.05 m.", `Percentage error = (0.05 ÷ ${v.toFixed(1)}) × 100% ≈ ${fixed(pct, 2)}%.`],
-            tip: "The greatest possible error is half of the unit the measurement was rounded to.",
+            options: options(
+              `${fixed(pct, 2)}%`,
+              [`${fixed((0.1 / v) * 100, 2)}%`, `${fixed(0.05 * 100, 2)}%`, `${fixed((0.5 / v) * 100, 2)}%`],
+              (k) => `${fixed(pct + k / 10, 2)}%`,
+            ),
+            steps: [
+              "To the nearest 0.1 m, the greatest possible error is half of 0.1 = 0.05 m.",
+              `Percentage error = (0.05 ÷ ${v.toFixed(1)}) × 100% ≈ ${fixed(pct, 2)}%.`,
+            ],
+            tip: "The greatest possible error is half of the unit used for the measurement.",
           };
         },
       ],
@@ -134,8 +186,19 @@ export const SS2_APPROXIMATION: SyllabusChapter = {
           const ans = (lower ? v - 0.05 : v + 0.05).toFixed(2);
           return {
             prompt: `A mass is ${v.toFixed(1)} kg, correct to 1 decimal place. What is its ${lower ? "least" : "greatest"} possible value?`,
-            options: options(ans, [(lower ? v + 0.05 : v - 0.05).toFixed(2), (lower ? v - 0.1 : v + 0.1).toFixed(1), (lower ? v - 0.5 : v + 0.5).toFixed(1)], (k) => (v + (lower ? -1 : 1) * 0.01 * k).toFixed(2)),
-            steps: ["Correct to 1 d.p. means the true value is within 0.05 of it.", `${lower ? "Least" : "Greatest"} value = ${v.toFixed(1)} ${lower ? "−" : "+"} 0.05 = ${ans} kg.`],
+            options: options(
+              ans,
+              [
+                (lower ? v + 0.05 : v - 0.05).toFixed(2),
+                (lower ? v - 0.1 : v + 0.1).toFixed(1),
+                (lower ? v - 0.5 : v + 0.5).toFixed(1),
+              ],
+              (k) => (v + (lower ? -1 : 1) * 0.01 * k).toFixed(2),
+            ),
+            steps: [
+              "Correct to 1 d.p. means the true value is within 0.05 of it.",
+              `${lower ? "Least" : "Greatest"} value = ${v.toFixed(1)} ${lower ? "−" : "+"} 0.05 = ${ans} kg.`,
+            ],
           };
         },
       ],
@@ -149,8 +212,13 @@ export const SS2_APPROXIMATION: SyllabusChapter = {
           const ans = Math.ceil(people / seats);
           return {
             prompt: `${people} students are going on an excursion in buses that each carry ${seats}. How many buses are needed?`,
-            options: options(String(ans), [String(ans - 1), num(people / seats, 2), String(ans + 1)], (k) => String(ans + 1 + k)),
-            steps: [`${people} ÷ ${seats} = ${num(people / seats, 2)}.`, `${ans - 1} buses leave some students behind, so round UP: ${ans} buses.`],
+            options: options(String(ans), [String(ans - 1), num(people / seats, 2), String(ans + 1)], (k) =>
+              String(ans + 1 + k),
+            ),
+            steps: [
+              `${people} ÷ ${seats} = ${num(people / seats, 2)}.`,
+              `${ans - 1} buses leave some students behind, so round UP: ${ans} buses.`,
+            ],
             tip: "In real life, round to what makes sense: you cannot hire part of a bus.",
           };
         },
@@ -160,8 +228,13 @@ export const SS2_APPROXIMATION: SyllabusChapter = {
           const ans = Math.floor(cash / price);
           return {
             prompt: `A bag of sachet water costs ₦${commas(price)}. How many bags can be bought with ₦${commas(cash)}?`,
-            options: options(String(ans), [String(ans + 1), num(cash / price, 2), String(ans - 1)], (k) => String(ans + 1 + k)),
-            steps: [`${commas(cash)} ÷ ${commas(price)} = ${num(cash / price, 2)}.`, `The money is not enough for another full bag, so round DOWN: ${ans}.`],
+            options: options(String(ans), [String(ans + 1), num(cash / price, 2), String(ans - 1)], (k) =>
+              String(ans + 1 + k),
+            ),
+            steps: [
+              `${commas(cash)} ÷ ${commas(price)} = ${num(cash / price, 2)}.`,
+              `The money is not enough for another full bag, so round DOWN: ${ans}.`,
+            ],
           };
         },
       ],
@@ -197,8 +270,18 @@ export const SS2_SEQUENCES: SyllabusChapter = {
             const ans = 36 + k;
             return {
               prompt: `Find the next term: ${seq.join(", ")}, …`,
-              options: options(String(ans), [String(seq[4] + (seq[4] - seq[3])), String(seq[4] + 2), String(ans + 1)], (j) => String(ans + j + 1)),
-              steps: [`The differences are ${seq.slice(1).map((v, i) => v - seq[i]).join(", ")}: they go up by 2 each time.`, `Next difference is 11, so ${seq[4]} + 11 = ${ans}. (Rule: n² ${k >= 0 ? "+" : "−"} ${Math.abs(k)}.)`],
+              options: options(
+                String(ans),
+                [String(seq[4] + (seq[4] - seq[3])), String(seq[4] + 2), String(ans + 1)],
+                (j) => String(ans + j + 1),
+              ),
+              steps: [
+                `The differences are ${seq
+                  .slice(1)
+                  .map((v, i) => v - seq[i])
+                  .join(", ")}: they go up by 2 each time.`,
+                `Next difference is 11, so ${seq[4]} + 11 = ${ans}. (Rule: n² ${k >= 0 ? "+" : "−"} ${Math.abs(k)}.)`,
+              ],
               tip: "If the differences are not equal, look at the differences of the differences.",
             };
           }
@@ -208,8 +291,15 @@ export const SS2_SEQUENCES: SyllabusChapter = {
           const ans = a * n * n + b;
           return {
             prompt: `The nth term of a sequence is Tₙ = ${quad(a, 0, b, "n")}. Find T${subN(n)}.`,
-            options: options(String(ans), [String(a * n + b), String((a * n) ** 2 + b), String(a * (n - 1) ** 2 + b)], (j) => String(ans + j)),
-            steps: [`Replace n with ${n}: ${a} × ${n}² ${b >= 0 ? "+" : "−"} ${Math.abs(b)}.`, `${a} × ${n * n}${term(b)} = ${ans}.`],
+            options: options(
+              String(ans),
+              [String(a * n + b), String((a * n) ** 2 + b), String(a * (n - 1) ** 2 + b)],
+              (j) => String(ans + j),
+            ),
+            steps: [
+              `Replace n with ${n}: ${a} × ${n}² ${b >= 0 ? "+" : "−"} ${Math.abs(b)}.`,
+              `${a} × ${n * n}${term(b)} = ${ans}.`,
+            ],
           };
         },
       ],
@@ -224,7 +314,10 @@ export const SS2_SEQUENCES: SyllabusChapter = {
           return {
             prompt: `Find the common difference of the A.P. ${seq.join(", ")}, …`,
             options: options(signed(d), [signed(-d), signed(a), signed(a + d)], (k) => signed(d + k)),
-            steps: ["Common difference d = second term − first term.", `d = ${signed(a + d)} − (${signed(a)}) = ${signed(d)}.`],
+            steps: [
+              "Common difference d = second term − first term.",
+              `d = ${signed(a + d)} − (${signed(a)}) = ${signed(d)}.`,
+            ],
             tip: "d can be negative: subtract in the right order (later term − earlier term).",
           };
         },
@@ -240,8 +333,13 @@ export const SS2_SEQUENCES: SyllabusChapter = {
           const ans = a + (n - 1) * d;
           return {
             prompt: `Find the ${ordinal(n)} term of the A.P. ${[0, 1, 2].map((i) => signed(a + i * d)).join(", ")}, …`,
-            options: options(signed(ans), [signed(a + n * d), signed(n * d), signed(a + (n - 2) * d)], (k) => signed(ans + k * d)),
-            steps: [`Tₙ = a + (n − 1)d with a = ${signed(a)}, d = ${signed(d)}, n = ${n}.`, `T${subN(n)} = ${signed(a)} + ${n - 1} × (${signed(d)}) = ${signed(ans)}.`],
+            options: options(signed(ans), [signed(a + n * d), signed(n * d), signed(a + (n - 2) * d)], (k) =>
+              signed(ans + k * d),
+            ),
+            steps: [
+              `Tₙ = a + (n − 1)d with a = ${signed(a)}, d = ${signed(d)}, n = ${n}.`,
+              `T${subN(n)} = ${signed(a)} + ${n - 1} × (${signed(d)}) = ${signed(ans)}.`,
+            ],
             tip: "It is (n − 1)d, not nd: the first term has had no difference added yet.",
           };
         },
@@ -252,7 +350,11 @@ export const SS2_SEQUENCES: SyllabusChapter = {
           const t = a + (n - 1) * d;
           return {
             prompt: `Which term of the A.P. ${a}, ${a + d}, ${a + 2 * d}, … is ${t}?`,
-            options: options(`the ${ordinal(n)}`, [`the ${ordinal(n - 1)}`, `the ${ordinal(n + 1)}`, `the ${ordinal(Math.round(t / d))}`], (k) => `the ${ordinal(n + 1 + k)}`),
+            options: options(
+              `the ${ordinal(n)}`,
+              [`the ${ordinal(n - 1)}`, `the ${ordinal(n + 1)}`, `the ${ordinal(Math.round(t / d))}`],
+              (k) => `the ${ordinal(n + 1 + k)}`,
+            ),
             steps: [`${a} + (n − 1) × ${d} = ${t}.`, `(n − 1) × ${d} = ${t - a}, so n − 1 = ${n - 1} and n = ${n}.`],
           };
         },
@@ -268,8 +370,19 @@ export const SS2_SEQUENCES: SyllabusChapter = {
           const s = (n / 2) * (2 * a + (n - 1) * d);
           return {
             prompt: `Find the sum of the first ${n} terms of the A.P. ${[0, 1, 2].map((i) => signed(a + i * d)).join(", ")}, …`,
-            options: options(signed(s), [signed(n * (2 * a + (n - 1) * d)), signed((n / 2) * (a + (n - 1) * d)), signed((n / 2) * (2 * a + n * d))], (k) => signed(s + k * n)),
-            steps: [`Sₙ = n/2 [2a + (n − 1)d] with a = ${signed(a)}, d = ${signed(d)}.`, `S${subN(n)} = ${n}/2 × [${2 * a} + ${n - 1} × (${signed(d)})] = ${n / 2} × ${2 * a + (n - 1) * d} = ${signed(s)}.`],
+            options: options(
+              signed(s),
+              [
+                signed(n * (2 * a + (n - 1) * d)),
+                signed((n / 2) * (a + (n - 1) * d)),
+                signed((n / 2) * (2 * a + n * d)),
+              ],
+              (k) => signed(s + k * n),
+            ),
+            steps: [
+              `Sₙ = n/2 [2a + (n − 1)d] with a = ${signed(a)}, d = ${signed(d)}.`,
+              `S${subN(n)} = ${n}/2 × [${2 * a} + ${n - 1} × (${signed(d)})] = ${n / 2} × ${2 * a + (n - 1) * d} = ${signed(s)}.`,
+            ],
             tip: "If you know the last term l, Sₙ = n/2 (a + l) is quicker.",
           };
         },
@@ -285,7 +398,10 @@ export const SS2_SEQUENCES: SyllabusChapter = {
           return {
             prompt: `Find the common ratio of the G.P. ${seq.join(", ")}, …`,
             options: options(signed(r), [signed(-r), frac(1, r), signed(a * r - a)], (k) => signed(r + k)),
-            steps: ["Common ratio r = second term ÷ first term.", `r = ${signed(a * r)} ÷ (${signed(a)}) = ${signed(r)}.`],
+            steps: [
+              "Common ratio r = second term ÷ first term.",
+              `r = ${signed(a * r)} ÷ (${signed(a)}) = ${signed(r)}.`,
+            ],
             tip: "Check by dividing the third term by the second: it must give the same r.",
           };
         },
@@ -298,7 +414,10 @@ export const SS2_SEQUENCES: SyllabusChapter = {
           return {
             prompt: `${x}, k, ${y} are consecutive terms of a G.P. Find k (k > 0).`,
             options: options(String(g), [String((x + y) / 2), String(x * y), String(y - x)], (j) => String(g + j)),
-            steps: ["In a G.P., k ÷ first = last ÷ k, so k² = first × last.", `k² = ${x} × ${y} = ${x * y}, so k = ${g}.`],
+            steps: [
+              "In a G.P., k ÷ first = last ÷ k, so k² = first × last.",
+              `k² = ${x} × ${y} = ${x * y}, so k = ${g}.`,
+            ],
             tip: "Geometric mean of a and b is √(ab); arithmetic mean is (a + b)/2.",
           };
         },
@@ -314,8 +433,15 @@ export const SS2_SEQUENCES: SyllabusChapter = {
           const ans = a * r ** (n - 1);
           return {
             prompt: `Find the ${ordinal(n)} term of the G.P. ${[0, 1, 2].map((i) => signed(a * r ** i)).join(", ")}, …`,
-            options: options(signed(ans), [signed(a * r ** n), signed((a * r) ** (n - 1)), signed(a + (n - 1) * r)], (k) => signed(ans * (k + 1) + k)),
-            steps: [`Tₙ = arⁿ⁻¹ with a = ${a}, r = ${signed(r)}.`, `T${subN(n)} = ${a} × (${signed(r)})${sup(n - 1)} = ${signed(ans)}.`],
+            options: options(
+              signed(ans),
+              [signed(a * r ** n), signed((a * r) ** (n - 1)), signed(a + (n - 1) * r)],
+              (k) => signed(ans * (k + 1) + k),
+            ),
+            steps: [
+              `Tₙ = arⁿ⁻¹ with a = ${a}, r = ${signed(r)}.`,
+              `T${subN(n)} = ${a} × (${signed(r)})${sup(n - 1)} = ${signed(ans)}.`,
+            ],
             tip: "Raise only r to the power, not a × r.",
           };
         },
@@ -331,8 +457,15 @@ export const SS2_SEQUENCES: SyllabusChapter = {
           const s = (a * (r ** n - 1)) / (r - 1);
           return {
             prompt: `Find the sum of the first ${n} terms of the G.P. ${a}, ${a * r}, ${a * r * r}, …`,
-            options: options(commas(s), [commas(a * r ** (n - 1)), commas((a * (r ** (n + 1) - 1)) / (r - 1)), commas(a * (r ** n - 1))], (k) => commas(s + k)),
-            steps: [`Sₙ = a(rⁿ − 1) ÷ (r − 1) for r > 1.`, `S${subN(n)} = ${a}(${r}${sup(n)} − 1) ÷ ${r - 1} = ${a} × ${r ** n - 1} ÷ ${r - 1} = ${commas(s)}.`],
+            options: options(
+              commas(s),
+              [commas(a * r ** (n - 1)), commas((a * (r ** (n + 1) - 1)) / (r - 1)), commas(a * (r ** n - 1))],
+              (k) => commas(s + k),
+            ),
+            steps: [
+              `Sₙ = a(rⁿ − 1) ÷ (r − 1) for r > 1.`,
+              `S${subN(n)} = ${a}(${r}${sup(n)} − 1) ÷ ${r - 1} = ${a} × ${r ** n - 1} ÷ ${r - 1} = ${commas(s)}.`,
+            ],
           };
         },
       ],
@@ -347,8 +480,13 @@ export const SS2_SEQUENCES: SyllabusChapter = {
           const second = frac(a * rr.n, rr.d);
           return {
             prompt: `Find the sum to infinity of the G.P. ${a}, ${second}, …`,
-            options: options(s, [frac(a * rr.d, rr.d + rr.n), frac(a * rr.n, rr.d - rr.n), String(a * 2)], (k) => frac(a * rr.d + k, rr.d - rr.n)),
-            steps: [`a = ${a}, r = ${second} ÷ ${a} = ${frac(rr.n, rr.d)}. Since −1 < r < 1, the sum to infinity exists.`, `S∞ = a ÷ (1 − r) = ${a} ÷ (1 − ${rr.n < 0 ? `(${frac(rr.n, rr.d)})` : frac(rr.n, rr.d)}) = ${a} ÷ ${frac(rr.d - rr.n, rr.d)} = ${s}.`],
+            options: options(s, [frac(a * rr.d, rr.d + rr.n), frac(a * rr.n, rr.d - rr.n), String(a * 2)], (k) =>
+              frac(a * rr.d + k, rr.d - rr.n),
+            ),
+            steps: [
+              `a = ${a}, r = ${second} ÷ ${a} = ${frac(rr.n, rr.d)}. Since −1 < r < 1, the sum to infinity exists.`,
+              `S∞ = a ÷ (1 − r) = ${a} ÷ (1 − ${rr.n < 0 ? `(${frac(rr.n, rr.d)})` : frac(rr.n, rr.d)}) = ${a} ÷ ${frac(rr.d - rr.n, rr.d)} = ${s}.`,
+            ],
             tip: "With a negative ratio, 1 − r becomes 1 + |r|: watch the sign.",
           };
         },
@@ -403,8 +541,15 @@ export const SS2_QUADRATICS: SyllabusChapter = {
           const f = `(${lin(p, q)})²`;
           return {
             prompt: `Factorise ${quad(a, b, c)} completely.`,
-            options: options(f, [`(${lin(p, -q)})²`, `(${lin(p, q)})(${lin(p, -q)})`, `(${lin(a, c)})²`], (k) => `(${lin(p, q + k)})²`),
-            steps: [`${a === 1 ? "x²" : `${a}x²`} = (${lead(p, "x")})² and ${c} = (${signed(Math.abs(q))})².`, `The middle term ${signed(b)}x = 2 × ${lead(p, "x")} × (${signed(q)}), so it is a perfect square: ${f}.`],
+            options: options(
+              f,
+              [`(${lin(p, -q)})²`, `(${lin(p, q)})(${lin(p, -q)})`, `(${lin(a, c)})²`],
+              (k) => `(${lin(p, q + k)})²`,
+            ),
+            steps: [
+              `${a === 1 ? "x²" : `${a}x²`} = (${lead(p, "x")})² and ${c} = (${signed(Math.abs(q))})².`,
+              `The middle term ${signed(b)}x = 2 × ${lead(p, "x")} × (${signed(q)}), so it is a perfect square: ${f}.`,
+            ],
             tip: "A perfect square: first and last terms are squares, and the middle term is twice their product.",
           };
         },
@@ -419,7 +564,10 @@ export const SS2_QUADRATICS: SyllabusChapter = {
           return {
             prompt: `What must be added to x²${term(b, "x")} to make it a perfect square?`,
             options: options(ans, [frac(b, 2), String(b * b), frac(b * b, 2)], (k) => frac(b * b + 4 * k, 4)),
-            steps: ["Add (half the coefficient of x)².", `(${frac(b, 2)})² = ${ans}. Then x²${term(b, "x")} + ${ans} = (x ${b > 0 ? "+" : "−"} ${frac(Math.abs(b), 2)})².`],
+            steps: [
+              "Add (half the coefficient of x)².",
+              `(${frac(b, 2)})² = ${ans}. Then x²${term(b, "x")} + ${ans} = (x ${b > 0 ? "+" : "−"} ${frac(Math.abs(b), 2)})².`,
+            ],
             tip: "Halve the x-coefficient, then square it.",
           };
         },
@@ -436,7 +584,11 @@ export const SS2_QUADRATICS: SyllabusChapter = {
           return {
             prompt: `Writing x²${term(b, "x")}${term(c)} = 0 in the form (x + p)² = q, what is q?`,
             options: options(String(k), [String(h * h), String(-c), String(k + 2 * h * h)], (j) => String(k + j)),
-            steps: [`Move the constant: x²${term(b, "x")} = ${signed(-c)}.`, `Add (${frac(b, 2)})² = ${h * h} to both sides: (x${term(-h)})² = ${signed(-c)} + ${h * h} = ${k}.`, `So x${term(-h)} = ±${Math.sqrt(k)}, giving ${rootsText(h - Math.sqrt(k), h + Math.sqrt(k))}.`],
+            steps: [
+              `Move the constant: x²${term(b, "x")} = ${signed(-c)}.`,
+              `Add (${frac(b, 2)})² = ${h * h} to both sides: (x${term(-h)})² = ${signed(-c)} + ${h * h} = ${k}.`,
+              `So x${term(-h)} = ±${Math.sqrt(k)}, giving ${rootsText(h - Math.sqrt(k), h + Math.sqrt(k))}.`,
+            ],
             tip: "Whatever you add to the left side, add to the right side too.",
           };
         },
@@ -460,11 +612,22 @@ export const SS2_QUADRATICS: SyllabusChapter = {
           const ans = rootsText(fixed(r1, 2), fixed(r2, 2));
           const wrong1 = rootsText(fixed((b - Math.sqrt(disc)) / 2, 2), fixed((b + Math.sqrt(disc)) / 2, 2));
           const d2 = b * b + 4 * c;
-          const wrong2 = d2 > 0 ? rootsText(fixed((-b - Math.sqrt(d2)) / 2, 2), fixed((-b + Math.sqrt(d2)) / 2, 2)) : rootsText(fixed(r1 - 1, 2), fixed(r2 + 1, 2));
+          const wrong2 =
+            d2 > 0
+              ? rootsText(fixed((-b - Math.sqrt(d2)) / 2, 2), fixed((-b + Math.sqrt(d2)) / 2, 2))
+              : rootsText(fixed(r1 - 1, 2), fixed(r2 + 1, 2));
           return {
             prompt: `Solve x²${term(b, "x")}${term(c)} = 0, giving your answers to 2 decimal places.`,
-            options: options(ans, [wrong1, wrong2, rootsText(fixed(-b - Math.sqrt(disc), 2), fixed(-b + Math.sqrt(disc), 2))], (k) => rootsText(fixed(r1 - k / 10, 2), fixed(r2 + k / 10, 2))),
-            steps: [`a = 1, b = ${signed(b)}, c = ${signed(c)}. b² − 4ac = ${b * b} − (${4 * c}) = ${disc}, not a perfect square, so the roots are irrational.`, `x = (${signed(-b)} ± √${disc}) ÷ 2 = (${signed(-b)} ± ${fixed(Math.sqrt(disc), 4)}) ÷ 2.`, `${ans}.`],
+            options: options(
+              ans,
+              [wrong1, wrong2, rootsText(fixed(-b - Math.sqrt(disc), 2), fixed(-b + Math.sqrt(disc), 2))],
+              (k) => rootsText(fixed(r1 - k / 10, 2), fixed(r2 + k / 10, 2)),
+            ),
+            steps: [
+              `a = 1, b = ${signed(b)}, c = ${signed(c)}. b² − 4ac = ${b * b} − (${4 * c}) = ${disc}, not a perfect square, so the roots are irrational.`,
+              `x = (${signed(-b)} ± √${disc}) ÷ 2 = (${signed(-b)} ± ${fixed(Math.sqrt(disc), 4)}) ÷ 2.`,
+              `${ans}.`,
+            ],
             tip: "Keep √(b² − 4ac) to 4 d.p. and round only at the very end.",
           };
         },
@@ -484,8 +647,20 @@ export const SS2_QUADRATICS: SyllabusChapter = {
           const ans = rootsText(text(roots[0]), text(roots[1]));
           return {
             prompt: `Use the formula to solve ${quad(a, b, c)} = 0.`,
-            options: options(ans, [rootsText(signed(-roots[1]), signed(-roots[0])), rootsText(signed(q), signed(s)), rootsText(text(roots[0] * 2), text(roots[1] * 2))], (k) => rootsText(signed(roots[0] - k), signed(roots[1] + k))),
-            steps: [`x = [−b ± √(b² − 4ac)] ÷ 2a with a = ${a}, b = ${signed(b)}, c = ${signed(c)}.`, `b² − 4ac = ${b * b} − (${signed(4 * a * c)}) = ${b * b - 4 * a * c}, whose square root is ${Math.sqrt(b * b - 4 * a * c)}.`, `x = (${signed(-b)} ± ${Math.sqrt(b * b - 4 * a * c)}) ÷ ${2 * a}: ${ans}.`],
+            options: options(
+              ans,
+              [
+                rootsText(signed(-roots[1]), signed(-roots[0])),
+                rootsText(signed(q), signed(s)),
+                rootsText(text(roots[0] * 2), text(roots[1] * 2)),
+              ],
+              (k) => rootsText(signed(roots[0] - k), signed(roots[1] + k)),
+            ),
+            steps: [
+              `x = [−b ± √(b² − 4ac)] ÷ 2a with a = ${a}, b = ${signed(b)}, c = ${signed(c)}.`,
+              `b² − 4ac = ${b * b} − (${signed(4 * a * c)}) = ${b * b - 4 * a * c}, whose square root is ${Math.sqrt(b * b - 4 * a * c)}.`,
+              `x = (${signed(-b)} ± ${Math.sqrt(b * b - 4 * a * c)}) ÷ ${2 * a}: ${ans}.`,
+            ],
             tip: "Write down a, b and c with their signs before substituting.",
           };
         },
@@ -502,8 +677,15 @@ export const SS2_QUADRATICS: SyllabusChapter = {
           const prod = r1 * r2;
           return {
             prompt: `Find the quadratic equation whose roots are ${signed(r1)} and ${signed(r2)}.`,
-            options: options(`${quad(1, -sum, prod)} = 0`, [`${quad(1, sum, prod)} = 0`, `${quad(1, -sum, -prod)} = 0`, `${quad(1, sum, -prod)} = 0`], (k) => `${quad(1, -sum, prod + k)} = 0`),
-            steps: [`Sum = ${signed(sum)}, product = ${signed(prod)}.`, `x² − (sum)x + (product) = 0 gives ${quad(1, -sum, prod)} = 0.`],
+            options: options(
+              `${quad(1, -sum, prod)} = 0`,
+              [`${quad(1, sum, prod)} = 0`, `${quad(1, -sum, -prod)} = 0`, `${quad(1, sum, -prod)} = 0`],
+              (k) => `${quad(1, -sum, prod + k)} = 0`,
+            ),
+            steps: [
+              `Sum = ${signed(sum)}, product = ${signed(prod)}.`,
+              `x² − (sum)x + (product) = 0 gives ${quad(1, -sum, prod)} = 0.`,
+            ],
             tip: "x² − (sum of roots)x + (product of roots) = 0. Note the minus before the sum.",
           };
         },
@@ -513,7 +695,15 @@ export const SS2_QUADRATICS: SyllabusChapter = {
           const c = nonZero(rng, -12, 12);
           return {
             prompt: `For ${quad(a, b, c)} = 0, find the sum and product of the roots.`,
-            options: options(`sum ${frac(-b, a)}, product ${frac(c, a)}`, [`sum ${frac(b, a)}, product ${frac(c, a)}`, `sum ${frac(-b, a)}, product ${frac(-c, a)}`, `sum ${frac(c, a)}, product ${frac(-b, a)}`], (k) => `sum ${frac(-b + k, a)}, product ${frac(c, a)}`),
+            options: options(
+              `sum ${frac(-b, a)}, product ${frac(c, a)}`,
+              [
+                `sum ${frac(b, a)}, product ${frac(c, a)}`,
+                `sum ${frac(-b, a)}, product ${frac(-c, a)}`,
+                `sum ${frac(c, a)}, product ${frac(-b, a)}`,
+              ],
+              (k) => `sum ${frac(-b + k, a)}, product ${frac(c, a)}`,
+            ),
             steps: [`Sum of roots = −b/a = ${frac(-b, a)}.`, `Product of roots = c/a = ${frac(c, a)}.`],
             tip: "Sum = −b/a, product = c/a. No need to solve the equation.",
           };
@@ -529,8 +719,16 @@ export const SS2_QUADRATICS: SyllabusChapter = {
           const area = w * (w + k);
           return {
             prompt: `A rectangular plot is ${k} m longer than it is wide. Its area is ${area} m². Find its width.`,
-            options: options(`${w} m`, [`${w + k} m`, `${area / k} m`, `${Math.round(Math.sqrt(area))} m`], (j) => `${w + j + 1} m`),
-            steps: [`Let the width be x m, so x(x + ${k}) = ${area}.`, `x² + ${k}x − ${area} = 0 factorises as (x − ${w})(x + ${w + k}) = 0.`, `A width cannot be negative, so x = ${w} m.`],
+            options: options(
+              `${w} m`,
+              [`${w + k} m`, `${area / k} m`, `${Math.round(Math.sqrt(area))} m`],
+              (j) => `${w + j + 1} m`,
+            ),
+            steps: [
+              `Let the width be x m, so x(x + ${k}) = ${area}.`,
+              `x² + ${k}x − ${area} = 0 factorises as (x − ${w})(x + ${w + k}) = 0.`,
+              `A width cannot be negative, so x = ${w} m.`,
+            ],
             tip: "Reject the negative root when the unknown is a length, age or count.",
           };
         },
@@ -540,7 +738,10 @@ export const SS2_QUADRATICS: SyllabusChapter = {
           return {
             prompt: `The product of two consecutive positive whole numbers is ${p}. Find the smaller number.`,
             options: options(String(n), [String(n + 1), String(p / 2), String(n - 1)], (j) => String(n + 2 + j)),
-            steps: [`Let the numbers be x and x + 1: x(x + 1) = ${p}.`, `x² + x − ${p} = 0 gives (x − ${n})(x + ${n + 1}) = 0, so x = ${n}.`],
+            steps: [
+              `Let the numbers be x and x + 1: x(x + 1) = ${p}.`,
+              `x² + x − ${p} = 0 gives (x − ${n})(x + ${n + 1}) = 0, so x = ${n}.`,
+            ],
           };
         },
       ],
@@ -569,7 +770,15 @@ export const SS2_SIMULTANEOUS: SyllabusChapter = {
           const c2 = a2 * x + b2 * y;
           return {
             prompt: `Solve: ${lin(a1, 0)}${term(b1, "y")} = ${signed(c1)} and ${lin(a2, 0)}${term(b2, "y")} = ${signed(c2)}.`,
-            options: options(`x = ${signed(x)}, y = ${signed(y)}`, [`x = ${signed(y)}, y = ${signed(x)}`, `x = ${signed(-x)}, y = ${signed(y)}`, `x = ${signed(x)}, y = ${signed(-y)}`], (k) => `x = ${signed(x + k)}, y = ${signed(y - k)}`),
+            options: options(
+              `x = ${signed(x)}, y = ${signed(y)}`,
+              [
+                `x = ${signed(y)}, y = ${signed(x)}`,
+                `x = ${signed(-x)}, y = ${signed(y)}`,
+                `x = ${signed(x)}, y = ${signed(-y)}`,
+              ],
+              (k) => `x = ${signed(x + k)}, y = ${signed(y - k)}`,
+            ),
             steps: [
               `Make the x-terms match: multiply the first equation by ${signed(a2)} and the second by ${signed(a1)}.`,
               `Subtract: (${signed(b1 * a2)} − (${signed(b2 * a1)}))y = ${signed(c1 * a2)} − (${signed(c2 * a1)}), so ${signed(b1 * a2 - b2 * a1)}y = ${signed(c1 * a2 - c2 * a1)} and y = ${signed(y)}.`,
@@ -598,8 +807,20 @@ export const SS2_SIMULTANEOUS: SyllabusChapter = {
           const ans = `(${signed(r1)}, ${signed(y1)}) and (${signed(r2)}, ${signed(y2)})`;
           return {
             prompt: `Solve simultaneously: y = ${lin(m, c)} and y = ${quad(1, b, c2)}.`,
-            options: options(ans, [`(${signed(-r1)}, ${signed(m * -r1 + c)}) and (${signed(-r2)}, ${signed(m * -r2 + c)})`, `(${signed(y1)}, ${signed(r1)}) and (${signed(y2)}, ${signed(r2)})`, `(${signed(r1)}, ${signed(y2)}) and (${signed(r2)}, ${signed(y1)})`], (k) => `(${signed(r1 + k)}, ${signed(y1)}) and (${signed(r2 + k)}, ${signed(y2)})`),
-            steps: [`Set them equal: ${quad(1, b, c2)} = ${lin(m, c)}.`, `${quad(1, b - m, c2 - c)} = 0, which factorises to give x = ${signed(r1)} or x = ${signed(r2)}.`, `Put each x into the LINEAR equation: y = ${signed(y1)} and y = ${signed(y2)}.`],
+            options: options(
+              ans,
+              [
+                `(${signed(-r1)}, ${signed(m * -r1 + c)}) and (${signed(-r2)}, ${signed(m * -r2 + c)})`,
+                `(${signed(y1)}, ${signed(r1)}) and (${signed(y2)}, ${signed(r2)})`,
+                `(${signed(r1)}, ${signed(y2)}) and (${signed(r2)}, ${signed(y1)})`,
+              ],
+              (k) => `(${signed(r1 + k)}, ${signed(y1)}) and (${signed(r2 + k)}, ${signed(y2)})`,
+            ),
+            steps: [
+              `Set them equal: ${quad(1, b, c2)} = ${lin(m, c)}.`,
+              `${quad(1, b - m, c2 - c)} = 0, which factorises to give x = ${signed(r1)} or x = ${signed(r2)}.`,
+              `Put each x into the LINEAR equation: y = ${signed(y1)} and y = ${signed(y2)}.`,
+            ],
             tip: "Substitute the linear equation into the quadratic, then use the linear one to find y.",
           };
         },
@@ -622,8 +843,15 @@ export const SS2_SIMULTANEOUS: SyllabusChapter = {
           }
           return {
             prompt: `The graphs of y = ${quad(1, b, c)} and y = ${lin(m, k)} are drawn on the same axes. The x-values where they cross are the roots of which equation?`,
-            options: options(`${quad(1, b - m, c - k)} = 0`, [`${quad(1, b + m, c + k)} = 0`, `${quad(1, b, c)} = 0`, `${quad(1, b - m, c + k)} = 0`], (j) => `${quad(1, b - m + j, c - k)} = 0`),
-            steps: ["Where the graphs cross, both y-values are equal.", `${quad(1, b, c)} = ${lin(m, k)}, so ${quad(1, b - m, c - k)} = 0.`],
+            options: options(
+              `${quad(1, b - m, c - k)} = 0`,
+              [`${quad(1, b + m, c + k)} = 0`, `${quad(1, b, c)} = 0`, `${quad(1, b - m, c + k)} = 0`],
+              (j) => `${quad(1, b - m + j, c - k)} = 0`,
+            ),
+            steps: [
+              "Where the graphs cross, both y-values are equal.",
+              `${quad(1, b, c)} = ${lin(m, k)}, so ${quad(1, b - m, c - k)} = 0.`,
+            ],
             tip: "To find which line to draw, subtract the equation you are given from the curve's equation.",
           };
         },
@@ -637,8 +865,15 @@ export const SS2_SIMULTANEOUS: SyllabusChapter = {
           const b = a + rng.int(1, 9);
           return {
             prompt: `Two positive numbers have a sum of ${a + b} and a product of ${a * b}. Find the numbers.`,
-            options: options(`${a} and ${b}`, [`${a + 1} and ${b - 1}`, `${a - 1} and ${b + 1}`, `${b - a} and ${a + b}`], (k) => `${a + k + 1} and ${b - k - 1}`),
-            steps: [`x + y = ${a + b} and xy = ${a * b}. Put y = ${a + b} − x into xy = ${a * b}.`, `x(${a + b} − x) = ${a * b} gives x² − ${a + b}x + ${a * b} = 0, so x = ${a} or ${b}.`],
+            options: options(
+              `${a} and ${b}`,
+              [`${a + 1} and ${b - 1}`, `${a - 1} and ${b + 1}`, `${b - a} and ${a + b}`],
+              (k) => `${a + k + 1} and ${b - k - 1}`,
+            ),
+            steps: [
+              `x + y = ${a + b} and xy = ${a * b}. Put y = ${a + b} − x into xy = ${a * b}.`,
+              `x(${a + b} − x) = ${a * b} gives x² − ${a + b}x + ${a * b} = 0, so x = ${a} or ${b}.`,
+            ],
           };
         },
         (rng) => {
@@ -647,7 +882,10 @@ export const SS2_SIMULTANEOUS: SyllabusChapter = {
           return {
             prompt: `A rectangle has perimeter ${2 * (l + w)} cm and area ${l * w} cm². Find its length.`,
             options: options(`${l} cm`, [`${w} cm`, `${l + w} cm`, `${(l * w) / 2} cm`], (k) => `${l + k + 1} cm`),
-            steps: [`2(l + w) = ${2 * (l + w)} gives l + w = ${l + w}; lw = ${l * w}.`, `So l and w are the roots of t² − ${l + w}t + ${l * w} = 0: ${w} and ${l}. The length is the longer side, ${l} cm.`],
+            steps: [
+              `2(l + w) = ${2 * (l + w)} gives l + w = ${l + w}; lw = ${l * w}.`,
+              `So l and w are the roots of t² − ${l + w}t + ${l * w} = 0: ${w} and ${l}. The length is the longer side, ${l} cm.`,
+            ],
           };
         },
       ],
@@ -684,8 +922,15 @@ export const SS2_GRADIENT: SyllabusChapter = {
           const m = frac(y2 - y1, x2 - x1);
           return {
             prompt: `Find the gradient of the line joining (${signed(x1)}, ${signed(y1)}) and (${signed(x2)}, ${signed(y2)}).`,
-            options: options(m, [frac(x2 - x1, y2 - y1 || 1), frac(y2 + y1, x2 + x1 || 1), frac(-(y2 - y1), x2 - x1)], (k) => frac(y2 - y1 + k, x2 - x1)),
-            steps: ["m = (y₂ − y₁) ÷ (x₂ − x₁).", `m = (${signed(y2)} − (${signed(y1)})) ÷ (${signed(x2)} − (${signed(x1)})) = ${signed(y2 - y1)} ÷ ${signed(x2 - x1)} = ${m}.`],
+            options: options(
+              m,
+              [frac(x2 - x1, y2 - y1 || 1), frac(y2 + y1, x2 + x1 || 1), frac(-(y2 - y1), x2 - x1)],
+              (k) => frac(y2 - y1 + k, x2 - x1),
+            ),
+            steps: [
+              "m = (y₂ − y₁) ÷ (x₂ − x₁).",
+              `m = (${signed(y2)} − (${signed(y1)})) ÷ (${signed(x2)} − (${signed(x1)})) = ${signed(y2 - y1)} ÷ ${signed(x2 - x1)} = ${m}.`,
+            ],
             tip: "Change in y over change in x, both in the same order.",
           };
         },
@@ -696,7 +941,10 @@ export const SS2_GRADIENT: SyllabusChapter = {
           return {
             prompt: `Find the gradient of the line ${lin(a, 0)}${term(b, "y")}${term(c)} = 0.`,
             options: options(frac(-a, b), [frac(a, b), frac(-b, a), frac(-c, b)], (k) => frac(-a + k, b)),
-            steps: [`Make y the subject: ${lead(b, "y")} = ${lin(-a, -c)}.`, `y = ${frac(-a, b)}x + …, so the gradient is ${frac(-a, b)}.`],
+            steps: [
+              `Make y the subject: ${lead(b, "y")} = ${lin(-a, -c)}.`,
+              `y = ${frac(-a, b)}x + …, so the gradient is ${frac(-a, b)}.`,
+            ],
             tip: "For ax + by + c = 0, the gradient is −a/b.",
           };
         },
@@ -712,8 +960,15 @@ export const SS2_GRADIENT: SyllabusChapter = {
           const c = y1 - m * x1;
           return {
             prompt: `Find the equation of the line with gradient ${signed(m)} passing through (${signed(x1)}, ${signed(y1)}).`,
-            options: options(`y = ${lin(m, c)}`, [`y = ${lin(m, y1 + m * x1)}`, `y = ${lin(-m, c)}`, `y = ${lin(m, -c)}`], (k) => `y = ${lin(m, c + k)}`),
-            steps: [`y − y₁ = m(x − x₁): y − (${signed(y1)}) = ${signed(m)}(x − (${signed(x1)})).`, `Expand and tidy: y = ${lin(m, c)}.`],
+            options: options(
+              `y = ${lin(m, c)}`,
+              [`y = ${lin(m, y1 + m * x1)}`, `y = ${lin(-m, c)}`, `y = ${lin(m, -c)}`],
+              (k) => `y = ${lin(m, c + k)}`,
+            ),
+            steps: [
+              `y − y₁ = m(x − x₁): y − (${signed(y1)}) = ${signed(m)}(x − (${signed(x1)})).`,
+              `Expand and tidy: y = ${lin(m, c)}.`,
+            ],
           };
         },
         (rng) => {
@@ -725,8 +980,15 @@ export const SS2_GRADIENT: SyllabusChapter = {
           const y2 = m * x2 + c;
           return {
             prompt: `Find the equation of the line through (${signed(x1)}, ${signed(y1)}) and (${signed(x2)}, ${signed(y2)}).`,
-            options: options(`y = ${lin(m, c)}`, [`y = ${lin(-m, c)}`, `y = ${lin(m, -c)}`, `y = ${lin(c || 1, m)}`], (k) => `y = ${lin(m, c + k)}`),
-            steps: [`Gradient m = (${signed(y2)} − (${signed(y1)})) ÷ (${x2 - x1}) = ${signed(m)}.`, `Use one point: ${signed(y1)} = ${signed(m)} × (${signed(x1)}) + c gives c = ${signed(c)}. So y = ${lin(m, c)}.`],
+            options: options(
+              `y = ${lin(m, c)}`,
+              [`y = ${lin(-m, c)}`, `y = ${lin(m, -c)}`, `y = ${lin(c || 1, m)}`],
+              (k) => `y = ${lin(m, c + k)}`,
+            ),
+            steps: [
+              `Gradient m = (${signed(y2)} − (${signed(y1)})) ÷ (${x2 - x1}) = ${signed(m)}.`,
+              `Use one point: ${signed(y1)} = ${signed(m)} × (${signed(x1)}) + c gives c = ${signed(c)}. So y = ${lin(m, c)}.`,
+            ],
           };
         },
       ],
@@ -743,13 +1005,16 @@ export const SS2_GRADIENT: SyllabusChapter = {
           return {
             prompt: `A tangent is drawn to a curve at point P. The tangent passes through (${signed(x1)}, ${signed(y1)}) and (${signed(x2)}, ${signed(y2)}). Find the gradient of the curve at P.`,
             options: options(signed(m), [signed(-m), frac(x2 - x1, y2 - y1), signed(y2 - y1)], (k) => signed(m + k)),
-            steps: ["The gradient of a curve at a point equals the gradient of the tangent there.", `(${signed(y2)} − (${signed(y1)})) ÷ (${signed(x2)} − (${signed(x1)})) = ${signed(y2 - y1)} ÷ ${x2 - x1} = ${signed(m)}.`],
+            steps: [
+              "The gradient of a curve at a point equals the gradient of the tangent there.",
+              `(${signed(y2)} − (${signed(y1)})) ÷ (${signed(x2)} − (${signed(x1)})) = ${signed(y2 - y1)} ÷ ${x2 - x1} = ${signed(m)}.`,
+            ],
             tip: "Pick two points far apart on your tangent: the gradient comes out more accurate.",
           };
         },
         () => ({
           prompt: "What is the gradient of a curve at its turning point (maximum or minimum)?",
-          options: ["0", "1", "undefined", "−1"],
+          options: ["0", "1", "It cannot be found", "−1"],
           steps: ["At a turning point the tangent is horizontal.", "A horizontal line has gradient 0."],
         }),
       ],
@@ -764,8 +1029,19 @@ function interceptQ(a: number, b: number, c: number) {
   const yt = Number.isInteger(yi) ? signed(yi) : frac(c, b);
   return {
     prompt: `Find the x- and y-intercepts of ${lin(a, 0)}${term(b, "y")} = ${signed(c)}.`,
-    options: options(`x-intercept ${xt}, y-intercept ${yt}`, [`x-intercept ${yt}, y-intercept ${xt}`, `x-intercept ${frac(a, c || 1)}, y-intercept ${frac(b, c || 1)}`, `x-intercept ${frac(-c, a)}, y-intercept ${frac(-c, b)}`], (k) => `x-intercept ${frac(c + k, a)}, y-intercept ${yt}`),
-    steps: [`x-intercept: put y = 0, so ${lead(a, "x")} = ${signed(c)} and x = ${xt}.`, `y-intercept: put x = 0, so ${lead(b, "y")} = ${signed(c)} and y = ${yt}.`],
+    options: options(
+      `x-intercept ${xt}, y-intercept ${yt}`,
+      [
+        `x-intercept ${yt}, y-intercept ${xt}`,
+        `x-intercept ${frac(a, c || 1)}, y-intercept ${frac(b, c || 1)}`,
+        `x-intercept ${frac(-c, a)}, y-intercept ${frac(-c, b)}`,
+      ],
+      (k) => `x-intercept ${frac(c + k, a)}, y-intercept ${yt}`,
+    ),
+    steps: [
+      `x-intercept: put y = 0, so ${lead(a, "x")} = ${signed(c)} and x = ${xt}.`,
+      `y-intercept: put x = 0, so ${lead(b, "y")} = ${signed(c)} and y = ${yt}.`,
+    ],
     tip: "To find where a line cuts an axis, set the OTHER variable to 0.",
   } as const;
 }

@@ -41,7 +41,20 @@ export function commas(text: string | number): string {
 /** Use the true minus sign for negatives. */
 export const signed = (x: number | string) => String(x).replace(/^-/, "−");
 
-const SUP: Record<string, string> = { "-": "⁻", "−": "⁻", "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹" };
+const SUP: Record<string, string> = {
+  "-": "⁻",
+  "−": "⁻",
+  "0": "⁰",
+  "1": "¹",
+  "2": "²",
+  "3": "³",
+  "4": "⁴",
+  "5": "⁵",
+  "6": "⁶",
+  "7": "⁷",
+  "8": "⁸",
+  "9": "⁹",
+};
 export const sup = (n: number | string) =>
   String(n)
     .split("")
@@ -55,7 +68,11 @@ export const stdForm = (a: string, n: number) => `${a} × 10${sup(n)}`;
  * Four distinct options with the answer first. Candidates that equal the
  * answer or each other are skipped; `extra` fills any gap.
  */
-export function options(answer: string, candidates: readonly string[], extra: (k: number) => string): [string, string, string, string] {
+export function options(
+  answer: string,
+  candidates: readonly string[],
+  extra: (k: number) => string,
+): [string, string, string, string] {
   const out = [answer];
   for (const c of candidates) {
     if (out.length === 4) break;
@@ -123,4 +140,5 @@ export function nonZero(rng: Rng, min: number, max: number): number {
 }
 
 /** "x = a or x = b" with the smaller root first. */
-export const rootsText = (a: string | number, b: string | number, v = "x") => `${v} = ${signed(a)} or ${v} = ${signed(b)}`;
+export const rootsText = (a: string | number, b: string | number, v = "x") =>
+  `${v} = ${signed(a)} or ${v} = ${signed(b)}`;

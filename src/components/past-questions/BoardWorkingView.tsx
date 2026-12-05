@@ -27,7 +27,7 @@ export function BoardWorkingView({ board }: { board: BoardWorking }) {
 function BoardTable({ board }: { board: Extract<BoardWorking, { kind: "table" }> }) {
   return (
     <>
-      <table className="w-full border-collapse font-mono text-sm tabular-nums">
+      <table className="w-full border-collapse text-sm tabular-nums">
         <thead>
           <tr>
             {board.headers.map((h, i) => (

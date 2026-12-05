@@ -1,0 +1,61 @@
+import { describe, expect, it } from "vitest";
+import { getClassQuestions, getClassTopics, SYLLABI } from "./class-practice";
+import { generateSyllabus } from "./class-practice/syllabus";
+import { checkProblemAnswer } from "./curriculum/types";
+import { classQuestionToProblem } from "./past-questions";
+
+describe("section-by-section syllabi", () => {
+  it("gives every chapter and every section its own question makers", () => {
+    for (const s of SYLLABI) {
+      expect(s.chapters.length, s.level).toBeGreaterThan(0);
+      for (const ch of s.chapters) {
+        expect(ch.sections.length, `${s.level} ch ${ch.n}`).toBeGreaterThan(0);
+        for (const sec of ch.sections) expect(sec.makers.length, `${s.level} ch ${ch.n}: ${sec.title}`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("keeps chapters in book order with a three-term split", () => {
+    for (const s of SYLLABI) {
+      const ns = s.chapters.map((c) => c.n);
+      expect(ns).toEqual([...ns].sort((a, b) => a - b));
+      const terms = s.chapters.map((c) => c.term);
+      expect(terms).toEqual([...terms].sort());
+      expect(new Set(terms).size).toBe(3);
+    }
+  });
+
+  it("makes sound questions across many seeds", () => {
+    for (const s of SYLLABI) {
+      for (let seed = 1; seed <= 40; seed++) {
+        for (const q of generateSyllabus(s, seed)) {
+          const text = [q.prompt, ...q.options, ...q.steps, q.tip ?? ""].join(" ").replace(/\) undefined\?|(is|are) undefined|undefined when/g, "");
+          expect(text, `${q.id}: ${text}`).not.toMatch(/NaN|undefined|Infinity|\[object/);
+          expect(text, `${q.id}: ${text}`).not.toMatch(/(^|[\s(=:])-\d/);
+          expect(new Set(q.options).size, `${q.id}: ${q.options.join(" | ")}`).toBe(4);
+          expect(q.steps.length).toBeGreaterThan(0);
+        }
+      }
+    }
+  });
+
+  it("gives fresh numbers for a new seed and markable answers", () => {
+    const a = getClassQuestions({ level: "ss2", term: 1, seed: 1 }).filter((q) => q.section);
+    const b = getClassQuestions({ level: "ss2", term: 1, seed: 2 }).filter((q) => q.section);
+    expect(a.length).toBeGreaterThan(50);
+    expect(a.map((q) => q.prompt)).not.toEqual(b.map((q) => q.prompt));
+    for (const q of a) {
+      const p = classQuestionToProblem(q);
+      if (p.interaction.kind !== "choice") throw new Error("expected choice");
+      expect(checkProblemAnswer(p, p.interaction.correctId)).toBe(true);
+    }
+  });
+
+  it("lists SSS 2 topics in the guide's chapter order", () => {
+    const ss2 = SYLLABI.find((s) => s.level === "ss2")!;
+    const all = [1, 2, 3].flatMap((t) => getClassTopics("ss2", t as 1 | 2 | 3));
+    const chapterTitles = ss2.chapters.map((c) => c.title);
+    expect(all.filter((t) => chapterTitles.includes(t))).toEqual(chapterTitles);
+    expect(getClassQuestions({ level: "ss2", term: 1, topic: "Logarithms of numbers less than one" }).length).toBeGreaterThanOrEqual(20);
+  });
+});
