@@ -110,8 +110,8 @@ export function AlgebraScaleView() {
               Get one bag alone on the left. Whatever you do to one pan, do to the other.
             </p>
           </div>
-          <span className="font-mono text-xs font-bold text-ink/65" data-testid="scale-total-stars">
-            ★ {earned} / {SCALE_PUZZLES.length * 3}
+          <span className="font-display text-sm font-extrabold text-ink/75" data-testid="scale-total-stars">
+            ★ {earned} of {SCALE_PUZZLES.length * 3} stars
           </span>
         </header>
 

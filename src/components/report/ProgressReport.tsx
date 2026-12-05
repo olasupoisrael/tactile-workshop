@@ -300,7 +300,7 @@ export function ProgressReport() {
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2 shrink-0">
+          <div className="flex flex-wrap gap-2 min-w-0 max-w-full">
             <button
               type="button"
               data-testid="report-account-sync-btn"
