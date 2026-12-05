@@ -51,20 +51,22 @@ export const SS3_SURDS: SyllabusChapter = {
         (rng) => {
           const b = rng.pick(SQUARE_FREE) * rng.pick([1, 1, 4]);
           const sq = rng.int(2, 12) ** 2;
+          const top = rng.int(1, 5);
+          const bottom = rng.pick([2, 3, 4, 5, 6].filter((d) => d !== top));
           const r = rng.shuffle([
-            `√${sq}`,
             `${rng.int(1, 9)}/${rng.int(2, 9)}`,
             `0.${rng.int(1, 9)}${rng.int(1, 9)}`,
-            `√(${rng.int(1, 5) ** 2}/${rng.int(2, 6) ** 2})`,
+            `√(${top ** 2}/${bottom ** 2})`,
           ]);
           return {
             prompt: "Which of these numbers is irrational (a surd)?",
-            options: [`√${b}`, r[0], r[1], r[2]],
+            // √(perfect square) is always offered, so the working below matches the choices.
+            options: [`√${b}`, `√${sq}`, r[0], r[1]],
             steps: [
               `${b} is not a perfect square, so √${b} cannot be written as a fraction: it is irrational.`,
               `√${sq} = ${Math.sqrt(sq)}, and fractions and terminating decimals are rational.`,
             ],
-            tip: "A surd is the root of a number that is not a perfect power. √(perfect square) is rational.",
+            tip: "A surd is the root of a number that is not a perfect power. The square root of a perfect square is rational.",
           };
         },
       ],
