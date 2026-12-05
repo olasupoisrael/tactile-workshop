@@ -53,6 +53,7 @@ import {
 import {
   CLASS_BAND_META,
   completeSession,
+  markTopicTestedOut,
   getRecommendedNextWorld,
   getWeakTopicsForBand,
   getWorldMasteryPct,
@@ -354,6 +355,7 @@ export function AdaptiveWorldSession({ worldId }: { worldId: WorldId }) {
   const requestedTopic =
     rawTopic && /^[a-z0-9-]{2,40}$/i.test(rawTopic) ? rawTopic : undefined;
   const focusKey = progress.classBand === "sss" ? progress.secondaryFocus : "all";
+  const testOut = params.get("testout") === "1";
   return (
     <WorldSessionRunner
       key={`${worldId}:${progress.classBand}:${focusKey}:${requestedTopic ?? "all"}`}
@@ -362,6 +364,7 @@ export function AdaptiveWorldSession({ worldId }: { worldId: WorldId }) {
       secondaryFocus={progress.secondaryFocus}
       progress={progress}
       requestedTopic={requestedTopic}
+      testOut={Boolean(requestedTopic) && testOut}
     />
   );
 }
@@ -372,12 +375,14 @@ function WorldSessionRunner({
   secondaryFocus,
   progress,
   requestedTopic,
+  testOut = false,
 }: {
   worldId: WorldId;
   band: ClassBand;
   secondaryFocus: SecondaryFocus;
   progress: ProgressState;
   requestedTopic?: string;
+  testOut?: boolean;
 }) {
   const lang = useLanguage();
   const uiLang = useUiLanguage();
@@ -512,6 +517,9 @@ function WorldSessionRunner({
         firstTryCount: firstTryWins,
         totalQuestions: initialCount,
       });
+      if (testOut && requestedTopic && initialCount > 0 && firstTryWins === initialCount) {
+        markTopicTestedOut({ worldId, band, topicId: requestedTopic });
+      }
       trackLearningEvent("world_session_completed", {
         world: worldId,
         band,

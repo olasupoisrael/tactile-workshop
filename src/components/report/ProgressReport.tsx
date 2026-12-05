@@ -10,6 +10,8 @@ import { AccountAuthModal } from "@/components/auth/AccountAuthModal";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { AppShell } from "@/components/nav/AppShell";
 import { MeHubTabs, ParentHubTabs } from "@/components/nav/HubTabs";
+import { SkillBadges } from "./SkillBadges";
+import { useLanguage } from "@/lib/language-prefs";
 import { useRolePrefs } from "@/lib/role-prefs";
 import { APP_NAME } from "@/config/brand";
 import {
@@ -67,6 +69,7 @@ function MasteryBar({ pct, label }: { pct: number; label: string }) {
 export function ProgressReport() {
   const rolePrefs = useRolePrefs();
   const progress = useProgress();
+  const reportLang = useLanguage();
   const pupilPerson = usePupilPerson();
   const authSession = useAuthSession();
   const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -270,6 +273,8 @@ export function ProgressReport() {
         </section>
 
         {/* Clean Cross-Device Account Card (Replaces redundant manual Sync Codes & Offline Backup strings) */}
+        <SkillBadges progress={progress} band={band} lang={reportLang} />
+
         <section
           aria-label="Account sync"
           data-testid="cloud-sync-card"

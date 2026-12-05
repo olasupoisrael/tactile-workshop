@@ -3,9 +3,11 @@
 // today (Leitner queue) and today's Daily Sabi Challenge status.
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { ClassLeagueCard } from "@/components/league/ClassLeagueCard";
 import { WORLD_META_MAP } from "@/lib/curriculum/world-meta";
+import { getPupilClassCode } from "@/lib/supabase-cloud";
 import {
   EMPTY_DAILY_STATE,
   getWatDateKey,
@@ -45,6 +47,10 @@ export function buildDueReviewLinks(
   return { total: due.length, links };
 }
 
+function subscribeNothing(): () => void {
+  return () => {};
+}
+
 function ArrowRight({ className = "w-4 h-4" }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -64,6 +70,9 @@ export function HomeTodayStrip({
   const todayWat = getWatDateKey();
   const dailyDone = daily.lastCompletedDate === todayWat;
   const { total, links } = buildDueReviewLinks(progress, lang, todayWat);
+  const storedClassCode = useSyncExternalStore(subscribeNothing, getPupilClassCode, () => "");
+  const [leagueHidden, setLeagueHidden] = useState(false);
+  const classCode = leagueHidden ? "" : storedClassCode;
 
   return (
     <section
@@ -135,6 +144,12 @@ export function HomeTodayStrip({
         </div>
         <ArrowRight className="w-4 h-4 shrink-0" />
       </Link>
+
+      {classCode && (
+        <div className="sm:col-span-2">
+          <ClassLeagueCard classCode={classCode} onForget={() => setLeagueHidden(true)} />
+        </div>
+      )}
     </section>
   );
 }
