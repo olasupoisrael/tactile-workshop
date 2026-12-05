@@ -21,6 +21,7 @@ import {
   term,
 } from "./helpers";
 import type { SyllabusChapter } from "./types";
+import { completeSquareRows, eliminationRows, factoriseRows, formulaRows, lines, rootRows } from "./board-algebra";
 
 const PLACES = [
   { name: "ten", unit: 10 },
@@ -551,6 +552,10 @@ export const SS2_QUADRATICS: SyllabusChapter = {
               `The middle term ${signed(b)}x = 2 × ${lead(p, "x")} × (${signed(q)}), so it is a perfect square: ${f}.`,
             ],
             tip: "A perfect square: first and last terms are squares, and the middle term is twice their product.",
+            board: lines([
+              ...factoriseRows(p, q, p, q).map((row) => ({ ...row, answer: false })),
+              { r: f, note: "the same bracket twice", answer: true },
+            ]),
           };
         },
       ],
@@ -590,6 +595,8 @@ export const SS2_QUADRATICS: SyllabusChapter = {
               `So x${term(-h)} = ±${Math.sqrt(k)}, giving ${rootsText(h - Math.sqrt(k), h + Math.sqrt(k))}.`,
             ],
             tip: "Whatever you add to the left side, add to the right side too.",
+            // The question asks for q, so mark the (x + p)² = q line as the answer.
+            board: lines(completeSquareRows(b, c).map((row) => ({ ...row, answer: row.l?.startsWith("(") ?? false }))),
           };
         },
       ],
@@ -629,6 +636,7 @@ export const SS2_QUADRATICS: SyllabusChapter = {
               `${ans}.`,
             ],
             tip: "Keep √(b² − 4ac) to 4 d.p. and round only at the very end.",
+            board: lines(formulaRows(1, b, c, ans)),
           };
         },
       ],
@@ -663,6 +671,7 @@ export const SS2_QUADRATICS: SyllabusChapter = {
               `x = (${signed(-b)} ± ${Math.sqrt(b * b - 4 * a * c)}) ÷ ${2 * a}: ${ans}.`,
             ],
             tip: "Write down a, b and c with their signs before substituting.",
+            board: lines(formulaRows(a, b, c, ans)),
           };
         },
       ],
@@ -786,6 +795,7 @@ export const SS2_SIMULTANEOUS: SyllabusChapter = {
               `Substitute y = ${signed(y)} into the first equation to get x = ${signed(x)}. Check in the second: ${signed(a2 * x + b2 * y)} = ${signed(c2)} ✓.`,
             ],
             tip: "Always check your pair in BOTH equations.",
+            board: lines(eliminationRows(a1, b1, c1, a2, b2, c2, x, y)),
           };
         },
       ],
@@ -823,6 +833,17 @@ export const SS2_SIMULTANEOUS: SyllabusChapter = {
               `Put each x into the LINEAR equation: y = ${signed(y1)} and y = ${signed(y2)}.`,
             ],
             tip: "Substitute the linear equation into the quadratic, then use the linear one to find y.",
+            board: lines([
+              { tag: "(1)", l: "y", r: lin(m, c) },
+              { tag: "(2)", l: "y", r: quad(1, b, c2) },
+              { l: quad(1, b, c2), r: lin(m, c), note: "both equal y, so put them equal", line: true },
+              { l: quad(1, b - m, c2 - c), r: "0", note: `take ${lin(m, c)} to the left` },
+              ...rootRows(1, -r1, 1, -r2).slice(0, 1),
+              { l: "x", r: `${signed(r1)}  or  x = ${signed(r2)}`, note: "each bracket = 0" },
+              { tag: "in (1)", l: "y", r: `${m}(${signed(r1)})${term(c)} = ${signed(y1)}`, note: `when x = ${signed(r1)}`, line: true },
+              { l: "y", r: `${m}(${signed(r2)})${term(c)} = ${signed(y2)}`, note: `when x = ${signed(r2)}` },
+              { rel: "", r: ans, answer: true },
+            ]),
           };
         },
       ],

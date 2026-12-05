@@ -45,7 +45,28 @@ export type BoardWorking =
       layout?: "place";
     }
   /** Repeated division by the base, remainders down the side, read from the bottom up. */
-  | { kind: "ladder"; n: number; base: number };
+  | { kind: "ladder"; n: number; base: number }
+  /**
+   * Line-by-line working as a teacher writes it: each line lined up on its = sign,
+   * with a short side note saying what was done. Replaces the numbered steps on screen.
+   */
+  | { kind: "lines"; rows: readonly BoardLine[]; note?: string };
+
+/**
+ * One line of "lines" working. `l` is the left side (blank on a continuation line),
+ * `rel` the sign between the sides (default "=", "" for none), `tag` a label such as
+ * "(1)" or "(1) × 3", `note` the short side note. `line` rules a line above (as before
+ * subtracting); `answer` marks the result.
+ */
+export type BoardLine = {
+  tag?: string;
+  l?: string;
+  rel?: string;
+  r: string;
+  note?: string;
+  line?: boolean;
+  answer?: boolean;
+};
 
 /** Rows of a division ladder: each quotient with the remainder left by dividing the row above. */
 export function ladderRows(n: number, base: number): { value: number; remainder: number | null }[] {

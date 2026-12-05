@@ -9,6 +9,7 @@ import { SS2_LOGIC } from "./ss2-reasoning";
 import { SS3_DIFFERENTIATION } from "./ss3-part2";
 import { SS3_TRIG_GRAPHS } from "./ss3-part1";
 import type { Maker, SyllabusChapter } from "./types";
+import { factoriseRows, lines, rootRows } from "./board-algebra";
 
 /** Polynomial text from coefficients, highest power first. */
 export function poly(cs: readonly number[], v = "x"): string {
@@ -82,7 +83,7 @@ const factorTrinomial: Maker = (rng) => {
   const f1 = p === 1 ? `(x ${r > 0 ? "−" : "+"} ${Math.abs(r)})` : `(${p}x ${r > 0 ? "−" : "+"} ${Math.abs(r)})`;
   const f2 = `(x ${s > 0 ? "−" : "+"} ${Math.abs(s)})`;
   const flip = (t: string) => t.replace(/[−+]/, (m) => (m === "−" ? "+" : "−"));
-  return mk(
+  const made = mk(
     `Factorise ${quad(a, b, c)}.`,
     `${f1}${f2}`,
     [`${flip(f1)}${flip(f2)}`, `${f1}${flip(f2)}`, `${flip(f1)}${f2}`],
@@ -93,13 +94,14 @@ const factorTrinomial: Maker = (rng) => {
     (k) => `(x + ${k + 1})(x − ${k + 2})`,
     "Check by expanding: the brackets must give back every term.",
   );
+  return { ...made, board: lines(factoriseRows(p, -r, 1, -s)) };
 };
 
 const solveByFactor: Maker = (rng) => {
   const [r, s] = rootsPair(rng);
   const b = -(r + s);
   const c = r * s;
-  return mk(
+  const made = mk(
     `Solve the quadratic equation ${quad(1, b, c)} = 0.`,
     `x = ${signed(r)} or x = ${signed(s)}`,
     [
@@ -114,6 +116,7 @@ const solveByFactor: Maker = (rng) => {
     (k) => `x = ${signed(r + k + 1)} or x = ${signed(s + k + 1)}`,
     "If a product is zero, one of the factors must be zero.",
   );
+  return { ...made, board: lines([...factoriseRows(1, -r, 1, -s), ...rootRows(1, -r, 1, -s)]) };
 };
 
 const sumProduct: Maker = (rng) => {

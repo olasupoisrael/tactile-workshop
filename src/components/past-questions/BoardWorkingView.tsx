@@ -6,7 +6,7 @@
 import { useState, type ReactNode } from "react";
 import { MathText } from "@/components/math/MathText";
 import { buildWhatsAppUrl } from "@/lib/progress-share";
-import { ladderRows, type BoardWorking } from "@/lib/past-questions/types";
+import { ladderRows, type BoardLine, type BoardWorking } from "@/lib/past-questions/types";
 
 const SUBSCRIPT_DIGITS = ["₀", "₁", "₂", "₃", "₄", "₅", "₆", "₇", "₈", "₉"];
 const subscript = (n: number) =>
@@ -22,9 +22,15 @@ export function BoardWorkingView({ board }: { board: BoardWorking }) {
       className="rounded-xl border-4 border-ink-lip bg-ink text-chalk p-3 flex flex-col gap-2 overflow-x-auto"
     >
       <p className="font-display font-extrabold text-xs text-chalk/80">On the board</p>
-      {board.kind === "table" ? <BoardTable board={board} /> : <BoardLadder n={board.n} base={board.base} />}
+      <BoardBody board={board} />
     </div>
   );
+}
+
+function BoardBody({ board }: { board: BoardWorking }) {
+  if (board.kind === "table") return <BoardTable board={board} />;
+  if (board.kind === "lines") return <BoardLines rows={board.rows} note={board.note} />;
+  return <BoardLadder n={board.n} base={board.base} />;
 }
 
 /** Plain-text formatter for sharing dark-board steps cleanly on WhatsApp/SMS. */
@@ -110,7 +116,13 @@ export function ChalkboardWorking({
         )}
       </div>
 
-      {steps.length > 0 && (
+      {board?.kind === "lines" && (
+        <div data-testid="pq-board">
+          <BoardLines rows={board.rows} note={board.note} />
+        </div>
+      )}
+
+      {steps.length > 0 && board?.kind !== "lines" && (
         <ol className="flex flex-col gap-1.5 text-xs sm:text-sm font-bold">
           {steps.map((line, i) => {
             const isHighlighted = highlightLastStep && i === steps.length - 1 && steps.length > 1;
@@ -133,12 +145,12 @@ export function ChalkboardWorking({
         </ol>
       )}
 
-      {board && (
+      {board && board.kind !== "lines" && (
         <div
           data-testid="pq-board"
           className="rounded-xl border border-chalk/30 bg-ink-lip/40 p-2.5 flex flex-col gap-2 overflow-x-auto"
         >
-          {board.kind === "table" ? <BoardTable board={board} /> : <BoardLadder n={board.n} base={board.base} />}
+          <BoardBody board={board} />
         </div>
       )}
 
@@ -292,5 +304,59 @@ function BoardLadder({ n, base }: { n: number; base: number }) {
         {subscript(base)}
       </p>
     </div>
+  );
+}
+
+/**
+ * Working written line under line, the way it goes on the board: every line lined up
+ * on its = sign, with a short side note. On a phone the note drops under its line.
+ */
+function BoardLines({ rows, note }: { rows: readonly BoardLine[]; note?: string }) {
+  const hasTag = rows.some((r) => r.tag);
+  return (
+    <>
+      <div
+        className={`grid items-baseline gap-y-0.5 [&>div>span]:px-1 text-sm sm:text-base font-bold tabular-nums ${
+          hasTag
+            ? "grid-cols-[repeat(3,max-content)] sm:grid-cols-[repeat(4,max-content)_minmax(10rem,1fr)]"
+            : "grid-cols-[repeat(3,max-content)] sm:grid-cols-[repeat(3,max-content)_minmax(10rem,1fr)]"
+        }`}
+      >
+        {rows.map((row, i) => {
+          const rel = row.rel ?? "=";
+          const rule = row.line ? "border-t-2 border-t-chalk pt-1 mt-1" : "";
+          return (
+            <div key={i} className="contents">
+              {hasTag &&
+                (row.tag ? (
+                  <span className="col-span-full sm:col-span-1 pt-1 sm:pt-0 text-xs font-mono text-danfo whitespace-nowrap sm:!pr-3">
+                    {row.tag}
+                  </span>
+                ) : (
+                  <span className="hidden sm:block" />
+                ))}
+              <span className={`text-right whitespace-nowrap ${rule}`}>
+                {row.l ?? ""}
+              </span>
+              <span className={`text-center ${rule}`}>{rel}</span>
+              <span className={`whitespace-nowrap ${rule} ${row.answer ? "text-danfo" : "text-chalk"}`}>
+                {row.r}
+              </span>
+              {row.note ? (
+                <span className="col-span-full w-0 min-w-full sm:col-span-1 sm:w-auto sm:min-w-0 pb-1 sm:pb-0 text-xs font-semibold italic text-chalk/70">
+                  <span aria-hidden="true" className="hidden sm:inline">
+                    ←{" "}
+                  </span>
+                  {row.note}
+                </span>
+              ) : (
+                <span className="hidden sm:block" />
+              )}
+            </div>
+          );
+        })}
+      </div>
+      {note && <p className="text-xs text-chalk/75 pt-1">{note}</p>}
+    </>
   );
 }

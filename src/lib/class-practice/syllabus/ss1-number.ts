@@ -35,6 +35,7 @@ import {
 import { SS2_LOGS_CHAPTER, agreeing, answerText, antilogNote, H, shifted, written } from "./ss2-logs";
 import { SS2_QUADRATICS } from "./ss2-algebra";
 import type { SyllabusChapter } from "./types";
+import { expandRows, factoriseRows, lines, rootRows } from "./board-algebra";
 
 const SUBS = ["₀", "₁", "₂", "₃", "₄", "₅", "₆", "₇", "₈", "₉"];
 const sub = (n: number) =>
@@ -1316,6 +1317,7 @@ export const SS1_QUADRATICS: SyllabusChapter = {
               `x × x = x²; x × (${signed(b)}) + (${signed(a)}) × x = ${lead(a + b, "x")}; (${signed(a)}) × (${signed(b)}) = ${signed(a * b)}.`,
               `${quad(1, a + b, a * b)}.`,
             ],
+            board: lines(expandRows(1, a, 1, b)),
           };
         },
       ],
@@ -1339,6 +1341,7 @@ export const SS1_QUADRATICS: SyllabusChapter = {
               `(${lin(1, a)})(${lin(1, b)}).`,
             ],
             tip: "Product = last term, sum = middle coefficient. Signs matter!",
+            board: lines(factoriseRows(1, a, 1, b)),
           };
         },
       ],
@@ -1348,7 +1351,9 @@ export const SS1_QUADRATICS: SyllabusChapter = {
       makers: [
         (rng) => {
           const p = rng.pick([2, 3, 5]);
-          const q = nonZero(rng, -7, 7);
+          let q = nonZero(rng, -7, 7);
+          // Keep px + q free of a common factor, so the answer is fully factorised.
+          while (gcd(p, q) !== 1) q = nonZero(rng, -7, 7);
           const s = nonZero(rng, -7, 7);
           const a = p;
           const b = p * s + q;
@@ -1374,6 +1379,7 @@ export const SS1_QUADRATICS: SyllabusChapter = {
               `Split the middle term and group: (${lin(p, q)})(${lin(1, s)}).`,
             ],
             tip: "Multiply a × c, find the pair that adds to b, then split the middle term.",
+            board: lines(factoriseRows(p, q, 1, s)),
           };
         },
       ],
@@ -1437,6 +1443,7 @@ export const SS1_QUADRATICS: SyllabusChapter = {
               `If ab = 0 then a = 0 or b = 0: ${rootsText(r[0], r[1])}.`,
             ],
             tip: "Each bracket gives a root with the OPPOSITE sign of its number.",
+            board: lines([...factoriseRows(1, a, 1, b), ...rootRows(1, a, 1, b)]),
           };
         },
       ],

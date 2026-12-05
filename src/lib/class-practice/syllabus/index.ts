@@ -84,6 +84,10 @@ export function generateSyllabus(s: Syllabus, seed: number, perSection = PER_SEC
 }
 
 function tidyBoard(b: BoardWorking): BoardWorking {
+  if (b.kind === "lines") {
+    const t = (x?: string) => (x === undefined ? undefined : tidyMinus(x));
+    return { ...b, rows: b.rows.map((r) => ({ ...r, tag: t(r.tag), l: t(r.l), r: tidyMinus(r.r), note: t(r.note) })) };
+  }
   if (b.kind !== "table") return b;
   return { ...b, rows: b.rows.map((r) => ({ ...r, c: r.c.map(tidyMinus) })) };
 }

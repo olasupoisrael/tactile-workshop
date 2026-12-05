@@ -1,7 +1,7 @@
 // src/lib/class-practice/syllabus/jss3.ts
 // JSS 3 Mathematics, in the chapter and section order of Learn Africa's New
 // Concept Mathematics JSS 3 teacher's guide (19 chapters, split 7 / 6 / 6).
-import { commas, frac, gcd, lin, nonZero, num, signed, term } from "./helpers";
+import { commas, frac, gcd, lead, lin, nonZero, num, signed, term } from "./helpers";
 import { facts, JSS1_AREA, JSS1_BASES, JSS1_BINARY_OPS, JSS1_EQUATIONS, JSS1_WHOLE, mk, pick } from "./jss1";
 import { J2C10, J2C11 } from "./jss2-part1";
 import { SS1_QUADS_LOCI } from "./ss1-logic-geometry";
@@ -12,6 +12,7 @@ import { SS2_DISCRETE_STATS } from "./ss2-statistics";
 import { SS3_EQUATIONS, SS3_FINANCE, SS3_SURDS } from "./ss3-part1";
 import { SS3_CONSTRUCTIONS, SS3_GRAPHS, SS3_STATISTICS } from "./ss3-part3";
 import type { Syllabus, SyllabusChapter } from "./types";
+import { lines } from "./board-algebra";
 
 const naira = (v: number) => `₦${commas(num(v, 2))}`;
 const R = Math.PI / 180;
@@ -505,7 +506,7 @@ const C10: SyllabusChapter = {
           let b = nonZero(rng, -4, 4);
           while (a + b * m === 0) b = nonZero(rng, -4, 4);
           const rhs = a * x + b * y;
-          return mk(
+          const made = mk(
             `Solve by substitution: y = ${lin(m, c)} and ${lin(a, 0)}${term(b, "y")} = ${signed(rhs)}.`,
             `x = ${signed(x)}, y = ${signed(y)}`,
             [
@@ -523,6 +524,29 @@ const C10: SyllabusChapter = {
             (k) => `x = ${signed(x + k)}, y = ${signed(y)}`,
             "Substitute the expression for y (in brackets!) into the other equation.",
           );
+          const lhs = `${lin(a, 0)}${term(b, "")}(${lin(m, c)})`.replace(/ ([+−]) 1\(/, " $1 (");
+          return {
+            ...made,
+            board: lines([
+              { tag: "(1)", l: "y", r: lin(m, c) },
+              { tag: "(2)", l: `${lin(a, 0)}${term(b, "y")}`, r: signed(rhs) },
+              { tag: "(1) in (2)", l: lhs, r: signed(rhs), note: "put y from (1) into (2), in brackets", line: true },
+              { l: `${lin(a, 0)}${term(b * m, "x")}${term(b * c)}`, r: signed(rhs), note: "open the bracket" },
+              {
+                l: lead(a + b * m, "x"),
+                r: `${signed(rhs)}${term(-b * c)}`,
+                note: b * c === 0 ? "collect the x-terms" : "x-terms on the left, numbers on the right",
+              },
+              ...(a + b * m === 1
+                ? []
+                : [
+                    { l: lead(a + b * m, "x"), r: signed(rhs - b * c) },
+                    { l: "x", r: `${signed(rhs - b * c)} ÷ ${a + b * m < 0 ? `(${signed(a + b * m)})` : a + b * m} = ${signed(x)}`, answer: true },
+                  ]),
+              ...(a + b * m === 1 ? [{ l: "x", r: signed(x), answer: true }] : []),
+              { tag: "in (1)", l: "y", r: `${m}(${signed(x)})${term(c)} = ${signed(y)}`, line: true, answer: true },
+            ]),
+          };
         },
       ],
     },

@@ -6,6 +6,7 @@ import { SS1_INDICES } from "./ss1-number";
 import { SS2_APPROXIMATION } from "./ss2-algebra";
 import { SS3_FINANCE } from "./ss3-part1";
 import type { SyllabusChapter } from "./types";
+import { expandRows, lines } from "./board-algebra";
 
 const naira = (v: number) => `₦${commas(num(v, 2))}`;
 
@@ -920,7 +921,7 @@ export const J2C10: SyllabusChapter = {
         (rng) => {
           const [a, b] = [nonZero(rng, -9, 9), nonZero(rng, -9, 9)];
           const ans = `x²${term(a + b, "x")}${term(a * b)}`.replace("x² + 0x", "x²");
-          return mk(
+          const made = mk(
             `Expand (x ${a < 0 ? "−" : "+"} ${Math.abs(a)})(x ${b < 0 ? "−" : "+"} ${Math.abs(b)}).`,
             ans,
             [`x²${term(a * b)}`, `x²${term(a * b, "x")}${term(a + b)}`, `x²${term(a + b, "x")}${term(-a * b)}`],
@@ -931,6 +932,7 @@ export const J2C10: SyllabusChapter = {
             (k) => `x²${term(a + b + k, "x")}${term(a * b)}`,
             "Each term in the first bracket multiplies each term in the second: 4 products.",
           );
+          return { ...made, board: lines(expandRows(1, a, 1, b)) };
         },
       ],
     },
