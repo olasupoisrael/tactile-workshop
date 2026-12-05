@@ -16,6 +16,7 @@ import {
   describeClassItem,
   getClassQuestions,
   getClassTopics,
+  hasClassFurther,
   type ClassLevel,
   type Term,
 } from "@/lib/class-practice";
@@ -38,7 +39,11 @@ import type { BankItem } from "@/lib/past-questions/types";
 import { playFeedbackChime, useAudioEnabled } from "@/lib/speech-prefs";
 
 const LETTERS = ["A", "B", "C", "D"] as const;
-const TERM_LABELS: Record<Term, string> = { 1: "1st term", 2: "2nd term", 3: "3rd term" };
+const TERM_LABELS: Record<Term, string> = {
+  1: "1st term",
+  2: "2nd term",
+  3: "3rd term",
+};
 
 type Mode = "exam" | "class";
 type CardItem = BankItem & { source: string; examinerNote?: string };
@@ -66,11 +71,11 @@ export function PastQuestionsView() {
   const [score, setScore] = useState({ right: 0, done: 0 });
   const audioOn = useAudioEnabled();
 
-  const showTrack = mode === "exam" && hasFurtherTrack(exam);
+  const showTrack = mode === "exam" ? hasFurtherTrack(exam) : hasClassFurther(level);
   const activeTrack: BankTrack | undefined = showTrack ? track : undefined;
 
   const topics = useMemo(
-    () => (mode === "exam" ? getBankTopics(exam, activeTrack) : getClassTopics(level, term || undefined)),
+    () => (mode === "exam" ? getBankTopics(exam, activeTrack) : getClassTopics(level, term || undefined, activeTrack)),
     [mode, exam, activeTrack, level, term],
   );
 
@@ -82,7 +87,14 @@ export function PastQuestionsView() {
         examinerNote: q.examinerNote,
       }));
     }
-    return getClassQuestions({ level, term: term || undefined }).map((q) => ({ ...q, source: describeClassItem(q) }));
+    return getClassQuestions({
+      level,
+      term: term || undefined,
+      track: activeTrack,
+    }).map((q) => ({
+      ...q,
+      source: describeClassItem(q),
+    }));
   }, [mode, exam, activeTrack, level, term]);
 
   const questions = useMemo(
@@ -111,6 +123,35 @@ export function PastQuestionsView() {
 
   const insights = WAEC_EXAMINER_INSIGHTS.filter((i) => i.track === track);
 
+  const trackChips = showTrack && (
+    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Paper">
+      {(
+        [
+          { id: "core", label: "Core (General) Maths" },
+          { id: "further", label: "Further Maths" },
+        ] as const
+      ).map((t) => (
+        <button
+          key={t.id}
+          type="button"
+          aria-pressed={track === t.id}
+          data-testid={`pq-track-${t.id}`}
+          onClick={() => {
+            setTrack(t.id);
+            restart();
+          }}
+          className={`min-h-[36px] rounded-lg border px-3 py-1 font-display font-extrabold text-xs cursor-pointer ${
+            track === t.id
+              ? "border-danfo-lip bg-danfo text-ink"
+              : "border-line bg-surface-soft text-ink/75 hover:text-ink"
+          }`}
+        >
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
     <AppShell active="exams">
       <div className="mx-auto w-full max-w-3xl px-3 sm:px-6 py-4 sm:py-6 flex flex-col gap-4">
@@ -126,7 +167,11 @@ export function PastQuestionsView() {
           </p>
         </header>
 
-        <div className="grid grid-cols-2 gap-1.5 rounded-2xl border-2 border-line bg-surface-soft p-1" role="group" aria-label="Practice by">
+        <div
+          className="grid grid-cols-2 gap-1.5 rounded-2xl border-2 border-line bg-surface-soft p-1"
+          role="group"
+          aria-label="Practice by"
+        >
           {(
             [
               { id: "exam", label: "Exam style" },
@@ -170,74 +215,50 @@ export function PastQuestionsView() {
                 </button>
               ))}
             </div>
-            {showTrack && (
-              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Paper">
-                {(
-                  [
-                    { id: "core", label: "Core (General) Maths" },
-                    { id: "further", label: "Further Maths" },
-                  ] as const
-                ).map((t) => (
+            {trackChips}
+          </div>
+        ) : (
+          <div className="flex flex-col gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] gap-2 sm:items-end">
+              <label className="flex flex-col gap-1 text-xs font-display font-extrabold text-ink/75">
+                Class
+                <select
+                  id="pq-class"
+                  name="pq-class"
+                  value={level}
+                  data-testid="pq-class"
+                  onChange={(e) => {
+                    setLevel(e.target.value as ClassLevel);
+                    restart();
+                  }}
+                  className={selectClass}
+                >
+                  {CLASS_LEVELS.map((l) => (
+                    <option key={l} value={l}>
+                      {CLASS_LEVEL_META[l].label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Term">
+                {([0, 1, 2, 3] as const).map((t) => (
                   <button
-                    key={t.id}
+                    key={t}
                     type="button"
-                    aria-pressed={track === t.id}
-                    data-testid={`pq-track-${t.id}`}
+                    aria-pressed={term === t}
+                    data-testid={`pq-term-${t}`}
                     onClick={() => {
-                      setTrack(t.id);
+                      setTerm(t);
                       restart();
                     }}
-                    className={`min-h-[36px] rounded-lg border px-3 py-1 font-display font-extrabold text-xs cursor-pointer ${
-                      track === t.id
-                        ? "border-danfo-lip bg-danfo text-ink"
-                        : "border-line bg-surface-soft text-ink/75 hover:text-ink"
-                    }`}
+                    className={chip(term === t)}
                   >
-                    {t.label}
+                    {t === 0 ? "All terms" : TERM_LABELS[t]}
                   </button>
                 ))}
               </div>
-            )}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] gap-2 sm:items-end">
-            <label className="flex flex-col gap-1 text-xs font-display font-extrabold text-ink/75">
-              Class
-              <select
-                id="pq-class"
-                name="pq-class"
-                value={level}
-                data-testid="pq-class"
-                onChange={(e) => {
-                  setLevel(e.target.value as ClassLevel);
-                  restart();
-                }}
-                className={selectClass}
-              >
-                {CLASS_LEVELS.map((l) => (
-                  <option key={l} value={l}>
-                    {CLASS_LEVEL_META[l].label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Term">
-              {([0, 1, 2, 3] as const).map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  aria-pressed={term === t}
-                  data-testid={`pq-term-${t}`}
-                  onClick={() => {
-                    setTerm(t);
-                    restart();
-                  }}
-                  className={chip(term === t)}
-                >
-                  {t === 0 ? "All terms" : TERM_LABELS[t]}
-                </button>
-              ))}
             </div>
+            {trackChips}
           </div>
         )}
 
@@ -367,10 +388,7 @@ export function PastQuestionsView() {
         )}
 
         {mode === "exam" && exam === "waec" && (
-          <details
-            data-testid="pq-insights"
-            className="rounded-2xl border-2 border-line bg-surface-soft p-4 group"
-          >
+          <details data-testid="pq-insights" className="rounded-2xl border-2 border-line bg-surface-soft p-4 group">
             <summary className="cursor-pointer font-display font-extrabold text-sm text-ink">
               Where WAEC candidates lose marks ({track === "further" ? "Further Maths" : "Core Maths"})
             </summary>
@@ -414,7 +432,7 @@ export function PastQuestionsView() {
         <p className="text-[11px] text-ink/60">
           {mode === "exam"
             ? "All questions are SabiMaths originals written in each exam's style. WAEC items target the mistakes examiners report; they are not WAEC past questions."
-            : "Original SabiMaths questions, arranged by class and term in the order of the NERDC Mathematics curriculum that Nigerian school books, including Learn Africa's, follow."}
+            : "Original SabiMaths questions. Primary 1 and JSS 1 – SSS 3 follow the chapter order of Learn Africa's New Method and New Concept Mathematics teacher's guides (each book split into three terms); Primary 2–6 follow the NERDC scheme of work; Further Maths follows schemes based on Further Mathematics Project 1–3."}
         </p>
       </div>
     </AppShell>

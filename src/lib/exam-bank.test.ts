@@ -39,8 +39,8 @@ describe("exam question bank", () => {
   });
 
   it("keeps Core and Further Maths papers apart", () => {
-    const further = getBankProblemsForPaper("waec-further", 3, 100);
-    expect(further.length).toBe(WAEC_EXAMINER_FURTHER.length);
+    const further = getBankProblemsForPaper("waec-further", 3, 1000);
+    expect(further.length).toBe(WAEC_EXAMINER_FURTHER.length + getClassQuestions({ track: "further" }).length);
     expect(further.every((p) => p.track === "further")).toBe(true);
     const core = getBankProblemsForPaper("waec", 3, 1000);
     expect(core.some((p) => p.track === "further")).toBe(false);
@@ -74,6 +74,17 @@ describe("class practice", () => {
         expect(getClassQuestions({ level, term }).length, `${level} term ${term}`).toBeGreaterThanOrEqual(5);
       }
     }
+  });
+
+  it("has Further Maths for every SSS class and term, kept apart from Core", () => {
+    for (const level of ["ss1", "ss2", "ss3"] as const) {
+      for (const term of [1, 2, 3] as const) {
+        const fm = getClassQuestions({ level, term, track: "further" });
+        expect(fm.length, `${level} FM term ${term}`).toBeGreaterThanOrEqual(5);
+        expect(fm.every((q) => q.track === "further")).toBe(true);
+      }
+    }
+    expect(getClassQuestions({ band: "sss" }).some((q) => q.track === "further")).toBe(false);
   });
 
   it("has unique ids, four distinct options and markable answers", () => {

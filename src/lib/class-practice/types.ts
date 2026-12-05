@@ -1,9 +1,11 @@
 // src/lib/class-practice/types.ts
 // Class-by-class practice: original SabiMaths questions for every class from
-// Primary 1 to SSS 3, grouped by term and topic in the order of the NERDC
-// Mathematics curriculum that Nigerian school books (including Learn Africa's
-// New Method Mathematics for primary and New Concept Mathematics for
-// secondary) are written to. No textbook question is copied.
+// Primary 1 to SSS 3. Topic names and order follow Learn Africa's published
+// teacher's guides where they exist (New Method Mathematics Primary 1; New
+// Concept Mathematics JSS 1–3 and SS 1–3), with each book's chapters split
+// into three terms in book order. Primary 2–6 follow the NERDC scheme of work.
+// SSS Further Maths follows school schemes built on "Further Mathematics
+// Project" 1–3. No textbook question is copied.
 import type { BankItem } from "@/lib/past-questions/types";
 import type { ClassBand, WorldId } from "@/lib/progress-storage";
 
@@ -27,7 +29,9 @@ export const CLASS_LEVEL_META: Record<ClassLevel, { label: string; short: string
   ss3: { label: "SSS 3", short: "SS3", band: "sss" },
 };
 
-export type ClassQuestion = BankItem & { level: ClassLevel; term: Term };
+export type ClassTrack = "core" | "further";
+
+export type ClassQuestion = BankItem & { level: ClassLevel; term: Term; track: ClassTrack };
 
 /** Compact authoring form: t = topic, w = world, q = prompt, o = options (answer first unless a is set), a = answer index, s = steps. */
 export type Draft = {
@@ -39,11 +43,13 @@ export type Draft = {
   s: readonly string[];
 };
 
-export function build(level: ClassLevel, term: Term, drafts: readonly Draft[]): ClassQuestion[] {
+export function build(level: ClassLevel, term: Term, drafts: readonly Draft[], track: ClassTrack = "core"): ClassQuestion[] {
+  const prefix = track === "further" ? `${level}-fm` : level;
   return drafts.map((d, i) => ({
-    id: `${level}-t${term}-${String(i + 1).padStart(2, "0")}`,
+    id: `${prefix}-t${term}-${String(i + 1).padStart(2, "0")}`,
     level,
     term,
+    track,
     topic: d.t,
     worldId: d.w,
     prompt: d.q,

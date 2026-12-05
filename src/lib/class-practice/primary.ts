@@ -1,29 +1,37 @@
 // src/lib/class-practice/primary.ts
-// Primary 1–6 practice, term by term. SabiMaths originals.
+// Primary 1–6 practice, term by term. SabiMaths originals. Primary 1 follows
+// the chapter order of Learn Africa's New Method Mathematics 1 teacher's guide;
+// Primary 2–6 follow the NERDC scheme of work.
 import { build, type ClassQuestion } from "./types";
 
 export const PRIMARY_QUESTIONS: readonly ClassQuestion[] = [
-  // ================= PRIMARY 1 =================
+  // ================= PRIMARY 1 (New Method Mathematics 1 chapter order) =================
   ...build("p1", 1, [
-    { t: "Counting", w: "solar-lab", q: "What number comes after 9?", o: ["10", "8", "11", "19"], s: ["Count on: 7, 8, 9, 10.", "The number after 9 is 10."] },
-    { t: "Counting", w: "solar-lab", q: "What number comes between 14 and 16?", o: ["15", "13", "17", "41"], s: ["Count: 14, 15, 16.", "15 is in the middle."] },
-    { t: "Comparing numbers", w: "solar-lab", q: "Which number is the biggest: 12, 21, 9 or 18?", o: ["21", "12", "9", "18"], s: ["Compare the tens first: 21 has 2 tens.", "21 is the biggest."] },
-    { t: "Addition", w: "market", q: "4 + 3 = ?", o: ["7", "6", "8", "1"], s: ["Start at 4 and count on 3: 5, 6, 7.", "4 + 3 = 7."] },
-    { t: "Addition", w: "market", q: "Ada has 5 sweets. Emeka gives her 4 more. How many sweets does she have now?", o: ["9", "1", "8", "10"], s: ["'Gives her more' means add.", "5 + 4 = 9 sweets."] },
+    { t: "Whole numbers 1–99", w: "solar-lab", q: "What number comes after 9?", o: ["10", "8", "11", "19"], s: ["Count on: 7, 8, 9, 10.", "The number after 9 is 10."] },
+    { t: "Whole numbers 1–99", w: "solar-lab", q: "What number comes between 14 and 16?", o: ["15", "13", "17", "41"], s: ["Count: 14, 15, 16.", "15 is in the middle."] },
+    { t: "Whole numbers 1–99", w: "solar-lab", q: "Which number is the biggest: 12, 21, 9 or 18?", o: ["21", "12", "9", "18"], s: ["Compare the tens first: 21 has 2 tens.", "21 is the biggest."] },
+    { t: "Whole number 0 (zero)", w: "solar-lab", q: "A basket had 3 mangoes. All 3 were eaten. How many mangoes are left?", o: ["0", "3", "1", "6"], s: ["Nothing is left.", "We write nothing as 0 (zero)."] },
+    { t: "Whole number 10 (tens and units)", w: "solar-lab", q: "How many tens are in 46?", o: ["4", "6", "46", "10"], s: ["46 = 4 tens and 6 units.", "So there are 4 tens."] },
+    { t: "Fractions", w: "market", q: "Half of 8 oranges is how many oranges?", o: ["4", "2", "16", "6"], s: ["Half means 2 equal shares.", "8 shared into 2 equal groups is 4 each."] },
+    { t: "Fractions", w: "market", q: "An orange is cut into 4 equal parts. What is one part called?", o: ["One quarter", "One half", "One whole", "Four"], s: ["4 equal parts: each part is one quarter (1/4)."] },
   ]),
   ...build("p1", 2, [
-    { t: "Subtraction", w: "market", q: "9 − 4 = ?", o: ["5", "13", "4", "6"], s: ["Start at 9 and count back 4: 8, 7, 6, 5.", "9 − 4 = 5."] },
-    { t: "Subtraction", w: "market", q: "There are 10 birds on a tree. 3 fly away. How many are left?", o: ["7", "13", "3", "6"], s: ["'Fly away' means take away.", "10 − 3 = 7 birds."] },
-    { t: "Counting in tens", w: "solar-lab", q: "Fill the gap: 10, 20, 30, __, 50.", o: ["40", "35", "31", "60"], s: ["The numbers go up by 10 each time.", "30 + 10 = 40."] },
-    { t: "Halves", w: "market", q: "Half of 8 oranges is how many oranges?", o: ["4", "2", "16", "6"], s: ["Half means 2 equal shares.", "8 shared into 2 equal groups is 4 each."] },
-    { t: "Tens and units", w: "solar-lab", q: "How many tens are in 46?", o: ["4", "6", "46", "10"], s: ["46 = 4 tens and 6 units.", "So there are 4 tens."] },
+    { t: "Addition of whole numbers", w: "market", q: "4 + 3 = ?", o: ["7", "6", "8", "1"], s: ["Start at 4 and count on 3: 5, 6, 7.", "4 + 3 = 7."] },
+    { t: "Addition of whole numbers", w: "market", q: "Ada has 5 sweets. Emeka gives her 4 more. How many sweets does she have now?", o: ["9", "1", "8", "10"], s: ["'Gives her more' means add.", "5 + 4 = 9 sweets."] },
+    { t: "Subtraction of whole numbers", w: "market", q: "9 − 4 = ?", o: ["5", "13", "4", "6"], s: ["Start at 9 and count back 4: 8, 7, 6, 5.", "9 − 4 = 5."] },
+    { t: "Subtraction of whole numbers", w: "market", q: "There are 10 birds on a tree. 3 fly away. How many are left?", o: ["7", "13", "3", "6"], s: ["'Fly away' means take away.", "10 − 3 = 7 birds."] },
+    { t: "Open sentences", w: "football", q: "Find the missing number: 3 + □ = 8.", o: ["5", "11", "3", "8"], s: ["Count on from 3 to 8: 4, 5, 6, 7, 8. That is 5 steps.", "□ = 5."] },
+    { t: "Open sentences", w: "football", q: "Find the missing number: □ − 2 = 6.", o: ["8", "4", "6", "2"], s: ["Which number, take away 2, leaves 6?", "6 + 2 = 8."] },
   ]),
   ...build("p1", 3, [
     { t: "Money", w: "market", q: "Mama gives you a ₦10 note and a ₦5 coin. How much money is that?", o: ["₦15", "₦5", "₦105", "₦50"], s: ["Add the money: ₦10 + ₦5.", "= ₦15."] },
     { t: "Length", w: "workshop", q: "Which is longer?", o: ["The classroom door", "A pencil", "They are the same", "You cannot tell"], s: ["A door is taller than you; a pencil fits in your hand.", "The door is longer."] },
-    { t: "Shapes", w: "tailor", q: "How many sides does a triangle have?", o: ["3", "4", "2", "5"], s: ["'Tri' means three.", "A triangle has 3 sides."] },
-    { t: "Shapes", w: "tailor", q: "Which shape is round like a coin?", o: ["Circle", "Square", "Triangle", "Rectangle"], s: ["A circle has no corners and is round.", "A coin is a circle."] },
-    { t: "Pictograms", w: "clinic", q: "A pictogram shows 6 pictures for rice and 4 pictures for beans. Each picture is 1 child. How many more children chose rice?", o: ["2", "10", "6", "4"], s: ["Rice: 6 children. Beans: 4 children.", "6 − 4 = 2 more."] },
+    { t: "Time", w: "motor-park", q: "The long hand is on 12 and the short hand is on 7. What time is it?", o: ["7 o'clock", "12 o'clock", "Half past 7", "7 minutes"], s: ["The long hand on 12 means 'o'clock'.", "The short hand shows the hour: 7 o'clock."] },
+    { t: "Weight", w: "market", q: "Which is heavier?", o: ["A bag of rice", "A feather", "A sheet of paper", "A leaf"], s: ["A bag of rice is hard to lift; the others are very light.", "The bag of rice is heaviest."] },
+    { t: "Three-dimensional shapes", w: "workshop", q: "Which of these has the shape of a cuboid?", o: ["A matchbox", "A ball", "A tin of milk", "An ice-cream cone"], s: ["A cuboid is a box shape with 6 flat rectangular faces.", "A matchbox is a cuboid."] },
+    { t: "Two-dimensional shapes", w: "tailor", q: "Which shape is round like a coin?", o: ["Circle", "Square", "Triangle", "Rectangle"], s: ["A circle has no corners and is round.", "A coin is a circle."] },
+    { t: "Two-dimensional shapes", w: "tailor", q: "A shape has 4 equal sides and 4 square corners. What is it?", o: ["A square", "A rectangle", "A circle", "A triangle"], s: ["A rectangle has 2 long and 2 short sides.", "All 4 sides equal: a square."] },
+    { t: "Data (pictograms)", w: "clinic", q: "A pictogram shows 6 pictures for rice and 4 pictures for beans. Each picture is 1 child. How many more children chose rice?", o: ["2", "10", "6", "4"], s: ["Rice: 6 children. Beans: 4 children.", "6 − 4 = 2 more."] },
   ]),
 
   // ================= PRIMARY 2 =================

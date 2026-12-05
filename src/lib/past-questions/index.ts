@@ -106,7 +106,8 @@ export function bankQuestionToProblem(q: PastQuestion): GeneratedProblem {
 export function classQuestionToProblem(q: ClassQuestion): GeneratedProblem {
   return itemToProblem(q, {
     band: CLASS_LEVEL_META[q.level].band,
-    topicId: `class-${q.level}`,
+    track: q.track,
+    topicId: `class-${q.level}${q.track === "further" ? "-further" : ""}`,
     tag: describeClassItem(q),
   });
 }
@@ -114,7 +115,8 @@ export function classQuestionToProblem(q: ClassQuestion): GeneratedProblem {
 function paperPool(paper: ExamPaperId, opts: { band?: ClassBand; focus?: SecondaryFocus }): GeneratedProblem[] {
   const bank = (boards: readonly ExamBoard[], track: BankTrack) =>
     PAST_QUESTION_BANK.filter((q) => boards.includes(q.exam) && trackOf(q) === track).map(bankQuestionToProblem);
-  const classItems = (band: ClassBand) => getClassQuestions({ band }).map(classQuestionToProblem);
+  const classItems = (band: ClassBand, track: BankTrack = "core") =>
+    getClassQuestions({ band, track }).map(classQuestionToProblem);
   switch (paper) {
     case "common-entrance":
       return [...bank(["common-entrance"], "core"), ...classItems("p4_6")];
@@ -125,10 +127,12 @@ function paperPool(paper: ExamPaperId, opts: { band?: ClassBand; focus?: Seconda
     case "jamb":
       return [...bank(["jamb"], "core"), ...classItems("sss")];
     case "waec-further":
-      return bank(["waec", "neco"], "further");
+      return [...bank(["waec", "neco"], "further"), ...classItems("sss", "further")];
     case "quick":
       if (!opts.band) return [];
-      if (opts.band === "sss" && opts.focus === "further") return bank(["waec", "neco"], "further");
+      if (opts.band === "sss" && opts.focus === "further") {
+        return [...bank(["waec", "neco"], "further"), ...classItems("sss", "further")];
+      }
       return classItems(opts.band);
   }
 }
