@@ -183,6 +183,26 @@ export function HowToUseView() {
 
   const navigationCards = [
     {
+      who: "Class & Exam Bank",
+      badgeBg: "bg-adire text-chalk",
+      title: isPcm ? "Practise Class Topics Chapter by Chapter" : "Practise by Class or Exam Board",
+      body: isPcm
+        ? "Open P1 to SSS 3 (including Further Maths) chapter by chapter with fresh numbers every round and full chalkboard steps."
+        : "Pick Primary 1 to SSS 3 (including Further Maths) chapter by chapter, or practise Common Entrance, BECE, WAEC, NECO, and JAMB questions with chalkboard steps.",
+      href: "/past-questions?mode=class",
+      cta: isPcm ? "Open Class Practice" : "Open Question Bank",
+    },
+    {
+      who: "Study Pods",
+      badgeBg: "bg-leaf text-chalk",
+      title: isPcm ? "Solve Blind With Friends & Share on WhatsApp" : "Study Pods · Solve Together with Friends",
+      body: isPcm
+        ? "Create a Pod code, set one 5 or 10-question round for your squad, solve before seeing anyone else's score, and discuss mistakes on WhatsApp."
+        : "Create a group for your classmates or hostel friends, solve the same challenge blindly, see who cracked each question, and discuss paper working in WhatsApp.",
+      href: "/pods",
+      cta: isPcm ? "Open Study Pods" : "Open Study Pods",
+    },
+    {
       who: "Daily Challenge",
       badgeBg: "bg-danfo text-ink",
       title: isPcm ? "Play Today's 3-Question Daily Sabi" : "Play the Daily Sabi Challenge",

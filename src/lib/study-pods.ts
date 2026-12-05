@@ -4,13 +4,18 @@
 // 1-tap pre-filled WhatsApp discussion prompts for paper-and-pen explanation.
 
 import { useSyncExternalStore } from "react";
+import { getClassQuestions } from "@/lib/class-practice";
+import { parseClassTopicId } from "@/lib/class-practice/resolve-topic";
 import { WORLD_META_MAP, type GeneratedProblem } from "@/lib/curriculum";
 import {
+  generateHomeworkQuestions,
   type HomeworkConfig,
   type HomeworkCount,
   type HomeworkTimerMinutes,
 } from "@/lib/homework-drill";
+import { classQuestionToProblem } from "@/lib/past-questions";
 import { CLASS_BAND_META, type ClassBand, type WorldId } from "@/lib/progress-storage";
+import { adaptProblemToRegion, type RegionPackId } from "@/lib/region-packs";
 import { callSupabaseRpc, randomChars } from "@/lib/supabase-cloud";
 
 export const SAVED_PODS_KEY = "cast.study-pods.v1";
@@ -154,6 +159,54 @@ export function podChallengeToHomeworkConfig(ch: PodChallengeSummary): HomeworkC
     title: ch.title,
     secondaryFocus: "all",
   };
+}
+
+/**
+ * Generates deterministic Pod challenge questions for either a World challenge
+ * or a Class/Further-Maths chapter challenge (`cls-<level>-<core|fm>-c<n>`).
+ */
+export function generatePodQuestions(
+  challenge: PodChallengeSummary,
+  regionId: RegionPackId = "ng",
+): GeneratedProblem[] {
+  const count = ([5, 8, 10, 15].includes(challenge.question_count) ? challenge.question_count : 5) as number;
+  const parsedCls = challenge.topic_id ? parseClassTopicId(challenge.topic_id) : null;
+  if (parsedCls) {
+    const picked: GeneratedProblem[] = [];
+    const seenPrompt = new Set<string>();
+    let offset = 0;
+    while (picked.length < count && offset < 20) {
+      const pool = getClassQuestions({
+        level: parsedCls.level,
+        track: parsedCls.track,
+        topic: parsedCls.chapterTitle,
+        seed: challenge.seed + offset,
+      });
+      if (pool.length === 0) break;
+      for (let i = 0; i < pool.length && picked.length < count; i++) {
+        const cq = pool[(i + challenge.seed + offset) % pool.length]!;
+        const promptKey = `${cq.prompt}::${offset}`;
+        if (offset === 0 && seenPrompt.has(cq.prompt) && pool.length >= count) continue;
+        seenPrompt.add(promptKey);
+        const problem = classQuestionToProblem(cq);
+        picked.push(
+          adaptProblemToRegion(
+            {
+              ...problem,
+              instanceId: `pod-cls-${challenge.seed}-${picked.length}-${cq.id}`,
+              worldId: challenge.world_id,
+              band: challenge.class_band,
+              topicId: challenge.topic_id,
+            },
+            regionId,
+          ),
+        );
+      }
+      offset += 1;
+    }
+    if (picked.length > 0) return picked.slice(0, count);
+  }
+  return generateHomeworkQuestions(podChallengeToHomeworkConfig(challenge), regionId);
 }
 
 // ---------------------------------------------------------------------------
@@ -592,12 +645,15 @@ export function buildPodChallengeWhatsAppText(params: {
   challenge: PodChallengeSummary;
   shareUrl: string;
 }): string {
-  const worldTitle = WORLD_META_MAP[params.challenge.world_id]?.title.en ?? params.challenge.world_id;
+  const parsedCls = params.challenge.topic_id ? parseClassTopicId(params.challenge.topic_id) : null;
+  const scopeLabel = parsedCls
+    ? `${parsedCls.levelShort}${parsedCls.track === "further" ? " FM" : ""} · ${parsedCls.chapterTitle}`
+    : `${CLASS_BAND_META[params.challenge.class_band].short} · ${WORLD_META_MAP[params.challenge.world_id]?.title.en ?? params.challenge.world_id}`;
   const timerNote =
     params.challenge.timer_minutes > 0 ? ` · ${params.challenge.timer_minutes} min` : "";
   return [
     `New Challenge in *${params.podName}*: ${params.challenge.title}`,
-    `${CLASS_BAND_META[params.challenge.class_band].short} · ${worldTitle} · ${params.challenge.question_count} Qs${timerNote}`,
+    `${scopeLabel} · ${params.challenge.question_count} Qs${timerNote}`,
     `Solve yours to unlock everyone's scores and see who cracked what:`,
     params.shareUrl,
   ].join("\n");

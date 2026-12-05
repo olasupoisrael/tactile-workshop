@@ -8,6 +8,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { MathText } from "@/components/math/MathText";
 import { AppShell } from "@/components/nav/AppShell";
+import { ChalkboardWorking } from "@/components/past-questions/BoardWorkingView";
 import { findHomeworkMatches } from "@/lib/homework-helper";
 import { CLASS_BAND_META, useProgress } from "@/lib/progress-storage";
 
@@ -94,18 +95,16 @@ export function HomeworkHelperView() {
             </div>
             {m.bigIdea && <p className="text-sm text-ink/80">{m.bigIdea}</p>}
             {m.example && (
-              <div className="rounded-xl bg-surface-soft p-3 flex flex-col gap-1">
-                <p className="text-xs font-display font-extrabold text-adire">Worked example</p>
+              <div className="flex flex-col gap-2">
                 <p className="text-sm font-bold text-ink">
                   <MathText text={m.example.prompt} />
                 </p>
-                <ol className="list-decimal pl-5 text-sm text-ink/85">
-                  {m.example.steps.map((s, k) => (
-                    <li key={k}>
-                      <MathText text={s.replace(/^\d+\.\s*/, "")} />
-                    </li>
-                  ))}
-                </ol>
+                <ChalkboardWorking
+                  title="On the board · Worked example"
+                  promptText={m.example.prompt}
+                  steps={m.example.steps.map((s) => s.replace(/^\d+\.\s*/, ""))}
+                  highlightLastStep
+                />
               </div>
             )}
             <Link

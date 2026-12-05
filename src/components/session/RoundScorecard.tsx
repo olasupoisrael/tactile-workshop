@@ -15,7 +15,7 @@ import { SPRINGS } from "@/config/motion";
 import { v, type Token } from "@/config/palette";
 import { getCastLine } from "@/lib/cast-voice";
 import type { Language, UiLanguage } from "@/lib/language-prefs";
-import type { WorldId } from "@/lib/progress-storage";
+import type { ClassBand, WorldId } from "@/lib/progress-storage";
 import { speakText, stopSpeech } from "@/lib/speech-prefs";
 import { UI_COPY } from "@/lib/ui-copy";
 import { StreakBoltIcon } from "./SessionProgressBar";
@@ -153,7 +153,9 @@ export function RoundScorecard({
   worldId,
   worldTitle,
   accentToken,
+  band,
   bandShort,
+  focusTopicId,
   hostId,
   hostName,
   pupilPerson,
@@ -183,7 +185,9 @@ export function RoundScorecard({
   worldId: WorldId;
   worldTitle: string;
   accentToken: Token;
+  band?: ClassBand;
   bandShort: string;
+  focusTopicId?: string;
   hostId: NamedPersonId;
   hostName: string;
   pupilPerson: PersonSpec;
@@ -539,6 +543,15 @@ export function RoundScorecard({
               >
                 {accuracyPct < 60 ? "Try this world again" : "Play another round"}
               </button>
+              {band && (
+                <Link
+                  href={`/pods?new=1&w=${worldId}&b=${band}${focusTopicId ? `&t=${encodeURIComponent(focusTopicId)}` : ""}&title=${encodeURIComponent(`${bandShort}: ${worldTitle}`.slice(0, 60))}`}
+                  data-testid="scorecard-challenge-pod-link"
+                  className="min-h-[44px] rounded-xl px-3 py-1.5 font-display font-extrabold text-sm text-leaf inline-flex items-center hover:bg-leaf/10"
+                >
+                  Challenge friends on this
+                </Link>
+              )}
               <Link
                 href="/report"
                 data-testid="scorecard-report-link"

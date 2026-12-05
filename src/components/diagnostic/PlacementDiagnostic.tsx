@@ -194,9 +194,6 @@ export function PlacementDiagnostic() {
               <span className="rounded-full bg-adire/10 text-adire px-3 py-0.5 font-display font-extrabold text-xs">
                 {activeProblem.topicLabel[lang]}
               </span>
-              <span className="font-mono text-[11px] font-bold text-ink/55">
-                {activeProblem.nerdcTag}
-              </span>
             </div>
 
             <h2 className="font-display font-extrabold text-lg sm:text-2xl leading-snug">

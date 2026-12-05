@@ -9,6 +9,78 @@ import type { Language } from "@/lib/language-prefs";
 export type ClassBand = "p1_3" | "p4_6" | "jss" | "sss";
 export const CLASS_BANDS: readonly ClassBand[] = ["p1_3", "p4_6", "jss", "sss"];
 
+export type ExactClassLevel =
+  | "p1"
+  | "p2"
+  | "p3"
+  | "p4"
+  | "p5"
+  | "p6"
+  | "jss1"
+  | "jss2"
+  | "jss3"
+  | "ss1"
+  | "ss2"
+  | "ss3";
+
+export const EXACT_CLASS_LEVELS: readonly ExactClassLevel[] = [
+  "p1",
+  "p2",
+  "p3",
+  "p4",
+  "p5",
+  "p6",
+  "jss1",
+  "jss2",
+  "jss3",
+  "ss1",
+  "ss2",
+  "ss3",
+];
+
+export const BAND_TO_EXACT_LEVELS: Record<ClassBand, readonly ExactClassLevel[]> = {
+  p1_3: ["p1", "p2", "p3"],
+  p4_6: ["p4", "p5", "p6"],
+  jss: ["jss1", "jss2", "jss3"],
+  sss: ["ss1", "ss2", "ss3"],
+};
+
+export const EXACT_CLASS_LABELS: Record<ExactClassLevel, { short: string; label: string; band: ClassBand }> = {
+  p1: { short: "P1", label: "Primary 1", band: "p1_3" },
+  p2: { short: "P2", label: "Primary 2", band: "p1_3" },
+  p3: { short: "P3", label: "Primary 3", band: "p1_3" },
+  p4: { short: "P4", label: "Primary 4", band: "p4_6" },
+  p5: { short: "P5", label: "Primary 5", band: "p4_6" },
+  p6: { short: "P6", label: "Primary 6", band: "p4_6" },
+  jss1: { short: "JSS 1", label: "JSS 1", band: "jss" },
+  jss2: { short: "JSS 2", label: "JSS 2", band: "jss" },
+  jss3: { short: "JSS 3", label: "JSS 3", band: "jss" },
+  ss1: { short: "SSS 1", label: "SSS 1", band: "sss" },
+  ss2: { short: "SSS 2", label: "SSS 2", band: "sss" },
+  ss3: { short: "SSS 3", label: "SSS 3", band: "sss" },
+};
+
+export function exactLevelToBand(level: ExactClassLevel): ClassBand {
+  return EXACT_CLASS_LABELS[level].band;
+}
+
+export function isExactClassLevel(val: unknown): val is ExactClassLevel {
+  return (EXACT_CLASS_LEVELS as readonly unknown[]).includes(val);
+}
+
+export function formatClassBandOption(band: ClassBand): string {
+  switch (band) {
+    case "p1_3":
+      return "Primary 1–3 (Foundations)";
+    case "p4_6":
+      return "Primary 4–6 (Common Entrance)";
+    case "jss":
+      return "JSS 1–3 (BECE)";
+    case "sss":
+      return "SSS 1–3 (WAEC / JAMB)";
+  }
+}
+
 export type SchoolPortal = "primary" | "secondary";
 export const SCHOOL_PORTALS: readonly SchoolPortal[] = ["primary", "secondary"];
 
@@ -121,11 +193,14 @@ export type WeakTopicEntry = {
 
 export type ProgressState = {
   classBand: ClassBand;
+  exactLevel?: ExactClassLevel;
   secondaryFocus: SecondaryFocus;
   schoolPicked: boolean;
   streakDays: number;
   lastActiveDate: string | null;
   totalSolved: number;
+  solvedToday?: number;
+  solvedTodayDate?: string;
   totalSessions: number;
   lastWorld: WorldId;
   topicMastery: Record<string, TopicMastery>;
@@ -482,6 +557,10 @@ export function sanitizeProgressState(raw: unknown): ProgressState {
   }
   const obj = raw as Record<string, unknown>;
   const classBand = isClassBand(obj.classBand) ? obj.classBand : DEFAULT_PROGRESS_STATE.classBand;
+  const exactLevel =
+    isExactClassLevel(obj.exactLevel) && exactLevelToBand(obj.exactLevel) === classBand
+      ? obj.exactLevel
+      : undefined;
   const secondaryFocus = isSecondaryFocus(obj.secondaryFocus)
     ? obj.secondaryFocus
     : DEFAULT_PROGRESS_STATE.secondaryFocus;
@@ -498,28 +577,37 @@ export function sanitizeProgressState(raw: unknown): ProgressState {
     typeof obj.totalSolved === "number" && Number.isFinite(obj.totalSolved) && obj.totalSolved >= 0
       ? Math.min(1_000_000, Math.floor(obj.totalSolved))
       : 0;
+  const solvedTodayDate =
+    typeof obj.solvedTodayDate === "string" && ISO_DATE_RE.test(obj.solvedTodayDate)
+      ? obj.solvedTodayDate
+      : undefined;
+  const solvedToday =
+    typeof obj.solvedToday === "number" && Number.isFinite(obj.solvedToday) && obj.solvedToday >= 0
+      ? Math.min(10_000, Math.floor(obj.solvedToday))
+      : undefined;
   const totalSessions =
     typeof obj.totalSessions === "number" && Number.isFinite(obj.totalSessions) && obj.totalSessions >= 0
       ? Math.min(100_000, Math.floor(obj.totalSessions))
       : 0;
   const lastWorld = isWorldId(obj.lastWorld) ? obj.lastWorld : DEFAULT_PROGRESS_STATE.lastWorld;
-  const unlockedStamps = Array.isArray(obj.unlockedStamps)
-    ? Array.from(
-      new Set(
-        obj.unlockedStamps.filter(
-          (s): s is string => typeof s === "string" && SAFE_ID_RE.test(s),
-        ),
+  const unlockedStamps = Array.from(
+    new Set(
+      (Array.isArray(obj.unlockedStamps) ? obj.unlockedStamps : []).filter(
+        (s): s is string => typeof s === "string" && SAFE_ID_RE.test(s),
       ),
-    ).slice(0, 48)
-    : [];
+    ),
+  ).slice(0, 48);
 
   return {
     classBand,
+    ...(exactLevel ? { exactLevel } : {}),
     secondaryFocus,
     schoolPicked,
     streakDays,
     lastActiveDate,
     totalSolved,
+    ...(solvedToday !== undefined ? { solvedToday } : {}),
+    ...(solvedTodayDate ? { solvedTodayDate } : {}),
     totalSessions,
     lastWorld,
     topicMastery: sanitizeTopicMastery(obj.topicMastery),
@@ -644,7 +732,24 @@ export function markTopicTestedOut(params: {
 
 export function setClassBand(band: ClassBand): ProgressState {
   const current = loadProgress();
-  return saveProgress({ ...current, classBand: band, schoolPicked: true });
+  const keepExact =
+    current.exactLevel && exactLevelToBand(current.exactLevel) === band ? current.exactLevel : undefined;
+  return saveProgress({
+    ...current,
+    classBand: band,
+    exactLevel: keepExact,
+    schoolPicked: true,
+  });
+}
+
+export function setExactClassLevel(level: ExactClassLevel): ProgressState {
+  const current = loadProgress();
+  return saveProgress({
+    ...current,
+    exactLevel: level,
+    classBand: exactLevelToBand(level),
+    schoolPicked: true,
+  });
 }
 
 export function setSecondaryFocus(focus: SecondaryFocus): ProgressState {
@@ -669,12 +774,23 @@ export function switchSchoolPortal(
         : isSecondaryBand(current.classBand)
           ? current.classBand
           : "sss";
+  const keepExact =
+    current.exactLevel && exactLevelToBand(current.exactLevel) === nextBand
+      ? current.exactLevel
+      : undefined;
 
   return saveProgress({
     ...current,
     classBand: nextBand,
+    exactLevel: keepExact,
     schoolPicked: true,
   });
+}
+
+export function getSolvedTodayCount(progress: ProgressState, today?: string): number {
+  const activeDate = today ?? (typeof window === "undefined" ? "" : getTodayIsoDate());
+  if (!activeDate || progress.solvedTodayDate !== activeDate) return 0;
+  return progress.solvedToday ?? 0;
 }
 
 export function recordAttemptOutcome(params: {
@@ -766,11 +882,16 @@ export function recordAttemptOutcome(params: {
     .sort((a, b) => b.missedCount - a.missedCount)
     .slice(0, 12);
 
+  const prevSolvedToday = current.solvedTodayDate === today ? (current.solvedToday ?? 0) : 0;
+  const solvedToday = prevSolvedToday + (params.solvedEventually ? 1 : 0);
+
   return saveProgress({
     ...current,
     ...streakFields(current, today),
     lastActiveDate: today,
     totalSolved: current.totalSolved + (params.solvedEventually ? 1 : 0),
+    solvedToday,
+    solvedTodayDate: today,
     lastWorld: params.worldId,
     topicMastery: nextMastery,
     weakTopics: nextWeak,

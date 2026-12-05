@@ -10,6 +10,7 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/nav/AppShell";
 import { PodChallengeRunner } from "@/components/pods/PodChallengeRunner";
+import { parseClassTopicId } from "@/lib/class-practice/resolve-topic";
 import { CURRICULUM_WORLDS, WORLD_META_MAP } from "@/lib/curriculum";
 import type { HomeworkCount, HomeworkTimerMinutes } from "@/lib/homework-drill";
 import { buildWhatsAppUrl } from "@/lib/progress-share";
@@ -17,6 +18,7 @@ import {
   CLASS_BANDS,
   CLASS_BAND_META,
   WORLD_IDS,
+  formatClassBandOption,
   useProgress,
   type ClassBand,
   type WorldId,
@@ -62,14 +64,70 @@ export function StudyPodsView() {
 
   const [routeCode, setRouteCode] = useState("");
   const [routeChallengeId, setRouteChallengeId] = useState("");
+  const [pendingDraft, setPendingDraft] = useState<{
+    worldId: WorldId;
+    band: ClassBand;
+    topicId: string;
+    title: string;
+  } | null>(null);
 
-  // Sync URL ?code= and ?c= cleanly on mount & popstate (keeps static prerender pure)
+  // Lobby form states
+  const [podName, setPodName] = useState("");
+  const [podBand, setPodBand] = useState<ClassBand>(progress.classBand);
+  const [creatorAlias, setCreatorAlias] = useState(() => {
+    const name = pupilPerson.name?.trim() ?? "";
+    if (!name || name === "Learner" || name === "Pupil") return "";
+    return name.slice(0, 24);
+  });
+  const [joinCode, setJoinCode] = useState("");
+  const [lobbyError, setLobbyError] = useState("");
+  const [lobbyBusy, setLobbyBusy] = useState(false);
+
+  // Pod Home state
+  const [podDetailState, setPodDetailState] = useState<PodDetailData | null>(null);
+  const [podLoading, setPodLoading] = useState(false);
+  const [podError, setPodError] = useState("");
+  const [copiedInvite, setCopiedInvite] = useState(false);
+
+  // New Challenge Builder state
+  const [builderOpen, setBuilderOpen] = useState(false);
+  const [chTitle, setChTitle] = useState("Evening Squad Challenge");
+  const [chBand, setChBand] = useState<ClassBand>(progress.classBand);
+  const [chWorld, setChWorld] = useState<WorldId>("football");
+  const [chTopic, setChTopic] = useState("");
+  const [chCount, setChCount] = useState<HomeworkCount>(5);
+  const [chTimer, setChTimer] = useState<HomeworkTimerMinutes>(0);
+  const [chBusy, setChBusy] = useState(false);
+  const [chError, setChError] = useState("");
+  const [justCreatedChallengeId, setJustCreatedChallengeId] = useState("");
+
+  // Sync URL ?code=, ?c=, and deep-link ?new=1 challenge drafts cleanly on mount & popstate
   useEffect(() => {
     const syncFromUrl = () => {
       const sp = new URLSearchParams(window.location.search);
       const rawCode = normalizePodCode(sp.get("code") ?? "");
       setRouteCode(isValidPodCode(rawCode) ? rawCode : "");
       setRouteChallengeId((sp.get("c") ?? "").trim());
+
+      if (sp.get("new") === "1") {
+        const wRaw = sp.get("w") ?? "motor-park";
+        const bRaw = sp.get("b") ?? "sss";
+        const w: WorldId = (WORLD_IDS as readonly string[]).includes(wRaw)
+          ? (wRaw as WorldId)
+          : "motor-park";
+        const b: ClassBand = (CLASS_BANDS as readonly string[]).includes(bRaw)
+          ? (bRaw as ClassBand)
+          : "sss";
+        const t = (sp.get("t") ?? "").trim().slice(0, 60);
+        const rawTitle = (sp.get("title") ?? "Squad Topic Challenge").trim().slice(0, 60);
+        setPendingDraft({ worldId: w, band: b, topicId: t, title: rawTitle });
+        setPodBand(b);
+        setChWorld(w);
+        setChBand(b);
+        setChTopic(t);
+        setChTitle(rawTitle);
+        setBuilderOpen(true);
+      }
     };
     const t = window.setTimeout(syncFromUrl, 0);
     window.addEventListener("popstate", syncFromUrl);
@@ -95,36 +153,8 @@ export function StudyPodsView() {
     router.push(nextUrl);
   }
 
-  // Lobby form states
-  const [podName, setPodName] = useState("");
-  const [podBand, setPodBand] = useState<ClassBand>(progress.classBand);
-  const [creatorAlias, setCreatorAlias] = useState(() =>
-    pupilPerson.name !== "Learner" ? pupilPerson.name : "",
-  );
-  const [joinCode, setJoinCode] = useState("");
-  const [lobbyError, setLobbyError] = useState("");
-  const [lobbyBusy, setLobbyBusy] = useState(false);
-
-  // Pod Home state
-  const [podDetailState, setPodDetailState] = useState<PodDetailData | null>(null);
-  const [podLoading, setPodLoading] = useState(false);
-  const [podError, setPodError] = useState("");
-  const [copiedInvite, setCopiedInvite] = useState(false);
-
   const podDetail =
     routeCode && podDetailState?.pod.pod_code === routeCode ? podDetailState : null;
-
-  // New Challenge Builder state
-  const [builderOpen, setBuilderOpen] = useState(false);
-  const [chTitle, setChTitle] = useState("Evening Squad Challenge");
-  const [chBand, setChBand] = useState<ClassBand>("sss");
-  const [chWorld, setChWorld] = useState<WorldId>("football");
-  const [chTopic, setChTopic] = useState("");
-  const [chCount, setChCount] = useState<HomeworkCount>(5);
-  const [chTimer, setChTimer] = useState<HomeworkTimerMinutes>(0);
-  const [chBusy, setChBusy] = useState(false);
-  const [chError, setChError] = useState("");
-  const [justCreatedChallengeId, setJustCreatedChallengeId] = useState("");
 
   async function loadPod(code: string) {
     setPodLoading(true);
@@ -137,7 +167,9 @@ export function StudyPodsView() {
       return;
     }
     setPodDetailState(res.detail);
-    setChBand(res.detail.pod.class_band);
+    if (!pendingDraft) {
+      setChBand(res.detail.pod.class_band);
+    }
   }
 
   useEffect(() => {
@@ -154,7 +186,9 @@ export function StudyPodsView() {
       }
       setPodDetailState(res.detail);
       setPodError("");
-      setChBand(res.detail.pod.class_band);
+      if (!pendingDraft) {
+        setChBand(res.detail.pod.class_band);
+      }
     }
     const t = window.setTimeout(() => {
       setPodLoading(true);
@@ -164,7 +198,7 @@ export function StudyPodsView() {
       active = false;
       window.clearTimeout(t);
     };
-  }, [routeCode]);
+  }, [pendingDraft, routeCode]);
 
   const activeChallenge = useMemo(
     () =>
@@ -177,7 +211,9 @@ export function StudyPodsView() {
   const selectedWorldMeta = WORLD_META_MAP[chWorld];
   const availableTopics =
     chWorld === "exam-hall" ? [] : selectedWorldMeta?.bandTopics[chBand] ?? [];
-  const validTopicId = availableTopics.some((t) => t.id === chTopic) ? chTopic : "";
+  const parsedClassTopic = useMemo(() => (chTopic ? parseClassTopicId(chTopic) : null), [chTopic]);
+  const validTopicId =
+    parsedClassTopic !== null || availableTopics.some((t) => t.id === chTopic) ? chTopic : "";
 
   async function handleCreatePod(e: React.FormEvent) {
     e.preventDefault();
@@ -246,6 +282,7 @@ export function StudyPodsView() {
       return;
     }
     setJustCreatedChallengeId(res.challenge.id);
+    setPendingDraft(null);
     setBuilderOpen(false);
     await loadPod(podDetail.pod.pod_code);
   }
@@ -264,19 +301,27 @@ export function StudyPodsView() {
             void loadPod(podDetail.pod.pod_code);
           }}
           onRematchTopic={(topicId) => {
-            // Find which world owns this topicId
-            const ownerWorld = CURRICULUM_WORLDS.find((w) =>
-              w.bandTopics[podDetail.pod.class_band].some((t) => t.id === topicId),
-            );
-            if (ownerWorld) {
-              setChWorld(ownerWorld.id);
-              const meta = ownerWorld.bandTopics[podDetail.pod.class_band].find(
-                (t) => t.id === topicId,
-              );
+            const challengeBand = activeChallenge.class_band;
+            const parsed = parseClassTopicId(topicId);
+            if (parsed) {
+              setChWorld(activeChallenge.world_id);
+              setChBand(challengeBand);
               setChTopic(topicId);
-              if (meta) setChTitle(`Rematch: ${meta.label.en}`.slice(0, 60));
+              setChTitle(`Rematch: ${parsed.chapterTitle}`.slice(0, 60));
+            } else {
+              const ownerWorld = CURRICULUM_WORLDS.find((w) =>
+                w.bandTopics[challengeBand].some((t) => t.id === topicId),
+              );
+              if (ownerWorld) {
+                setChWorld(ownerWorld.id);
+                const meta = ownerWorld.bandTopics[challengeBand].find(
+                  (t) => t.id === topicId,
+                );
+                setChTopic(topicId);
+                if (meta) setChTitle(`Rematch: ${meta.label.en}`.slice(0, 60));
+              }
+              setChBand(challengeBand);
             }
-            setChBand(podDetail.pod.class_band);
             setBuilderOpen(true);
             navigateToPod(podDetail.pod.pod_code);
           }}
@@ -485,7 +530,7 @@ export function StudyPodsView() {
                       >
                         {CLASS_BANDS.map((b) => (
                           <option key={b} value={b}>
-                            {CLASS_BAND_META[b].short} — {CLASS_BAND_META[b].label.en}
+                            {formatClassBandOption(b)}
                           </option>
                         ))}
                       </select>
@@ -524,6 +569,12 @@ export function StudyPodsView() {
                         onChange={(e) => setChTopic(e.target.value)}
                         className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 font-bold text-sm"
                       >
+                        {parsedClassTopic && (
+                          <option value={chTopic}>
+                            Chapter: {parsedClassTopic.chapterTitle} ({parsedClassTopic.levelShort}
+                            {parsedClassTopic.track === "further" ? " FM" : ""})
+                          </option>
+                        )}
                         <option value="">Mixed topics across this world</option>
                         {availableTopics.map((t) => (
                           <option key={t.id} value={t.id}>
@@ -617,7 +668,10 @@ export function StudyPodsView() {
                   podDetail.challenges.map((ch) => {
                     const count = ch.submission_count ?? 0;
                     const aliases = ch.submitted_aliases ?? [];
-                    const worldTitle = WORLD_META_MAP[ch.world_id]?.title.en ?? ch.world_id;
+                    const parsedCls = ch.topic_id ? parseClassTopicId(ch.topic_id) : null;
+                    const scopeLine = parsedCls
+                      ? `${parsedCls.levelShort}${parsedCls.track === "further" ? " FM" : ""} · ${parsedCls.chapterTitle}`
+                      : `${CLASS_BAND_META[ch.class_band].short} · ${WORLD_META_MAP[ch.world_id]?.title.en ?? ch.world_id}`;
                     const chShareUrl =
                       typeof window !== "undefined"
                         ? `${window.location.origin}/pods?code=${encodeURIComponent(ch.pod_code)}&c=${encodeURIComponent(ch.id)}`
@@ -640,7 +694,7 @@ export function StudyPodsView() {
                             {ch.title}
                           </h3>
                           <p className="text-xs text-ink/70">
-                            {CLASS_BAND_META[ch.class_band].short} · {worldTitle} · {ch.question_count} Qs
+                            {scopeLine} · {ch.question_count} Qs
                             {ch.timer_minutes > 0 ? ` · ${ch.timer_minutes} min` : ""} · Set by{" "}
                             {ch.created_by_alias}
                           </p>
@@ -724,6 +778,40 @@ export function StudyPodsView() {
             Create a group for your classmates or hostel friends, set challenges together, solve blindly, see who cracked which question, and share paper workings in your WhatsApp group.
           </p>
         </header>
+
+        {/* Deep-link topic draft banner when launched from Practice / Scorecard */}
+        {pendingDraft && (
+          <section
+            data-testid="pods-draft-banner"
+            className="rounded-2xl border-2 border-leaf-lip bg-leaf/10 p-4 flex flex-col gap-3"
+          >
+            <div>
+              <span className="font-display font-extrabold text-xs text-leaf">
+                Challenge Draft Ready
+              </span>
+              <h2 className="font-display font-black text-base sm:text-lg text-ink">
+                {pendingDraft.title}
+              </h2>
+              <p className="text-xs text-ink/75">
+                Pick one of your saved Study Pods below or create a new Pod on the left to post this challenge immediately.
+              </p>
+            </div>
+            {savedPods.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {savedPods.map((pod) => (
+                  <button
+                    key={pod.podCode}
+                    type="button"
+                    onClick={() => navigateToPod(pod.podCode)}
+                    className="min-h-[40px] rounded-xl border-2 border-leaf-lip bg-leaf text-chalk px-3.5 py-1.5 font-display font-extrabold text-xs cursor-pointer hover:bg-ink"
+                  >
+                    Post in {pod.podName} &rarr;
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
 
         {/* Your Saved Pods */}
         {savedPods.length > 0 && (
@@ -821,7 +909,7 @@ export function StudyPodsView() {
               >
                 {CLASS_BANDS.map((b) => (
                   <option key={b} value={b}>
-                    {CLASS_BAND_META[b].short} — {CLASS_BAND_META[b].label.en}
+                    {formatClassBandOption(b)}
                   </option>
                 ))}
               </select>

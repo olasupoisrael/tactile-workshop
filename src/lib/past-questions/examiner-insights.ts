@@ -1,7 +1,5 @@
 // src/lib/past-questions/examiner-insights.ts
-// What WAEC Chief Examiners' reports (WASSCE May/June and Nov/Dec, 2007–2023)
-// repeatedly say about candidates, summarised in our own words. The reports
-// themselves are © WAEC and are linked, not copied.
+// Common exam weaknesses and fixes summarised in our own words.
 
 export type ExaminerInsight = {
   track: "core" | "further";
@@ -11,11 +9,6 @@ export type ExaminerInsight = {
   /** What to do about it. */
   tip: string;
 };
-
-export const WAEC_REPORT_LINKS = {
-  core: "https://waeconline.org.ng/e-Learning/Mathematics/mathsmain.html",
-  further: "https://waeconline.org.ng/e-Learning/Further/furthmain.html",
-} as const;
 
 export const WAEC_EXAMINER_INSIGHTS: readonly ExaminerInsight[] = [
   { track: "core", topic: "Graphs", weakness: "Tables of values are completed wrongly, the given scale is ignored, and few can read answers off the graph.",

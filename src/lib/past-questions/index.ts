@@ -86,6 +86,7 @@ function itemToProblem(
     },
     rightReaction: both("Correct!"),
     wrongReaction: both("Not quite. Check the worked steps."),
+    ...(q.board ? { board: q.board } : {}),
     interaction: {
       kind: "choice",
       options: q.options.map((text, i) => ({ id: OPTION_IDS[i], text: both(text) })),

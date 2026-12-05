@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { generateHomeworkQuestions } from "./homework-drill";
+import { CLASS_BANDS, formatClassBandOption } from "./progress-storage";
 import {
   buildPodChallengeWhatsAppText,
   buildPodInviteWhatsAppText,
@@ -8,6 +9,7 @@ import {
   computePodWeakTopics,
   computeQuestionBreakdown,
   generatePodCode,
+  generatePodQuestions,
   getSavedStudyPods,
   isValidPodCode,
   loadLocalPodAttempt,
@@ -197,5 +199,34 @@ describe("study-pods helpers and breakdown logic", () => {
       shareUrl: "https://sabimaths.vercel.app/pods?code=POD-123ABC&c=c1",
     });
     expect(board).toContain("1. Kemi — 5/5");
+  });
+
+  it("formats band options cleanly without duplicating JSS/SSS labels and builds class-chapter pod rounds", () => {
+    for (const band of CLASS_BANDS) {
+      const label = formatClassBandOption(band);
+      const parts = label.split(/\s+[—–-]\s+/);
+      if (parts.length === 2) {
+        expect(parts[0]).not.toBe(parts[1]);
+      }
+      expect(label).not.toMatch(/(JSS 1-3|SSS 1-3)\s+[—–-]\s+\1/);
+    }
+    expect(formatClassBandOption("jss")).toBe("JSS 1–3 (BECE)");
+    expect(formatClassBandOption("sss")).toBe("SSS 1–3 (WAEC / JAMB)");
+
+    const clsQuestions = generatePodQuestions({
+      id: "c-fm",
+      pod_code: "POD-123ABC",
+      title: "SS3 FM Matrices",
+      world_id: "solar-lab",
+      class_band: "sss",
+      topic_id: "cls-ss3-fm-c1",
+      question_count: 5,
+      seed: 42,
+      timer_minutes: 0,
+      created_by_alias: "Tunde",
+      created_at: "2026-12-05T10:00:00Z",
+    });
+    expect(clsQuestions).toHaveLength(5);
+    expect(clsQuestions.every((q) => q.topicId === "cls-ss3-fm-c1" && q.workingSteps.en.length > 0)).toBe(true);
   });
 });

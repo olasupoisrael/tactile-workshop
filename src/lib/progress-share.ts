@@ -3,6 +3,7 @@
 // tamper-evident verification tag, WhatsApp share text, and integrity-checked
 // SABI2 backup codes (backward-compatible with SABI1) bounded to <= 64 KB.
 
+import { resolveTopicLink } from "@/lib/class-practice/resolve-topic";
 import { CURRICULUM_WORLDS } from "@/lib/curriculum/world-meta";
 import {
   CLASS_BAND_META,
@@ -36,6 +37,7 @@ export type WeakTopicRow = {
   topicId: string;
   worldTitle: string;
   topicLabel: string;
+  href: string;
   missedCount: number;
 };
 
@@ -101,13 +103,13 @@ export function buildProgressSummary(
     .sort((a, b) => b.missedCount - a.missedCount)
     .slice(0, 6)
     .map((wt) => {
-      const meta = CURRICULUM_WORLDS.find((w) => w.id === wt.worldId);
-      const topic = meta?.bandTopics[band]?.find((t) => t.id === wt.topicId);
+      const resolved = resolveTopicLink(wt.topicId, wt.worldId, band, "en");
       return {
         worldId: wt.worldId,
         topicId: wt.topicId,
-        worldTitle: meta?.title.en ?? wt.worldId,
-        topicLabel: topic?.label.en ?? wt.topicId,
+        worldTitle: resolved.worldTitle,
+        topicLabel: resolved.label,
+        href: resolved.href,
         missedCount: wt.missedCount,
       };
     });
@@ -182,9 +184,8 @@ export function buildParentWeeklyText(summary: ProgressSummary, origin?: string)
     lines.push(`Reviews due: ${summary.dueReviewCount} topic${summary.dueReviewCount === 1 ? "" : "s"} to refresh.`);
   }
   if (weak) {
-    const route = CURRICULUM_WORLDS.find((w) => w.id === weak.worldId)?.route ?? "/exam-hall";
     lines.push(`Work on this next: ${weak.topicLabel} (${weak.worldTitle}).`);
-    lines.push(`Practise it: ${base}${route}?topic=${weak.topicId}`);
+    lines.push(`Practise it: ${base}${weak.href}`);
   } else {
     lines.push("No weak topics right now. Keep the streak going!");
     if (base) lines.push(`Open SabiMaths: ${base}/`);
