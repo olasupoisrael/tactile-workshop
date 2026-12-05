@@ -4,7 +4,7 @@
 import type { Rng } from "@/lib/curriculum/types";
 import type { BoardRow, BoardWorking } from "@/lib/past-questions/types";
 import { commas, frac, gcd } from "./helpers";
-import { mk, words } from "./jss1";
+import { mk, roman, words } from "./jss1";
 import type { MadeQuestion, Maker } from "./types";
 
 export const THINGS = ["🍊", "⚽", "🐟", "🌽", "🥭", "✏️", "🐔", "🍌"];
@@ -118,11 +118,12 @@ export const placeValue =
   (lo: number, hi: number): Maker =>
   (rng) => {
     let n = rng.int(lo, hi);
+    // prefer all digits different so "the 4" is clear
+    for (let tries = 0; new Set(String(n)).size !== String(n).length && tries < 30; tries++) n = rng.int(lo, hi);
     const len = String(n).length;
-    // make all digits different so "the 4" is clear
-    for (let tries = 0; new Set(String(n)).size !== len && tries < 30; tries++) n = rng.int(lo, hi);
     const ds = String(n).split("").map(Number);
-    const pos = rng.int(0, len - 1); // from the left
+    const once = ds.map((_, i) => i).filter((i) => ds.filter((x) => x === ds[i]).length === 1);
+    const pos = once.length ? rng.pick(once) : 0; // from the left; a digit that appears only once
     const d = ds[pos];
     const placeIx = len - 1 - pos;
     const kind = rng.int(0, 2);
@@ -927,6 +928,7 @@ export const mulDivFractions =
 // ---------------- Decimals ----------------
 
 const dec = (x: number, dp = 3) => String(Math.round(x * 10 ** dp) / 10 ** dp);
+const dpOf = (x: number) => (dec(x).split(".")[1] ?? "").length;
 
 /** Decimal add/subtract/multiply/divide. */
 export const decimalOp =
@@ -957,7 +959,7 @@ export const decimalOp =
       [dec(r * 10), dec(r / 10), dec(r + (op === "×" ? y : 0.1))],
       op === "×"
         ? [
-            `Multiply without the point: ${Math.round(x * 100)} × ${y} = ${Math.round(x * 100) * y}.`,
+            `Multiply without the point: ${Math.round(x * 10 ** dpOf(x))} × ${y} = ${Math.round(x * 10 ** dpOf(x)) * y}.`,
             `Put back the decimal places: ${dec(r)}.`,
           ]
         : [`Line up the decimal points (fill gaps with 0).`, `${dec(x)} ${op} ${dec(y)} = ${dec(r)}.`],
@@ -1374,19 +1376,23 @@ export const measureAddSub =
     let b = rng.int(1, maxBig) * f + rng.int(1, f - 1);
     if (!plus && b > a) [a, b] = [b, a];
     const r = plus ? a + b : a - b;
-    const fmt = (x: number) => `${Math.floor(x / f)} ${big} ${x % f} ${small}`;
+    const one = big.replace(/s$/, "");
+    const B = (n: number) => `${c(n)} ${n === 1 ? one : big}`;
+    const fmt = (x: number) => (x % f ? `${B(Math.floor(x / f))} ${c(x % f)} ${small}` : B(x / f));
     return mk(
       `Work out: ${fmt(a)} ${plus ? "+" : "−"} ${fmt(b)}`,
       fmt(r),
       [
-        `${Math.floor(r / f) + (plus ? -1 : 1)} ${big} ${(r % f) + (plus ? f : 0)} ${small}`,
+        `${B(Math.floor(r / f) + (plus ? -1 : 1))} ${c((r % f) + (plus ? f : 0))} ${small}`,
         fmt(r + f),
         fmt(r + 1),
       ].filter((v) => v !== fmt(r)),
       [
         plus
-          ? `Add the ${small}: ${a % f} + ${b % f} = ${(a % f) + (b % f)}${(a % f) + (b % f) >= f ? `, which is 1 ${big.replace(/s$/, "")} ${(a % f) + (b % f) - f} ${small}` : ""}.`
-          : `Subtract the ${small} first${a % f < b % f ? `, exchanging 1 ${big.replace(/s$/, "")} for ${f} ${small}` : ""}.`,
+          ? `Add the ${small}: ${a % f} + ${b % f} = ${c((a % f) + (b % f))}${(a % f) + (b % f) >= f ? `, which is 1 ${one} ${(a % f) + (b % f) - f} ${small}; carry the 1 ${one}` : ""}. Then add the ${big}.`
+          : a % f < b % f
+            ? `The ${small}: ${a % f} is less than ${b % f}, so exchange 1 ${one} for ${c(f)} ${small}: ${c((a % f) + f)} − ${b % f} = ${(a % f) + f - (b % f)} ${small}. Then subtract the ${big} (one fewer).`
+            : `The ${small}: ${a % f} − ${b % f} = ${(a % f) - (b % f)}. Then subtract the ${big}.`,
         `Answer: ${fmt(r)}.`,
       ],
       (k) => fmt(r + k * 2),
@@ -1788,3 +1794,215 @@ export const averages =
       (k) => String(r + k + 2),
     );
   };
+
+// ---------------- Number work for upper primary ----------------
+
+const lcm2 = (a: number, b: number) => (a * b) / gcd(a, b);
+
+/** L.C.M. of two or three numbers, by listing multiples or prime factors. */
+export const lcmMaker =
+  (maxN: number, three = false): Maker =>
+  (rng) => {
+    const xs = three ? [rng.int(2, 12), rng.int(2, 12), rng.int(2, 12)] : [rng.int(2, maxN), rng.int(2, maxN)];
+    if (xs[1] === xs[0]) xs[1] += 1;
+    const L = xs.reduce(lcm2);
+    const prod = xs.reduce((a, b) => a * b, 1);
+    const G = xs.reduce(gcd);
+    const firstMults = (n: number) => Array.from({ length: Math.min(6, L / n) }, (_, i) => n * (i + 1)).join(", ");
+    return mk(
+      `Find the L.C.M. of ${xs.join(", ").replace(/, ([^,]*)$/, " and $1")}.`,
+      String(L),
+      [String(prod), String(G), String(L * 2), String(Math.max(...xs))].filter((v) => v !== String(L)),
+      [
+        ...xs.map((n) => `Multiples of ${n}: ${firstMults(n)}${L / n > 6 ? ", …" : ""}`),
+        `The lowest multiple they all share is ${L}.`,
+      ],
+      (k) => String(L + k * Math.min(...xs)),
+      "L.C.M. = the smallest number that all of them divide into exactly.",
+    );
+  };
+
+/** H.C.F. of two or three numbers. */
+export const hcfMaker =
+  (maxN: number, three = false): Maker =>
+  (rng) => {
+    const g = rng.int(2, Math.max(3, Math.floor(maxN / 6)));
+    const ms = three ? [2, 3, 5] : [rng.int(2, 6), rng.int(2, 7)];
+    if (!three && gcd(ms[0], ms[1]) !== 1) ms[1] = ms[0] + 1;
+    const xs = ms.map((m) => g * m);
+    const G = xs.reduce(gcd);
+    const fac = (n: number) =>
+      Array.from({ length: n }, (_, i) => i + 1)
+        .filter((d) => n % d === 0)
+        .join(", ");
+    return mk(
+      `Find the H.C.F. of ${xs.join(", ").replace(/, ([^,]*)$/, " and $1")}.`,
+      String(G),
+      [
+        String(xs.reduce(lcm2)),
+        String(Math.min(...xs)),
+        String(G === 2 ? 1 : G / 2 === Math.floor(G / 2) ? G / 2 : G + 1),
+      ].filter((v) => v !== String(G)),
+      [...xs.map((n) => `Factors of ${n}: ${fac(n)}.`), `The highest factor they all share is ${G}.`],
+      (k) => String(G + k),
+      "H.C.F. = the biggest number that divides into all of them exactly.",
+    );
+  };
+
+/** Prime numbers. */
+export const primeMaker =
+  (hi: number): Maker =>
+  (rng) => {
+    const isPrime = (n: number) => {
+      if (n < 2) return false;
+      for (let d = 2; d * d <= n; d++) if (n % d === 0) return false;
+      return true;
+    };
+    const primes = Array.from({ length: hi }, (_, i) => i + 1).filter(isPrime);
+    const comps = Array.from({ length: hi - 3 }, (_, i) => i + 4).filter((n) => !isPrime(n) && n % 2 === 1);
+    const p = rng.pick(primes.filter((x) => x > 10));
+    const ws = rng.shuffle(comps).slice(0, 3);
+    const smallest = (n: number) => {
+      for (let d = 2; d <= n; d++) if (n % d === 0) return d;
+      return n;
+    };
+    return mk(
+      `Which of these is a prime number?`,
+      String(p),
+      ws.map(String),
+      [
+        ...ws.map((w) => `${w} = ${smallest(w)} × ${w / smallest(w)}, so it is not prime.`),
+        `${p} has only two factors, 1 and ${p}, so it is prime.`,
+      ],
+      (k) => String(p + 2 * k),
+      "A prime number has exactly two factors: 1 and itself. 1 is not prime.",
+    );
+  };
+
+/** Squares and square roots. */
+export const squareMaker =
+  (maxRoot: number, mode: "square" | "root" | "both" = "both"): Maker =>
+  (rng) => {
+    const n = rng.int(2, maxRoot);
+    if (mode === "square" || (mode === "both" && rng.next() < 0.5))
+      return mk(
+        `What is ${n}²?`,
+        c(n * n),
+        [c(2 * n), c(n * n + n), c((n + 1) * (n + 1))],
+        [`${n}² means ${n} × ${n}.`, `= ${c(n * n)}.`],
+        (k) => c(n * n + k),
+        "Squaring means multiplying a number by itself, not by 2.",
+      );
+    return mk(
+      `Find the square root of ${c(n * n)}.`,
+      String(n),
+      [String(n * 2), String(n + 1), String(n - 1)],
+      [`Which number times itself gives ${c(n * n)}?`, `${n} × ${n} = ${c(n * n)}, so √${c(n * n)} = ${n}.`],
+      (k) => String(n + k + 1),
+    );
+  };
+
+/** Roman numerals: Arabic → Roman or Roman → Arabic. */
+export const romanMaker =
+  (hi: number): Maker =>
+  (rng) => {
+    const n = rng.int(4, hi);
+    const r = roman(n);
+    const off = [roman(n + 1), roman(Math.max(1, n - 1)), roman(n + 10)];
+    if (rng.next() < 0.5)
+      return mk(
+        `Write ${n} in Roman numerals.`,
+        r,
+        off,
+        [`Break ${n} into thousands, hundreds, tens and units and write each part.`, `${n} = ${r}.`],
+        (k) => roman(n + k + 2),
+        "A smaller numeral before a bigger one means subtract: IV = 4, IX = 9, XL = 40, XC = 90, CD = 400, CM = 900.",
+      );
+    return mk(
+      `What number is ${r}?`,
+      String(n),
+      [String(n + 1), String(Math.max(1, n - 1)), String(n + 10)],
+      [
+        `Read from the left, adding values and subtracting a smaller numeral written before a bigger one.`,
+        `${r} = ${n}.`,
+      ],
+      (k) => String(n + k + 2),
+    );
+  };
+
+/** Read a bar chart given as a table of heights. */
+export const barChartMaker: Maker = (rng) => {
+  const items = ["Rice", "Beans", "Yam", "Bread", "Plantain"].slice(0, 4);
+  const vals = items.map(() => rng.int(2, 12) * 2);
+  const bars = items.map((f, i) => `${f} ${"▇".repeat(vals[i] / 2)} ${vals[i]}`).join(" | ");
+  const kind = rng.int(0, 2);
+  if (kind === 0) {
+    const max = Math.max(...vals);
+    if (vals.filter((v) => v === max).length === 1) {
+      const f = items[vals.indexOf(max)];
+      return mk(
+        `A bar chart shows the favourite food of pupils: ${bars}. Which food is the mode?`,
+        f,
+        items.filter((x) => x !== f),
+        [`The mode is the tallest bar: ${f} with ${max}.`],
+        () => "None",
+      );
+    }
+  }
+  if (kind === 1) {
+    const t = vals.reduce((a, b) => a + b, 0);
+    return mk(
+      `A bar chart shows the favourite food of pupils: ${bars}. How many pupils were asked?`,
+      String(t),
+      [String(t - vals[0]), String(t + 2), String(Math.max(...vals))],
+      [`Add all the bars: ${vals.join(" + ")} = ${t}.`],
+      (k) => String(t + k),
+    );
+  }
+  const [i, j] = [0, 1];
+  const d = Math.abs(vals[i] - vals[j]);
+  return mk(
+    `A bar chart shows the favourite food of pupils: ${bars}. What is the difference between ${items[i]} and ${items[j]}?`,
+    String(d),
+    [String(vals[i] + vals[j]), String(d + 2), String(vals[i])].filter((v) => v !== String(d)),
+    [`${Math.max(vals[i], vals[j])} − ${Math.min(vals[i], vals[j])} = ${d}.`],
+    (k) => String(d + k + 1),
+  );
+};
+
+/** Simple probability from a bag of counters or a die. */
+export const probabilityMaker: Maker = (rng) => {
+  if (rng.next() < 0.4) {
+    const face = rng.pick(["a 6", "an even number", "a number less than 3", "an odd number"]);
+    const fav = face === "a 6" ? 1 : face === "a number less than 3" ? 2 : 3;
+    const ans = frac(fav, 6);
+    return mk(
+      `A fair die is thrown once. What is the probability of getting ${face}?`,
+      ans,
+      [frac(fav + 1, 6), `${fav}/1`, frac(6 - fav, 6) === ans ? "1" : frac(6 - fav, 6)],
+      [
+        `There are 6 equally likely outcomes; ${fav} of them ${fav === 1 ? "is" : "are"} ${face.replace(/^an? /, "")}.`,
+        `Probability = ${fav}/6 = ${ans}.`,
+      ],
+      (k) => frac(fav, 6 + k),
+    );
+  }
+  const r = rng.int(1, 6);
+  const b = rng.int(1, 6);
+  const g = rng.int(0, 4);
+  const t = r + b + g;
+  const col = rng.pick(["red", "blue"]);
+  const f = col === "red" ? r : b;
+  const ans = frac(f, t);
+  return mk(
+    `A bag has ${r} red, ${b} blue${g ? ` and ${g} green` : ""} balls. One ball is picked without looking. What is the probability that it is ${col}?`,
+    ans,
+    [`${f}/${t - f || 1}`, frac(t - f, t), `${f}/${t + 1}`].filter((v) => v !== ans),
+    [
+      `Total balls: ${r} + ${b}${g ? ` + ${g}` : ""} = ${t}.`,
+      `${col} balls: ${f}. Probability = ${f}/${t}${ans !== `${f}/${t}` ? ` = ${ans}` : ""}.`,
+    ],
+    (k) => `${f}/${t + k + 1}`,
+    "Probability = number of ways it can happen ÷ total number of outcomes.",
+  );
+};
