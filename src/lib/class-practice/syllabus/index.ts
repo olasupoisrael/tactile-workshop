@@ -6,12 +6,13 @@ import { hashString } from "@/lib/past-questions/shuffle";
 import type { BoardWorking } from "@/lib/past-questions/types";
 import type { ClassQuestion } from "../types";
 import { tidyMinus } from "./helpers";
+import { SS1_SYLLABUS } from "./ss1";
 import { SS2_SYLLABUS } from "./ss2";
 import type { Syllabus } from "./types";
 
 export type { MadeQuestion, Maker, Syllabus, SyllabusChapter, SyllabusSection } from "./types";
 
-export const SYLLABI: readonly Syllabus[] = [SS2_SYLLABUS];
+export const SYLLABI: readonly Syllabus[] = [SS1_SYLLABUS, SS2_SYLLABUS];
 
 /** Questions made per section for one seed. */
 export const PER_SECTION = 3;

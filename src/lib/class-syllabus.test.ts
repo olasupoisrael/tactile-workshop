@@ -10,7 +10,8 @@ describe("section-by-section syllabi", () => {
       expect(s.chapters.length, s.level).toBeGreaterThan(0);
       for (const ch of s.chapters) {
         expect(ch.sections.length, `${s.level} ch ${ch.n}`).toBeGreaterThan(0);
-        for (const sec of ch.sections) expect(sec.makers.length, `${s.level} ch ${ch.n}: ${sec.title}`).toBeGreaterThan(0);
+        for (const sec of ch.sections)
+          expect(sec.makers.length, `${s.level} ch ${ch.n}: ${sec.title}`).toBeGreaterThan(0);
       }
     }
   });
@@ -29,7 +30,9 @@ describe("section-by-section syllabi", () => {
     for (const s of SYLLABI) {
       for (let seed = 1; seed <= 40; seed++) {
         for (const q of generateSyllabus(s, seed)) {
-          const text = [q.prompt, ...q.options, ...q.steps, q.tip ?? ""].join(" ").replace(/\) undefined\?|(is|are) undefined|undefined when/g, "");
+          const text = [q.prompt, ...q.options, ...q.steps, q.tip ?? ""]
+            .join(" ")
+            .replace(/\) undefined\?|(is|are) undefined|undefined when/g, "");
           expect(text, `${q.id}: ${text}`).not.toMatch(/NaN|undefined|Infinity|\[object/);
           expect(text, `${q.id}: ${text}`).not.toMatch(/(^|[\s(=:])-\d/);
           expect(new Set(q.options).size, `${q.id}: ${q.options.join(" | ")}`).toBe(4);
@@ -56,6 +59,17 @@ describe("section-by-section syllabi", () => {
     const all = [1, 2, 3].flatMap((t) => getClassTopics("ss2", t as 1 | 2 | 3));
     const chapterTitles = ss2.chapters.map((c) => c.title);
     expect(all.filter((t) => chapterTitles.includes(t))).toEqual(chapterTitles);
-    expect(getClassQuestions({ level: "ss2", term: 1, topic: "Logarithms of numbers less than one" }).length).toBeGreaterThanOrEqual(20);
+    expect(
+      getClassQuestions({ level: "ss2", term: 1, topic: "Logarithms of numbers less than one" }).length,
+    ).toBeGreaterThanOrEqual(20);
+  });
+
+  it("lists SSS 1 topics in the guide's chapter order", () => {
+    const ss1 = SYLLABI.find((s) => s.level === "ss1")!;
+    expect(ss1.chapters).toHaveLength(20);
+    const all = [1, 2, 3].flatMap((t) => getClassTopics("ss1", t as 1 | 2 | 3));
+    const chapterTitles = ss1.chapters.map((c) => c.title);
+    expect(all.filter((t) => chapterTitles.includes(t))).toEqual(chapterTitles);
+    expect(getClassQuestions({ level: "ss1", term: 1, topic: "Logarithms" }).length).toBeGreaterThanOrEqual(20);
   });
 });
