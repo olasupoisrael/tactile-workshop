@@ -8,6 +8,7 @@ import type { ClassQuestion } from "../types";
 import { tidyMinus } from "./helpers";
 import { JSS1_SYLLABUS } from "./jss1";
 import { JSS2_SYLLABUS } from "./jss2";
+import { JSS3_SYLLABUS } from "./jss3";
 import { SS1_SYLLABUS } from "./ss1";
 import { SS2_SYLLABUS } from "./ss2";
 import { SS3_SYLLABUS } from "./ss3";
@@ -15,7 +16,14 @@ import type { Syllabus } from "./types";
 
 export type { MadeQuestion, Maker, Syllabus, SyllabusChapter, SyllabusSection } from "./types";
 
-export const SYLLABI: readonly Syllabus[] = [JSS1_SYLLABUS, JSS2_SYLLABUS, SS1_SYLLABUS, SS2_SYLLABUS, SS3_SYLLABUS];
+export const SYLLABI: readonly Syllabus[] = [
+  JSS1_SYLLABUS,
+  JSS2_SYLLABUS,
+  JSS3_SYLLABUS,
+  SS1_SYLLABUS,
+  SS2_SYLLABUS,
+  SS3_SYLLABUS,
+];
 
 /** Questions made per section for one seed. */
 export const PER_SECTION = 3;

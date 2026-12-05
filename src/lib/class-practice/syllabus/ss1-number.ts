@@ -1383,7 +1383,8 @@ export const SS1_QUADRATICS: SyllabusChapter = {
       makers: [
         (rng) => {
           const a = rng.int(1, 5);
-          const b = rng.int(1, 9);
+          let b = rng.int(1, 9);
+          while (gcd(a, b) !== 1) b = rng.int(1, 9);
           return {
             prompt: `Factorise ${a * a === 1 ? "" : a * a}x² − ${b * b}.`,
             options: options(
