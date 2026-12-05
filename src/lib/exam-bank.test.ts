@@ -40,10 +40,10 @@ describe("exam question bank", () => {
   });
 
   it("keeps Core and Further Maths papers apart", () => {
-    const further = getBankProblemsForPaper("waec-further", 3, 1000);
+    const further = getBankProblemsForPaper("waec-further", 3, 5000);
     expect(further.length).toBe(WAEC_EXAMINER_FURTHER.length + getClassQuestions({ track: "further" }).length);
     expect(further.every((p) => p.track === "further")).toBe(true);
-    const core = getBankProblemsForPaper("waec", 3, 1000);
+    const core = getBankProblemsForPaper("waec", 3, 5000);
     expect(core.some((p) => p.track === "further")).toBe(false);
     expect(getBankProblemsForPaper("quick", 3, 5, { band: "sss", focus: "further" }).every((p) => p.track === "further")).toBe(true);
   });

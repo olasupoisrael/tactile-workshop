@@ -5,13 +5,17 @@ import { checkProblemAnswer } from "./curriculum/types";
 import { classQuestionToProblem } from "./past-questions";
 
 describe("section-by-section syllabi", () => {
-  it("gives every chapter and every section its own question makers", () => {
+  it("gives every chapter and every section its own question makers and generated questions", () => {
     for (const s of SYLLABI) {
       expect(s.chapters.length, s.level).toBeGreaterThan(0);
+      const generated = generateSyllabus(s, 1);
       for (const ch of s.chapters) {
         expect(ch.sections.length, `${s.level} ch ${ch.n}`).toBeGreaterThan(0);
-        for (const sec of ch.sections)
+        for (const sec of ch.sections) {
           expect(sec.makers.length, `${s.level} ch ${ch.n}: ${sec.title}`).toBeGreaterThan(0);
+          const count = generated.filter((q) => q.topic === ch.title && q.section === sec.title).length;
+          expect(count, `${s.level} (${s.track}) ch ${ch.n}: ${sec.title} produced 0 questions`).toBeGreaterThan(0);
+        }
       }
     }
   });
@@ -26,8 +30,8 @@ describe("section-by-section syllabi", () => {
     }
   });
 
-  it("makes sound questions across many seeds", () => {
-    for (const s of SYLLABI) {
+  for (const s of SYLLABI) {
+    it(`makes sound questions across many seeds (${s.level} ${s.track})`, () => {
       for (let seed = 1; seed <= 40; seed++) {
         for (const q of generateSyllabus(s, seed)) {
           const text = [q.prompt, ...q.options, ...q.steps, q.tip ?? ""]
@@ -39,8 +43,8 @@ describe("section-by-section syllabi", () => {
           expect(q.steps.length).toBeGreaterThan(0);
         }
       }
-    }
-  });
+    }, 30_000);
+  }
 
   it("gives fresh numbers for a new seed and markable answers", () => {
     const a = getClassQuestions({ level: "ss2", term: 1, seed: 1 }).filter((q) => q.section);
@@ -154,5 +158,17 @@ describe("section-by-section syllabi", () => {
     for (const t of [1, 2, 3] as const) {
       expect(getClassTopics("ss2", t, "further")).toEqual(fm2.chapters.filter((c) => c.term === t).map((c) => c.title));
     }
+  });
+  it("lists SSS 3 Further Maths topics in New Further Mathematics Project 3 order", () => {
+    const fm3 = SYLLABI.find((s) => s.level === "ss3" && s.track === "further")!;
+    expect(fm3.chapters).toHaveLength(16);
+    expect([1, 2, 3].map((t) => fm3.chapters.filter((c) => c.term === t).length)).toEqual([6, 5, 5]);
+    for (const t of [1, 2, 3] as const) {
+      expect(getClassTopics("ss3", t, "further")).toEqual(fm3.chapters.filter((c) => c.term === t).map((c) => c.title));
+    }
+    const seed1 = getClassQuestions({ level: "ss3", track: "further", seed: 1 }).filter((q) => q.section);
+    const seed2 = getClassQuestions({ level: "ss3", track: "further", seed: 2 }).filter((q) => q.section);
+    expect(seed1.length).toBeGreaterThan(200);
+    expect(seed1.map((q) => q.prompt)).not.toEqual(seed2.map((q) => q.prompt));
   });
 });
