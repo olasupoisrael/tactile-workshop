@@ -18,7 +18,7 @@ import { PEOPLE } from "@/components/avatar/people";
 import { AccountAuthModal } from "@/components/auth/AccountAuthModal";
 import { AppShell } from "@/components/nav/AppShell";
 import { SchoolSwitcherModal } from "@/components/nav/SchoolSwitcherModal";
-import { HomeTodayStrip } from "./HomeTodayStrip";
+import { HomeTodayStrip, buildDueReviewLinks } from "./HomeTodayStrip";
 import { SPRINGS } from "@/config/motion";
 import { v, type Token } from "@/config/palette";
 import { getCastLine } from "@/lib/cast-voice";
@@ -30,18 +30,25 @@ import type { WorldMeta } from "@/lib/curriculum/types";
 import { useLanguage, useUiLanguage } from "@/lib/language-prefs";
 import { useMotionEnabled } from "@/lib/motion-prefs";
 import {
+  BAND_TO_EXACT_LEVELS,
   CLASS_BANDS,
   CLASS_BAND_META,
+  EXACT_CLASS_LABELS,
   getRecommendedNextWorld,
+  getSolvedTodayCount,
   getWorldMasteryPct,
   isPrimaryBand,
+  setExactClassLevel,
   setSecondaryFocus,
   switchSchoolPortal,
   useProgress,
+  useTodayIsoDate,
   type ClassBand,
+  type ExactClassLevel,
   type SecondaryFocus,
   type WorldId,
 } from "@/lib/progress-storage";
+import { useSavedStudyPods } from "@/lib/study-pods";
 import {
   sanitizeNickname,
   savePupilDraft,
@@ -196,6 +203,9 @@ export function HomeView() {
   const band = progress.classBand;
   const bandMeta = CLASS_BAND_META[band];
   const secondaryFocus = progress.secondaryFocus;
+  const exactMeta = progress.exactLevel ? EXACT_CLASS_LABELS[progress.exactLevel] : null;
+  const todayIso = useTodayIsoDate();
+  const savedPods = useSavedStudyPods();
 
   const recommended = getRecommendedNextWorld(progress);
   const activeWorld: WorldMeta = WORLD_META_MAP[recommended.worldId];
@@ -325,11 +335,15 @@ export function HomeView() {
     progress.unlockedStamps.includes(`stamp:${w.id}:${band}`),
   ).length;
   const dailyGoalTarget = 5;
-  const dailyGoalPct = Math.min(100, Math.round(((progress.totalSolved % 5 || (progress.totalSolved > 0 ? 5 : 0)) / dailyGoalTarget) * 100));
+  const solvedToday = getSolvedTodayCount(progress, todayIso);
+  const dailyGoalPct = Math.min(100, Math.round((solvedToday / dailyGoalTarget) * 100));
+  const latestPod = savedPods[0];
+  const dueSummary = buildDueReviewLinks(progress, lang, todayIso, 1);
+  const topDue = dueSummary.links[0];
 
   const rightRail = (
     <>
-      {/* Daily Streak & Goal Card */}
+      {/* Daily Streak & Real Today Goal Card */}
       <section className="rounded-2xl border-2 border-line bg-surface p-4 flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
           <div>
@@ -345,8 +359,8 @@ export function HomeView() {
 
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between text-xs font-bold text-ink/70">
-            <span>Round goal</span>
-            <span>{progress.totalSolved} solved total</span>
+            <span>Today&apos;s goal ({Math.min(solvedToday, dailyGoalTarget)}/{dailyGoalTarget})</span>
+            <span>{progress.totalSolved} total</span>
           </div>
           <div className="h-3 w-full rounded-full bg-surface-soft overflow-hidden">
             <div
@@ -355,19 +369,46 @@ export function HomeView() {
             />
           </div>
         </div>
+      </section>
 
+      {/* Active Study Pod / Next Review & Diagnostic Shortcut */}
+      <section
+        data-testid="home-how-to-use"
+        className="rounded-2xl border-2 border-line bg-surface p-4 flex flex-col gap-2"
+      >
+        <p className="font-display font-extrabold text-sm text-ink">Next Step</p>
+        {topDue && (
+          <Link
+            href={topDue.href}
+            prefetch={false}
+            className="min-h-[44px] rounded-xl border border-laterite-lip/45 bg-laterite/10 px-3 py-2 font-display font-extrabold text-xs text-ink flex items-center justify-between gap-2 hover:bg-laterite/20"
+          >
+            <span className="truncate">Review due: {topDue.label}</span>
+            <ArrowRightIcon className="w-3.5 h-3.5 shrink-0 text-laterite" />
+          </Link>
+        )}
         <Link
-          href="/daily"
+          href={latestPod ? `/pods?code=${encodeURIComponent(latestPod.podCode)}` : "/pods"}
           prefetch={false}
-          data-testid="home-daily-challenge-link"
-          className="min-h-[46px] rounded-2xl border-b-4 border-b-danfo-lip bg-danfo text-ink px-4 py-2.5 font-display font-extrabold text-sm inline-flex items-center justify-between hover:bg-danfo/90"
+          className="min-h-[44px] rounded-xl bg-leaf/12 px-3 py-2 font-display font-extrabold text-xs text-ink flex items-center justify-between gap-2 hover:bg-leaf/25"
         >
-          <span>{isPcm ? "Play Today's Daily Sabi" : "Today's 3-Question Challenge"}</span>
-          <ArrowRightIcon className="w-4 h-4" />
+          <span className="truncate">
+            {latestPod ? `Pod: ${latestPod.podName}` : "Start a Study Pod with friends"}
+          </span>
+          <ArrowRightIcon className="w-3.5 h-3.5 shrink-0 text-leaf" />
+        </Link>
+        <Link
+          href="/diagnostic"
+          prefetch={false}
+          data-testid="home-diagnostic-cta"
+          className="min-h-[44px] rounded-xl bg-surface-soft px-3 py-2 font-display font-bold text-xs text-ink flex items-center justify-between hover:bg-danfo/20"
+        >
+          <span>Not sure your level? 3-Min Check</span>
+          <ArrowRightIcon className="w-3.5 h-3.5 shrink-0" />
         </Link>
       </section>
 
-      {/* Learner Avatar & Mastery Card */}
+      {/* Compact Learner Avatar Card (sign-in lives once in left rail) */}
       <section className="rounded-2xl border-2 border-line bg-surface p-4 flex items-center gap-3.5">
         <div className="shrink-0 rounded-2xl bg-surface-soft px-2 pt-1">
           <Avatar
@@ -383,56 +424,18 @@ export function HomeView() {
             <p className="font-display font-extrabold text-base leading-tight truncate">
               {pupilPerson.name}
             </p>
-            <p className="text-xs font-bold text-ink/65">{bandMeta.track[lang]}</p>
+            <p className="text-xs font-bold text-ink/65">
+              {exactMeta ? exactMeta.label : bandMeta.track[lang]}
+            </p>
           </div>
-          <div className="flex flex-col gap-1.5">
-            <Link
-              href="/pupil"
-              prefetch={false}
-              className="min-h-[40px] rounded-xl border-2 border-line border-b-4 border-b-line-strong bg-surface text-ink px-3 py-1.5 font-display font-extrabold text-xs inline-flex items-center justify-center hover:bg-surface-soft"
-            >
-              {copy.editAvatar}
-            </Link>
-            {!authSession && (
-              <button
-                type="button"
-                data-testid="home-rail-account-btn"
-                onClick={() => {
-                  setAuthDefaultTab("signup");
-                  setAuthModalOpen(true);
-                }}
-                className="w-full min-h-[40px] rounded-xl border-2 border-adire-lip bg-adire text-chalk px-3 py-1.5 font-display font-extrabold text-xs text-center truncate cursor-pointer hover:bg-ink"
-              >
-                Save Progress
-              </button>
-            )}
-          </div>
+          <Link
+            href="/pupil"
+            prefetch={false}
+            className="min-h-[40px] rounded-xl border-2 border-line border-b-4 border-b-line-strong bg-surface text-ink px-3 py-1.5 font-display font-extrabold text-xs inline-flex items-center justify-center hover:bg-surface-soft"
+          >
+            {copy.editAvatar}
+          </Link>
         </div>
-      </section>
-
-      {/* Learner-Focused Quick Tools (pure student workspace — zero adult clutter) */}
-      <section
-        data-testid="home-how-to-use"
-        className="rounded-2xl border-2 border-line bg-surface p-4 flex flex-col gap-2"
-      >
-        <p className="font-display font-extrabold text-sm text-ink">Quick Tools</p>
-        <Link
-          href="/diagnostic"
-          prefetch={false}
-          data-testid="home-diagnostic-cta"
-          className="min-h-[44px] rounded-xl bg-surface-soft px-3 py-2 font-display font-bold text-xs text-ink flex items-center justify-between hover:bg-danfo/20"
-        >
-          <span>Not sure your level? 3-Min Check</span>
-          <ArrowRightIcon className="w-3.5 h-3.5" />
-        </Link>
-        <Link
-          href="/guide"
-          prefetch={false}
-          className="min-h-[44px] rounded-xl bg-surface-soft px-3 py-2 font-display font-bold text-xs text-ink flex items-center justify-between hover:bg-danfo/20"
-        >
-          <span>How SabiMaths Works</span>
-          <ArrowRightIcon className="w-3.5 h-3.5" />
-        </Link>
       </section>
     </>
   );
@@ -444,7 +447,7 @@ export function HomeView() {
       onClick={() => setMobileClassModalOpen(true)}
       className="min-h-[36px] rounded-full border border-line-strong bg-surface-soft px-3 py-1 font-display font-extrabold text-xs text-ink inline-flex items-center gap-1 cursor-pointer hover:bg-danfo/25"
     >
-      <span>{bandMeta.short}</span>
+      <span>{exactMeta ? exactMeta.short : bandMeta.short}</span>
       <span aria-hidden="true">▾</span>
     </button>
   );
@@ -479,19 +482,46 @@ export function HomeView() {
             })}
           </div>
 
-          {band === "sss" && (
-            <div
-              role="group"
-              aria-label="SSS Maths track"
-              className="flex items-center justify-between gap-1 border-t border-line pt-1.5 px-1"
-            >
-              <span className="text-xs font-bold text-ink/65 pl-1">WAEC Track:</span>
-              <div className="inline-flex gap-1">
+          {/* Exact Class Pills within Selected Band */}
+          <div
+            role="group"
+            aria-label="Exact class"
+            className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-1.5 px-1"
+          >
+            <div className="flex flex-wrap items-center gap-1">
+              <span className="text-xs font-bold text-ink/65 pl-1 pr-1">Class:</span>
+              {BAND_TO_EXACT_LEVELS[band].map((lvl: ExactClassLevel) => {
+                const active = progress.exactLevel === lvl;
+                return (
+                  <button
+                    key={lvl}
+                    type="button"
+                    aria-pressed={active}
+                    data-testid={`home-exact-${lvl}`}
+                    onClick={() => {
+                      setExactClassLevel(lvl);
+                      setSelectedStopId(null);
+                    }}
+                    className={`min-h-[34px] rounded-lg px-2.5 py-1 font-display font-extrabold text-xs cursor-pointer ${
+                      active
+                        ? "bg-leaf text-chalk"
+                        : "bg-surface-soft text-ink/75 hover:bg-danfo/25 hover:text-ink"
+                    }`}
+                  >
+                    {EXACT_CLASS_LABELS[lvl].short}
+                  </button>
+                );
+              })}
+            </div>
+
+            {band === "sss" && (
+              <div className="inline-flex items-center gap-1" role="group" aria-label="SSS Maths track">
+                <span className="text-xs font-bold text-ink/65 pr-0.5">Track:</span>
                 {(
                   [
                     { id: "all", label: "Core + Further" },
-                    { id: "core", label: "Core Only" },
-                    { id: "further", label: "Further Only" },
+                    { id: "core", label: "Core" },
+                    { id: "further", label: "Further" },
                   ] as const
                 ).map((t) => (
                   <button
@@ -499,7 +529,7 @@ export function HomeView() {
                     type="button"
                     aria-pressed={secondaryFocus === t.id}
                     onClick={() => setSecondaryFocus(t.id)}
-                    className={`min-h-[36px] rounded-lg px-2.5 py-1 font-display font-bold text-xs cursor-pointer ${
+                    className={`min-h-[34px] rounded-lg px-2.5 py-1 font-display font-bold text-xs cursor-pointer ${
                       secondaryFocus === t.id
                         ? "bg-danfo text-ink"
                         : "bg-surface-soft text-ink/70 hover:text-ink"
@@ -509,8 +539,8 @@ export function HomeView() {
                   </button>
                 ))}
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </section>
 
         {/* Duolingo-Style Sticky Active Unit Banner */}
@@ -530,7 +560,7 @@ export function HomeView() {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-display font-extrabold text-xs uppercase tracking-wide text-danfo">
-                  {bandMeta.short} · Up Next
+                  {exactMeta ? exactMeta.short : bandMeta.short} · Up Next
                 </span>
                 <button
                   type="button"
@@ -827,18 +857,6 @@ export function HomeView() {
             <div>
               <p className="font-display font-extrabold text-sm text-ink">Balance to Algebra</p>
               <p className="text-xs text-ink/65">Solve equations with bags and weights</p>
-            </div>
-            <ArrowRightIcon className="w-4 h-4 text-adire shrink-0" />
-          </Link>
-          <Link
-            href="/past-questions"
-            prefetch={false}
-            data-testid="home-bank-card"
-            className="min-h-[60px] rounded-2xl border-2 border-line bg-surface p-3.5 flex items-center justify-between gap-3 hover:border-adire-lip"
-          >
-            <div>
-              <p className="font-display font-extrabold text-sm text-ink">Exam Question Bank</p>
-              <p className="text-xs text-ink/65">WAEC, JAMB, BECE &amp; Common Entrance</p>
             </div>
             <ArrowRightIcon className="w-4 h-4 text-adire shrink-0" />
           </Link>

@@ -3,8 +3,9 @@
 // Chalkboard-style working: the layout a teacher writes on the board, such as
 // the No. | Log table for log-table sums or the repeated-division ladder for
 // changing number bases.
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { MathText } from "@/components/math/MathText";
+import { buildWhatsAppUrl } from "@/lib/progress-share";
 import { ladderRows, type BoardWorking } from "@/lib/past-questions/types";
 
 const SUBSCRIPT_DIGITS = ["₀", "₁", "₂", "₃", "₄", "₅", "₆", "₇", "₈", "₉"];
@@ -26,28 +27,72 @@ export function BoardWorkingView({ board }: { board: BoardWorking }) {
   );
 }
 
+/** Plain-text formatter for sharing dark-board steps cleanly on WhatsApp/SMS. */
+export function formatChalkboardShareText(params: {
+  promptText?: string;
+  steps: readonly string[];
+  answer?: string;
+}): string {
+  const lines: string[] = [];
+  if (params.promptText) {
+    lines.push(`Question: ${params.promptText}`);
+  }
+  lines.push("Worked steps:");
+  params.steps.forEach((step, idx) => {
+    lines.push(`${idx + 1}. ${step}`);
+  });
+  if (params.answer) {
+    lines.push(`Answer: ${params.answer}`);
+  }
+  lines.push("Practise free on SabiMaths: https://sabimaths.vercel.app");
+  return lines.join("\n");
+}
+
 /** Dark Nigerian classroom chalkboard panel for step-by-step solving + optional tables/ladders. */
 export function ChalkboardWorking({
   title = "On the board",
+  promptText,
   steps,
   answer,
   board,
   highlightLastStep = false,
+  enableShare = true,
   stepCounterLabel,
   footer,
   testId,
   className = "",
 }: {
   title?: string;
+  promptText?: string;
   steps: readonly string[];
   answer?: string;
   board?: BoardWorking;
   highlightLastStep?: boolean;
+  enableShare?: boolean;
   stepCounterLabel?: string;
   footer?: ReactNode;
   testId?: string;
   className?: string;
 }) {
+  const [copied, setCopied] = useState(false);
+
+  const shareText =
+    enableShare && steps.length > 0
+      ? formatChalkboardShareText({ promptText, steps, answer })
+      : "";
+  const waShareHref = shareText ? buildWhatsAppUrl(shareText) : "";
+
+  async function handleCopySteps() {
+    if (!shareText) return;
+    try {
+      await navigator.clipboard.writeText(shareText);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Ignore clipboard failures in restricted browser views.
+    }
+  }
+
   return (
     <div
       data-testid={testId}
@@ -94,6 +139,28 @@ export function ChalkboardWorking({
           className="rounded-xl border border-chalk/30 bg-ink-lip/40 p-2.5 flex flex-col gap-2 overflow-x-auto"
         >
           {board.kind === "table" ? <BoardTable board={board} /> : <BoardLadder n={board.n} base={board.base} />}
+        </div>
+      )}
+
+      {enableShare && steps.length > 0 && (
+        <div className="flex flex-wrap items-center justify-end gap-2 pt-1 border-t border-chalk/20">
+          <button
+            type="button"
+            data-testid="chalkboard-copy-btn"
+            onClick={handleCopySteps}
+            className="min-h-[36px] rounded-xl border border-chalk/30 bg-chalk/10 text-chalk px-3 py-1 font-display font-bold text-xs cursor-pointer hover:bg-danfo hover:text-ink"
+          >
+            {copied ? "Copied!" : "Copy steps"}
+          </button>
+          <a
+            href={waShareHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="chalkboard-wa-btn"
+            className="min-h-[36px] rounded-xl border border-danfo-lip bg-danfo text-ink px-3 py-1 font-display font-extrabold text-xs inline-flex items-center hover:bg-ankara"
+          >
+            Share on WhatsApp
+          </a>
         </div>
       )}
 

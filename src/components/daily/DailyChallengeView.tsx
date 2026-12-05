@@ -14,6 +14,7 @@ import { NairaTrayInput } from "@/components/manipulatives/NairaTrayInput";
 import { VisualDiagram } from "@/components/manipulatives/VisualDiagram";
 import { MathText } from "@/components/math/MathText";
 import { AppShell } from "@/components/nav/AppShell";
+import { ChalkboardWorking } from "@/components/past-questions/BoardWorkingView";
 import { ScratchpadDrawer } from "@/components/session/ScratchpadDrawer";
 import { trackLearningEvent } from "@/lib/analytics";
 import { WORLD_META_MAP, checkProblemAnswer } from "@/lib/curriculum";
@@ -566,18 +567,14 @@ export function DailyChallengeView() {
                     Answer: <MathText text={lastOutcome.answer} />
                   </span>
                 </div>
-                <ol className="rounded-2xl border-2 border-line bg-surface text-ink p-3.5 flex flex-col gap-1.5 text-xs sm:text-sm font-bold">
-                  {lastOutcome.working.map((line, i) => (
-                    <li key={i} className="flex items-start gap-2">
-                      <span className="w-5 h-5 rounded-full bg-danfo text-ink font-mono text-[11px] font-bold inline-flex items-center justify-center shrink-0">
-                        {i + 1}
-                      </span>
-                      <span>
-                        <MathText text={line} />
-                      </span>
-                    </li>
-                  ))}
-                </ol>
+                <ChalkboardWorking
+                  title="On the board · Worked steps"
+                  promptText={activeQuestion.problem.prompt[lang]}
+                  steps={lastOutcome.working}
+                  answer={lastOutcome.answer}
+                  board={activeQuestion.problem.board}
+                  highlightLastStep
+                />
                 <button
                   type="button"
                   data-testid="daily-next-btn"

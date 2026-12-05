@@ -248,7 +248,7 @@ export function ParentHubView() {
                     >
                       <span className="font-bold truncate">{t.topicLabel}</span>
                       <Link
-                        href={`/${t.worldId}?topic=${encodeURIComponent(t.topicId)}`}
+                        href={t.href}
                         onClick={() => setUserRole("learner")}
                         className="shrink-0 rounded-lg bg-danfo text-ink px-2.5 py-1 font-display font-extrabold text-[11px]"
                       >

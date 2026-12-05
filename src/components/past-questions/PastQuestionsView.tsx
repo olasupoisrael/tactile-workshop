@@ -1,8 +1,8 @@
 // src/components/past-questions/PastQuestionsView.tsx
 // Question bank with two ways in: "Exam style" (WAEC Core / Further, JAMB,
 // BECE, Common Entrance) and "By class" (Primary 1 – SSS 3, term by term).
-// Answer one question at a time, then see the worked steps and, for WAEC
-// items, the mistake examiners keep reporting. Light on data: all bundled text.
+// Visual class & chapter cards show live mastery & review status, chalkboard
+// worked steps (with Copy / WhatsApp share), and a 1-tap Study Pod challenge bridge.
 "use client";
 
 import { useMemo, useState, useSyncExternalStore } from "react";
@@ -16,14 +16,13 @@ import {
   CLASS_LEVEL_META,
   SYLLABI,
   describeClassItem,
-  describeFmpScope,
   getClassQuestions,
   getClassTopics,
   hasClassFurther,
   type ClassLevel,
   type Term,
 } from "@/lib/class-practice";
-import { recordAttemptOutcome, type ClassBand } from "@/lib/progress-storage";
+import { buildClassTopicId } from "@/lib/class-practice/resolve-topic";
 import {
   EXAM_BOARD_LABELS,
   describeSource,
@@ -34,12 +33,17 @@ import {
   type BankTrack,
   type ExamBoard,
 } from "@/lib/past-questions";
-import {
-  WAEC_EXAMINER_INSIGHTS,
-  WAEC_EXAMINER_STRENGTHS,
-  WAEC_REPORT_LINKS,
-} from "@/lib/past-questions/examiner-insights";
 import type { BankItem } from "@/lib/past-questions/types";
+import {
+  getMasteryBadge,
+  isTopicReviewDue,
+  masteryKey,
+  recordAttemptOutcome,
+  setExactClassLevel,
+  useProgress,
+  useTodayIsoDate,
+  type ClassBand,
+} from "@/lib/progress-storage";
 import { playFeedbackChime, useAudioEnabled } from "@/lib/speech-prefs";
 
 const LETTERS = ["A", "B", "C", "D"] as const;
@@ -49,18 +53,34 @@ const TERM_LABELS: Record<Term, string> = {
   3: "3rd term",
 };
 
+const LEVEL_GROUPS: ReadonlyArray<{ label: string; levels: readonly ClassLevel[] }> = [
+  { label: "Primary", levels: ["p1", "p2", "p3", "p4", "p5", "p6"] },
+  { label: "Junior Secondary", levels: ["jss1", "jss2", "jss3"] },
+  { label: "Senior Secondary", levels: ["ss1", "ss2", "ss3"] },
+];
+
 type Mode = "exam" | "class";
 type CardItem = BankItem & { source: string; examinerNote?: string; section?: string };
 
+function defaultLevelForBand(band: ClassBand): ClassLevel {
+  switch (band) {
+    case "p1_3":
+      return "p2";
+    case "p4_6":
+      return "p5";
+    case "jss":
+      return "jss2";
+    case "sss":
+      return "ss2";
+  }
+}
+
 const chip = (active: boolean) =>
-  `min-h-[42px] rounded-xl border-2 border-b-4 px-3 py-1.5 font-display font-extrabold text-xs cursor-pointer ${
+  `min-h-[40px] rounded-xl border-2 border-b-4 px-3 py-1.5 font-display font-extrabold text-xs cursor-pointer ${
     active
       ? "border-adire-lip bg-adire text-chalk"
       : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-danfo/20"
   }`;
-
-const selectClass =
-  "min-h-[44px] w-full rounded-xl border-2 border-line-strong bg-surface px-3 font-display font-bold text-sm text-ink";
 
 const noopSubscribe = (cb: () => void) => {
   if (typeof window === "undefined") return () => {};
@@ -70,6 +90,10 @@ const noopSubscribe = (cb: () => void) => {
 
 export function PastQuestionsView() {
   const boards = getBankBoards();
+  const progress = useProgress();
+  const todayIso = useTodayIsoDate();
+  const audioOn = useAudioEnabled();
+
   const search = useSyncExternalStore(
     noopSubscribe,
     () => (typeof window === "undefined" ? "" : window.location.search),
@@ -78,42 +102,53 @@ export function PastQuestionsView() {
   const urlInit = useMemo(() => {
     const sp = new URLSearchParams(search);
     const m = sp.get("mode");
+    const ex = sp.get("exam");
     const lvl = sp.get("level");
     const tr = sp.get("track");
     const tm = Number(sp.get("term"));
     const tp = sp.get("topic");
     return {
       mode: m === "class" || m === "exam" ? (m as Mode) : null,
+      exam: ex && boards.includes(ex as ExamBoard) ? (ex as ExamBoard) : null,
       level: lvl && (CLASS_LEVELS as readonly string[]).includes(lvl) ? (lvl as ClassLevel) : null,
       track: tr === "core" || tr === "further" ? (tr as BankTrack) : null,
       term: tm === 0 || tm === 1 || tm === 2 || tm === 3 ? (tm as Term | 0) : null,
       topic: tp ?? null,
     };
-  }, [search]);
+  }, [boards, search]);
 
   const [modeOverride, setMode] = useState<Mode | null>(null);
-  const [exam, setExam] = useState<ExamBoard>(boards.includes("waec") ? "waec" : boards[0]);
+  const [examOverride, setExam] = useState<ExamBoard | null>(null);
   const [trackOverride, setTrack] = useState<BankTrack | null>(null);
   const [levelOverride, setLevel] = useState<ClassLevel | null>(null);
   const [termOverride, setTerm] = useState<Term | 0 | null>(null);
   const [topicOverride, setTopic] = useState<string | null>(null);
+  const [browsingOverride, setBrowsingOverride] = useState<boolean | null>(null);
   const [seed, setSeed] = useState(1);
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [score, setScore] = useState({ right: 0, done: 0 });
-  const audioOn = useAudioEnabled();
 
   const mode: Mode = modeOverride ?? urlInit.mode ?? "exam";
-  const level: ClassLevel = levelOverride ?? urlInit.level ?? "jss1";
-  const track: BankTrack = trackOverride ?? urlInit.track ?? "core";
+  const exam: ExamBoard =
+    examOverride ?? urlInit.exam ?? (boards.includes("waec") ? "waec" : boards[0]);
+  const level: ClassLevel =
+    levelOverride ?? urlInit.level ?? progress.exactLevel ?? defaultLevelForBand(progress.classBand);
+  const defaultTrack: BankTrack =
+    progress.classBand === "sss" && progress.secondaryFocus === "further" ? "further" : "core";
+  const track: BankTrack = trackOverride ?? urlInit.track ?? defaultTrack;
   const term: Term | 0 = termOverride ?? urlInit.term ?? 0;
   const topic: string = topicOverride ?? urlInit.topic ?? "";
+  const browsingChapters = mode === "class" && (browsingOverride ?? !urlInit.topic);
 
   const showTrack = mode === "exam" ? hasFurtherTrack(exam) : hasClassFurther(level);
   const activeTrack: BankTrack | undefined = showTrack ? track : undefined;
 
   const topics = useMemo(
-    () => (mode === "exam" ? getBankTopics(exam, activeTrack) : getClassTopics(level, term || undefined, activeTrack)),
+    () =>
+      mode === "exam"
+        ? getBankTopics(exam, activeTrack)
+        : getClassTopics(level, term || undefined, activeTrack),
     [mode, exam, activeTrack, level, term],
   );
 
@@ -147,11 +182,52 @@ export function PastQuestionsView() {
   const answered = picked !== null;
   const correct = answered && picked === q?.answerIndex;
 
-  function restart() {
+  const resolvedClassTrack: BankTrack = activeTrack ?? "core";
+  const classSyllabus = useMemo(
+    () => SYLLABI.find((s) => s.level === level && s.track === resolvedClassTrack),
+    [level, resolvedClassTrack],
+  );
+
+  const chapterCards = useMemo(() => {
+    if (mode !== "class") return [];
+    const band = CLASS_LEVEL_META[level].band;
+    const countMap = new Map<string, number>();
+    for (const item of scopeItems) {
+      countMap.set(item.topic, (countMap.get(item.topic) ?? 0) + 1);
+    }
+    return topics.map((title, order) => {
+      const ch = classSyllabus?.chapters.find((c) => c.title === title);
+      const clsTopicId = ch ? buildClassTopicId(level, resolvedClassTrack, ch.n) : "";
+      const entry = clsTopicId ? progress.topicMastery[masteryKey(band, clsTopicId)] : undefined;
+      const due = entry ? isTopicReviewDue(entry, todayIso) : false;
+      const badge = getMasteryBadge(entry);
+      return {
+        title,
+        chapterNum: ch?.n ?? order + 1,
+        count: countMap.get(title) ?? 0,
+        clsTopicId,
+        masteryPct: entry?.masteryPct ?? 0,
+        attempts: entry?.attempts ?? 0,
+        due,
+        badge,
+      };
+    });
+  }, [classSyllabus, level, mode, progress.topicMastery, resolvedClassTrack, scopeItems, todayIso, topics]);
+
+  function resetRound(nextBrowsing?: boolean) {
     setTopic("");
     setIdx(0);
     setPicked(null);
     setScore({ right: 0, done: 0 });
+    if (nextBrowsing !== undefined) setBrowsingOverride(nextBrowsing);
+  }
+
+  function startTopicRound(selectedTopic: string) {
+    setTopic(selectedTopic);
+    setIdx(0);
+    setPicked(null);
+    setScore({ right: 0, done: 0 });
+    setBrowsingOverride(false);
   }
 
   function choose(i: number) {
@@ -162,12 +238,10 @@ export function PastQuestionsView() {
     if (audioOn) playFeedbackChime(ok ? "correct" : "wrong");
 
     if (mode === "class") {
-      const resolvedTrack = activeTrack ?? "core";
-      const syllabus = SYLLABI.find((s) => s.level === level && s.track === resolvedTrack);
-      const ch = syllabus?.chapters.find((c) => c.title === q.topic);
+      const ch = classSyllabus?.chapters.find((c) => c.title === q.topic);
       const topicKey = ch
-        ? `cls-${level}-${resolvedTrack === "further" ? "fm" : "core"}-c${ch.n}`
-        : `cls-${level}-${resolvedTrack === "further" ? "fm" : "core"}-mix`;
+        ? buildClassTopicId(level, resolvedClassTrack, ch.n)
+        : `cls-${level}-${resolvedClassTrack === "further" ? "fm" : "core"}-mix`;
       recordAttemptOutcome({
         worldId: q.worldId,
         band: CLASS_LEVEL_META[level].band,
@@ -178,18 +252,46 @@ export function PastQuestionsView() {
     } else {
       const band: ClassBand =
         exam === "common-entrance" ? "p4_6" : exam === "bece" ? "jss" : "sss";
-      const fallbackTopic = WORLD_META_MAP[q.worldId].bandTopics[band][0]?.id ?? `exam-${exam}`;
       recordAttemptOutcome({
         worldId: q.worldId,
         band,
-        topicId: fallbackTopic,
+        topicId: `exam-${exam}-${activeTrack ?? "core"}`,
         solvedFirstTry: ok,
         solvedEventually: ok,
       });
     }
   }
 
-  const insights = WAEC_EXAMINER_INSIGHTS.filter((i) => i.track === track);
+  const challengePodHref = useMemo(() => {
+    if (!q) return "/pods";
+    if (mode === "class") {
+      const band = CLASS_LEVEL_META[level].band;
+      const targetTopic = topic || q.topic;
+      const ch = classSyllabus?.chapters.find((c) => c.title === targetTopic);
+      const clsTopicId = ch ? buildClassTopicId(level, resolvedClassTrack, ch.n) : "";
+      const levelShort = CLASS_LEVEL_META[level].short;
+      const fmTag = resolvedClassTrack === "further" ? " FM" : "";
+      const title = `${levelShort}${fmTag}: ${targetTopic}`.slice(0, 60);
+      const sp = new URLSearchParams({
+        new: "1",
+        w: q.worldId,
+        b: band,
+        title,
+      });
+      if (clsTopicId) sp.set("t", clsTopicId);
+      return `/pods?${sp.toString()}`;
+    }
+    const band: ClassBand =
+      exam === "common-entrance" ? "p4_6" : exam === "bece" ? "jss" : "sss";
+    const title = `${EXAM_BOARD_LABELS[exam]}${topic ? `: ${topic}` : ""}`.slice(0, 60);
+    const sp = new URLSearchParams({
+      new: "1",
+      w: q.worldId,
+      b: band,
+      title,
+    });
+    return `/pods?${sp.toString()}`;
+  }, [classSyllabus, exam, level, mode, q, resolvedClassTrack, topic]);
 
   const trackChips = showTrack && (
     <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Paper">
@@ -206,9 +308,9 @@ export function PastQuestionsView() {
           data-testid={`pq-track-${t.id}`}
           onClick={() => {
             setTrack(t.id);
-            restart();
+            resetRound(mode === "class");
           }}
-          className={`min-h-[36px] rounded-lg border px-3 py-1 font-display font-extrabold text-xs cursor-pointer ${
+          className={`min-h-[38px] rounded-xl border-2 px-3 py-1 font-display font-extrabold text-xs cursor-pointer ${
             track === t.id
               ? "border-danfo-lip bg-danfo text-ink"
               : "border-line bg-surface-soft text-ink/75 hover:text-ink"
@@ -226,8 +328,7 @@ export function PastQuestionsView() {
         <header className="flex flex-col gap-1">
           <h1 className="font-display font-black text-2xl text-ink">Question Bank</h1>
           <p className="text-sm text-ink/70">
-            Practise in the style of each exam, or class by class from Primary 1 to SSS 3. Every question has worked
-            steps. For a timed paper, use{" "}
+            Practise by exam style or class by class from Primary 1 to SSS 3, with chalkboard steps on every question. For a timed paper, use{" "}
             <Link href="/exam-hall" className="font-bold text-adire underline">
               Mock Exams
             </Link>
@@ -253,7 +354,7 @@ export function PastQuestionsView() {
               data-testid={`pq-mode-${m.id}`}
               onClick={() => {
                 setMode(m.id);
-                restart();
+                resetRound(m.id === "class");
               }}
               className={`min-h-[44px] rounded-xl font-display font-extrabold text-sm cursor-pointer ${
                 mode === m.id ? "bg-adire text-chalk" : "text-ink/75 hover:bg-danfo/20"
@@ -265,7 +366,7 @@ export function PastQuestionsView() {
         </div>
 
         {mode === "exam" ? (
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2.5">
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Exam">
               {boards.map((b) => (
                 <button
@@ -275,7 +376,7 @@ export function PastQuestionsView() {
                   data-testid={`pq-exam-${b}`}
                   onClick={() => {
                     setExam(b);
-                    restart();
+                    resetRound();
                   }}
                   className={chip(exam === b)}
                 >
@@ -284,30 +385,75 @@ export function PastQuestionsView() {
               ))}
             </div>
             {trackChips}
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Exam topics">
+              <button
+                type="button"
+                aria-pressed={topic === ""}
+                onClick={() => startTopicRound("")}
+                className={`min-h-[36px] rounded-xl border px-3 py-1 font-display font-bold text-xs cursor-pointer ${
+                  topic === ""
+                    ? "border-adire-lip bg-adire text-chalk"
+                    : "border-line bg-surface text-ink/80 hover:bg-danfo/15"
+                }`}
+              >
+                All topics ({scopeItems.length})
+              </button>
+              {topics.map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  aria-pressed={topic === t}
+                  onClick={() => startTopicRound(t)}
+                  className={`min-h-[36px] rounded-xl border px-3 py-1 font-display font-bold text-xs cursor-pointer ${
+                    topic === t
+                      ? "border-adire-lip bg-adire text-chalk"
+                      : "border-line bg-surface text-ink/80 hover:bg-danfo/15"
+                  }`}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
           </div>
         ) : (
-          <div className="flex flex-col gap-2">
-            <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] gap-2 sm:items-end">
-              <label className="flex flex-col gap-1 text-xs font-display font-extrabold text-ink/75">
-                Class
-                <select
-                  id="pq-class"
-                  name="pq-class"
-                  value={level}
-                  data-testid="pq-class"
-                  onChange={(e) => {
-                    setLevel(e.target.value as ClassLevel);
-                    restart();
-                  }}
-                  className={selectClass}
-                >
-                  {CLASS_LEVELS.map((l) => (
-                    <option key={l} value={l}>
-                      {CLASS_LEVEL_META[l].label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+          <div className="flex flex-col gap-3 rounded-2xl border-2 border-line bg-surface p-3.5 sm:p-4">
+            {/* Visual Class Pills */}
+            <div className="flex flex-col gap-2">
+              {LEVEL_GROUPS.map((grp) => (
+                <div key={grp.label} className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] font-display font-extrabold uppercase tracking-wide text-ink/55 w-28 shrink-0">
+                    {grp.label}
+                  </span>
+                  <div className="flex flex-wrap gap-1.5" role="group" aria-label={grp.label}>
+                    {grp.levels.map((l) => {
+                      const active = level === l;
+                      return (
+                        <button
+                          key={l}
+                          type="button"
+                          aria-pressed={active}
+                          data-testid={`pq-level-${l}`}
+                          onClick={() => {
+                            setLevel(l);
+                            setExactClassLevel(l);
+                            resetRound(true);
+                          }}
+                          className={`min-h-[38px] rounded-xl border-2 px-3 py-1 font-display font-extrabold text-xs cursor-pointer ${
+                            active
+                              ? "border-adire-lip bg-adire text-chalk"
+                              : "border-line bg-surface-soft text-ink/80 hover:bg-danfo/20 hover:text-ink"
+                          }`}
+                        >
+                          {CLASS_LEVEL_META[l].short}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-line">
               <div className="flex flex-wrap gap-1.5" role="group" aria-label="Term">
                 {([0, 1, 2, 3] as const).map((t) => (
                   <button
@@ -317,7 +463,7 @@ export function PastQuestionsView() {
                     data-testid={`pq-term-${t}`}
                     onClick={() => {
                       setTerm(t);
-                      restart();
+                      resetRound(true);
                     }}
                     className={chip(term === t)}
                   >
@@ -325,218 +471,250 @@ export function PastQuestionsView() {
                   </button>
                 ))}
               </div>
+              {trackChips}
             </div>
-            {trackChips}
-            {activeTrack === "further" && describeFmpScope(level, term || undefined) && (
-              <p data-testid="pq-fmp-scope" className="text-xs text-ink/70">
-                {describeFmpScope(level, term || undefined)}
-              </p>
-            )}
           </div>
         )}
 
-        <label className="flex flex-col gap-1 text-xs font-display font-extrabold text-ink/75">
-          Topic
-          <select
-            id="pq-topic"
-            name="pq-topic"
-            value={topic}
-            data-testid="pq-topic"
-            onChange={(e) => {
-              setTopic(e.target.value);
-              setIdx(0);
-              setPicked(null);
-              setScore({ right: 0, done: 0 });
-            }}
-            className={selectClass}
-          >
-            <option value="">All topics ({scopeItems.length} questions)</option>
-            {topics.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        {q && (
-          <section
-            data-testid="pq-card"
-            className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 flex flex-col gap-3"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] font-bold text-ink/60">
-              <span>
-                {q.topic}
-                {q.section ? ` · ${q.section}` : ""} · {q.source}
-              </span>
-              <span>
-                Question {(idx % questions.length) + 1} of {questions.length} · Score {score.right}/{score.done}
-              </span>
+        {/* Visual Chapter Picker Grid in By class mode */}
+        {browsingChapters ? (
+          <section data-testid="pq-chapter-grid" className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="font-display font-black text-lg text-ink">
+                  {CLASS_LEVEL_META[level].label}
+                  {activeTrack === "further" ? " Further Maths" : ""} · {chapterCards.length} chapters
+                </h2>
+                <p className="text-xs text-ink/65">
+                  Tap any chapter to solve step by step, or mix everything below.
+                </p>
+              </div>
+              <button
+                type="button"
+                data-testid="pq-mix-all-btn"
+                onClick={() => startTopicRound("")}
+                className="min-h-[42px] rounded-xl border-2 border-b-4 border-danfo-lip bg-danfo text-ink px-4 py-1.5 font-display font-extrabold text-xs cursor-pointer hover:bg-ankara"
+              >
+                Mix all topics ({scopeItems.length} Qs)
+              </button>
             </div>
-            <h2 className="font-display font-extrabold text-base sm:text-lg text-ink">
-              <MathText text={q.prompt} />
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" role="group" aria-label="Answer options">
-              {q.options.map((opt, i) => {
-                const isAnswer = i === q.answerIndex;
-                const state = !answered
-                  ? "border-line border-b-line-strong bg-surface-soft hover:bg-danfo/20"
-                  : isAnswer
-                    ? "border-leaf-lip bg-leaf text-chalk"
-                    : i === picked
-                      ? "border-laterite-lip bg-laterite text-chalk"
-                      : "border-line bg-surface-soft opacity-70";
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {chapterCards.map((card) => {
+                const statusLabel = card.due
+                  ? "Due review"
+                  : card.badge === "master"
+                    ? "Mastered"
+                    : card.badge === "sabi"
+                      ? "Solid"
+                      : card.badge === "started"
+                        ? "In progress"
+                        : "New";
+                const statusClass = card.due
+                  ? "bg-laterite text-chalk"
+                  : card.badge === "master"
+                    ? "bg-leaf text-chalk"
+                    : card.badge === "sabi"
+                      ? "bg-danfo text-ink"
+                      : card.badge === "started"
+                        ? "bg-adire/15 text-adire"
+                        : "bg-surface-soft text-ink/65";
+
                 return (
                   <button
-                    key={i}
+                    key={card.title}
                     type="button"
-                    disabled={answered}
-                    data-testid={`pq-opt-${i}`}
-                    onClick={() => choose(i)}
-                    className={`min-h-[52px] rounded-2xl border-2 border-b-4 px-3 py-2 text-left font-bold text-sm flex items-center gap-3 cursor-pointer disabled:cursor-default ${state}`}
+                    data-testid={`pq-chapter-${card.chapterNum}`}
+                    onClick={() => startTopicRound(card.title)}
+                    className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-3.5 text-left flex flex-col justify-between gap-2 cursor-pointer hover:border-adire-lip hover:bg-danfo/10"
                   >
-                    <span className="w-7 h-7 rounded-lg border-2 border-current flex items-center justify-center font-mono text-xs shrink-0">
-                      {LETTERS[i]}
-                    </span>
-                    <MathText text={opt} />
+                    <div className="flex items-center justify-between gap-2 w-full">
+                      <span className="font-mono text-[11px] font-bold text-ink/55">
+                        Ch {card.chapterNum} · {card.count} Qs
+                      </span>
+                      <span className={`rounded-full px-2 py-0.5 font-display font-extrabold text-[10px] ${statusClass}`}>
+                        {statusLabel}
+                      </span>
+                    </div>
+                    <p className="font-display font-extrabold text-sm text-ink leading-snug">
+                      {card.title}
+                    </p>
+                    {card.attempts > 0 && (
+                      <div className="h-1.5 w-full rounded-full bg-surface-soft overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-leaf"
+                          style={{ width: `${Math.max(8, card.masteryPct)}%` }}
+                        />
+                      </div>
+                    )}
                   </button>
                 );
               })}
             </div>
-
-            {answered && (
-              <div className="flex flex-col gap-2.5">
-                <div
-                  className={`rounded-xl border-2 px-3 py-2 flex flex-wrap items-center justify-between gap-2 ${
-                    correct ? "border-leaf-lip bg-leaf/10" : "border-laterite-lip bg-laterite/10"
-                  }`}
-                >
-                  <span className="font-display font-extrabold text-sm text-ink">
-                    {correct ? "Correct! See it on the board below." : `Not quite — the answer is ${LETTERS[q.answerIndex]}.`}
-                  </span>
-                  {!correct && (
-                    <Link
-                      href={WORLD_META_MAP[q.worldId].route}
-                      className="text-xs font-display font-extrabold text-adire underline"
+          </section>
+        ) : (
+          q && (
+            <>
+              {/* Active Chapter Bar + 1-Tap Challenge Friends Bridge */}
+              <div className="rounded-2xl border-2 border-line bg-surface-soft px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
+                  {mode === "class" && (
+                    <button
+                      type="button"
+                      data-testid="pq-change-chapter-btn"
+                      onClick={() => setBrowsingOverride(true)}
+                      className="min-h-[36px] rounded-xl border border-line-strong bg-surface px-3 py-1 font-display font-extrabold text-xs text-ink cursor-pointer hover:bg-danfo/20"
                     >
-                      Practise this in {WORLD_META_MAP[q.worldId].title.en}
-                    </Link>
+                      &larr; Change chapter
+                    </button>
                   )}
+                  <span className="font-display font-extrabold text-xs sm:text-sm text-ink truncate">
+                    {topic || (mode === "class" ? "All topics mix" : `${EXAM_BOARD_LABELS[exam]} mix`)}
+                  </span>
                 </div>
 
-                <ChalkboardWorking
-                  testId="pq-steps"
-                  title="On the board · Worked steps"
-                  steps={q.steps}
-                  answer={q.options[q.answerIndex]}
-                  board={q.board}
-                  highlightLastStep
-                />
-              </div>
-            )}
-
-            {answered && q.tip && (
-              <div
-                data-testid="pq-tip"
-                className="rounded-xl border-2 border-adire-lip bg-adire/10 p-3 flex flex-col gap-1"
-              >
-                <p className="font-display font-extrabold text-xs text-ink">Quick trick</p>
-                <p className="text-sm text-ink/85">
-                  <MathText text={q.tip} />
-                </p>
-              </div>
-            )}
-
-            {answered && q.examinerNote && (
-              <div
-                data-testid="pq-examiner-note"
-                className="rounded-xl border-2 border-danfo-lip bg-danfo/15 p-3 flex flex-col gap-1"
-              >
-                <p className="font-display font-extrabold text-xs text-ink">Examiner&apos;s warning</p>
-                <p className="text-sm text-ink/85">
-                  <MathText text={q.examinerNote} />
-                </p>
-              </div>
-            )}
-
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              {hasFreshNumbers && (
-                <button
-                  type="button"
-                  data-testid="pq-fresh"
-                  onClick={() => {
-                    setSeed((v) => v + 1);
-                    setIdx(0);
-                    setPicked(null);
-                  }}
-                  className="min-h-[48px] rounded-2xl border-2 border-b-4 border-line border-b-line-strong bg-surface-soft text-ink px-4 py-2 font-display font-extrabold text-sm cursor-pointer hover:bg-danfo/20"
+                <Link
+                  href={challengePodHref}
+                  prefetch={false}
+                  data-testid="pq-challenge-friends-link"
+                  className="min-h-[36px] rounded-xl border-2 border-leaf-lip bg-leaf/15 text-ink px-3 py-1 font-display font-extrabold text-xs inline-flex items-center hover:bg-leaf hover:text-chalk"
                 >
-                  New numbers
-                </button>
-              )}
-              <button
-                type="button"
-                data-testid="pq-next"
-                disabled={!answered}
-                onClick={() => {
-                  setIdx((i) => i + 1);
-                  setPicked(null);
-                }}
-                className="min-h-[48px] rounded-2xl border-2 border-b-4 border-leaf-lip bg-leaf text-chalk px-5 py-2 font-display font-extrabold text-sm cursor-pointer disabled:border-line disabled:bg-surface-soft disabled:text-ink/45 disabled:cursor-not-allowed"
-              >
-                Next question
-              </button>
-            </div>
-          </section>
-        )}
+                  Challenge friends &rarr;
+                </Link>
+              </div>
 
-        {mode === "exam" && exam === "waec" && (
-          <details data-testid="pq-insights" className="rounded-2xl border-2 border-line bg-surface-soft p-4 group">
-            <summary className="cursor-pointer font-display font-extrabold text-sm text-ink">
-              Where WAEC candidates lose marks ({track === "further" ? "Further Maths" : "Core Maths"})
-            </summary>
-            <div className="mt-3 flex flex-col gap-3">
-              <ul className="flex flex-col gap-2">
-                {insights.map((i) => (
-                  <li key={i.topic} className="rounded-xl border border-line bg-surface p-3 text-sm">
-                    <p className="font-display font-extrabold text-ink">{i.topic}</p>
-                    <p className="text-ink/80">{i.weakness}</p>
-                    <p className="text-ink/80">
-                      <span className="font-bold text-leaf-lip">Fix: </span>
-                      <MathText text={i.tip} />
+              <section
+                data-testid="pq-card"
+                className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 flex flex-col gap-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] font-bold text-ink/60">
+                  <span>
+                    {q.topic}
+                    {q.section ? ` · ${q.section}` : ""} · {q.source}
+                  </span>
+                  <span>
+                    Question {(idx % questions.length) + 1} of {questions.length} · Score {score.right}/{score.done}
+                  </span>
+                </div>
+                <h2 className="font-display font-extrabold text-base sm:text-lg text-ink">
+                  <MathText text={q.prompt} />
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" role="group" aria-label="Answer options">
+                  {q.options.map((opt, i) => {
+                    const isAnswer = i === q.answerIndex;
+                    const state = !answered
+                      ? "border-line border-b-line-strong bg-surface-soft hover:bg-danfo/20"
+                      : isAnswer
+                        ? "border-leaf-lip bg-leaf text-chalk"
+                        : i === picked
+                          ? "border-laterite-lip bg-laterite text-chalk"
+                          : "border-line bg-surface-soft opacity-70";
+                    return (
+                      <button
+                        key={i}
+                        type="button"
+                        disabled={answered}
+                        data-testid={`pq-opt-${i}`}
+                        onClick={() => choose(i)}
+                        className={`min-h-[52px] rounded-2xl border-2 border-b-4 px-3 py-2 text-left font-bold text-sm flex items-center gap-3 cursor-pointer disabled:cursor-default ${state}`}
+                      >
+                        <span className="w-7 h-7 rounded-lg border-2 border-current flex items-center justify-center font-mono text-xs shrink-0">
+                          {LETTERS[i]}
+                        </span>
+                        <MathText text={opt} />
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {answered && (
+                  <div className="flex flex-col gap-2.5">
+                    <div
+                      className={`rounded-xl border-2 px-3 py-2 flex flex-wrap items-center justify-between gap-2 ${
+                        correct ? "border-leaf-lip bg-leaf/10" : "border-laterite-lip bg-laterite/10"
+                      }`}
+                    >
+                      <span className="font-display font-extrabold text-sm text-ink">
+                        {correct ? "Correct! See it on the board below." : `Not quite — the answer is ${LETTERS[q.answerIndex]}.`}
+                      </span>
+                      {!correct && (
+                        <Link
+                          href={WORLD_META_MAP[q.worldId].route}
+                          className="text-xs font-display font-extrabold text-adire underline"
+                        >
+                          Practise this in {WORLD_META_MAP[q.worldId].title.en}
+                        </Link>
+                      )}
+                    </div>
+
+                    <ChalkboardWorking
+                      testId="pq-steps"
+                      title="On the board · Worked steps"
+                      promptText={q.prompt}
+                      steps={q.steps}
+                      answer={q.options[q.answerIndex]}
+                      board={q.board}
+                      highlightLastStep
+                    />
+                  </div>
+                )}
+
+                {answered && q.tip && (
+                  <div
+                    data-testid="pq-tip"
+                    className="rounded-xl border-2 border-adire-lip bg-adire/10 p-3 flex flex-col gap-1"
+                  >
+                    <p className="font-display font-extrabold text-xs text-ink">Quick trick</p>
+                    <p className="text-sm text-ink/85">
+                      <MathText text={q.tip} />
                     </p>
-                  </li>
-                ))}
-              </ul>
-              <div className="text-sm text-ink/80">
-                <p className="font-display font-extrabold text-ink">Where candidates usually do well</p>
-                <ul className="list-disc pl-5">
-                  {WAEC_EXAMINER_STRENGTHS.map((s) => (
-                    <li key={s}>{s}</li>
-                  ))}
-                </ul>
-              </div>
-              <p className="text-[11px] text-ink/65">
-                Summarised from WAEC Chief Examiners&apos; reports, 2007 to 2023. Read the full reports on{" "}
-                <a
-                  href={WAEC_REPORT_LINKS[track]}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-bold text-adire underline"
-                >
-                  WAEC e-Learning
-                </a>{" "}
-                (© The West African Examinations Council).
-              </p>
-            </div>
-          </details>
-        )}
+                  </div>
+                )}
 
-        <p className="text-[11px] text-ink/60">
-          {mode === "exam"
-            ? "All questions are SabiMaths originals written in each exam's style. WAEC items target the mistakes examiners report; they are not WAEC past questions."
-            : "Original SabiMaths questions. Primary 1 and JSS 1 – SSS 3 follow the chapter order of Learn Africa's New Method and New Concept Mathematics teacher's guides (each book split into three terms); Primary 2–6 follow the NERDC scheme of work; Further Maths follows the chapter order of New Further Mathematics Project 1–3 (each book split into three terms). Quick tricks are SabiMaths summaries of common exam methods."}
-        </p>
+                {answered && q.examinerNote && (
+                  <div
+                    data-testid="pq-examiner-note"
+                    className="rounded-xl border-2 border-danfo-lip bg-danfo/15 p-3 flex flex-col gap-1"
+                  >
+                    <p className="font-display font-extrabold text-xs text-ink">Examiner&apos;s warning</p>
+                    <p className="text-sm text-ink/85">
+                      <MathText text={q.examinerNote} />
+                    </p>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  {hasFreshNumbers && (
+                    <button
+                      type="button"
+                      data-testid="pq-fresh"
+                      onClick={() => {
+                        setSeed((v) => v + 1);
+                        setIdx(0);
+                        setPicked(null);
+                      }}
+                      className="min-h-[48px] rounded-2xl border-2 border-b-4 border-line border-b-line-strong bg-surface-soft text-ink px-4 py-2 font-display font-extrabold text-sm cursor-pointer hover:bg-danfo/20"
+                    >
+                      New numbers
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    data-testid="pq-next"
+                    disabled={!answered}
+                    onClick={() => {
+                      setIdx((i) => i + 1);
+                      setPicked(null);
+                    }}
+                    className="min-h-[48px] rounded-2xl border-2 border-b-4 border-leaf-lip bg-leaf text-chalk px-5 py-2 font-display font-extrabold text-sm cursor-pointer disabled:border-line disabled:bg-surface-soft disabled:text-ink/45 disabled:cursor-not-allowed"
+                  >
+                    Next question
+                  </button>
+                </div>
+              </section>
+            </>
+          )
+        )}
       </div>
     </AppShell>
   );

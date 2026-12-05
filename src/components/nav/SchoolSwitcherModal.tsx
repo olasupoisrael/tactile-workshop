@@ -11,11 +11,16 @@ import { SPRINGS } from "@/config/motion";
 import { useLanguage, type Language } from "@/lib/language-prefs";
 import { useMotionEnabled } from "@/lib/motion-prefs";
 import {
+  BAND_TO_EXACT_LEVELS,
   CLASS_BAND_META,
+  EXACT_CLASS_LABELS,
   getSchoolPortalForBand,
   isPrimaryBand,
   isSecondaryBand,
+  setExactClassLevel,
+  useProgress,
   type ClassBand,
+  type ExactClassLevel,
   type SchoolPortal,
   type SecondaryFocus,
 } from "@/lib/progress-storage";
@@ -146,11 +151,18 @@ function SchoolSwitcherContent({
   const still = !motionEnabled;
   const activePortal = getSchoolPortalForBand(currentBand);
 
+  const progress = useProgress();
   const [primaryBand, setPrimaryBand] = useState<ClassBand>(() =>
     isPrimaryBand(currentBand) ? currentBand : "p4_6",
   );
   const [secondaryBand, setSecondaryBand] = useState<ClassBand>(() =>
     isSecondaryBand(currentBand) ? currentBand : "sss",
+  );
+  const [primaryExact, setPrimaryExact] = useState<ExactClassLevel | null>(() =>
+    progress.exactLevel && isPrimaryBand(progress.classBand) ? progress.exactLevel : null,
+  );
+  const [secondaryExact, setSecondaryExact] = useState<ExactClassLevel | null>(() =>
+    progress.exactLevel && isSecondaryBand(progress.classBand) ? progress.exactLevel : null,
   );
   const [focus, setFocus] = useState<SecondaryFocus>(currentFocus);
   const dialogRef = useRef<HTMLDivElement | null>(null);
@@ -290,7 +302,10 @@ function SchoolSwitcherContent({
                         type="button"
                         aria-pressed={selected}
                         data-testid={`switcher-band-${bandId}`}
-                        onClick={() => setPrimaryBand(bandId)}
+                        onClick={() => {
+                          setPrimaryBand(bandId);
+                          setPrimaryExact(null);
+                        }}
                         whileTap={motionEnabled ? { y: 2 } : undefined}
                         transition={SPRINGS.snap}
                         className={`rounded-xl border-2 border-b-4 px-3 py-2 text-left cursor-pointer ${selected
@@ -306,6 +321,23 @@ function SchoolSwitcherContent({
                     );
                   })}
                 </div>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {BAND_TO_EXACT_LEVELS[primaryBand].map((lvl) => (
+                    <button
+                      key={lvl}
+                      type="button"
+                      aria-pressed={primaryExact === lvl}
+                      onClick={() => setPrimaryExact(lvl)}
+                      className={`min-h-[34px] rounded-lg px-2.5 py-1 font-display font-extrabold text-xs cursor-pointer ${
+                        primaryExact === lvl
+                          ? "bg-leaf text-chalk"
+                          : "bg-surface text-ink/80 border border-line hover:bg-danfo/25"
+                      }`}
+                    >
+                      {EXACT_CLASS_LABELS[lvl].short}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 
@@ -314,6 +346,7 @@ function SchoolSwitcherContent({
               data-testid="switcher-confirm-primary"
               onClick={() => {
                 onSelect("primary", primaryBand);
+                if (primaryExact) setExactClassLevel(primaryExact);
                 onClose();
               }}
               whileTap={motionEnabled ? { y: 2 } : undefined}
@@ -376,7 +409,10 @@ function SchoolSwitcherContent({
                         type="button"
                         aria-pressed={selected}
                         data-testid={`switcher-band-${bandId}`}
-                        onClick={() => setSecondaryBand(bandId)}
+                        onClick={() => {
+                          setSecondaryBand(bandId);
+                          setSecondaryExact(null);
+                        }}
                         whileTap={motionEnabled ? { y: 2 } : undefined}
                         transition={SPRINGS.snap}
                         className={`rounded-xl border-2 border-b-4 px-3 py-2 text-left cursor-pointer ${selected
@@ -391,6 +427,23 @@ function SchoolSwitcherContent({
                       </motion.button>
                     );
                   })}
+                </div>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {BAND_TO_EXACT_LEVELS[secondaryBand].map((lvl) => (
+                    <button
+                      key={lvl}
+                      type="button"
+                      aria-pressed={secondaryExact === lvl}
+                      onClick={() => setSecondaryExact(lvl)}
+                      className={`min-h-[34px] rounded-lg px-2.5 py-1 font-display font-extrabold text-xs cursor-pointer ${
+                        secondaryExact === lvl
+                          ? "bg-leaf text-chalk"
+                          : "border border-chalk/30 bg-ink/30 text-chalk hover:bg-ink/55"
+                      }`}
+                    >
+                      {EXACT_CLASS_LABELS[lvl].short}
+                    </button>
+                  ))}
                 </div>
               </div>
 
@@ -438,6 +491,7 @@ function SchoolSwitcherContent({
                   secondaryBand,
                   secondaryBand === "sss" ? focus : undefined,
                 );
+                if (secondaryExact) setExactClassLevel(secondaryExact);
                 onClose();
               }}
               whileTap={motionEnabled ? { y: 2 } : undefined}

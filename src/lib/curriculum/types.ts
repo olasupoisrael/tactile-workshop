@@ -4,6 +4,7 @@
 
 import type { NamedPersonId } from "@/components/avatar/people";
 import type { Language } from "@/lib/language-prefs";
+import type { BoardWorking } from "@/lib/past-questions/types";
 import type { ClassBand, WorldId } from "@/lib/progress-storage";
 
 export type BilingualText = Record<Language, string>;
@@ -168,6 +169,7 @@ export type GeneratedProblem = {
   rightReaction: BilingualText;
   wrongReaction: BilingualText;
   diagram?: VisualDiagramSpec;
+  board?: BoardWorking;
   interaction: InteractionPayload;
   displayAnswer: string;
 };

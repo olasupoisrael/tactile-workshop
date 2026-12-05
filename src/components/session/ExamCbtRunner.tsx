@@ -13,13 +13,14 @@ import { KeypadInput } from "@/components/manipulatives/KeypadInput";
 import { NairaTrayInput } from "@/components/manipulatives/NairaTrayInput";
 import { VisualDiagram } from "@/components/manipulatives/VisualDiagram";
 import { MathFormula, MathText } from "@/components/math/MathText";
+import { ChalkboardWorking } from "@/components/past-questions/BoardWorkingView";
 import { ScratchpadDrawer } from "@/components/session/ScratchpadDrawer";
 import {
-  WORLD_META_MAP,
   checkProblemAnswer,
   generateWorldSession,
   type GeneratedProblem,
 } from "@/lib/curriculum";
+import { resolveTopicLink } from "@/lib/class-practice/resolve-topic";
 import { diagnoseMisconception } from "@/lib/curriculum/misconceptions";
 import type { Language, UiLanguage } from "@/lib/language-prefs";
 import {
@@ -398,10 +399,7 @@ export function ExamCbtRunner({
             Full Paper Review &amp; Worked Solutions
           </h3>
           {results.items.map(({ problem, index, raw, correct, diagnosis }) => {
-            const sourceWorld =
-              Object.values(WORLD_META_MAP).find((w) =>
-                w.bandTopics[band].some((t) => t.id === problem.topicId),
-              ) ?? WORLD_META_MAP["motor-park"];
+            const resolvedDrill = resolveTopicLink(problem.topicId, problem.worldId, band, lang);
 
             return (
               <article
@@ -440,21 +438,22 @@ export function ExamCbtRunner({
                   </p>
                 )}
 
-                <ol className="flex flex-col gap-1 border-t border-line pt-2 text-xs sm:text-sm">
-                  {problem.workingSteps[lang].map((step, sIdx) => (
-                    <li key={sIdx} className="font-mono">
-                      {sIdx + 1}. <MathText text={step} />
-                    </li>
-                  ))}
-                </ol>
+                <ChalkboardWorking
+                  title="On the board · Worked steps"
+                  promptText={problem.prompt[lang]}
+                  steps={problem.workingSteps[lang]}
+                  answer={problem.displayAnswer}
+                  board={problem.board}
+                  highlightLastStep
+                />
 
                 {!correct && (
                   <div className="pt-1">
                     <Link
-                      href={`${sourceWorld.route}?topic=${encodeURIComponent(problem.topicId)}`}
+                      href={resolvedDrill.href}
                       className="min-h-[44px] rounded-xl border-2 border-danfo-lip border-b-4 bg-danfo text-ink px-3.5 py-2 font-display font-extrabold text-xs inline-flex items-center hover:bg-ankara"
                     >
-                      Drill {problem.topicLabel[lang]} (5 Qs) &rarr;
+                      Drill {problem.topicLabel[lang]} &rarr;
                     </Link>
                   </div>
                 )}
@@ -589,27 +588,10 @@ export function ExamCbtRunner({
             </div>
           )}
 
-          {/* Exam Conditions Checklist */}
-          <div className="rounded-2xl border border-line bg-surface-soft p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-bold text-ink/85">
-            <div>
-              <div className="font-display font-extrabold text-adire">1. Strict Countdown</div>
-              <p className="mt-0.5 text-ink/70">
-                Clock begins only after you click Start. Paper auto-grades at 00:00.
-              </p>
-            </div>
-            <div>
-              <div className="font-display font-extrabold text-adire">2. Exam Tools Ready</div>
-              <p className="mt-0.5 text-ink/70">
-                Question navigator, Flag for Review, Scratchpad, and Formula Sheet included.
-              </p>
-            </div>
-            <div>
-              <div className="font-display font-extrabold text-adire">3. Protected Session</div>
-              <p className="mt-0.5 text-ink/70">
-                No hints during the paper. Exiting early asks confirmation so work is never lost.
-              </p>
-            </div>
-          </div>
+          {/* Compact Exam Conditions Strip */}
+          <p className="rounded-xl border border-line bg-surface-soft px-3.5 py-2.5 text-xs font-bold text-ink/80">
+            Strict countdown starts when you press Start · Question navigator, Scratchpad &amp; Formula Sheet included · Full chalkboard solutions after submit.
+          </p>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <Link
@@ -629,43 +611,21 @@ export function ExamCbtRunner({
           </div>
         </div>
 
-        {/* Exam question bank: untimed practice by exam and topic */}
+        {/* Question bank: untimed practice by exam and class */}
         <Link
           href="/past-questions"
           data-testid="cbt-question-bank-link"
           className="rounded-2xl border-2 border-adire-lip border-b-4 bg-surface p-4 sm:p-5 flex items-center justify-between gap-3 hover:bg-adire/10"
         >
           <div>
-            <span className="font-display font-extrabold text-xs text-adire">Exam Question Bank</span>
+            <span className="font-display font-extrabold text-xs text-adire">Question Bank</span>
             <h2 className="font-display font-black text-lg text-ink">
-              Exam-style questions by topic, plus class practice from Primary 1 to SSS 3
+              Practise untimed by exam style or class (P1 to SSS 3)
             </h2>
-            <p className="text-xs text-ink/70">Untimed, one at a time, with worked steps and examiner warnings after each answer.</p>
+            <p className="text-xs text-ink/70">Chalkboard steps and quick tricks after every answer.</p>
           </div>
           <span aria-hidden="true" className="font-display font-black text-adire text-xl">&rarr;</span>
         </Link>
-
-        {/* Companion Placement Diagnostic Card */}
-        <div className="rounded-2xl border-2 border-line bg-surface p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <span className="font-display font-extrabold text-xs text-adire">
-              Adaptive Level Finder
-            </span>
-            <h2 className="font-display font-black text-lg text-ink">
-              Not sure which paper fits best? Take the 3-Minute Check
-            </h2>
-            <p className="text-xs text-ink/70">
-              6 adaptive questions across Primary, JSS, and SSS to pinpoint your exact starting level.
-            </p>
-          </div>
-          <Link
-            href="/diagnostic"
-            data-testid="exams-hub-diagnostic-link"
-            className="min-h-[46px] rounded-2xl border-2 border-danfo-lip border-b-4 bg-danfo text-ink px-5 py-2.5 font-display font-extrabold text-xs sm:text-sm inline-flex items-center hover:bg-ankara"
-          >
-            Start 3-Min Check &rarr;
-          </Link>
-        </div>
       </section>
     );
   }
@@ -875,9 +835,6 @@ export function ExamCbtRunner({
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded-full bg-adire/10 text-adire px-3 py-0.5 font-display font-extrabold text-xs">
                       Question {idx + 1} of {questions.length}
-                    </span>
-                    <span className="font-mono text-xs font-bold text-ink/55">
-                      {current.nerdcTag}
                     </span>
                   </div>
                   <button

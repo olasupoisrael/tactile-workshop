@@ -1052,7 +1052,9 @@ function WorldSessionRunner({
                 worldId={worldId}
                 worldTitle={headerWorldTitle}
                 accentToken={WORLD_ACCENT_TOKEN[worldId]}
+                band={band}
                 bandShort={bandMeta.short}
+                focusTopicId={requestedTopic}
                 hostId={meta.hostId}
                 hostName={hostPerson.name}
                 pupilPerson={pupilPerson}
@@ -1138,10 +1140,6 @@ function WorldSessionRunner({
                           </span>
                         )}
                       </div>
-                      {/* Curriculum codes are for teachers; keep them off small pupil screens. */}
-                      <span className="hidden sm:inline font-mono text-[11px] font-bold text-ink/50">
-                        {currentProblem.nerdcTag}
-                      </span>
                     </div>
 
                     {/* Host Avatar + Speech Bubble + Read Aloud */}

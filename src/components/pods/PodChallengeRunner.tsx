@@ -20,7 +20,7 @@ import { MathText } from "@/components/math/MathText";
 import { ChalkboardWorking } from "@/components/past-questions/BoardWorkingView";
 import { ScratchpadDrawer } from "@/components/session/ScratchpadDrawer";
 import { WORLD_META_MAP, checkProblemAnswer } from "@/lib/curriculum";
-import { generateHomeworkQuestions } from "@/lib/homework-drill";
+import { parseClassTopicId, resolveTopicLink } from "@/lib/class-practice/resolve-topic";
 import { useLanguage } from "@/lib/language-prefs";
 import { useMotionEnabled } from "@/lib/motion-prefs";
 import { buildWhatsAppUrl } from "@/lib/progress-share";
@@ -35,8 +35,8 @@ import {
   computePodWeakTopics,
   computeQuestionBreakdown,
   fetchPodChallengeResults,
+  generatePodQuestions,
   loadLocalPodAttempt,
-  podChallengeToHomeworkConfig,
   sanitizePodAlias,
   saveLocalPodAttempt,
   submitPodAttempt,
@@ -72,10 +72,13 @@ export function PodChallengeRunner({
   const authSession = useAuthSession();
   const aliasInputId = useId();
 
-  const hwCfg = useMemo(() => podChallengeToHomeworkConfig(challenge), [challenge]);
   const questions = useMemo(
-    () => generateHomeworkQuestions(hwCfg, region.id),
-    [hwCfg, region.id],
+    () => generatePodQuestions(challenge, region.id),
+    [challenge, region.id],
+  );
+  const parsedClassTopic = useMemo(
+    () => (challenge.topic_id ? parseClassTopicId(challenge.topic_id) : null),
+    [challenge.topic_id],
   );
 
   const [alias, setAlias] = useState(() => {
@@ -335,7 +338,9 @@ export function PodChallengeRunner({
                 {challenge.title}
               </h1>
               <p className="text-xs text-ink/70 mt-0.5">
-                {CLASS_BAND_META[challenge.class_band].short} · {worldMeta?.title.en ?? challenge.world_id}
+                {parsedClassTopic
+                  ? `${parsedClassTopic.levelShort}${parsedClassTopic.track === "further" ? " FM" : ""} · ${parsedClassTopic.chapterTitle}`
+                  : `${CLASS_BAND_META[challenge.class_band].short} · ${worldMeta?.title.en ?? challenge.world_id}`}
               </p>
             </div>
 
@@ -556,8 +561,10 @@ export function PodChallengeRunner({
                   <ChalkboardWorking
                     testId={`pod-chalkboard-q${qNum}`}
                     title={`On the board · Q${qNum}`}
+                    promptText={row.problem.prompt[lang]}
                     steps={row.problem.workingSteps[lang]}
                     answer={row.problem.displayAnswer}
+                    board={row.problem.board}
                     highlightLastStep
                   />
                 )}
@@ -600,7 +607,7 @@ export function PodChallengeRunner({
                     </span>
                   </div>
                   <Link
-                    href={`${WORLD_META_MAP[wt.worldId]?.route ?? "/exam-hall"}?topic=${encodeURIComponent(wt.topicId)}`}
+                    href={resolveTopicLink(wt.topicId, wt.worldId, wt.band, lang).href}
                     className="min-h-[44px] rounded-xl border border-adire-lip bg-surface px-3 py-2 font-display font-extrabold text-xs text-adire inline-flex items-center hover:bg-danfo/20"
                   >
                     Drill topic →

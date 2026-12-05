@@ -8,11 +8,16 @@ import {
   type ScaleEquation,
 } from "./algebra-scale";
 import { findHomeworkMatches } from "./homework-helper";
+import { resolveTopicLink } from "./class-practice/resolve-topic";
 import { buildParentWeeklyText, buildProgressSummary } from "./progress-share";
 import {
   DEFAULT_PROGRESS_STATE,
+  clearProgress,
   computeStreakWithFreezes,
   getMasteryBadge,
+  getSolvedTodayCount,
+  recordAttemptOutcome,
+  setExactClassLevel,
 } from "./progress-storage";
 import { getSchemeTerm, getSchemeWeek } from "./scheme-of-work";
 
@@ -100,5 +105,64 @@ describe("parent weekly update", () => {
     const text = buildParentWeeklyText(buildProgressSummary(progress, "Kemi"), "https://sabimaths.vercel.app");
     expect(text).toContain("Kemi");
     expect(text).toContain("https://sabimaths.vercel.app/football?topic=fb-mean-goals");
+  });
+
+  it("resolves class chapter and exam bank topic ids to human labels and routes", () => {
+    const fm = resolveTopicLink("cls-ss3-fm-c1", "solar-lab", "sss", "en");
+    expect(fm.label).toContain("Inequalities in one and two variables");
+    expect(fm.label).toContain("SS3 FM");
+    expect(fm.href).toContain("/past-questions?mode=class&level=ss3&track=further");
+
+    const exam = resolveTopicLink("exam-waec-further", "exam-hall", "sss", "en");
+    expect(exam.label).toBe("WAEC WASSCE Further Maths");
+    expect(exam.href).toBe("/past-questions?mode=exam&exam=waec&track=further");
+
+    const world = resolveTopicLink("fb-mean-goals", "football", "p4_6", "en");
+    expect(world.href).toBe("/football?topic=fb-mean-goals");
+
+    const summary = buildProgressSummary(
+      {
+        ...DEFAULT_PROGRESS_STATE,
+        classBand: "sss",
+        weakTopics: [{ topicId: "cls-ss3-fm-c1", worldId: "solar-lab", band: "sss", missedCount: 2, lastMissedAt: "2026-12-05" }],
+      },
+      "Tunde",
+      "sss",
+    );
+    expect(summary.weakTopics[0]?.topicLabel).toContain("Inequalities in one and two variables");
+    expect(summary.weakTopics[0]?.href).toContain("/past-questions?mode=class&level=ss3&track=further");
+    const weekly = buildParentWeeklyText(summary, "https://sabimaths.vercel.app");
+    expect(weekly).not.toContain("cls-ss3-fm-c1");
+    expect(weekly).toContain("/past-questions?mode=class&level=ss3&track=further");
+  });
+
+  it("tracks exact class level and solvedToday counts per ISO day", () => {
+    const store = new Map<string, string>();
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: {
+        localStorage: {
+          getItem: (k: string) => store.get(k) ?? null,
+          setItem: (k: string, v: string) => store.set(k, v),
+          removeItem: (k: string) => store.delete(k),
+        },
+        dispatchEvent: () => true,
+      },
+    });
+    clearProgress();
+    const s1 = setExactClassLevel("ss3");
+    expect(s1.exactLevel).toBe("ss3");
+    expect(s1.classBand).toBe("sss");
+
+    const s2 = recordAttemptOutcome({
+      worldId: "solar-lab",
+      band: "sss",
+      topicId: "cls-ss3-fm-c1",
+      solvedFirstTry: true,
+      solvedEventually: true,
+      date: "2026-12-05",
+    });
+    expect(getSolvedTodayCount(s2, "2026-12-05")).toBe(1);
+    expect(getSolvedTodayCount(s2, "2026-12-06")).toBe(0);
   });
 });
