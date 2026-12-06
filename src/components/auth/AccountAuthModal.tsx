@@ -2,14 +2,11 @@
 // Instant 1-click Cloud Account modal (zero email confirmation wait) + global auto-sync bootstrap.
 "use client";
 
-import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import { useId, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import {
-  consumeOAuthRedirectHashIfPresent,
   isAccountAuthAvailable,
   pullAndMergeCloudAccount,
-  pushCloudAccountNow,
-  readAuthSession,
   requestPasswordReset,
   signInWithEmailPassword,
   signOutAccount,
@@ -24,58 +21,7 @@ import { useRolePrefs } from "@/lib/role-prefs";
 
 const noopSubscribe = () => () => {};
 
-/**
- * Mounted once in RootLayout:
- * 1. Pulls & merges cloud progress on app boot when signed in.
- * 2. Silently auto-syncs local progress, avatar, and family profiles 2.4s after any change.
- */
-export function AccountSyncBootstrap(): null {
-  useEffect(() => {
-    const capturedHash = consumeOAuthRedirectHashIfPresent();
-    if (!capturedHash && readAuthSession()) {
-      void pullAndMergeCloudAccount();
-    }
-
-    let debounceTimer: ReturnType<typeof setTimeout> | null = null;
-    const schedulePush = () => {
-      if (!readAuthSession()) return;
-      if (debounceTimer !== null) {
-        clearTimeout(debounceTimer);
-      }
-      debounceTimer = setTimeout(() => {
-        debounceTimer = null;
-        void pushCloudAccountNow();
-      }, 2400);
-    };
-
-    const onOnline = () => {
-      if (readAuthSession()) {
-        void pushCloudAccountNow();
-      }
-    };
-
-    const events = [
-      "cast:progress-change",
-      "cast:pupil-change",
-      "cast:profiles-change",
-      "cast:role-change",
-    ];
-    for (const ev of events) {
-      window.addEventListener(ev, schedulePush);
-    }
-    window.addEventListener("online", onOnline);
-
-    return () => {
-      if (debounceTimer !== null) clearTimeout(debounceTimer);
-      for (const ev of events) {
-        window.removeEventListener(ev, schedulePush);
-      }
-      window.removeEventListener("online", onOnline);
-    };
-  }, []);
-
-  return null;
-}
+export { AccountSyncBootstrap } from "./AccountSyncBootstrap";
 
 export function AccountAuthModal({
   open,

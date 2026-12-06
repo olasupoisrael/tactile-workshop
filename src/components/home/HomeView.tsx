@@ -10,14 +10,13 @@
 
 import { useEffect, useId, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { Avatar } from "@/components/avatar/Avatar";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
 import { PEOPLE } from "@/components/avatar/people";
-import { AccountAuthModal } from "@/components/auth/AccountAuthModal";
 import { AppShell } from "@/components/nav/AppShell";
-import { SchoolSwitcherModal } from "@/components/nav/SchoolSwitcherModal";
 import { HomeTodayStrip, buildDueReviewLinks } from "./HomeTodayStrip";
 import { SPRINGS } from "@/config/motion";
 import { v, type Token } from "@/config/palette";
@@ -48,7 +47,7 @@ import {
   type SecondaryFocus,
   type WorldId,
 } from "@/lib/progress-storage";
-import { useSavedStudyPods } from "@/lib/study-pods";
+import { useSavedStudyPods } from "@/lib/study-pods-storage";
 import {
   sanitizeNickname,
   savePupilDraft,
@@ -59,6 +58,15 @@ import { loadRolePrefs, saveRolePrefs, useRolePrefs, type UserRole } from "@/lib
 import { useAuthSession } from "@/lib/supabase-auth";
 import { speakCastLine, stopSpeech } from "@/lib/speech-prefs";
 import { UI_COPY, getWorldTitleForUi } from "@/lib/ui-copy";
+
+const AccountAuthModal = dynamic(
+  () => import("@/components/auth/AccountAuthModal").then((m) => m.AccountAuthModal),
+  { ssr: false },
+);
+const SchoolSwitcherModal = dynamic(
+  () => import("@/components/nav/SchoolSwitcherModal").then((m) => m.SchoolSwitcherModal),
+  { ssr: false },
+);
 
 const ONBOARDED_KEY = "cast.onboarded.v1";
 
@@ -595,48 +603,6 @@ export function HomeView() {
         {/* Today: spaced reviews due + Daily Challenge, right under Up Next */}
         <HomeTodayStrip progress={progress} lang={lang} />
 
-        {/* Visible Guest Save Prompt on Home Screen (disappears automatically once signed in) */}
-        {!authSession && progress.totalSessions >= 1 && (
-          <section
-            aria-label="Save progress to account"
-            data-testid="home-guest-auth-banner"
-            className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3"
-          >
-            <div className="min-w-0 flex-1">
-              <p className="font-display font-extrabold text-sm text-ink">
-                Save your progress to a free account
-              </p>
-              <p className="text-xs text-ink/70">
-                Keep your streaks, avatar, and learners synced across any phone or computer.
-              </p>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                data-testid="home-guest-signup-btn"
-                onClick={() => {
-                  setAuthDefaultTab("signup");
-                  setAuthModalOpen(true);
-                }}
-                className="min-h-[42px] rounded-xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-3.5 py-1.5 font-display font-extrabold text-xs cursor-pointer hover:bg-adire hover:border-adire-lip"
-              >
-                Create Account
-              </button>
-              <button
-                type="button"
-                data-testid="home-guest-signin-btn"
-                onClick={() => {
-                  setAuthDefaultTab("signin");
-                  setAuthModalOpen(true);
-                }}
-                className="min-h-[42px] rounded-xl border-2 border-line-strong bg-surface-soft text-ink px-3 py-1.5 font-display font-extrabold text-xs cursor-pointer hover:bg-danfo/25"
-              >
-                Sign In
-              </button>
-            </div>
-          </section>
-        )}
-
         {/* Winding Stepping-Stone Learning Map */}
         <section aria-label="Learning path" className="relative py-4 flex flex-col items-center">
           {/* Subtle vertical trail spine */}
@@ -708,20 +674,11 @@ export function HomeView() {
                     )}
 
                     <div className="flex flex-col items-center gap-1.5">
-                      {/* Bouncing START Callout on Current Stop */}
+                      {/* Static START Callout on Current Stop */}
                       {isCurrent && !isOpen && (
-                        <motion.span
-                          initial={still ? false : { y: 0 }}
-                          animate={still ? { y: 0 } : { y: [-3, 3, -3] }}
-                          transition={
-                            still
-                              ? { duration: 0 }
-                              : { duration: 1.8, repeat: Infinity }
-                          }
-                          className="rounded-xl border-2 border-line bg-surface px-3 py-1 font-display font-black text-xs text-adire shadow-xs"
-                        >
+                        <span className="rounded-xl border-2 border-line bg-surface px-3 py-1 font-display font-black text-xs text-adire shadow-xs">
                           {isPcm ? "START HERE" : "START"}
-                        </motion.span>
+                        </span>
                       )}
 
                       {/* 3D Tactile Circular Stepping-Stone Button */}
@@ -833,6 +790,48 @@ export function HomeView() {
             })}
           </div>
         </section>
+
+        {/* Visible Guest Save Prompt (placed below path so returning guests avoid above-the-fold CLS) */}
+        {!authSession && progress.totalSessions >= 1 && (
+          <section
+            aria-label="Save progress to account"
+            data-testid="home-guest-auth-banner"
+            className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3"
+          >
+            <div className="min-w-0 flex-1">
+              <p className="font-display font-extrabold text-sm text-ink">
+                Save your progress to a free account
+              </p>
+              <p className="text-xs text-ink/70">
+                Keep your streaks, avatar, and learners synced across any phone or computer.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                data-testid="home-guest-signup-btn"
+                onClick={() => {
+                  setAuthDefaultTab("signup");
+                  setAuthModalOpen(true);
+                }}
+                className="min-h-[42px] rounded-xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-3.5 py-1.5 font-display font-extrabold text-xs cursor-pointer hover:bg-adire hover:border-adire-lip"
+              >
+                Create Account
+              </button>
+              <button
+                type="button"
+                data-testid="home-guest-signin-btn"
+                onClick={() => {
+                  setAuthDefaultTab("signin");
+                  setAuthModalOpen(true);
+                }}
+                className="min-h-[42px] rounded-xl border-2 border-line-strong bg-surface-soft text-ink px-3 py-1.5 font-display font-extrabold text-xs cursor-pointer hover:bg-danfo/25"
+              >
+                Sign In
+              </button>
+            </div>
+          </section>
+        )}
 
         {/* Mobile Quick Cards Below Trail (since rightRail is xl+ only) */}
         <section className="xl:hidden grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
@@ -1243,17 +1242,19 @@ export function HomeView() {
         />
       )}
 
-      <SchoolSwitcherModal
-        open={mobileClassModalOpen}
-        currentBand={band}
-        currentFocus={secondaryFocus}
-        onClose={() => setMobileClassModalOpen(false)}
-        onSelect={(portal, nextBand, focus) => {
-          if (focus) setSecondaryFocus(focus);
-          switchSchoolPortal(portal, nextBand);
-          setMobileClassModalOpen(false);
-        }}
-      />
+      {mobileClassModalOpen && (
+        <SchoolSwitcherModal
+          open={mobileClassModalOpen}
+          currentBand={band}
+          currentFocus={secondaryFocus}
+          onClose={() => setMobileClassModalOpen(false)}
+          onSelect={(portal, nextBand, focus) => {
+            if (focus) setSecondaryFocus(focus);
+            switchSchoolPortal(portal, nextBand);
+            setMobileClassModalOpen(false);
+          }}
+        />
+      )}
     </AppShell>
   );
 }

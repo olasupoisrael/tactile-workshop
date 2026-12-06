@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getClassQuestions, getClassTopics, SYLLABI } from "./class-practice";
+import { SYLLABUS_CHAPTER_INDEX } from "./class-practice/chapter-index";
 import { generateSyllabus } from "./class-practice/syllabus";
 import { CURRICULUM_OUTLINES } from "./class-practice/syllabus/outlines";
 import { checkProblemAnswer } from "./curriculum/types";
@@ -171,6 +172,19 @@ describe("section-by-section syllabi", () => {
     const seed2 = getClassQuestions({ level: "ss3", track: "further", seed: 2 }).filter((q) => q.section);
     expect(seed1.length).toBeGreaterThan(200);
     expect(seed1.map((q) => q.prompt)).not.toEqual(seed2.map((q) => q.prompt));
+  });
+
+  it("keeps SYLLABUS_CHAPTER_INDEX in 1-to-1 sync with SYLLABI", () => {
+    const keys = SYLLABI.map((s) => `${s.level}:${s.track}`).sort();
+    expect(Object.keys(SYLLABUS_CHAPTER_INDEX).sort()).toEqual(keys);
+    for (const s of SYLLABI) {
+      const entry = SYLLABUS_CHAPTER_INDEX[`${s.level}:${s.track}`];
+      const expected: Record<number, string> = {};
+      for (const ch of s.chapters) {
+        expected[ch.n] = ch.title;
+      }
+      expect(entry).toEqual(expected);
+    }
   });
 });
 

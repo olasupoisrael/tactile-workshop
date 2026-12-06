@@ -5,7 +5,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { ClassLeagueCard } from "@/components/league/ClassLeagueCard";
+import dynamic from "next/dynamic";
 import { resolveTopicLink } from "@/lib/class-practice/resolve-topic";
 import { getPupilClassCode } from "@/lib/supabase-cloud";
 import {
@@ -13,7 +13,7 @@ import {
   getWatDateKey,
   readDailyState,
   subscribeDailyState,
-} from "@/lib/daily-challenge";
+} from "@/lib/daily-storage";
 import type { Language } from "@/lib/language-prefs";
 import {
   EXACT_CLASS_LABELS,
@@ -24,7 +24,12 @@ import {
   type SecondaryFocus,
   type TopicMastery,
 } from "@/lib/progress-storage";
-import { useSavedStudyPods } from "@/lib/study-pods";
+import { useSavedStudyPods } from "@/lib/study-pods-storage";
+
+const ClassLeagueCard = dynamic(
+  () => import("@/components/league/ClassLeagueCard").then((m) => m.ClassLeagueCard),
+  { ssr: false },
+);
 
 export type DueReviewLink = {
   topicId: string;
@@ -129,9 +134,11 @@ export function HomeTodayStrip({
   lang: Language;
 }) {
   const daily = useSyncExternalStore(subscribeDailyState, readDailyState, () => EMPTY_DAILY_STATE);
-  const todayWat = getWatDateKey();
-  const dailyDone = daily.lastCompletedDate === todayWat;
-  const { total, links } = buildDueReviewLinks(progress, lang, todayWat);
+  const todayWat = useSyncExternalStore(subscribeNothing, () => getWatDateKey(), () => "");
+  const dailyDone = Boolean(todayWat && daily.lastCompletedDate === todayWat);
+  const { total, links } = todayWat
+    ? buildDueReviewLinks(progress, lang, todayWat)
+    : { total: 0, links: [] };
   const storedClassCode = useSyncExternalStore(subscribeNothing, getPupilClassCode, () => "");
   const savedPods = useSavedStudyPods();
   const [leagueHidden, setLeagueHidden] = useState(false);

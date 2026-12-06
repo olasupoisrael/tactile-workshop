@@ -7,9 +7,9 @@
 
 import { type ReactNode, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
-import { AccountAuthModal } from "@/components/auth/AccountAuthModal";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { SettingsMenu } from "@/components/nav/SettingsMenu";
 import { APP_NAME } from "@/config/brand";
@@ -18,6 +18,11 @@ import { useProgress } from "@/lib/progress-storage";
 import { usePupilPerson } from "@/lib/pupil-storage";
 import { setUserRole, useRolePrefs, type UserRole } from "@/lib/role-prefs";
 import { useAuthSession } from "@/lib/supabase-auth";
+
+const AccountAuthModal = dynamic(
+  () => import("@/components/auth/AccountAuthModal").then((m) => m.AccountAuthModal),
+  { ssr: false },
+);
 
 export type AppNavKey =
   | "learn"

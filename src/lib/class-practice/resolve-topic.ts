@@ -5,7 +5,7 @@
 import { WORLD_META_MAP } from "@/lib/curriculum/world-meta";
 import type { Language } from "@/lib/language-prefs";
 import type { ClassBand, WorldId } from "@/lib/progress-storage";
-import { SYLLABI } from "./syllabus";
+import { SYLLABUS_CHAPTER_INDEX } from "./chapter-index";
 import { CLASS_LEVEL_META, type ClassLevel, type ClassTrack } from "./types";
 
 const CLS_TOPIC_RE = /^cls-(p[1-6]|jss[1-3]|ss[1-3])-(core|fm)-c(\d+)$/;
@@ -36,15 +36,14 @@ export function parseClassTopicId(topicId: string): ParsedClassTopic | null {
   const level = match[1] as ClassLevel;
   const track: ClassTrack = match[2] === "fm" ? "further" : "core";
   const chapterNum = Number(match[3]);
-  const syllabus = SYLLABI.find((s) => s.level === level && s.track === track);
-  const chapter = syllabus?.chapters.find((c) => c.n === chapterNum);
-  if (!chapter) return null;
+  const chapterTitle = SYLLABUS_CHAPTER_INDEX[`${level}:${track}`]?.[chapterNum];
+  if (!chapterTitle) return null;
   const meta = CLASS_LEVEL_META[level];
   return {
     level,
     track,
     chapterNum,
-    chapterTitle: chapter.title,
+    chapterTitle,
     levelShort: meta?.short ?? level.toUpperCase(),
     levelLabel: meta?.label ?? level.toUpperCase(),
   };

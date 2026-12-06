@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildExamPaper } from "@/components/session/ExamCbtRunner";
+import { buildExamPaper } from "@/lib/exam-paper-builder";
 import { checkProblemAnswer } from "@/lib/curriculum/types";
 import { getExamPaperFormats } from "./exam-formats";
 import { CLASS_LEVELS, CLASS_QUESTIONS, FMP_SCHEME, describeFmpScope, getClassQuestions, getClassTopics } from "./class-practice";

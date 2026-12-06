@@ -37,7 +37,6 @@ import {
 } from "@/lib/progress-storage";
 import { UI_COPY } from "@/lib/ui-copy";
 import { getExamPaperFormats, resolveExamPaper, type ExamPaperId } from "@/lib/exam-formats";
-import { getBankProblemsForPaper } from "@/lib/past-questions";
 import { adaptProblemToRegion, useRegionPackId } from "@/lib/region-packs";
 
 const QUICK_FORMULAS: ReadonlyArray<{ label: string; latex: string }> = [
@@ -48,55 +47,6 @@ const QUICK_FORMULAS: ReadonlyArray<{ label: string; latex: string }> = [
   { label: "Power Rule Calculus", latex: "\\frac{d}{dx}(ax^n)=anx^{n-1}, \\quad \\int x^n\\,dx = \\frac{x^{n+1}}{n+1}" },
   { label: "SUVAT Kinematics", latex: "v=u+at, \\quad s=ut+\\tfrac{1}{2}at^2, \\quad v^2=u^2+2as" },
 ];
-
-/**
- * Builds a paper of exactly `count` questions: exam-bank and class-practice
- * items, topped up with fresh generated questions from every world.
- */
-export function buildExamPaper(params: {
-  band: ClassBand;
-  paperId: ExamPaperId;
-  count: number;
-  seed: number;
-  weakTopics: ReturnType<typeof getWeakTopicsForBand>;
-  secondaryFocus: SecondaryFocus;
-}): GeneratedProblem[] {
-  const { band, paperId, count, seed, weakTopics, secondaryFocus } = params;
-  // Full papers: up to half from the exam bank and class practice. Quick
-  // mocks: up to a third from the learner's class band.
-  const bank = getBankProblemsForPaper(paperId, seed, Math.floor(count / (paperId === "quick" ? 3 : 2)), {
-    band,
-    focus: secondaryFocus,
-  });
-  const generated: GeneratedProblem[] = [];
-  const seen = new Set<string>();
-  for (let round = 0; generated.length < count - bank.length && round < 6; round++) {
-    const batch = generateWorldSession("exam-hall", band, {
-      seed: seed + round * 104729,
-      weakTopics,
-      count: count - bank.length - generated.length,
-      secondaryFocus,
-    });
-    for (const p of batch) {
-      const key = `${p.topicId}:${typeof p.prompt === "object" ? p.prompt.en : ""}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      generated.push({ ...p, instanceId: `${p.instanceId}-r${round}` });
-      if (generated.length >= count - bank.length) break;
-    }
-  }
-  // Interleave so bank items are spread through the paper.
-  const paper: GeneratedProblem[] = [];
-  const step = bank.length > 0 ? Math.max(1, Math.floor((bank.length + generated.length) / bank.length)) : 0;
-  let b = 0;
-  let g = 0;
-  for (let i = 0; i < bank.length + generated.length; i++) {
-    if (step > 0 && i % step === 0 && b < bank.length) paper.push(bank[b++]);
-    else if (g < generated.length) paper.push(generated[g++]);
-    else paper.push(bank[b++]);
-  }
-  return paper;
-}
 
 function formatTimer(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
@@ -166,6 +116,7 @@ export function ExamCbtRunner({
   const paperFocus = spec.focus ?? secondaryFocus;
   const [attemptNo, setAttemptNo] = useState(0);
   const [examStarted, setExamStarted] = useState(false);
+  const [startingExam, setStartingExam] = useState(false);
 
   const [questions, setQuestions] = useState<GeneratedProblem[]>(() =>
     generateWorldSession("exam-hall", band, {
@@ -283,28 +234,35 @@ export function ExamCbtRunner({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [examStarted, secondsLeft, submitted]);
 
-  function startFreshCbt() {
-    const nextAttempt = attemptNo + 1;
-    const nextQs = buildExamPaper({
-      band,
-      paperId: spec.id,
-      count: spec.count,
-      seed: 9109 + nextAttempt * 7919 + progress.totalSessions * 3571 + band.length * 41,
-      weakTopics: getWeakTopicsForBand(progress, band),
-      secondaryFocus: paperFocus,
-    });
-    gradedRef.current = false;
-    setAttemptNo(nextAttempt);
-    setQuestions(nextQs);
-    setIdx(0);
-    setAnswers({});
-    setFlagged({});
-    setSecondsLeft(spec.durationSeconds);
-    setPaused(false);
-    setSubmitted(false);
-    setConfirmSubmitOpen(false);
-    setConfirmExitOpen(false);
-    setExamStarted(true);
+  async function startFreshCbt() {
+    if (startingExam) return;
+    setStartingExam(true);
+    try {
+      const { buildExamPaper } = await import("@/lib/exam-paper-builder");
+      const nextAttempt = attemptNo + 1;
+      const nextQs = buildExamPaper({
+        band,
+        paperId: spec.id,
+        count: spec.count,
+        seed: 9109 + nextAttempt * 7919 + progress.totalSessions * 3571 + band.length * 41,
+        weakTopics: getWeakTopicsForBand(progress, band),
+        secondaryFocus: paperFocus,
+      });
+      gradedRef.current = false;
+      setAttemptNo(nextAttempt);
+      setQuestions(nextQs);
+      setIdx(0);
+      setAnswers({});
+      setFlagged({});
+      setSecondsLeft(spec.durationSeconds);
+      setPaused(false);
+      setSubmitted(false);
+      setConfirmSubmitOpen(false);
+      setConfirmExitOpen(false);
+      setExamStarted(true);
+    } finally {
+      setStartingExam(false);
+    }
   }
 
   function discardAndReturnToLobby() {
@@ -364,10 +322,11 @@ export function ExamCbtRunner({
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
+              disabled={startingExam}
               onClick={startFreshCbt}
-              className="min-h-[48px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-5 py-2 font-display font-extrabold text-sm cursor-pointer hover:bg-adire hover:border-adire-lip"
+              className="min-h-[48px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-5 py-2 font-display font-extrabold text-sm cursor-pointer hover:bg-adire hover:border-adire-lip disabled:opacity-60"
             >
-              Take New CBT Paper
+              {startingExam ? "Loading paper..." : "Take New CBT Paper"}
             </button>
             <button
               type="button"
@@ -614,10 +573,11 @@ export function ExamCbtRunner({
             <button
               type="button"
               data-testid="cbt-start-exam-btn"
+              disabled={startingExam}
               onClick={startFreshCbt}
-              className="min-h-[52px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-7 py-3 font-display font-black text-base cursor-pointer hover:bg-adire hover:border-adire-lip"
+              className="min-h-[52px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-7 py-3 font-display font-black text-base cursor-pointer hover:bg-adire hover:border-adire-lip disabled:opacity-60"
             >
-              Start Timed Exam ({spec.count} Qs) &rarr;
+              {startingExam ? "Loading paper..." : `Start Timed Exam (${spec.count} Qs) \u2192`}
             </button>
           </div>
         </div>

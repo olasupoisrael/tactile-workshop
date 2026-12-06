@@ -4,20 +4,15 @@
 "use client";
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import dynamic from "next/dynamic";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
 import { BrandLogo } from "@/components/brand/BrandLogo";
-import { BalanceScaleInput } from "@/components/manipulatives/BalanceScaleInput";
-import { BinarySwitchInput } from "@/components/manipulatives/BinarySwitchInput";
-import { FractionTrayInput } from "@/components/manipulatives/FractionTrayInput";
 import { KeypadInput } from "@/components/manipulatives/KeypadInput";
-import { NairaTrayInput } from "@/components/manipulatives/NairaTrayInput";
-import { VisualDiagram } from "@/components/manipulatives/VisualDiagram";
 import { MathText } from "@/components/math/MathText";
 import { AppShell } from "@/components/nav/AppShell";
-import { ChalkboardWorking } from "@/components/past-questions/BoardWorkingView";
-import { ScratchpadDrawer } from "@/components/session/ScratchpadDrawer";
 import { trackLearningEvent } from "@/lib/analytics";
-import { WORLD_META_MAP, checkProblemAnswer } from "@/lib/curriculum";
+import { checkProblemAnswer } from "@/lib/curriculum/types";
+import { WORLD_META_MAP } from "@/lib/curriculum/world-meta";
 import {
   EMPTY_DAILY_STATE,
   buildDailyShareText,
@@ -55,9 +50,38 @@ import {
   useAudioEnabled,
 } from "@/lib/speech-prefs";
 
+const BalanceScaleInput = dynamic(
+  () => import("@/components/manipulatives/BalanceScaleInput").then((m) => m.BalanceScaleInput),
+  { ssr: false },
+);
+const BinarySwitchInput = dynamic(
+  () => import("@/components/manipulatives/BinarySwitchInput").then((m) => m.BinarySwitchInput),
+  { ssr: false },
+);
+const FractionTrayInput = dynamic(
+  () => import("@/components/manipulatives/FractionTrayInput").then((m) => m.FractionTrayInput),
+  { ssr: false },
+);
+const NairaTrayInput = dynamic(
+  () => import("@/components/manipulatives/NairaTrayInput").then((m) => m.NairaTrayInput),
+  { ssr: false },
+);
+const VisualDiagram = dynamic(
+  () => import("@/components/manipulatives/VisualDiagram").then((m) => m.VisualDiagram),
+  { ssr: false },
+);
+const ChalkboardWorking = dynamic(
+  () => import("@/components/past-questions/BoardWorkingView").then((m) => m.ChalkboardWorking),
+  { ssr: false },
+);
+const ScratchpadDrawer = dynamic(
+  () => import("@/components/session/ScratchpadDrawer").then((m) => m.ScratchpadDrawer),
+  { ssr: false },
+);
+
 const noopSub = () => () => { };
 function useWatDateClient(): string {
-  return useSyncExternalStore(noopSub, () => getWatDateKey(), () => "2026-11-20");
+  return useSyncExternalStore(noopSub, () => getWatDateKey(), () => "");
 }
 
 function useDailyStorage() {
@@ -78,6 +102,7 @@ export function DailyChallengeView() {
   const audioEnabled = useAudioEnabled();
   const still = !motionEnabled;
 
+  const hydrated = useSyncExternalStore(noopSub, () => true, () => false);
   const dateKey = useWatDateClient();
   const dailyState = useDailyStorage();
   const defaultTrack: DailyTrack = isPrimaryBand(progress.classBand) ? "primary" : "secondary";
@@ -86,8 +111,8 @@ export function DailyChallengeView() {
   const secondaryFocus: SecondaryFocus = progress.secondaryFocus;
 
   const questions = useMemo(
-    () => generateDailyChallenge(dateKey, track, regionId, secondaryFocus),
-    [dateKey, track, regionId, secondaryFocus],
+    () => (hydrated && dateKey ? generateDailyChallenge(dateKey, track, regionId, secondaryFocus) : []),
+    [hydrated, dateKey, track, regionId, secondaryFocus],
   );
 
   const savedRecord =
@@ -234,7 +259,7 @@ export function DailyChallengeView() {
         <div className="rounded-2xl border-2 border-adire-lip border-b-4 bg-adire text-chalk p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs font-extrabold text-danfo">
-              {formatDailyDate(dateKey)}
+              {hydrated && dateKey ? formatDailyDate(dateKey) : "Today's Challenge"}
             </p>
             <h1 className="font-display font-black text-xl sm:text-2xl tracking-tight">
               Daily Sabi Challenge
@@ -251,7 +276,7 @@ export function DailyChallengeView() {
             >
               Streak: {dailyState.streakDays}d
             </span>
-            <span className="rounded-full border border-chalk/30 bg-ink/30 text-chalk px-3 py-1 font-mono">
+            <span className="rounded-full border border-chalk/30 bg-ink/30 text-chalk px-3 py-1 font-mono tabular-nums">
               Next in {secondsLeft === null ? "--:--:--" : formatCountdownClock(secondsLeft)}
             </span>
           </div>
@@ -291,7 +316,7 @@ export function DailyChallengeView() {
             </span>
           </div>
 
-          {track === "secondary" && (
+          {hydrated && track === "secondary" && (
             <div
               role="group"
               aria-label="Secondary maths track"
@@ -318,7 +343,13 @@ export function DailyChallengeView() {
           )}
         </section>
 
-        {showCompleteCard && savedRecord ? (
+        {!hydrated ? (
+          <section className="min-h-[380px] rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 sm:p-6 flex items-center justify-center">
+            <p className="font-display font-bold text-sm text-ink/60">
+              Loading today&apos;s 3 questions...
+            </p>
+          </section>
+        ) : showCompleteCard && savedRecord ? (
           <section
             data-testid="daily-scorecard"
             className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-5 sm:p-6 flex flex-col gap-5"

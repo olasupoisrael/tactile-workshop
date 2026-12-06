@@ -6,6 +6,7 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { AnimatePresence, animate, motion } from "motion/react";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
 import { PEOPLE } from "@/components/avatar/people";
@@ -19,7 +20,6 @@ import { VisualDiagram } from "@/components/manipulatives/VisualDiagram";
 import type { InputFeedbackState } from "@/components/manipulatives/useManipulativeFeedback";
 import { MathFormula, MathText } from "@/components/math/MathText";
 import { AppShell } from "@/components/nav/AppShell";
-import { SchoolSwitcherModal } from "@/components/nav/SchoolSwitcherModal";
 import { SettingsMenu } from "@/components/nav/SettingsMenu";
 import { SPRINGS } from "@/config/motion";
 import type { Token } from "@/config/palette";
@@ -72,12 +72,27 @@ import {
 } from "@/lib/progress-storage";
 import { usePupilPerson } from "@/lib/pupil-storage";
 import { adaptProblemToRegion, useRegionPackId } from "@/lib/region-packs";
-import { ConceptPrimerModal } from "./ConceptPrimerModal";
 import { ExamCbtRunner } from "./ExamCbtRunner";
 import { FeedbackSheet, type FeedbackSheetStatus } from "./FeedbackSheet";
-import { RoundScorecard, type RoundTopicSummary } from "./RoundScorecard";
-import { ScratchpadDrawer } from "./ScratchpadDrawer";
+import type { RoundTopicSummary } from "./RoundScorecard";
 import { SessionProgressBar, type ProgressSegment } from "./SessionProgressBar";
+
+const ConceptPrimerModal = dynamic(
+  () => import("./ConceptPrimerModal").then((m) => m.ConceptPrimerModal),
+  { ssr: false },
+);
+const RoundScorecard = dynamic(
+  () => import("./RoundScorecard").then((m) => m.RoundScorecard),
+  { ssr: false },
+);
+const ScratchpadDrawer = dynamic(
+  () => import("./ScratchpadDrawer").then((m) => m.ScratchpadDrawer),
+  { ssr: false },
+);
+const SchoolSwitcherModal = dynamic(
+  () => import("@/components/nav/SchoolSwitcherModal").then((m) => m.SchoolSwitcherModal),
+  { ssr: false },
+);
 
 const URL_QUERY_EVENT = "cast:url-query-change";
 
@@ -964,13 +979,15 @@ function WorldSessionRunner({
           onActiveChange={setCbtActive}
         />
 
-        <SchoolSwitcherModal
-          open={switcherOpen}
-          currentBand={band}
-          currentFocus={secondaryFocus}
-          onClose={() => setSwitcherOpen(false)}
-          onSelect={handleSchoolSelect}
-        />
+        {switcherOpen && (
+          <SchoolSwitcherModal
+            open={switcherOpen}
+            currentBand={band}
+            currentFocus={secondaryFocus}
+            onClose={() => setSwitcherOpen(false)}
+            onSelect={handleSchoolSelect}
+          />
+        )}
       </AppShell>
     );
   }
@@ -1416,13 +1433,15 @@ function WorldSessionRunner({
                     </AnimatePresence>
                   </motion.div>
 
-                  <ScratchpadDrawer
-                    open={scratchpadOpen}
-                    title={copy.scratchpad}
-                    onClose={() => setScratchpadOpen(false)}
-                  />
+                  {scratchpadOpen && (
+                    <ScratchpadDrawer
+                      open={scratchpadOpen}
+                      title={copy.scratchpad}
+                      onClose={() => setScratchpadOpen(false)}
+                    />
+                  )}
 
-                  {activePrimer && (
+                  {conceptOpen && activePrimer && (
                     <ConceptPrimerModal
                       open={conceptOpen}
                       primer={activePrimer}
@@ -1613,13 +1632,15 @@ function WorldSessionRunner({
         </div>
       )}
 
-      <SchoolSwitcherModal
-        open={switcherOpen}
-        currentBand={band}
-        currentFocus={secondaryFocus}
-        onClose={() => setSwitcherOpen(false)}
-        onSelect={handleSchoolSelect}
-      />
+      {switcherOpen && (
+        <SchoolSwitcherModal
+          open={switcherOpen}
+          currentBand={band}
+          currentFocus={secondaryFocus}
+          onClose={() => setSwitcherOpen(false)}
+          onSelect={handleSchoolSelect}
+        />
+      )}
     </main>
   );
 }

@@ -8,11 +8,9 @@ import { DataSaverSettings } from "./DataSaverSettings";
 import { useEffect, useRef, useState, useSyncExternalStore, type JSX } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import * as ToggleGroup from "@radix-ui/react-toggle-group";
 import { AnimatePresence, motion } from "motion/react";
-import { AccountAuthModal } from "@/components/auth/AccountAuthModal";
-import { AdultGateModal } from "@/components/nav/AdultGateModal";
-import { ProfileSwitcherModal } from "@/components/profiles/ProfileSwitcherModal";
 import { SPRINGS } from "@/config/motion";
 import { getManualInstallHint, promptInstall, useInstallState } from "@/lib/install-prompt";
 import {
@@ -47,6 +45,19 @@ import {
   type VoiceAccent,
 } from "@/lib/speech-prefs";
 import { UI_COPY } from "@/lib/ui-copy";
+
+const AccountAuthModal = dynamic(
+  () => import("@/components/auth/AccountAuthModal").then((m) => m.AccountAuthModal),
+  { ssr: false },
+);
+const AdultGateModal = dynamic(
+  () => import("@/components/nav/AdultGateModal").then((m) => m.AdultGateModal),
+  { ssr: false },
+);
+const ProfileSwitcherModal = dynamic(
+  () => import("@/components/profiles/ProfileSwitcherModal").then((m) => m.ProfileSwitcherModal),
+  { ssr: false },
+);
 
 export type SettingsMenuProps = {
   tone: "light" | "dark";
