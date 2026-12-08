@@ -78,7 +78,7 @@ export function AccountSyncBootstrap() {
     <div
       role="status"
       data-testid="auth-redirect-notice"
-      className="fixed inset-x-3 bottom-4 z-[60] mx-auto max-w-sm"
+      className="fixed inset-x-3 bottom-4 z-[80] mx-auto max-w-sm"
     >
       <div
         className={`flex items-center gap-3 rounded-2xl border-2 px-4 py-3 shadow-xl ${

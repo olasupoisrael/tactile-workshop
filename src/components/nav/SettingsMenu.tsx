@@ -25,6 +25,7 @@ import {
   LockIcon,
   PlusIcon,
   ReadIcon,
+  SignOutIcon,
   SlidersIcon,
   SpeakerIcon,
   SwapIcon,
@@ -83,6 +84,10 @@ const ProfileSwitcherModal = dynamic(
 );
 const SetPinModal = dynamic(
   () => import("@/components/profiles/SetPinModal").then((m) => m.SetPinModal),
+  { ssr: false },
+);
+const SignOutModal = dynamic(
+  () => import("@/components/auth/SignOutModal").then((m) => m.SignOutModal),
   { ssr: false },
 );
 const AdultSetupModal = dynamic(
@@ -317,6 +322,7 @@ export function SettingsMenu({ tone, className = "" }: SettingsMenuProps): JSX.E
   const [showInstallHelp, setShowInstallHelp] = useState(false);
   const [profilesOpen, setProfilesOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
+  const [signOutOpen, setSignOutOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [pinOpen, setPinOpen] = useState(false);
   const [adultEditOpen, setAdultEditOpen] = useState(false);
@@ -718,6 +724,18 @@ export function SettingsMenu({ tone, className = "" }: SettingsMenuProps): JSX.E
           testId="settings-account-btn"
           onClick={() => closeAnd(() => setAuthOpen(true))}
         />
+        <NavRow
+          icon={<SignOutIcon />}
+          tint="text-laterite"
+          title={authSession ? "Sign out of this phone" : "Reset this phone"}
+          hint={
+            authSession
+              ? "Saves progress, then clears this phone for someone else"
+              : "Deletes progress on this phone and shows sign-in again"
+          }
+          testId="settings-sign-out-row"
+          onClick={() => closeAnd(() => setSignOutOpen(true))}
+        />
         {!inAdultMode && (
           <NavRow
             icon={<UserIcon />}
@@ -859,6 +877,7 @@ export function SettingsMenu({ tone, className = "" }: SettingsMenuProps): JSX.E
       {profilesOpen && <ProfileSwitcherModal open={profilesOpen} onClose={() => setProfilesOpen(false)} />}
       {feedbackOpen && <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />}
       {authOpen && <AccountAuthModal open={authOpen} onClose={() => setAuthOpen(false)} />}
+      {signOutOpen && <SignOutModal onClose={() => setSignOutOpen(false)} />}
       {pinOpen && (
         <SetPinModal
           title={pinSet ? "Choose a new PIN" : undefined}

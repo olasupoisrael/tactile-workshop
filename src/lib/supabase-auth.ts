@@ -36,6 +36,8 @@ import {
   type VoiceAccent,
 } from "@/lib/speech-prefs";
 
+import { GUEST_MODE_KEY } from "@/lib/device-reset";
+
 export const AUTH_SESSION_STORAGE_KEY = "cast.auth.session.v1";
 const AUTH_CHANGE_EVENT = "cast:auth-change";
 const ONBOARDED_KEY = "cast.onboarded.v1";
@@ -141,6 +143,8 @@ function writeAuthSession(session: AuthSession | null): void {
     } else {
       const raw = JSON.stringify(session);
       window.localStorage.setItem(AUTH_SESSION_STORAGE_KEY, raw);
+      // Signed in now, so this phone is no longer in "try without an account" mode.
+      window.localStorage.removeItem(GUEST_MODE_KEY);
       cachedSessionRaw = raw;
       cachedSession = session;
     }
@@ -333,7 +337,8 @@ function applyMergedStoreLocally(
     clean.profiles.find((p) => p.id === clean.activeProfileId) ?? clean.profiles[0]!;
   try {
     window.localStorage.setItem(PROFILES_STORAGE_KEY, JSON.stringify(clean));
-    window.localStorage.setItem(ONBOARDED_KEY, "1");
+    // A brand-new account still gets the "Who are you? / What class?" welcome.
+    if (!isUntouchedGuestStore(clean)) window.localStorage.setItem(ONBOARDED_KEY, "1");
   } catch {
     // Ignore storage quota errors
   }

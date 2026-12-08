@@ -56,7 +56,7 @@ import {
 } from "@/lib/pupil-storage";
 import { loadRolePrefs, setUserRole, useRolePrefs, type AdultRole, type UserRole } from "@/lib/role-prefs";
 import { AdultSetupModal } from "@/components/profiles/AdultSetupModal";
-import { useAuthSession } from "@/lib/supabase-auth";
+import { useAccountSyncState, useAuthSession } from "@/lib/supabase-auth";
 import { speakCastLine, stopSpeech } from "@/lib/speech-prefs";
 import { UI_COPY, getWorldTitleForUi } from "@/lib/ui-copy";
 
@@ -200,6 +200,9 @@ export function HomeView() {
   const pupilPerson = usePupilPerson();
   const rolePrefs = useRolePrefs();
   const authSession = useAuthSession();
+  const syncState = useAccountSyncState();
+  // Just signed in: wait for the account's saved progress before deciding to show the welcome.
+  const waitingForAccount = Boolean(authSession) && (syncState.status === "idle" || syncState.status === "syncing");
   const lang = useLanguage();
   const uiLang = useUiLanguage();
   const copy = UI_COPY[uiLang];
@@ -241,7 +244,8 @@ export function HomeView() {
   useEffect(() => {
     try {
       const seen = window.localStorage.getItem(ONBOARDED_KEY);
-      if (!seen && !authSession && progress.totalSolved === 0 && progress.totalSessions === 0) {
+      if (waitingForAccount) return undefined;
+      if (!seen && progress.totalSolved === 0 && progress.totalSessions === 0) {
         const t = window.setTimeout(() => setShowOnboarding(true), 0);
         return () => window.clearTimeout(t);
       }
@@ -256,7 +260,7 @@ export function HomeView() {
       // Ignore storage errors in private mode.
     }
     return undefined;
-  }, [authSession, progress.totalSessions, progress.totalSolved, rolePrefs.role, router, showOnboarding]);
+  }, [authSession, progress.totalSessions, progress.totalSolved, rolePrefs.role, router, showOnboarding, waitingForAccount]);
 
   useEffect(() => {
     return () => {
@@ -931,17 +935,19 @@ export function HomeView() {
                       <ArrowRightIcon className="w-4 h-4 text-adire shrink-0" />
                     </button>
                   ))}
-                  <button
-                    type="button"
-                    data-testid="onboard-have-account-btn"
-                    onClick={() => {
-                      setAuthDefaultTab("signin");
-                      setAuthModalOpen(true);
-                    }}
-                    className="min-h-[40px] font-display font-extrabold text-sm text-adire cursor-pointer hover:underline"
-                  >
-                    I already have an account
-                  </button>
+                  {!authSession && (
+                    <button
+                      type="button"
+                      data-testid="onboard-have-account-btn"
+                      onClick={() => {
+                        setAuthDefaultTab("signin");
+                        setAuthModalOpen(true);
+                      }}
+                      className="min-h-[40px] font-display font-extrabold text-sm text-adire cursor-pointer hover:underline"
+                    >
+                      I already have an account
+                    </button>
+                  )}
                 </div>
               ) : onboardStep === 2 ? (
                 <div data-testid="onboard-step-level" className="flex flex-col gap-4">
@@ -1009,18 +1015,20 @@ export function HomeView() {
                   <div className="flex flex-col gap-2 pt-2 border-t border-line">
                     {onboardRole === "learner" ? (
                       <>
-                        <div className="grid grid-cols-2 gap-2">
-                          <button
-                            type="button"
-                            data-testid="onboard-have-account-btn"
-                            onClick={() => {
-                              setAuthDefaultTab("signin");
-                              setAuthModalOpen(true);
-                            }}
-                            className="min-h-[44px] rounded-xl border-2 border-adire-lip bg-adire/10 px-3 py-2 font-display font-extrabold text-xs text-adire cursor-pointer hover:bg-adire hover:text-chalk"
-                          >
-                            I Have an Account
-                          </button>
+                        <div className={`grid ${authSession ? "grid-cols-1" : "grid-cols-2"} gap-2`}>
+                          {!authSession && (
+                            <button
+                              type="button"
+                              data-testid="onboard-have-account-btn"
+                              onClick={() => {
+                                setAuthDefaultTab("signin");
+                                setAuthModalOpen(true);
+                              }}
+                              className="min-h-[44px] rounded-xl border-2 border-adire-lip bg-adire/10 px-3 py-2 font-display font-extrabold text-xs text-adire cursor-pointer hover:bg-adire hover:text-chalk"
+                            >
+                              I Have an Account
+                            </button>
+                          )}
                           <button
                             type="button"
                             data-testid="onboard-adult-btn"
