@@ -27,6 +27,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/exam-hall", changeFrequency: "weekly", priority: 0.85 },
     { path: "/past-questions", changeFrequency: "weekly", priority: 0.85 },
     { path: "/help", changeFrequency: "monthly", priority: 0.8 },
+    { path: "/privacy", changeFrequency: "yearly", priority: 0.3 },
     { path: "/algebra-scale", changeFrequency: "monthly", priority: 0.8 },
     { path: "/classroom", changeFrequency: "monthly", priority: 0.8 },
     { path: "/drill", changeFrequency: "monthly", priority: 0.8 },

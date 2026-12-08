@@ -1,7 +1,7 @@
 // src/lib/supabase-auth.ts
 // Zero-dependency, local-first Supabase Auth & automatic account cloud sync.
-// Uses our `instant-auth` Supabase Edge Function for instant 1-click account creation
-// (zero email-confirmation wait or SMTP rate limits) + conflict-free guest-to-cloud merging.
+// New accounts prove their email with a 6-digit code typed into the app (or with Google),
+// then local progress merges into the cloud account without conflicts.
 "use client";
 
 import { useSyncExternalStore } from "react";
@@ -524,19 +524,49 @@ function validateNewPassword(password: string): string | null {
   return null;
 }
 
+export type AuthResult =
+  | { ok: true }
+  | { ok: false; error: string; needsCode?: boolean };
+
+/** Codes are 6 digits by default; older Supabase projects may still send 8. */
+export function normaliseEmailCode(raw: string): string {
+  return raw.replace(/\D/g, "").slice(0, 10);
+}
+
+export function isValidEmailAddress(raw: string): boolean {
+  const email = raw.trim();
+  return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function readErrorCode(json: Record<string, unknown>): string {
+  return typeof json.error_code === "string"
+    ? json.error_code
+    : typeof json.code === "string"
+      ? json.code
+      : "";
+}
+
+function friendlyRateLimitError(status: number, json: Record<string, unknown>): string | null {
+  const code = readErrorCode(json);
+  if (status === 429 || code === "over_email_send_rate_limit" || code === "over_request_rate_limit") {
+    return "Too many emails sent just now. Please wait a minute, then try again.";
+  }
+  return null;
+}
+
 /**
- * Instant 1-click Sign Up via our `instant-auth` Edge Function:
- * creates the user with `email_confirm: true` and returns an active JWT session immediately
- * — zero confirmation email wait, zero inbox steps, and zero SMTP rate limits.
+ * Sign up with email + password. Supabase emails a 6-digit code (no link to click);
+ * the user types it in and `verifyEmailCode` starts the session.
+ * If "Confirm email" is still off in Supabase, the session comes back straight away.
  */
-export async function signUpInstant(
+export async function signUpWithEmailCode(
   emailRaw: string,
   password: string,
-): Promise<{ ok: true } | { ok: false; error: string }> {
+): Promise<AuthResult> {
   const cfg = getSupabaseConfig();
   if (!cfg) return { ok: false, error: "Cloud accounts are not configured." };
   const email = emailRaw.trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!isValidEmailAddress(email)) {
     return { ok: false, error: "Enter a valid email address." };
   }
   const pwError = validateNewPassword(password);
@@ -545,22 +575,90 @@ export async function signUpInstant(
   }
 
   try {
-    const res = await fetch(`${cfg.url}/functions/v1/instant-auth`, {
+    const res = await fetch(`${cfg.url}/auth/v1/signup`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        apikey: cfg.key,
-      },
-      body: JSON.stringify({ mode: "signup", email, password }),
+      headers: { "Content-Type": "application/json", apikey: cfg.key },
+      body: JSON.stringify({ email, password }),
     });
     const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-    if (!res.ok || json.ok === false) {
-      return { ok: false, error: extractGoTrueError(json, "Could not create account.") };
+    if (!res.ok) {
+      const rate = friendlyRateLimitError(res.status, json);
+      if (rate) return { ok: false, error: rate };
+      const code = readErrorCode(json);
+      if (code === "user_already_exists" || code === "email_exists") {
+        return {
+          ok: false,
+          error: "An account with this email already exists. Switch to Sign In.",
+        };
+      }
+      if (code === "email_address_invalid") {
+        return { ok: false, error: "That email address can't receive mail. Check it and try again." };
+      }
+      if (code === "weak_password") {
+        return { ok: false, error: "Choose a stronger password (at least 6 characters, not too common)." };
+      }
+      if (code === "signup_disabled") {
+        return { ok: false, error: "New accounts are paused right now. Please try again later." };
+      }
+      return { ok: false, error: "Could not send your code right now. Please try again." };
+    }
+
+    // "Confirm email" switched off in Supabase: the session is returned straight away.
+    const session = parseGoTrueSession(json, email);
+    if (session) {
+      writeAuthSession(session);
+      await pullAndMergeCloudAccount();
+      return { ok: true };
+    }
+
+    // An email that already has a confirmed account comes back as a user with no identities
+    // (Supabase hides that the account exists and sends no email).
+    const userObj =
+      json.user && typeof json.user === "object"
+        ? (json.user as Record<string, unknown>)
+        : json;
+    if (Array.isArray(userObj.identities) && userObj.identities.length === 0) {
+      return {
+        ok: false,
+        error: "An account with this email already exists. Switch to Sign In.",
+      };
+    }
+    return { ok: false, needsCode: true, error: "" };
+  } catch {
+    return { ok: false, error: "Network error. Check your internet connection." };
+  }
+}
+
+/** Type in the 6-digit code from the email. `signup` confirms a new account; `recovery` is for Forgot password. */
+export async function verifyEmailCode(
+  emailRaw: string,
+  codeRaw: string,
+  purpose: "signup" | "recovery",
+): Promise<AuthResult> {
+  const cfg = getSupabaseConfig();
+  if (!cfg) return { ok: false, error: "Cloud accounts are not configured." };
+  const email = emailRaw.trim().toLowerCase();
+  const token = normaliseEmailCode(codeRaw);
+  if (token.length < 6) {
+    return { ok: false, error: "Enter the 6-digit code from the email." };
+  }
+  try {
+    const res = await fetch(`${cfg.url}/auth/v1/verify`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: cfg.key },
+      body: JSON.stringify({ type: purpose === "signup" ? "email" : "recovery", email, token }),
+    });
+    const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!res.ok) {
+      const rate = friendlyRateLimitError(res.status, json);
+      if (rate) return { ok: false, error: rate };
+      return {
+        ok: false,
+        error: "That code is wrong or has expired. Check the latest email, or tap Send a new code.",
+      };
     }
     const session = parseGoTrueSession(json, email);
-    if (!session) {
-      return { ok: false, error: "Could not start account session." };
-    }
+    if (!session) return { ok: false, error: "Could not start your session. Please try again." };
     writeAuthSession(session);
     await pullAndMergeCloudAccount();
     return { ok: true };
@@ -569,10 +667,56 @@ export async function signUpInstant(
   }
 }
 
+/** Send the sign-up code again (for an account that has not been confirmed yet). */
+export async function resendSignupCode(emailRaw: string): Promise<AuthResult> {
+  const cfg = getSupabaseConfig();
+  if (!cfg) return { ok: false, error: "Cloud accounts are not configured." };
+  const email = emailRaw.trim().toLowerCase();
+  if (!isValidEmailAddress(email)) return { ok: false, error: "Enter a valid email address." };
+  try {
+    const res = await fetch(`${cfg.url}/auth/v1/resend`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: cfg.key },
+      body: JSON.stringify({ type: "signup", email }),
+    });
+    const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!res.ok) {
+      return {
+        ok: false,
+        error: friendlyRateLimitError(res.status, json) ?? "Could not send a new code. Please try again.",
+      };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Network error. Check your internet connection." };
+  }
+}
+
+/**
+ * Sign in with Google. Google has already checked the email, so no code is needed.
+ * Supabase sends the user back to this same page with the session in the URL hash,
+ * which `consumeOAuthRedirectHashIfPresent` (run on every page load) picks up.
+ */
+export function googleSignInUrl(returnTo: string): string | null {
+  const cfg = getSupabaseConfig();
+  if (!cfg) return null;
+  const params = new URLSearchParams({ provider: "google", redirect_to: returnTo });
+  return `${cfg.url}/auth/v1/authorize?${params.toString()}`;
+}
+
+export function startGoogleSignIn(): AuthResult {
+  if (typeof window === "undefined") return { ok: false, error: "Not available here." };
+  const returnTo = `${window.location.origin}${window.location.pathname}${window.location.search}`;
+  const url = googleSignInUrl(returnTo);
+  if (!url) return { ok: false, error: "Cloud accounts are not configured." };
+  window.location.assign(url);
+  return { ok: true };
+}
+
 export async function signInWithEmailPassword(
   emailRaw: string,
   password: string,
-): Promise<{ ok: true } | { ok: false; error: string }> {
+): Promise<AuthResult> {
   const cfg = getSupabaseConfig();
   if (!cfg) return { ok: false, error: "Cloud accounts are not configured." };
   const email = emailRaw.trim().toLowerCase();
@@ -588,6 +732,17 @@ export async function signInWithEmailPassword(
     });
     const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
     if (!res.ok) {
+      if (readErrorCode(json) === "email_not_confirmed") {
+        // Started sign-up but never typed the code: send a fresh one.
+        const resent = await resendSignupCode(email);
+        return {
+          ok: false,
+          needsCode: true,
+          error: resent.ok ? "" : resent.error,
+        };
+      }
+      const rate = friendlyRateLimitError(res.status, json);
+      if (rate) return { ok: false, error: rate };
       return { ok: false, error: "Incorrect email or password." };
     }
     const session = parseGoTrueSession(json, email);
@@ -602,28 +757,28 @@ export async function signInWithEmailPassword(
   }
 }
 
-export async function requestPasswordReset(
-  emailRaw: string,
-): Promise<{ ok: true } | { ok: false; error: string }> {
+/** Forgot password: emails a 6-digit code (no link). Verify it with `verifyEmailCode(..., "recovery")`. */
+export async function requestPasswordReset(emailRaw: string): Promise<AuthResult> {
   const cfg = getSupabaseConfig();
   if (!cfg) return { ok: false, error: "Cloud accounts are not configured." };
   const email = emailRaw.trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!isValidEmailAddress(email)) {
     return { ok: false, error: "Enter your account email address first." };
   }
-  const redirectUrl =
-    typeof window !== "undefined" ? `${window.location.origin}/` : undefined;
-  const endpoint = redirectUrl
-    ? `${cfg.url}/auth/v1/recover?redirect_to=${encodeURIComponent(redirectUrl)}`
-    : `${cfg.url}/auth/v1/recover`;
   try {
-    const res = await fetch(endpoint, {
+    const res = await fetch(`${cfg.url}/auth/v1/recover`, {
       method: "POST",
       headers: { "Content-Type": "application/json", apikey: cfg.key },
       body: JSON.stringify({ email }),
     });
     if (!res.ok) {
-      return { ok: false, error: "Could not send reset email right now. Please try again shortly." };
+      const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+      return {
+        ok: false,
+        error:
+          friendlyRateLimitError(res.status, json) ??
+          "Could not send a reset code right now. Please try again shortly.",
+      };
     }
     return { ok: true };
   } catch {
@@ -678,24 +833,50 @@ export function signOutAccount(): void {
   }
 }
 
-export function consumeOAuthRedirectHashIfPresent(): boolean {
-  if (typeof window === "undefined") return false;
+export type AuthRedirectResult =
+  | { kind: "signed-in"; email: string }
+  | { kind: "error"; message: string };
+
+function clearUrlHash(): void {
+  window.history.replaceState(null, "", window.location.pathname + window.location.search);
+}
+
+/**
+ * Runs on every page load. After "Continue with Google", Supabase sends the user back
+ * with either the session or an error in the URL hash. Saves the session, cleans the URL,
+ * and says what happened so the app can show it (never a silent blank page).
+ */
+export function consumeAuthRedirectHash(): AuthRedirectResult | null {
+  if (typeof window === "undefined") return null;
   const hash = window.location.hash;
-  if (!hash || !hash.includes("access_token=")) return false;
+  if (!hash || hash.length < 2) return null;
   const params = new URLSearchParams(hash.replace(/^#/, ""));
+
+  // Supabase auth errors always carry error_description (plain #anchors never do).
+  if (params.has("error") && params.has("error_description")) {
+    clearUrlHash();
+    const code = params.get("error_code") ?? params.get("error") ?? "";
+    const message =
+      code === "access_denied"
+        ? "Google sign-in was cancelled."
+        : "Google sign-in didn't finish. Please try again, or use email instead.";
+    return { kind: "error", message };
+  }
+
+  if (!hash.includes("access_token=")) return null;
   const accessToken = params.get("access_token");
   const refreshToken = params.get("refresh_token");
   const expiresIn = Number(params.get("expires_in") ?? "3600");
-  if (!accessToken || !refreshToken) return false;
+  if (!accessToken || !refreshToken) return null;
 
   try {
     const payloadPart = accessToken.split(".")[1];
-    if (!payloadPart) return false;
+    if (!payloadPart) return null;
     const decoded = JSON.parse(atob(payloadPart.replace(/-/g, "+").replace(/_/g, "/"))) as {
       sub?: string;
       email?: string;
     };
-    if (!decoded.sub) return false;
+    if (!decoded.sub) return null;
     writeAuthSession({
       userId: decoded.sub,
       email: decoded.email ?? "",
@@ -703,10 +884,11 @@ export function consumeOAuthRedirectHashIfPresent(): boolean {
       refreshToken,
       expiresAt: Math.floor(Date.now() / 1000) + (Number.isFinite(expiresIn) ? expiresIn : 3600),
     });
-    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    clearUrlHash();
     void pullAndMergeCloudAccount();
-    return true;
+    return { kind: "signed-in", email: decoded.email ?? "" };
   } catch {
-    return false;
+    return null;
   }
 }
+

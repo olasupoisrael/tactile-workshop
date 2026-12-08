@@ -5,7 +5,7 @@ and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are set, it uses Supabase for:
 
 | Feature | Used from | Backend piece |
 |---|---|---|
-| Cloud accounts (sign up, sign in, profile sync) | `src/lib/supabase-auth.ts` | `user_accounts` table + `instant-auth` Edge Function |
+| Cloud accounts (sign up, sign in, profile sync) | `src/lib/supabase-auth.ts` | `user_accounts` table + Supabase Auth (email code or Google) |
 | Teacher classrooms and homework drill scores | `src/lib/supabase-cloud.ts` | `create_classroom`, `submit_drill_result`, `get_classroom_dashboard` functions |
 | Anonymous feedback (Settings → Send Feedback) | `src/lib/feedback.ts` | `feedback` table + `submit-feedback` Edge Function (optional email alert via Resend) |
 
@@ -27,8 +27,9 @@ and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are set, it uses Supabase for:
   sliding-window Postgres rate limits, and Study Pods `unlock_token` verification.
 - `migrations/20261205195000_drop_duplicate_drill_index.sql`: drops the
   legacy duplicate `(class_code, submitted_at desc)` index on `drill_submissions`.
-- `functions/instant-auth/`: sign-up without a confirmation email. It creates
-  the user as confirmed, then signs them in and returns the session.
+- `templates/`: the "Confirm signup" and "Reset Password" emails. They show a
+  6-digit code (`{{ .Token }}`) and no link. Paste them into the dashboard (see
+  below).
 - `migrations/20261208140000_anonymous_feedback.sql`: the `feedback` table.
   Closed to the browser (RLS on, no policies); only the Edge Function writes it.
   Stores rating, topic, comment, class, page, language and mode. No names,
@@ -37,8 +38,8 @@ and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are set, it uses Supabase for:
   emails, rate-limits per IP (12 an hour), saves it, then emails you if the
   `RESEND_API_KEY` and `FEEDBACK_NOTIFY_EMAIL` secrets are set. If the email
   fails, the feedback is still saved.
-- `config.toml`: turns off JWT checks for `instant-auth` and `submit-feedback`,
-  because the browser calls them without a user session.
+- `config.toml`: turns off JWT checks for `submit-feedback`,
+  because the browser calls it without a user session.
 
 ## Turn on feedback (live project)
 
@@ -54,13 +55,66 @@ and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are set, it uses Supabase for:
    email.
 4. Read all feedback in Table Editor → `feedback` (Export → CSV).
 
+## Sign-up: email code and Google (live project)
+
+New accounts must prove their email. Two ways, both on the free plan:
+
+- **Continue with Google.** Google has already checked the email.
+- **Email + password.** Supabase emails a 6-digit code. The user types it into
+  SabiMaths. There is no link to click, so nothing can open a blank page.
+  Forgot password works the same way.
+
+Accounts made before this change keep signing in as before.
+
+Supabase's built-in mailer only sends to your own team's emails (2 an hour), so
+real users need your own mail server (SMTP). Resend only sends to strangers
+once you own a domain and verify it, so until then use Gmail (free, about 500
+emails a day).
+
+1. **Gmail app password.** On the Google account that will send the emails,
+   turn on 2-Step Verification (myaccount.google.com → Security), then open
+   myaccount.google.com/apppasswords, name it `SabiMaths`, and copy the
+   16-letter password.
+2. **SMTP.** Supabase → Authentication → Emails → SMTP Settings → turn on
+   Custom SMTP. Sender email = that Gmail address, Sender name = `SabiMaths`,
+   Host = `smtp.gmail.com`, Port = `587`, Username = the Gmail address,
+   Password = the app password. Save.
+3. **Templates.** Authentication → Emails → Templates. In **Confirm signup**,
+   set Subject to `Your SabiMaths code` and paste `templates/confirm-signup.html`
+   as the body. In **Reset Password**, set Subject to
+   `Your SabiMaths password reset code` and paste `templates/reset-password.html`.
+4. **Turn on codes.** Authentication → Sign In / Providers → Email: turn on
+   **Confirm email**, set **Email OTP Length** to `6`, and **Email OTP
+   Expiration** to `3600`. Save.
+5. **Rate limit.** Authentication → Rate Limits: set emails per hour to `100`.
+6. **URLs.** Authentication → URL Configuration: Site URL =
+   `https://sabimaths.vercel.app`. Under Redirect URLs, add
+   `https://sabimaths.vercel.app/**` (this sends Google users back to the page
+   they were on, not to a blank page).
+7. **Google.** At console.cloud.google.com, create a project (any name). Open
+   Google Auth Platform → Get started: app name `SabiMaths`, your email,
+   Audience **External**. Then Clients → Create client → Web application.
+   Authorised JavaScript origins: `https://sabimaths.vercel.app`. Authorised
+   redirect URI: `https://<project-ref>.supabase.co/auth/v1/callback` (Supabase
+   shows this exact URL on its Google provider page). Copy the Client ID and
+   Client secret. In Audience, press **Publish app** so anyone can sign in.
+8. **Google in Supabase.** Authentication → Sign In / Providers → Google →
+   turn on, paste the Client ID and Client secret. Save.
+9. **Retire the old function.** Once the new site is live, delete the
+   `instant-auth` Edge Function (Edge Functions → instant-auth → Delete).
+   It made accounts without any email check, so leaving it up lets people
+   skip the code.
+
+If you later buy a domain, verify it in Resend and swap step 2 for Resend's
+SMTP (`smtp.resend.com`, port `465`, username `resend`, password = an API key).
+
 ## Set up a new project
 
 ```bash
 npx supabase login
 npx supabase link --project-ref <your-project-ref>
 npx supabase db push                        # applies migrations/
-npx supabase functions deploy instant-auth  # uses config.toml (verify_jwt = false)
+npx supabase functions deploy submit-feedback  # uses config.toml (verify_jwt = false)
 ```
 
 Then put the project URL and publishable key in `.env.local` (and in Vercel).
