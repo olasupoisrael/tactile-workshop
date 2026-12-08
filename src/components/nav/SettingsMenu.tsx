@@ -1,6 +1,7 @@
 // src/components/nav/SettingsMenu.tsx
 // Focused round gear button + body-portal popover for language, voice accent,
-// sound, auto-read, motion, learner profile switching, and role workspace switching.
+// sound, auto-read, motion, learner profile switching, role workspace switching,
+// and the anonymous feedback form.
 "use client";
 
 import { DataSaverSettings } from "./DataSaverSettings";
@@ -52,6 +53,10 @@ const AccountAuthModal = dynamic(
 );
 const AdultGateModal = dynamic(
   () => import("@/components/nav/AdultGateModal").then((m) => m.AdultGateModal),
+  { ssr: false },
+);
+const FeedbackModal = dynamic(
+  () => import("@/components/feedback/FeedbackModal").then((m) => m.FeedbackModal),
   { ssr: false },
 );
 const ProfileSwitcherModal = dynamic(
@@ -144,6 +149,7 @@ export function SettingsMenu({
   const [showInstallHelp, setShowInstallHelp] = useState(false);
   const [profilesOpen, setProfilesOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [pendingRole, setPendingRole] = useState<UserRole | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -603,6 +609,21 @@ export function SettingsMenu({
                   )}
                 </div>
 
+                {/* Anonymous feedback */}
+                <div className="border-t border-line pt-2.5">
+                  <button
+                    type="button"
+                    data-testid="settings-feedback-btn"
+                    onClick={() => {
+                      setOpen(false);
+                      setFeedbackOpen(true);
+                    }}
+                    className="w-full min-h-[42px] rounded-xl border-2 border-leaf-lip bg-leaf/15 text-ink px-3 py-1.5 font-display font-extrabold text-xs cursor-pointer touch-manipulation hover:bg-leaf hover:text-chalk"
+                  >
+                    Send Feedback (anonymous)
+                  </button>
+                </div>
+
                 {/* Offline Availability Status */}
                 <div className="border-t border-line pt-2 flex items-center justify-between gap-2">
                   <span
@@ -627,6 +648,10 @@ export function SettingsMenu({
 
       {profilesOpen && (
         <ProfileSwitcherModal open={profilesOpen} onClose={() => setProfilesOpen(false)} />
+      )}
+
+      {feedbackOpen && (
+        <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
       )}
 
       {authOpen && (

@@ -4,6 +4,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { flushFeedbackQueue } from "@/lib/feedback";
 import { initInstallPromptCapture } from "@/lib/install-prompt";
 import { useUiLanguage, type UiLanguage } from "@/lib/language-prefs";
 
@@ -24,6 +25,16 @@ export function ServiceWorkerRegister() {
       document.documentElement.lang = HTML_LANG_MAP[uiLang] ?? "en";
     }
   }, [uiLang]);
+
+  useEffect(() => {
+    // Send any feedback written while offline, now and whenever data returns.
+    const flush = () => {
+      void flushFeedbackQueue();
+    };
+    flush();
+    window.addEventListener("online", flush);
+    return () => window.removeEventListener("online", flush);
+  }, []);
 
   useEffect(() => {
     initInstallPromptCapture();
