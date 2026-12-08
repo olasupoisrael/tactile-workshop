@@ -5,3 +5,7 @@ project_id = "sabimaths"
 [functions.instant-auth]
 # The browser calls this with only the publishable key (no user JWT yet).
 verify_jwt = false
+
+[functions.submit-feedback]
+# Anonymous feedback: called with only the publishable key.
+verify_jwt = false
