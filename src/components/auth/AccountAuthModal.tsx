@@ -1,25 +1,55 @@
 // src/components/auth/AccountAuthModal.tsx
-// Instant 1-click Cloud Account modal (zero email confirmation wait) + global auto-sync bootstrap.
+// Cloud Account modal: Continue with Google, or email + password confirmed with a 6-digit
+// code typed into the app (no links to click). Forgot password uses a code too.
 "use client";
 
-import { useId, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import {
   isAccountAuthAvailable,
+  normaliseEmailCode,
   pullAndMergeCloudAccount,
   requestPasswordReset,
+  resendSignupCode,
   signInWithEmailPassword,
   signOutAccount,
-  signUpInstant,
+  signUpWithEmailCode,
+  startGoogleSignIn,
   updateAccountPassword,
+  verifyEmailCode,
   useAccountSyncState,
   useAuthSession,
 } from "@/lib/supabase-auth";
+import { GOOGLE_LOGO_COLORS } from "@/config/palette";
 import { useProfilesStore } from "@/lib/profiles-storage";
 import { sanitizeNickname, savePupilDraft, usePupilDraft } from "@/lib/pupil-storage";
 import { useRolePrefs } from "@/lib/role-prefs";
 
 const noopSubscribe = () => () => {};
+const RESEND_COOLDOWN_SECONDS = 60;
+
+function GoogleLogo() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+      <path
+        fill={GOOGLE_LOGO_COLORS.yellow}
+        d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"
+      />
+      <path
+        fill={GOOGLE_LOGO_COLORS.red}
+        d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"
+      />
+      <path
+        fill={GOOGLE_LOGO_COLORS.green}
+        d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"
+      />
+      <path
+        fill={GOOGLE_LOGO_COLORS.blue}
+        d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"
+      />
+    </svg>
+  );
+}
 
 export { AccountSyncBootstrap } from "./AccountSyncBootstrap";
 
@@ -53,6 +83,9 @@ export function AccountAuthModal({
   const [showChangePw, setShowChangePw] = useState(false);
   const [newPw, setNewPw] = useState("");
   const [confirmNewPw, setConfirmNewPw] = useState("");
+  const [step, setStep] = useState<"form" | "code" | "reset">("form");
+  const [code, setCode] = useState("");
+  const [resendIn, setResendIn] = useState(0);
 
   const nameId = useId();
   const emailId = useId();
@@ -60,6 +93,15 @@ export function AccountAuthModal({
   const confirmPasswordId = useId();
   const newPwId = useId();
   const confirmNewPwId = useId();
+  const codeId = useId();
+  const resetPwId = useId();
+  const resetConfirmId = useId();
+
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const t = setTimeout(() => setResendIn((n) => Math.max(0, n - 1)), 1000);
+    return () => clearTimeout(t);
+  }, [resendIn]);
 
   if (!open || !isClient) return null;
 
@@ -87,16 +129,108 @@ export function AccountAuthModal({
     setBusy(true);
     const res =
       tab === "signup"
-        ? await signUpInstant(email, password)
+        ? await signUpWithEmailCode(email, password)
         : await signInWithEmailPassword(email, password);
     setBusy(false);
 
     if (!res.ok) {
+      if (res.needsCode) {
+        openCodeStep("code");
+        if (res.error) setStatusMsg({ kind: "err", text: res.error });
+        else if (tab === "signin") {
+          setStatusMsg({
+            kind: "ok",
+            text: "This email isn't confirmed yet. We've sent you a new code.",
+          });
+        }
+        return;
+      }
       setStatusMsg({ kind: "err", text: res.error });
       return;
     }
+    finishSignIn();
+  }
+
+  function openCodeStep(next: "code" | "reset") {
+    setStep(next);
+    setCode("");
+    setNewPw("");
+    setConfirmNewPw("");
+    setResendIn(RESEND_COOLDOWN_SECONDS);
+    setStatusMsg(null);
+  }
+
+  function finishSignIn() {
+    setStep("form");
+    setCode("");
+    setPassword("");
+    setConfirmPassword("");
+    setNewPw("");
+    setConfirmNewPw("");
     onSignedIn?.();
     onClose();
+  }
+
+  async function handleForgotPassword() {
+    setStatusMsg(null);
+    setBusy(true);
+    const res = await requestPasswordReset(email);
+    setBusy(false);
+    if (!res.ok) {
+      setStatusMsg({ kind: "err", text: res.error });
+      return;
+    }
+    openCodeStep("reset");
+  }
+
+  async function handleResendCode() {
+    setStatusMsg(null);
+    setBusy(true);
+    const res =
+      step === "reset" ? await requestPasswordReset(email) : await resendSignupCode(email);
+    setBusy(false);
+    if (!res.ok) {
+      setStatusMsg({ kind: "err", text: res.error });
+      return;
+    }
+    setCode("");
+    setResendIn(RESEND_COOLDOWN_SECONDS);
+    setStatusMsg({ kind: "ok", text: "New code sent. Use the newest email." });
+  }
+
+  async function handleVerifyCode(e: React.FormEvent) {
+    e.preventDefault();
+    setStatusMsg(null);
+    if (step === "reset") {
+      if (newPw !== confirmNewPw) {
+        setStatusMsg({ kind: "err", text: "New passwords do not match." });
+        return;
+      }
+      if (newPw.length < 6) {
+        setStatusMsg({ kind: "err", text: "Password must be at least 6 characters." });
+        return;
+      }
+    }
+    setBusy(true);
+    const res = await verifyEmailCode(email, code, step === "reset" ? "recovery" : "signup");
+    if (!res.ok) {
+      setBusy(false);
+      setStatusMsg({ kind: "err", text: res.error });
+      return;
+    }
+    if (step === "reset") {
+      const pwRes = await updateAccountPassword(newPw);
+      setBusy(false);
+      if (!pwRes.ok) {
+        // Signed in by the code, but the new password was refused: keep them signed in and say why.
+        setStep("form");
+        setStatusMsg({ kind: "err", text: `Signed in, but ${pwRes.error.toLowerCase()} Use Change Password to try again.` });
+        return;
+      }
+    } else {
+      setBusy(false);
+    }
+    finishSignIn();
   }
 
   return createPortal(
@@ -119,7 +253,11 @@ export function AccountAuthModal({
             <h2 className="font-display font-black text-xl mt-1">
               {session
                 ? "Account Connected"
-                : tab === "signup"
+                : step === "code"
+                  ? "Enter Your Code"
+                  : step === "reset"
+                    ? "Reset Password"
+                    : tab === "signup"
                   ? "Create Free Account"
                   : "Sign In"}
             </h2>
@@ -276,12 +414,172 @@ export function AccountAuthModal({
             </div>
           </div>
         ) : (
+          step !== "form" ? (
+            <form
+              onSubmit={handleVerifyCode}
+              className="flex flex-col gap-3"
+              data-testid="account-code-step"
+            >
+              <div className="rounded-2xl border-2 border-adire/40 bg-adire/10 p-3.5 flex flex-col gap-1">
+                <p className="font-display font-extrabold text-sm">
+                  {step === "reset" ? "Check your email for a reset code" : "Check your email"}
+                </p>
+                <p className="text-xs text-ink/80 leading-relaxed">
+                  We sent a 6-digit code to{" "}
+                  <span className="font-extrabold text-ink break-all" data-testid="account-code-email">
+                    {email.trim().toLowerCase()}
+                  </span>
+                  . Type it below. No link to click. If you can&apos;t see it, look in Spam or
+                  Promotions.
+                </p>
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label htmlFor={codeId} className="text-xs font-extrabold">
+                  6-digit code
+                </label>
+                <input
+                  id={codeId}
+                  name="auth-email-code"
+                  data-testid="account-code-input"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="[0-9 ]*"
+                  maxLength={12}
+                  required
+                  autoFocus
+                  placeholder="······"
+                  value={code}
+                  onChange={(e) => {
+                    setCode(normaliseEmailCode(e.target.value));
+                    setStatusMsg(null);
+                  }}
+                  className="min-h-[52px] rounded-xl border-2 border-line-strong bg-surface-soft px-3.5 py-2 text-center font-display font-black text-2xl tracking-[0.4em]"
+                />
+              </div>
+
+              {step === "reset" && (
+                <>
+                  <div className="flex flex-col gap-1">
+                    <label htmlFor={resetPwId} className="text-xs font-extrabold">
+                      New Password (min 6 chars)
+                    </label>
+                    <input
+                      id={resetPwId}
+                      name="auth-reset-password"
+                      data-testid="account-reset-password-input"
+                      type="password"
+                      minLength={6}
+                      required
+                      autoComplete="new-password"
+                      placeholder="Choose a new password"
+                      value={newPw}
+                      onChange={(e) => setNewPw(e.target.value)}
+                      className="min-h-[46px] rounded-xl border-2 border-line-strong bg-surface-soft px-3.5 py-2 text-sm font-bold"
+                    />
+                  </div>
+                  <label htmlFor={resetConfirmId} className="sr-only">
+                    Confirm new password
+                  </label>
+                  <input
+                    id={resetConfirmId}
+                    name="auth-reset-confirm-password"
+                    data-testid="account-reset-confirm-input"
+                    type="password"
+                    minLength={6}
+                    required
+                    autoComplete="new-password"
+                    aria-label="Confirm new password"
+                    placeholder="Re-enter new password"
+                    value={confirmNewPw}
+                    onChange={(e) => setConfirmNewPw(e.target.value)}
+                    className="min-h-[46px] rounded-xl border-2 border-line-strong bg-surface-soft px-3.5 py-2 text-sm font-bold"
+                  />
+                </>
+              )}
+
+              {statusMsg && (
+                <p
+                  role="status"
+                  data-testid="account-status-msg"
+                  className={`rounded-xl px-3 py-2 text-xs font-bold ${
+                    statusMsg.kind === "ok" ? "bg-leaf text-chalk" : "bg-laterite text-chalk"
+                  }`}
+                >
+                  {statusMsg.text}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={busy}
+                data-testid="account-verify-btn"
+                className="min-h-[48px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-5 py-2.5 font-display font-black text-sm cursor-pointer hover:bg-adire hover:border-adire-lip disabled:opacity-50"
+              >
+                {busy ? "Checking..." : step === "reset" ? "Reset Password" : "Verify & Continue"}
+              </button>
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  disabled={busy || resendIn > 0}
+                  data-testid="account-resend-code-btn"
+                  onClick={handleResendCode}
+                  className="text-xs font-extrabold text-adire cursor-pointer hover:underline disabled:opacity-50 disabled:no-underline disabled:cursor-default"
+                >
+                  {resendIn > 0 ? `Send a new code (${resendIn}s)` : "Send a new code"}
+                </button>
+                <button
+                  type="button"
+                  data-testid="account-code-back-btn"
+                  onClick={() => {
+                    setStep("form");
+                    setCode("");
+                    setStatusMsg(null);
+                  }}
+                  className="text-xs font-extrabold text-ink/70 cursor-pointer hover:underline"
+                >
+                  Use a different email
+                </button>
+              </div>
+            </form>
+          ) : (
           <>
             <p className="text-xs text-ink/75 leading-relaxed">
               {tab === "signup"
                 ? "Save your streaks, avatar, and learners so you can continue on any phone or computer."
                 : "Sign in to load your saved progress on this device."}
             </p>
+
+            <button
+              type="button"
+              disabled={busy}
+              data-testid="account-google-btn"
+              onClick={() => {
+                setStatusMsg(null);
+                if (needsFirstName) {
+                  const cleanName = sanitizeNickname(firstName);
+                  if (cleanName) savePupilDraft({ ...pupilDraft, nickname: cleanName });
+                }
+                setBusy(true);
+                const res = startGoogleSignIn();
+                if (!res.ok) {
+                  setBusy(false);
+                  setStatusMsg({ kind: "err", text: res.error });
+                }
+              }}
+              className="min-h-[48px] w-full rounded-2xl border-2 border-line-strong border-b-4 bg-surface text-ink px-4 py-2.5 font-display font-extrabold text-sm cursor-pointer hover:bg-surface-soft disabled:opacity-60 flex items-center justify-center gap-2.5"
+            >
+              <GoogleLogo />
+              {busy ? "Opening Google..." : "Continue with Google"}
+            </button>
+
+            <div className="flex items-center gap-3" aria-hidden="true">
+              <span className="h-px flex-1 bg-line" />
+              <span className="text-[11px] font-extrabold text-ink/60">or use your email</span>
+              <span className="h-px flex-1 bg-line" />
+            </div>
 
             {/* Clean 2-Tab Toggle: Create Account vs Sign In */}
             <div className="grid grid-cols-2 gap-1 rounded-xl border-2 border-line bg-surface-soft p-1">
@@ -387,20 +685,7 @@ export function AccountAuthModal({
                       type="button"
                       disabled={busy}
                       data-testid="account-forgot-pw-btn"
-                      onClick={async () => {
-                        setStatusMsg(null);
-                        setBusy(true);
-                        const res = await requestPasswordReset(email);
-                        setBusy(false);
-                        setStatusMsg(
-                          res.ok
-                            ? {
-                                kind: "ok",
-                                text: "If an account uses that email, a password reset link is on its way.",
-                              }
-                            : { kind: "err", text: res.error },
-                        );
-                      }}
+                      onClick={handleForgotPassword}
                       className="text-[11px] font-extrabold text-adire cursor-pointer hover:underline disabled:opacity-50"
                     >
                       Forgot password?
@@ -452,13 +737,23 @@ export function AccountAuthModal({
                 className="min-h-[48px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-5 py-2.5 font-display font-black text-sm cursor-pointer hover:bg-adire hover:border-adire-lip disabled:opacity-50"
               >
                 {busy
-                  ? "Connecting..."
+                  ? tab === "signup"
+                    ? "Sending code..."
+                    : "Connecting..."
                   : tab === "signup"
                     ? "Create Free Account"
                     : "Sign In"}
               </button>
+              <p className="text-center text-[11px] font-bold text-ink/60">
+                See what we save in our{" "}
+                <a href="/privacy" className="text-adire hover:underline">
+                  Privacy Policy
+                </a>
+                .
+              </p>
             </form>
           </>
+          )
         )}
       </div>
     </div>,

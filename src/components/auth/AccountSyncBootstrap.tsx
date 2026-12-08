@@ -2,9 +2,10 @@
 // Global auto-sync bootstrap mounted once in RootLayout without pulling the AccountAuthModal UI chunk.
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
-  consumeOAuthRedirectHashIfPresent,
+  consumeAuthRedirectHash,
+  type AuthRedirectResult,
   pullAndMergeCloudAccount,
   pushCloudAccountNow,
   readAuthSession,
@@ -12,13 +13,25 @@ import {
 
 /**
  * Mounted once in RootLayout:
+ * 0. Picks up a Google sign-in redirect and shows a short notice.
  * 1. Pulls & merges cloud progress on app boot when signed in.
  * 2. Silently auto-syncs local progress, avatar, and family profiles 2.4s after any change.
  */
-export function AccountSyncBootstrap(): null {
+export function AccountSyncBootstrap() {
+  const [notice, setNotice] = useState<AuthRedirectResult | null>(null);
+
   useEffect(() => {
-    const capturedHash = consumeOAuthRedirectHashIfPresent();
-    if (!capturedHash && readAuthSession()) {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(null), notice.kind === "error" ? 9000 : 5000);
+    return () => clearTimeout(t);
+  }, [notice]);
+
+  useEffect(() => {
+    const redirect = consumeAuthRedirectHash();
+    // Show the result of a Google sign-in redirect (signed in, or why it failed).
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-off read of the URL hash on load
+    if (redirect) setNotice(redirect);
+    if (redirect?.kind !== "signed-in" && readAuthSession()) {
       void pullAndMergeCloudAccount();
     }
 
@@ -60,5 +73,36 @@ export function AccountSyncBootstrap(): null {
     };
   }, []);
 
-  return null;
+  if (!notice) return null;
+  return (
+    <div
+      role="status"
+      data-testid="auth-redirect-notice"
+      className="fixed inset-x-3 bottom-4 z-[60] mx-auto max-w-sm"
+    >
+      <div
+        className={`flex items-center gap-3 rounded-2xl border-2 px-4 py-3 shadow-xl ${
+          notice.kind === "signed-in"
+            ? "border-leaf-lip bg-leaf text-chalk"
+            : "border-laterite-lip bg-laterite text-chalk"
+        }`}
+      >
+        <p className="flex-1 text-xs font-bold leading-snug">
+          {notice.kind === "signed-in"
+            ? notice.email
+              ? `Signed in as ${notice.email}. Your progress will sync.`
+              : "Signed in. Your progress will sync."
+            : notice.message}
+        </p>
+        <button
+          type="button"
+          aria-label="Dismiss"
+          onClick={() => setNotice(null)}
+          className="min-w-[32px] min-h-[32px] rounded-full bg-chalk/20 font-display font-black text-xs cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+    </div>
+  );
 }
