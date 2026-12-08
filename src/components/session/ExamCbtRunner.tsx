@@ -4,7 +4,7 @@
 // reference sheet, and full post-exam diagnostic grading & misconception review.
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { BalanceScaleInput } from "@/components/manipulatives/BalanceScaleInput";
 import { BinarySwitchInput } from "@/components/manipulatives/BinarySwitchInput";
@@ -683,12 +683,13 @@ export function ExamCbtRunner({
 
       {/* Confirm Early Exit Dialog */}
       {confirmExitOpen && (
+        <ConfirmOverlay onDismiss={() => setConfirmExitOpen(false)}>
         <div
           role="alertdialog"
           aria-modal="true"
           aria-label="Confirm leaving timed exam"
           data-testid="cbt-exit-confirm-dialog"
-          className="rounded-2xl border-2 border-laterite-lip border-b-4 bg-laterite text-chalk p-4 flex flex-wrap items-center justify-between gap-3"
+          className="w-full max-w-lg rounded-2xl border-2 border-laterite-lip border-b-4 bg-laterite text-chalk p-4 flex flex-col gap-3"
         >
           <div className="flex flex-col gap-0.5">
             <p className="font-display font-black text-sm sm:text-base">
@@ -728,6 +729,7 @@ export function ExamCbtRunner({
             </button>
           </div>
         </div>
+        </ConfirmOverlay>
       )}
 
       {/* Optional Formula Reference Sheet */}
@@ -749,10 +751,13 @@ export function ExamCbtRunner({
 
       {/* Confirmation Banner */}
       {confirmSubmitOpen && (
+        <ConfirmOverlay onDismiss={() => setConfirmSubmitOpen(false)}>
         <div
           role="alertdialog"
+          aria-modal="true"
           aria-label="Confirm paper submission"
-          className="rounded-2xl border-2 border-danfo-lip border-b-4 bg-danfo/30 text-ink p-4 flex flex-wrap items-center justify-between gap-3"
+          data-testid="cbt-submit-confirm-dialog"
+          className="w-full max-w-lg rounded-2xl border-2 border-danfo-lip border-b-4 bg-surface text-ink p-4 flex flex-col gap-3"
         >
           <p className="font-bold text-sm">
             {answeredCount < questions.length
@@ -777,6 +782,7 @@ export function ExamCbtRunner({
             </button>
           </div>
         </div>
+        </ConfirmOverlay>
       )}
 
       {/* Main CBT Split Grid */}
@@ -1077,6 +1083,49 @@ export function ExamCbtRunner({
           </div>
         </aside>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Fixed, centred overlay for the exam confirm prompts. They used to render
+ * inline at the top of the paper, so on a phone scrolled down to a question
+ * the X / Exit / Submit buttons seemed to do nothing: the prompt opened
+ * off-screen. Escape or a tap on the backdrop dismisses it.
+ */
+function ConfirmOverlay({
+  onDismiss,
+  children,
+}: {
+  onDismiss: () => void;
+  children: ReactNode;
+}) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const dismissRef = useRef(onDismiss);
+  useEffect(() => {
+    dismissRef.current = onDismiss;
+  });
+
+  // Runs once on open, so the exam timer ticking behind does not steal focus.
+  useEffect(() => {
+    const first = boxRef.current?.querySelector<HTMLButtonElement>("button");
+    first?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") dismissRef.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  return (
+    <div
+      ref={boxRef}
+      className="fixed inset-0 z-50 bg-ink/60 p-3 sm:p-6 flex items-center justify-center"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onDismiss();
+      }}
+    >
+      {children}
     </div>
   );
 }

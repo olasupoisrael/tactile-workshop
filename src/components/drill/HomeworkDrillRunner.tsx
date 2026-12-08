@@ -54,6 +54,7 @@ import {
 import { usePupilPerson } from "@/lib/pupil-storage";
 import { TERMS, TERM_LABELS, WEEKS_PER_TERM, getSchemeWeek, type Term } from "@/lib/scheme-of-work";
 import { useRegionPack } from "@/lib/region-packs";
+import { useSiteOrigin } from "@/lib/use-site-origin";
 import {
   getSavedClassroomCode,
   isValidClassCode,
@@ -112,6 +113,7 @@ function TeacherHomeworkBuilder({
   onStartPreview: (cfg: HomeworkConfig) => void;
 }) {
   const search = useSearchQuery();
+  const siteOrigin = useSiteOrigin();
   const savedClassCode = useSavedClassCodeClient();
   const progress = useProgress();
   const region = useRegionPack();
@@ -163,8 +165,7 @@ function TeacherHomeworkBuilder({
   };
 
   const relativePath = `/drill?${buildHomeworkQuery(cfg)}`;
-  const shareUrl =
-    typeof window !== "undefined" ? `${window.location.origin}${relativePath}` : relativePath;
+  const shareUrl = `${siteOrigin}${relativePath}`;
 
   const whatsappInvite = [
     `SabiMaths Homework: ${cfg.title || worldMeta.title.en}`,
