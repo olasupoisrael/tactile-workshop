@@ -7,6 +7,7 @@ and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are set, it uses Supabase for:
 |---|---|---|
 | Cloud accounts (sign up, sign in, profile sync) | `src/lib/supabase-auth.ts` | `user_accounts` table + `instant-auth` Edge Function |
 | Teacher classrooms and homework drill scores | `src/lib/supabase-cloud.ts` | `create_classroom`, `submit_drill_result`, `get_classroom_dashboard` functions |
+| Anonymous feedback (Settings → Send Feedback) | `src/lib/feedback.ts` | `feedback` table + `submit-feedback` Edge Function (optional email alert via Resend) |
 
 ## What's here
 
@@ -28,8 +29,30 @@ and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are set, it uses Supabase for:
   legacy duplicate `(class_code, submitted_at desc)` index on `drill_submissions`.
 - `functions/instant-auth/`: sign-up without a confirmation email. It creates
   the user as confirmed, then signs them in and returns the session.
-- `config.toml`: turns off JWT checks for `instant-auth`, because the browser
-  calls it before the user has a session.
+- `migrations/20261208140000_anonymous_feedback.sql`: the `feedback` table.
+  Closed to the browser (RLS on, no policies); only the Edge Function writes it.
+  Stores rating, topic, comment, class, page, language and mode. No names,
+  emails, phone numbers, IPs or account ids.
+- `functions/submit-feedback/`: checks the feedback, strips phone numbers and
+  emails, rate-limits per IP (12 an hour), saves it, then emails you if the
+  `RESEND_API_KEY` and `FEEDBACK_NOTIFY_EMAIL` secrets are set. If the email
+  fails, the feedback is still saved.
+- `config.toml`: turns off JWT checks for `instant-auth` and `submit-feedback`,
+  because the browser calls them without a user session.
+
+## Turn on feedback (live project)
+
+1. SQL Editor: run `migrations/20261208140000_anonymous_feedback.sql`.
+2. Deploy the function: `npx supabase functions deploy submit-feedback`
+   (or Dashboard → Edge Functions → Deploy new function, name it
+   `submit-feedback`, paste `functions/submit-feedback/index.ts`, and turn
+   off "Verify JWT").
+3. For email alerts: sign up free at resend.com with the email you want alerts
+   at, create an API key, then in Dashboard → Edge Functions → Secrets add
+   `RESEND_API_KEY` = the key and `FEEDBACK_NOTIFY_EMAIL` = that same email.
+   Without a verified domain, Resend only delivers to your own Resend login
+   email.
+4. Read all feedback in Table Editor → `feedback` (Export → CSV).
 
 ## Set up a new project
 
