@@ -242,7 +242,7 @@ export function AccountAuthModal({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 bg-ink/55 p-4 flex items-center justify-center"
+      className="fixed inset-0 z-[70] bg-ink/55 p-4 flex items-center justify-center"
     >
       <div className="w-full max-w-md max-h-[calc(100vh-2rem)] overflow-y-auto rounded-2xl border-2 border-line-strong bg-surface text-ink p-5 sm:p-6 flex flex-col gap-4 shadow-xl">
         <div className="flex items-start justify-between gap-3">

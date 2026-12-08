@@ -2,11 +2,11 @@
 // Dedicated Parent, Ward & Guardian Hub (/parent):
 // - Multi-child family phone switcher & Add Child
 // - Plain-English readiness & weak-topic digest with 1-tap practice assignment & WhatsApp sharing
-// - Shared-phone 4-digit Parent Lock PIN so young learners stay safely inside Student Mode
+// - Profile PIN so young learners stay safely inside learner mode
 // - Regional curriculum & currency pack selector (NGN, GHS, KES, Global)
 "use client";
 
-import { useId, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
 import { AccountAuthModal } from "@/components/auth/AccountAuthModal";
@@ -25,7 +25,9 @@ import {
 import { switchLearnerProfile, useProfilesStore } from "@/lib/profiles-storage";
 import { buildPersonSpec, usePupilPerson } from "@/lib/pupil-storage";
 import { ParentHubTabs } from "@/components/nav/HubTabs";
-import { hasParentPin, hashParentPin, saveRolePrefs, setUserRole, useRolePrefs } from "@/lib/role-prefs";
+import { hasParentPin, setUserRole, useRolePrefs } from "@/lib/role-prefs";
+import { openProfilePicker } from "@/lib/profile-picker-events";
+import { SetPinModal } from "@/components/profiles/SetPinModal";
 import { useAuthSession } from "@/lib/supabase-auth";
 
 export function ParentHubView() {
@@ -38,9 +40,7 @@ export function ParentHubView() {
 
   const [profilesModalOpen, setProfilesModalOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [pinInput, setPinInput] = useState("");
-  const [pinMessage, setPinMessage] = useState<string | null>(null);
-  const pinId = useId();
+  const [pinModalOpen, setPinModalOpen] = useState(false);
 
   const band = progress.classBand;
   const summary = buildProgressSummary(progress, pupilPerson.name, band, todayIso);
@@ -57,24 +57,6 @@ export function ParentHubView() {
     const origin = typeof window !== "undefined" ? window.location.origin : undefined;
     const url = buildWhatsAppUrl(buildParentWeeklyText(summary, origin));
     window.open(url, "_blank", "noopener,noreferrer");
-  }
-
-  function handleSavePin(e: React.FormEvent) {
-    e.preventDefault();
-    const cleaned = pinInput.replace(/\D/g, "").slice(0, 4);
-    if (cleaned.length !== 4) {
-      setPinMessage("Enter exactly 4 digits to enable Parent Lock.");
-      return;
-    }
-    saveRolePrefs({ parentPinHash: hashParentPin(cleaned) });
-    setPinInput("");
-    setPinMessage("Parent Lock PIN saved for this phone.");
-  }
-
-  function handleClearPin() {
-    setPinInput("");
-    saveRolePrefs({ parentPinHash: "" });
-    setPinMessage("Parent Lock turned off.");
   }
 
   return (
@@ -98,13 +80,14 @@ export function ParentHubView() {
               Track your child&apos;s maths mastery, manage siblings on one phone, and lock adult settings.
             </p>
           </div>
-          <Link
-            href="/"
-            onClick={() => setUserRole("learner")}
-            className="min-h-[46px] rounded-2xl border-2 border-danfo-lip border-b-4 bg-danfo text-ink px-5 py-2.5 font-display font-black text-sm inline-flex items-center hover:bg-surface"
+          <button
+            type="button"
+            data-testid="parent-hand-phone-btn"
+            onClick={openProfilePicker}
+            className="min-h-[46px] rounded-2xl border-2 border-danfo-lip border-b-4 bg-danfo text-ink px-5 py-2.5 font-display font-black text-sm inline-flex items-center cursor-pointer hover:bg-surface"
           >
-            Hand Phone to {pupilPerson.name} &rarr;
-          </Link>
+            Give phone to a child &rarr;
+          </button>
         </section>
 
         {/* Family Children Strip */}
@@ -263,62 +246,34 @@ export function ParentHubView() {
           </div>
         </section>
 
-        {/* Shared-Phone Parent Lock PIN */}
-        <form
-          onSubmit={handleSavePin}
-          className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-        >
+        {/* Profile PIN: keeps children out of the parent/teacher profile */}
+        <section className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="min-w-0 flex-1">
             <h2 className="font-display font-black text-base text-ink">
-              Shared-Phone Parent Lock{" "}
-              {hasParentPin(rolePrefs) ? "(Active)" : "(Optional)"}
+              Profile PIN {hasParentPin(rolePrefs) ? "(On)" : "(Not set)"}
             </h2>
             <p className="text-xs text-ink/70 mt-0.5">
-              Set a 4-digit PIN so children in Student Mode cannot open Parent or Teacher settings without your PIN.
+              Children need this 4-digit PIN to open your parent or teacher profile.
             </p>
-            {pinMessage && (
-              <p className="text-xs font-bold text-leaf mt-1">{pinMessage}</p>
-            )}
           </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <label htmlFor={pinId} className="sr-only">
-              4-digit Parent PIN
-            </label>
-            <input
-              id={pinId}
-              name="parent-lock-pin"
-              data-testid="parent-pin-input"
-              type="password"
-              inputMode="numeric"
-              maxLength={4}
-              value={pinInput}
-              onChange={(e) => {
-                setPinInput(e.target.value.replace(/\D/g, "").slice(0, 4));
-                setPinMessage(null);
-              }}
-              placeholder={hasParentPin(rolePrefs) ? "New 4-digit PIN" : "4-digit PIN"}
-              className="w-36 min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 font-mono text-sm font-bold"
-            />
-            <button
-              type="submit"
-              data-testid="parent-pin-save-btn"
-              className="min-h-[44px] rounded-xl border-2 border-adire-lip border-b-4 bg-adire text-chalk px-4 py-2 font-display font-extrabold text-xs cursor-pointer"
-            >
-              Save PIN
-            </button>
-            {hasParentPin(rolePrefs) && (
-              <button
-                type="button"
-                onClick={handleClearPin}
-                className="min-h-[44px] rounded-xl border border-line-strong bg-surface-soft text-ink px-3 py-2 font-display font-bold text-xs cursor-pointer"
-              >
-                Clear
-              </button>
-            )}
-          </div>
-        </form>
+          <button
+            type="button"
+            data-testid="parent-pin-save-btn"
+            onClick={() => setPinModalOpen(true)}
+            className="min-h-[44px] rounded-xl border-2 border-adire-lip border-b-4 bg-adire text-chalk px-4 py-2 font-display font-extrabold text-xs cursor-pointer shrink-0"
+          >
+            {hasParentPin(rolePrefs) ? "Change PIN" : "Set PIN"}
+          </button>
+        </section>
       </div>
+
+      {pinModalOpen && (
+        <SetPinModal
+          title={hasParentPin(rolePrefs) ? "Choose a new PIN" : undefined}
+          onClose={() => setPinModalOpen(false)}
+          onDone={() => setPinModalOpen(false)}
+        />
+      )}
 
       {profilesModalOpen && (
         <ProfileSwitcherModal

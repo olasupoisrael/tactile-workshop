@@ -3,6 +3,7 @@ import { Andika, JetBrains_Mono, Nunito } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { AccountSyncBootstrap } from "@/components/auth/AccountSyncBootstrap";
+import { ProfilePickerHost } from "@/components/profiles/ProfilePickerHost";
 import { MotionPrefRoot } from "@/components/motion/MotionControls";
 import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
 import { PaletteStyle } from "@/components/tokens/PaletteStyle";
@@ -129,6 +130,7 @@ export default function RootLayout({
           <ServiceWorkerRegister />
           <AccountSyncBootstrap />
           {children}
+          <ProfilePickerHost />
         </MotionPrefRoot>
         {process.env.VERCEL ? (
           <>

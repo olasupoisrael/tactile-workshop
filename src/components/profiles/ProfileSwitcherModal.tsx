@@ -88,7 +88,7 @@ export function ProfileSwitcherModal({
           animate={{ opacity: 1 }}
           exit={still ? undefined : { opacity: 0 }}
           transition={SPRINGS.snap}
-          className="fixed inset-0 z-50 bg-ink/60 p-3 sm:p-6 flex items-center justify-center overflow-y-auto"
+          className="fixed inset-0 z-[70] bg-ink/60 p-3 sm:p-6 flex items-center justify-center overflow-y-auto"
           onClick={(e) => {
             if (e.target === e.currentTarget) onClose();
           }}

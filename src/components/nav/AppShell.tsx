@@ -16,7 +16,9 @@ import { APP_NAME } from "@/config/brand";
 import { useLanguage } from "@/lib/language-prefs";
 import { useProgress } from "@/lib/progress-storage";
 import { usePupilPerson } from "@/lib/pupil-storage";
-import { setUserRole, useRolePrefs, type UserRole } from "@/lib/role-prefs";
+import { useRolePrefs, type UserRole } from "@/lib/role-prefs";
+import { openProfilePicker } from "@/lib/profile-picker-events";
+import { AdultAreaGate } from "@/components/profiles/AdultAreaGate";
 import { useAuthSession } from "@/lib/supabase-auth";
 
 const AccountAuthModal = dynamic(
@@ -269,6 +271,14 @@ export function AppShell({
     },
   ];
 
+  const lockedArea: "parent" | "teacher" | null =
+    effectiveMode === "learner" && current === "parent"
+      ? "parent"
+      : effectiveMode === "learner" && current === "teachers"
+        ? "teacher"
+        : null;
+  const pageContent = lockedArea ? <AdultAreaGate target={lockedArea} /> : children;
+
   const navItems =
     effectiveMode === "parent"
       ? parentNavItems
@@ -298,27 +308,19 @@ export function AppShell({
               </Link>
             </div>
 
-            {effectiveMode === "parent" && (
+            {effectiveMode !== "learner" && (
               <div className="rounded-xl border border-adire-lip bg-adire/10 px-3 py-2 flex items-center justify-between gap-2">
                 <span className="font-display font-extrabold text-xs text-adire">
-                  Parent Hub
+                  {effectiveMode === "parent" ? "Parent Hub" : "Teacher Studio"}
                 </span>
-                <Link
-                  href="/"
+                <button
+                  type="button"
                   data-testid="switch-to-learner-btn"
-                  onClick={() => setUserRole("learner")}
-                  className="rounded-lg bg-adire text-chalk px-2.5 py-1 font-display font-extrabold text-[11px] touch-manipulation hover:bg-ink"
+                  onClick={openProfilePicker}
+                  className="rounded-lg bg-adire text-chalk px-2.5 py-1 font-display font-extrabold text-[11px] cursor-pointer touch-manipulation hover:bg-ink"
                 >
-                  Child Mode
-                </Link>
-              </div>
-            )}
-
-            {effectiveMode === "teacher" && (
-              <div className="rounded-xl border border-adire-lip bg-adire/10 px-3 py-2 flex items-center justify-between gap-2">
-                <span className="font-display font-extrabold text-xs text-adire">
-                  Teacher Studio
-                </span>
+                  Give to a child
+                </button>
               </div>
             )}
 
@@ -454,15 +456,15 @@ export function AppShell({
             </div>
 
             <div className="flex items-center gap-1.5 shrink-0">
-              {effectiveMode === "parent" && (
-                <Link
-                  href="/"
+              {effectiveMode !== "learner" && (
+                <button
+                  type="button"
                   data-testid="mobile-student-view-btn"
-                  onClick={() => setUserRole("learner")}
-                  className="min-h-[34px] rounded-full bg-adire text-chalk px-2.5 py-1 font-display font-extrabold text-xs inline-flex items-center whitespace-nowrap touch-manipulation"
+                  onClick={openProfilePicker}
+                  className="min-h-[34px] rounded-full bg-adire text-chalk px-2.5 py-1 font-display font-extrabold text-xs inline-flex items-center whitespace-nowrap cursor-pointer touch-manipulation"
                 >
-                  Child Mode
-                </Link>
+                  Give to child
+                </button>
               )}
               {effectiveMode === "learner" && (
                 <span className="hidden sm:inline-flex rounded-full bg-danfo/25 px-2.5 py-1 font-display font-extrabold text-xs text-ink">
@@ -481,7 +483,7 @@ export function AppShell({
               >
                 {authSession ? "Synced" : "Sign In"}
               </button>
-              {effectiveMode !== "teacher" && (
+              {effectiveMode === "learner" && (
                 <Link
                   href="/pupil"
                   aria-label="Customise Avatar"
@@ -501,7 +503,7 @@ export function AppShell({
         {rightRail && !immersive ? (
           <div className="mx-auto max-w-5xl px-3 sm:px-6 py-4 lg:py-7 grid grid-cols-1 xl:grid-cols-[1fr_310px] gap-6 items-start">
             <main id="main-content" tabIndex={-1} className="min-w-0 focus:outline-none">
-              {children}
+              {pageContent}
             </main>
             <aside aria-label="Study summary" className="hidden xl:flex flex-col gap-4 sticky top-6 print:hidden">
               {rightRail}
@@ -509,7 +511,7 @@ export function AppShell({
           </div>
         ) : (
           <main id="main-content" tabIndex={-1} className="min-w-0 focus:outline-none">
-            {children}
+            {pageContent}
           </main>
         )}
       </div>

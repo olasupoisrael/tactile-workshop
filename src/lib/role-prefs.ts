@@ -11,18 +11,34 @@ export const ROLE_STORAGE_KEY = "cast.role.v1";
 export const USER_ROLES = ["learner", "parent", "teacher"] as const;
 export type UserRole = (typeof USER_ROLES)[number];
 
+export const ADULT_ROLES = ["parent", "teacher"] as const;
+export type AdultRole = (typeof ADULT_ROLES)[number];
+
 export type RolePrefs = {
+  /** The workspace this device is showing right now. */
   role: UserRole;
   teacherName: string;
   schoolName: string;
   parentPinHash: string;
+  /** Name shown on the locked parent/teacher profile (e.g. "Mr Israel"). */
+  adultName: string;
+  /** What the adult on this device does. One person can be both. Empty = learner-only device. */
+  adultRoles: AdultRole[];
+  /** Which SabiMaths character stands for the adult on the profile picker. */
+  adultAvatar: AdultAvatar;
 };
+
+export const ADULT_AVATARS = ["mr-bello", "mama-ngozi", "engr-ada", "coach-musa"] as const;
+export type AdultAvatar = (typeof ADULT_AVATARS)[number];
 
 export const DEFAULT_ROLE_PREFS: RolePrefs = {
   role: "learner",
   teacherName: "",
   schoolName: "",
   parentPinHash: "",
+  adultName: "",
+  adultRoles: [],
+  adultAvatar: "mr-bello",
 };
 
 const ROLE_CHANGE_EVENT = "cast:role-change";
@@ -71,7 +87,60 @@ export function sanitizeRolePrefs(raw: unknown): RolePrefs {
   } else if (typeof obj.parentPin === "string" && PIN_RE.test(obj.parentPin)) {
     parentPinHash = hashParentPin(obj.parentPin);
   }
-  return { role, teacherName, schoolName, parentPinHash };
+  const adultName = cleanText(obj.adultName, 24);
+  let adultRoles: AdultRole[] = Array.isArray(obj.adultRoles)
+    ? ADULT_ROLES.filter((r) => (obj.adultRoles as unknown[]).includes(r))
+    : [];
+  if (adultRoles.length === 0) {
+    // Devices set up before adult profiles existed: infer from the old fields.
+    if (role === "teacher") adultRoles = ["teacher"];
+    else if (role === "parent" || parentPinHash) adultRoles = ["parent"];
+  }
+  if (role !== "learner" && !adultRoles.includes(role)) {
+    adultRoles = ADULT_ROLES.filter((r) => r === role || adultRoles.includes(r));
+  }
+  const adultAvatar: AdultAvatar = (ADULT_AVATARS as readonly unknown[]).includes(obj.adultAvatar)
+    ? (obj.adultAvatar as AdultAvatar)
+    : "mr-bello";
+  return { role, teacherName, schoolName, parentPinHash, adultName, adultRoles, adultAvatar };
+}
+
+/** True when a parent or teacher profile exists on this device. */
+export function hasAdultProfile(prefs: Pick<RolePrefs, "adultRoles">): boolean {
+  return prefs.adultRoles.length > 0;
+}
+
+/** The name on the locked adult profile tile. */
+export function adultDisplayName(prefs: RolePrefs): string {
+  if (prefs.adultName) return prefs.adultName;
+  if (prefs.teacherName) return prefs.teacherName;
+  return prefs.adultRoles.includes("teacher") && !prefs.adultRoles.includes("parent")
+    ? "Teacher"
+    : "Parent";
+}
+
+/** "Parent", "Teacher" or "Parent · Teacher". */
+export function adultRolesLabel(prefs: Pick<RolePrefs, "adultRoles">): string {
+  return prefs.adultRoles.map((r) => (r === "parent" ? "Parent" : "Teacher")).join(" · ");
+}
+
+/** Where the adult lands when they unlock their profile. */
+export function adultHomeRole(prefs: RolePrefs): AdultRole {
+  if (prefs.role === "parent" || prefs.role === "teacher") return prefs.role;
+  return prefs.adultRoles[0] ?? "parent";
+}
+
+export function adultRoleHref(role: AdultRole): string {
+  return role === "teacher" ? "/classroom" : "/parent";
+}
+
+/**
+ * Whether moving from the current workspace into a parent/teacher workspace
+ * needs the PIN. Going from learner into an adult area always does once a PIN
+ * exists; moving between parent and teacher (or down to learner) never does.
+ */
+export function needsPinToEnterAdult(prefs: RolePrefs): boolean {
+  return prefs.role === "learner" && hasParentPin(prefs);
 }
 
 export function loadRolePrefs(): RolePrefs {
