@@ -170,12 +170,10 @@ export function useAuthSession(): AuthSession | null {
   return useSyncExternalStore(subscribeAuth, readAuthSession, () => null);
 }
 
+const SERVER_SYNC_STATE: AccountSyncState = { status: "idle", lastSyncedAt: null, error: null };
+
 export function useAccountSyncState(): AccountSyncState {
-  return useSyncExternalStore(
-    subscribeAuth,
-    () => currentSyncState,
-    () => ({ status: "idle", lastSyncedAt: null, error: null }),
-  );
+  return useSyncExternalStore(subscribeAuth, () => currentSyncState, () => SERVER_SYNC_STATE);
 }
 
 function parseGoTrueSession(json: Record<string, unknown>, fallbackEmail = ""): AuthSession | null {
@@ -350,6 +348,9 @@ function applyMergedStoreLocally(
       teacherName: remoteRole.teacherName || localRole.teacherName,
       schoolName: remoteRole.schoolName || localRole.schoolName,
       parentPinHash: remoteRole.parentPinHash || localRole.parentPinHash,
+      adultName: remoteRole.adultName || localRole.adultName,
+      adultRoles: Array.from(new Set([...localRole.adultRoles, ...remoteRole.adultRoles])),
+      adultAvatar: remoteRole.adultName ? remoteRole.adultAvatar : localRole.adultAvatar,
     });
   }
   if (

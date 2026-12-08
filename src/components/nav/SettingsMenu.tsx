@@ -1,40 +1,63 @@
 // src/components/nav/SettingsMenu.tsx
-// Focused round gear button + body-portal popover for language, voice accent,
-// sound, auto-read, motion, learner profile switching, role workspace switching,
-// and the anonymous feedback form.
+// Round gear button + body-portal popover. Learners see four rows (Language,
+// Sound, Data Saver, More settings) under their own picture with a Switch
+// button. Parents and teachers see their locked profile, "Give phone to a
+// child", PIN and children controls. Everything else sits under More settings.
 "use client";
 
-import { DataSaverSettings } from "./DataSaverSettings";
-
-import { useEffect, useRef, useState, useSyncExternalStore, type JSX } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type JSX, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import * as ToggleGroup from "@radix-ui/react-toggle-group";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
+import { AvatarBadge } from "@/components/avatar/AvatarBadge";
+import { AdultAvatar } from "@/components/profiles/AdultAvatar";
 import { SPRINGS } from "@/config/motion";
+import {
+  BackIcon,
+  ChatIcon,
+  ChevronIcon,
+  CloudIcon,
+  DataIcon,
+  DownloadIcon,
+  GlobeIcon,
+  LockIcon,
+  PlusIcon,
+  ReadIcon,
+  SlidersIcon,
+  SpeakerIcon,
+  SwapIcon,
+  UserIcon,
+  WaveIcon,
+} from "@/components/nav/settings-icons";
+import { downloadOfflinePack, readOfflinePackDate, setDataSaverPreference, useDataSaverActive } from "@/lib/data-saver";
 import { getManualInstallHint, promptInstall, useInstallState } from "@/lib/install-prompt";
 import {
   UI_LANGUAGES,
-  uiLanguageOptionLabel,
+  UI_LANGUAGE_LABELS,
   isBetaUiLanguage,
   BETA_LANGUAGE_NOTE,
   setUiLanguage,
   useUiLanguage,
-  type UiLanguage,
 } from "@/lib/language-prefs";
-import {
-  setMotionPreference,
-  useMotionEnabled,
-  useMotionPreference,
-} from "@/lib/motion-prefs";
+import { setMotionPreference, useMotionEnabled, useMotionPreference } from "@/lib/motion-prefs";
 import { useOnlineStatus } from "@/lib/online-status";
+import { openProfilePicker } from "@/lib/profile-picker-events";
 import { useProfilesStore } from "@/lib/profiles-storage";
-import { hasParentPin, setUserRole, useRolePrefs, type UserRole } from "@/lib/role-prefs";
+import { CLASS_BAND_META, EXACT_CLASS_LABELS, useProgress } from "@/lib/progress-storage";
+import { buildPersonSpec, usePupilPerson } from "@/lib/pupil-storage";
+import {
+  adultDisplayName,
+  adultRoleHref,
+  adultRolesLabel,
+  hasParentPin,
+  setUserRole,
+  useRolePrefs,
+} from "@/lib/role-prefs";
 import { useAuthSession } from "@/lib/supabase-auth";
 import {
   VOICE_ACCENTS,
-  VOICE_ACCENT_LABELS,
   previewVoiceAccent,
   setAudioPreference,
   setAutoReadPreference,
@@ -43,16 +66,11 @@ import {
   useAutoReadPreference,
   useVoiceAccent,
   type AutoReadPreference,
-  type VoiceAccent,
 } from "@/lib/speech-prefs";
 import { UI_COPY } from "@/lib/ui-copy";
 
 const AccountAuthModal = dynamic(
   () => import("@/components/auth/AccountAuthModal").then((m) => m.AccountAuthModal),
-  { ssr: false },
-);
-const AdultGateModal = dynamic(
-  () => import("@/components/nav/AdultGateModal").then((m) => m.AdultGateModal),
   { ssr: false },
 );
 const FeedbackModal = dynamic(
@@ -61,6 +79,14 @@ const FeedbackModal = dynamic(
 );
 const ProfileSwitcherModal = dynamic(
   () => import("@/components/profiles/ProfileSwitcherModal").then((m) => m.ProfileSwitcherModal),
+  { ssr: false },
+);
+const SetPinModal = dynamic(
+  () => import("@/components/profiles/SetPinModal").then((m) => m.SetPinModal),
+  { ssr: false },
+);
+const AdultSetupModal = dynamic(
+  () => import("@/components/profiles/AdultSetupModal").then((m) => m.AdultSetupModal),
   { ssr: false },
 );
 
@@ -78,7 +104,150 @@ type PopoverPlacement = {
   maxHeight: number;
 };
 
-const POPOVER_WIDTH = 300;
+type View = "main" | "more" | "language";
+
+const ACCENT_SHORT: Record<string, string> = { ng: "Nigerian", gb: "British", us: "American" };
+
+/* ---------- row building blocks ---------- */
+
+function Switch({ on }: { on: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`relative inline-flex w-[54px] h-[32px] shrink-0 rounded-full border-2 border-b-4 ${
+        on ? "border-leaf-lip bg-leaf" : "border-line-strong bg-surface-soft"
+      }`}
+    >
+      <span
+        className={`absolute top-[2px] w-[22px] h-[22px] rounded-full border-2 bg-surface ${
+          on ? "right-[3px] border-leaf-lip" : "left-[3px] border-line-strong"
+        }`}
+      />
+    </span>
+  );
+}
+
+function RowIcon({ children, tint }: { children: ReactNode; tint: string }) {
+  return (
+    <span
+      className={`w-9 h-9 rounded-xl bg-surface-soft border border-line inline-flex items-center justify-center shrink-0 ${tint}`}
+    >
+      {children}
+    </span>
+  );
+}
+
+function RowText({ title, hint }: { title: string; hint?: string }) {
+  return (
+    <span className="min-w-0 flex-1 text-left">
+      <span className="block font-display font-extrabold text-sm leading-tight text-ink">{title}</span>
+      {hint && <span className="block text-[11px] font-bold text-ink/60 leading-snug">{hint}</span>}
+    </span>
+  );
+}
+
+const rowClass =
+  "w-full min-h-[56px] flex items-center gap-3 py-2 cursor-pointer touch-manipulation text-ink focus-visible:outline-2 focus-visible:outline-adire";
+
+function ToggleRow({
+  icon,
+  tint,
+  title,
+  hint,
+  on,
+  testId,
+  label,
+  onToggle,
+}: {
+  icon: ReactNode;
+  tint: string;
+  title: string;
+  hint?: string;
+  on: boolean;
+  testId: string;
+  label: string;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      data-testid={testId}
+      onClick={onToggle}
+      className={rowClass}
+    >
+      <RowIcon tint={tint}>{icon}</RowIcon>
+      <RowText title={title} hint={hint} />
+      <Switch on={on} />
+    </button>
+  );
+}
+
+function NavRow({
+  icon,
+  tint,
+  title,
+  hint,
+  value,
+  testId,
+  onClick,
+  href,
+  label,
+}: {
+  icon: ReactNode;
+  tint: string;
+  title: string;
+  hint?: string;
+  value?: string;
+  testId?: string;
+  onClick?: () => void;
+  href?: string;
+  label?: string;
+}) {
+  const inner = (
+    <>
+      <RowIcon tint={tint}>{icon}</RowIcon>
+      <RowText title={title} hint={hint} />
+      <span className="inline-flex items-center gap-0.5 font-display font-extrabold text-xs text-ink/70 shrink-0">
+        {value}
+        <ChevronIcon className="w-4 h-4" />
+      </span>
+    </>
+  );
+  if (href) {
+    return (
+      <Link href={href} data-testid={testId} onClick={onClick} aria-label={label} className={rowClass}>
+        {inner}
+      </Link>
+    );
+  }
+  return (
+    <button type="button" data-testid={testId} onClick={onClick} aria-label={label} className={rowClass}>
+      {inner}
+    </button>
+  );
+}
+
+function SubHeader({ title, onBack }: { title: string; onBack: () => void }) {
+  return (
+    <div className="px-3.5 py-3 border-b-2 border-line flex items-center gap-2 sticky top-0 bg-surface z-10">
+      <button
+        type="button"
+        aria-label="Back"
+        data-testid="settings-back"
+        onClick={onBack}
+        className="w-10 h-10 rounded-xl border-2 border-b-4 border-line border-b-line-strong bg-surface-soft inline-flex items-center justify-center cursor-pointer"
+      >
+        <BackIcon className="w-4 h-4" />
+      </button>
+      <span className="font-display font-black text-base">{title}</span>
+    </div>
+  );
+}
+
+const POPOVER_WIDTH = 340;
 const VIEWPORT_GAP = 12;
 const PREFERRED_MIN_HEIGHT = 360;
 
@@ -141,21 +310,43 @@ function GearIcon({ className = "w-5 h-5" }: { className?: string }) {
   );
 }
 
-export function SettingsMenu({
-  tone,
-  className = "",
-}: SettingsMenuProps): JSX.Element {
+
+export function SettingsMenu({ tone, className = "" }: SettingsMenuProps): JSX.Element {
   const [open, setOpen] = useState(false);
+  const [view, setView] = useState<View>("main");
   const [showInstallHelp, setShowInstallHelp] = useState(false);
   const [profilesOpen, setProfilesOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
-  const [pendingRole, setPendingRole] = useState<UserRole | null>(null);
+  const [pinOpen, setPinOpen] = useState(false);
+  const [adultEditOpen, setAdultEditOpen] = useState(false);
+  const [packState, setPackState] = useState<"idle" | "saving" | "done" | "failed">("idle");
   const rootRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
   const [placement, setPlacement] = useState<PopoverPlacement | null>(null);
   const isClient = useSyncExternalStore(subscribeNoop, getClientSnapshot, getServerSnapshot);
+
+  const uiLang = useUiLanguage();
+  const copy = UI_COPY[uiLang];
+  const motionPref = useMotionPreference();
+  const motionEnabled = useMotionEnabled();
+  const calmScreen = motionPref === "reduced";
+  const audioOn = useAudioEnabled();
+  const autoReadPref = useAutoReadPreference();
+  const voiceAccent = useVoiceAccent();
+  const dataSaver = useDataSaverActive();
+  const isOnline = useOnlineStatus();
+  const installState = useInstallState();
+  const profilesStore = useProfilesStore();
+  const rolePrefs = useRolePrefs();
+  const authSession = useAuthSession();
+  const progress = useProgress();
+  const pupilPerson = usePupilPerson();
+
+  const inAdultMode = rolePrefs.role !== "learner";
+  const pinSet = hasParentPin(rolePrefs);
+  const bothRoles = rolePrefs.adultRoles.length > 1;
 
   useEffect(() => {
     if (!open) return;
@@ -172,39 +363,17 @@ export function SettingsMenu({
     };
   }, [open]);
 
-  const activePlacement = placement ?? DEFAULT_PLACEMENT;
-
-  const uiLang = useUiLanguage();
-  const copy = UI_COPY[uiLang];
-  const motionPref = useMotionPreference();
-  const motionEnabled = useMotionEnabled();
-  const animationsOn = motionPref === "on";
-  const audioOn = useAudioEnabled();
-  const autoReadPref = useAutoReadPreference();
-  const voiceAccent = useVoiceAccent();
-  const isOnline = useOnlineStatus();
-  const installState = useInstallState();
-  const profilesStore = useProfilesStore();
-  const rolePrefs = useRolePrefs();
-  const authSession = useAuthSession();
-
   useEffect(() => {
     if (!open) return;
-
     const handlePointerDown = (event: PointerEvent) => {
       const target = event.target as Node;
       const insideTrigger = rootRef.current?.contains(target) ?? false;
       const insidePopover = popoverRef.current?.contains(target) ?? false;
-      if (!insideTrigger && !insidePopover) {
-        setOpen(false);
-      }
+      if (!insideTrigger && !insidePopover) setOpen(false);
     };
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setOpen(false);
-      }
+      if (event.key === "Escape") setOpen(false);
     };
-
     window.addEventListener("pointerdown", handlePointerDown);
     window.addEventListener("keydown", handleKeyDown);
     return () => {
@@ -213,8 +382,7 @@ export function SettingsMenu({
     };
   }, [open]);
 
-  const pinLockActive =
-    rolePrefs.role === "learner" && hasParentPin(rolePrefs);
+  const activePlacement = placement ?? DEFAULT_PLACEMENT;
 
   const triggerToneClass =
     tone === "dark"
@@ -224,6 +392,405 @@ export function SettingsMenu({
       : open
         ? "border-danfo-lip bg-danfo text-ink focus-visible:outline-adire"
         : "border-line border-b-line-strong bg-surface text-ink hover:bg-surface-soft focus-visible:outline-adire";
+
+  function closeAnd(fn: () => void) {
+    setOpen(false);
+    fn();
+  }
+
+  const classShort = progress.exactLevel
+    ? EXACT_CLASS_LABELS[progress.exactLevel].short
+    : CLASS_BAND_META[progress.classBand].short;
+
+  const autoReadHint =
+    autoReadPref === "auto" ? "On for Primary 1 to 3" : autoReadPref === "on" ? "On for every class" : "Off. Tap Listen to hear a question.";
+  const autoReadValue = autoReadPref === "auto" ? "P1–3" : autoReadPref === "on" ? "All" : "Off";
+
+  const packDate = isClient ? readOfflinePackDate() : null;
+  const packHint =
+    packState === "saving"
+      ? "Saving…"
+      : packState === "failed"
+        ? "Some files didn't save. Try again on Wi-Fi."
+        : packState === "done" || packDate
+          ? "Saved. Works without internet."
+          : dataSaver
+            ? "About 2 MB, downloaded once"
+            : "About 5 MB, downloaded once";
+
+  /* ---------- header ---------- */
+  const header = inAdultMode ? (
+    <div className="p-3.5 pb-3 bg-adire text-chalk flex items-center gap-3" data-testid="settings-header-adult">
+      <AdultAvatar who={rolePrefs.adultAvatar} size={52} ring="danfo" bg="chalk" />
+      <div className="min-w-0 flex-1">
+        <div className="font-display font-black text-lg leading-tight truncate">{adultDisplayName(rolePrefs)}</div>
+        <div className="text-[11px] font-bold text-chalk/80 truncate">
+          {authSession ? `${authSession.email} · synced` : adultRolesLabel(rolePrefs) || "Parent or teacher"}
+        </div>
+      </div>
+      <button
+        type="button"
+        data-testid="settings-switch-profile"
+        onClick={() => closeAnd(openProfilePicker)}
+        className="min-h-[40px] rounded-xl border-2 border-b-4 border-danfo-lip bg-danfo text-ink px-3 font-display font-extrabold text-xs inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+      >
+        <SwapIcon className="w-4 h-4" /> Switch
+      </button>
+    </div>
+  ) : (
+    <div className="p-3.5 pb-3 bg-adire text-chalk flex items-center gap-3" data-testid="settings-header-learner">
+      <Link href="/pupil" aria-label="Edit my picture" onClick={() => setOpen(false)} className="shrink-0 rounded-full">
+        <AvatarBadge person={pupilPerson} size={52} ring="danfo" bg="chalk" mood="happy" still />
+      </Link>
+      <div className="min-w-0 flex-1">
+        <div className="font-display font-black text-lg leading-tight truncate">{pupilPerson.name}</div>
+        <div className="text-[11px] font-bold text-chalk/80 truncate">
+          {classShort}
+          {progress.streakDays > 0 ? ` · ${progress.streakDays}-day streak` : ""}
+        </div>
+      </div>
+      <button
+        type="button"
+        data-testid="settings-switch-profile"
+        onClick={() => closeAnd(openProfilePicker)}
+        className="min-h-[40px] rounded-xl border-2 border-b-4 border-danfo-lip bg-danfo text-ink px-3 font-display font-extrabold text-xs inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+      >
+        <SwapIcon className="w-4 h-4" /> Switch
+      </button>
+    </div>
+  );
+
+  /* ---------- shared rows ---------- */
+  const languageRow = (
+    <NavRow
+      icon={<GlobeIcon />}
+      tint="text-adire"
+      title="Language"
+      value={UI_LANGUAGE_LABELS[uiLang]}
+      testId="settings-language-row"
+      onClick={() => setView("language")}
+    />
+  );
+  const soundRow = (
+    <ToggleRow
+      icon={<SpeakerIcon />}
+      tint="text-leaf"
+      title="Sound"
+      hint={audioOn ? "Reads questions out loud" : "Muted. Tap Listen to hear a question."}
+      on={audioOn}
+      testId="audio-toggle"
+      label={`Sound and speech: ${audioOn ? "On" : "Off"}`}
+      onToggle={() => setAudioPreference(audioOn ? "off" : "on")}
+    />
+  );
+  const dataSaverRow = (
+    <ToggleRow
+      icon={<DataIcon />}
+      tint="text-ankara"
+      title="Data Saver"
+      hint="Uses less data. Phone voice instead of recorded voice."
+      on={dataSaver}
+      testId="data-saver-toggle"
+      label={`Data Saver: ${dataSaver ? "On" : "Off"}`}
+      onToggle={() => setDataSaverPreference(dataSaver ? "off" : "on")}
+    />
+  );
+  const moreRow = (
+    <NavRow
+      icon={<SlidersIcon />}
+      tint="text-ink/70"
+      title="More settings"
+      hint={inAdultMode ? "Language, sound, Data Saver, account" : "Voice, reading, animations, install"}
+      testId="settings-more-row"
+      onClick={() => setView("more")}
+    />
+  );
+
+  /* ---------- views ---------- */
+  const learnerMain = (
+    <div className="px-3.5 divide-y-2 divide-line">
+      {languageRow}
+      {soundRow}
+      {dataSaverRow}
+      {moreRow}
+    </div>
+  );
+
+  const adultMain = (
+    <>
+      {bothRoles && (
+        <div className="px-3.5 pt-3">
+          <div className="grid grid-cols-2 gap-1 rounded-2xl border-2 border-line bg-surface-soft p-1" role="group" aria-label="Workspace">
+            {(["parent", "teacher"] as const).map((r) => {
+              const active = rolePrefs.role === r;
+              return (
+                <Link
+                  key={r}
+                  href={adultRoleHref(r)}
+                  data-testid={`settings-workspace-${r}`}
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => closeAnd(() => setUserRole(r))}
+                  className={`min-h-[40px] rounded-xl inline-flex items-center justify-center font-display font-extrabold text-xs ${
+                    active ? "bg-danfo border-b-4 border-danfo-lip text-ink" : "text-ink/75 hover:bg-danfo/15"
+                  }`}
+                >
+                  {r === "parent" ? "My family" : "My classes"}
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      <div className="px-3.5 pt-3">
+        <button
+          type="button"
+          data-testid="settings-hand-to-child"
+          onClick={() => closeAnd(openProfilePicker)}
+          className="w-full rounded-2xl border-2 border-b-4 border-leaf-lip bg-leaf text-chalk p-3 flex items-center gap-3 cursor-pointer text-left"
+        >
+          <span className="flex -space-x-3 shrink-0">
+            {profilesStore.profiles.slice(0, 3).map((p) => (
+              <ChildFace key={p.id} profileId={p.id} />
+            ))}
+          </span>
+          <span className="flex-1 min-w-0">
+            <span className="block font-display font-black text-sm">Give phone to a child</span>
+            <span className="block text-[11px] font-bold text-chalk/85 leading-snug">
+              {pinSet ? "Opens learner mode. PIN needed to come back." : "You'll choose a PIN first."}
+            </span>
+          </span>
+          <ChevronIcon className="w-5 h-5 shrink-0" />
+        </button>
+      </div>
+      <div className="px-3.5 divide-y-2 divide-line">
+        <NavRow
+          icon={<LockIcon />}
+          tint="text-adire"
+          title="Profile PIN"
+          hint={pinSet ? "On · 4 digits" : "Not set. Children can open your profile."}
+          value={pinSet ? "Change" : "Set"}
+          testId="settings-pin-row"
+          onClick={() => closeAnd(() => setPinOpen(true))}
+        />
+        <NavRow
+          icon={<PlusIcon />}
+          tint="text-leaf"
+          title="Children on this phone"
+          hint={`${profilesStore.profiles.length} of 6`}
+          value="Manage"
+          testId="settings-profiles-btn"
+          onClick={() => closeAnd(() => setProfilesOpen(true))}
+        />
+        <NavRow
+          icon={<UserIcon />}
+          tint="text-adire"
+          title="Your profile"
+          hint={adultRolesLabel(rolePrefs) || "Name, picture, parent or teacher"}
+          value="Edit"
+          testId="settings-adult-profile-row"
+          onClick={() => closeAnd(() => setAdultEditOpen(true))}
+        />
+        {moreRow}
+      </div>
+    </>
+  );
+
+  const moreView = (
+    <>
+      <SubHeader title="More settings" onBack={() => setView("main")} />
+      {inAdultMode && (
+        <div className="px-3.5 divide-y-2 divide-line border-b-2 border-line">
+          {languageRow}
+          {soundRow}
+          {dataSaverRow}
+        </div>
+      )}
+      <div className="px-3.5 pt-3 pb-1">
+        <div className="flex items-center gap-2">
+          <span className="font-display font-extrabold text-[11px] uppercase tracking-wide text-ink/55" id="settings-accent-label">
+            Voice
+          </span>
+        </div>
+        <div
+          role="group"
+          aria-labelledby="settings-accent-label"
+          data-testid="voice-accent-group"
+          className="mt-1.5 grid grid-cols-3 gap-1 rounded-2xl border-2 border-line bg-surface-soft p-1"
+        >
+          {VOICE_ACCENTS.map((acc) => {
+            const active = voiceAccent === acc;
+            return (
+              <button
+                key={acc}
+                type="button"
+                aria-pressed={active}
+                data-testid={`voice-accent-${acc}`}
+                onClick={() => {
+                  setVoiceAccent(acc);
+                  previewVoiceAccent(acc, uiLang);
+                }}
+                className={`min-h-[40px] rounded-xl font-display font-extrabold text-xs cursor-pointer ${
+                  active ? "bg-adire text-chalk border-b-4 border-adire-lip" : "text-ink/75 hover:bg-danfo/15"
+                }`}
+              >
+                {ACCENT_SHORT[acc] ?? acc}
+              </button>
+            );
+          })}
+        </div>
+        <div className="text-[11px] font-bold text-ink/55 mt-1">Tap an accent to hear it.</div>
+      </div>
+      <div className="px-3.5 divide-y-2 divide-line">
+        <NavRow
+          icon={<ReadIcon />}
+          tint="text-leaf"
+          title="Read questions by itself"
+          hint={autoReadHint}
+          value={autoReadValue}
+          testId="auto-read-toggle"
+          label={`Auto-read questions mode: ${autoReadPref}`}
+          onClick={() => {
+            const next: AutoReadPreference =
+              autoReadPref === "auto" ? "on" : autoReadPref === "on" ? "off" : "auto";
+            setAutoReadPreference(next);
+          }}
+        />
+        <ToggleRow
+          icon={<WaveIcon />}
+          tint="text-ink/70"
+          title="Calm screen"
+          hint="Fewer bouncing animations"
+          on={calmScreen}
+          testId="motion-toggle"
+          label={`Calm screen (fewer animations): ${calmScreen ? "On" : "Off"}`}
+          onToggle={() => setMotionPreference(calmScreen ? "on" : "reduced")}
+        />
+        <NavRow
+          icon={<DownloadIcon />}
+          tint="text-ankara"
+          title="Save for offline"
+          hint={packHint}
+          value={packState === "saving" ? "" : packDate || packState === "done" ? "Update" : "Get"}
+          testId="settings-offline-pack"
+          onClick={() => {
+            if (packState === "saving") return;
+            setPackState("saving");
+            void downloadOfflinePack(!dataSaver).then((r) => setPackState(r.ok ? "done" : "failed"));
+          }}
+        />
+        {installState === "available" ? (
+          <NavRow
+            icon={<PlusIcon />}
+            tint="text-adire"
+            title={copy.installApp}
+            hint="Add SabiMaths to your home screen"
+            value="Install"
+            testId="settings-install-btn"
+            onClick={() => closeAnd(() => void promptInstall())}
+          />
+        ) : installState !== "installed" ? (
+          <div>
+            <NavRow
+              icon={<PlusIcon />}
+              tint="text-adire"
+              title={copy.installApp}
+              hint="Add SabiMaths to your home screen"
+              value="How"
+              testId="settings-install-help-btn"
+              onClick={() => setShowInstallHelp((v) => !v)}
+            />
+            {showInstallHelp && (
+              <p
+                data-testid="settings-install-hint"
+                className="mb-2 rounded-xl border border-adire-lip/40 bg-adire/10 p-2.5 text-[11px] font-bold text-ink leading-snug"
+              >
+                {getManualInstallHint(typeof navigator !== "undefined" ? navigator.userAgent : "")}
+              </p>
+            )}
+          </div>
+        ) : null}
+        <NavRow
+          icon={<CloudIcon />}
+          tint="text-leaf"
+          title={authSession ? "Account" : "Save progress to an account"}
+          hint={authSession ? authSession.email : "Keep progress if this phone is lost"}
+          value={authSession ? "Manage" : "Sign in"}
+          testId="settings-account-btn"
+          onClick={() => closeAnd(() => setAuthOpen(true))}
+        />
+        {!inAdultMode && (
+          <NavRow
+            icon={<UserIcon />}
+            tint="text-adire"
+            title="My picture"
+            hint="Change your avatar"
+            testId="settings-avatar-studio-link"
+            href="/pupil"
+            onClick={() => setOpen(false)}
+          />
+        )}
+      </div>
+    </>
+  );
+
+  const languageView = (
+    <>
+      <SubHeader title="Language" onBack={() => setView(inAdultMode ? "more" : "main")} />
+      <div className="px-3.5 py-1 divide-y-2 divide-line" role="radiogroup" aria-label="Language" data-testid="language-toggle">
+        {UI_LANGUAGES.map((code) => {
+          const active = uiLang === code;
+          return (
+            <button
+              key={code}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              data-testid={`language-toggle-${code}`}
+              onClick={() => setUiLanguage(code)}
+              className={rowClass}
+            >
+              <RowText
+                title={UI_LANGUAGE_LABELS[code]}
+                hint={isBetaUiLanguage(code) ? "Beta" : undefined}
+              />
+              <span
+                className={`w-6 h-6 rounded-full border-2 shrink-0 inline-flex items-center justify-center ${
+                  active ? "border-adire-lip bg-adire" : "border-line-strong"
+                }`}
+              >
+                {active && <span className="w-2 h-2 rounded-full bg-chalk" />}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {isBetaUiLanguage(uiLang) && (
+        <p className="px-3.5 pb-2 text-[11px] font-bold text-ink/70" data-testid="language-beta-note">
+          {BETA_LANGUAGE_NOTE}
+        </p>
+      )}
+    </>
+  );
+
+  const footer = (
+    <div className="px-3.5 py-2.5 border-t-2 border-line bg-surface-soft flex items-center justify-between gap-2">
+      <span
+        data-testid="network-status-pill"
+        className={`inline-flex items-center gap-1.5 text-[11px] font-extrabold ${isOnline ? "text-leaf" : "text-ankara"}`}
+      >
+        <CloudIcon className="w-4 h-4" />
+        {isOnline ? (authSession ? "Synced · works offline" : "Saved on this phone") : "No internet · still works"}
+      </span>
+      <button
+        type="button"
+        data-testid="settings-feedback-btn"
+        onClick={() => closeAnd(() => setFeedbackOpen(true))}
+        className="min-h-[32px] inline-flex items-center gap-1 text-[11px] font-extrabold text-ink/60 hover:text-ink cursor-pointer"
+      >
+        <ChatIcon className="w-3.5 h-3.5" /> Send feedback
+      </button>
+    </div>
+  );
 
   return (
     <div ref={rootRef} className={`relative inline-flex ${className}`}>
@@ -237,6 +804,7 @@ export function SettingsMenu({
         onClick={(e) => {
           if (!open) {
             setShowInstallHelp(false);
+            setView("main");
             setPlacement(computePlacement(e.currentTarget.getBoundingClientRect()));
           }
           setOpen((prev) => !prev);
@@ -258,6 +826,7 @@ export function SettingsMenu({
                 aria-label="Settings"
                 data-testid="settings-menu-popover"
                 data-placement={activePlacement.side}
+                data-view={view}
                 initial={
                   motionEnabled
                     ? { opacity: 0, y: activePlacement.side === "below" ? -6 : 6, scale: 0.97 }
@@ -274,404 +843,59 @@ export function SettingsMenu({
                     ? { top: activePlacement.top }
                     : { bottom: activePlacement.bottom }),
                 }}
-                className="fixed z-50 overflow-y-auto rounded-2xl border-2 border-line-strong bg-surface text-ink p-3.5 flex flex-col gap-2.5 shadow-xl"
+                className="fixed z-50 overflow-y-auto rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface text-ink shadow-xl flex flex-col"
               >
-                {/* Language Picker */}
-                <div className="flex flex-col gap-1.5">
-                  <span
-                    id="settings-lang-label"
-                    className="font-display font-extrabold text-xs text-ink/75"
-                  >
-                    Language
-                  </span>
-                  <ToggleGroup.Root
-                    type="single"
-                    aria-labelledby="settings-lang-label"
-                    data-testid="language-toggle"
-                    value={uiLang}
-                    onValueChange={(val) => {
-                      if ((UI_LANGUAGES as readonly string[]).includes(val)) {
-                        setUiLanguage(val as UiLanguage);
-                      }
-                    }}
-                    className="grid grid-cols-2 gap-1.5"
-                  >
-                    {UI_LANGUAGES.map((code) => {
-                      const active = uiLang === code;
-                      return (
-                        <ToggleGroup.Item
-                          key={code}
-                          value={code}
-                          data-testid={`language-toggle-${code}`}
-                          className={`min-h-[42px] rounded-xl border-2 border-b-4 px-3 py-1.5 font-display font-extrabold text-xs text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire ${
-                            active
-                              ? "border-adire-lip bg-adire text-chalk"
-                              : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-danfo/25"
-                          }`}
-                        >
-                          {uiLanguageOptionLabel(code)}
-                        </ToggleGroup.Item>
-                      );
-                    })}
-                  </ToggleGroup.Root>
-                  {isBetaUiLanguage(uiLang) && (
-                    <p className="text-[11px] text-ink/70" data-testid="language-beta-note">
-                      {BETA_LANGUAGE_NOTE}
-                    </p>
-                  )}
-                </div>
-
-                {/* Voice Accent Picker ($0 Native Neural Ranking) */}
-                <div className="border-t border-line pt-2.5 flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      id="settings-accent-label"
-                      className="font-display font-extrabold text-xs text-ink"
-                    >
-                      Voice Accent
-                    </span>
-                    <button
-                      type="button"
-                      data-testid="voice-accent-preview"
-                      onClick={() => previewVoiceAccent(voiceAccent, uiLang)}
-                      className="min-h-[30px] rounded-lg border border-danfo-lip bg-danfo/25 text-ink px-2.5 py-0.5 font-display font-extrabold text-[11px] cursor-pointer hover:bg-danfo"
-                    >
-                      Test Voice
-                    </button>
-                  </div>
-                  <div
-                    role="group"
-                    aria-labelledby="settings-accent-label"
-                    data-testid="voice-accent-group"
-                    className="grid grid-cols-3 gap-1"
-                  >
-                    {VOICE_ACCENTS.map((acc) => {
-                      const active = voiceAccent === acc;
-                      return (
-                        <button
-                          key={acc}
-                          type="button"
-                          aria-pressed={active}
-                          data-testid={`voice-accent-${acc}`}
-                          onClick={() => {
-                            setVoiceAccent(acc as VoiceAccent);
-                            previewVoiceAccent(acc as VoiceAccent, uiLang);
-                          }}
-                          className={`min-h-[40px] rounded-xl border-2 px-1.5 py-1 font-display font-extrabold text-[11px] cursor-pointer ${
-                            active
-                              ? "border-adire-lip bg-adire text-chalk"
-                              : "border-line bg-surface-soft text-ink hover:bg-danfo/20"
-                          }`}
-                        >
-                          {VOICE_ACCENT_LABELS[acc]}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Sound & Auto-Read */}
-                <div className="border-t border-line pt-2.5 flex items-center justify-between gap-3">
-                  <div className="flex flex-col min-w-0">
-                    <span className="font-display font-extrabold text-xs text-ink">
-                      {copy.soundLabel}
-                    </span>
-                    <span className="text-[11px] text-ink/65 truncate">
-                      {audioOn ? copy.soundOn : copy.soundOff}
-                    </span>
-                  </div>
-                  <motion.button
-                    type="button"
-                    aria-pressed={audioOn}
-                    aria-label={`Sound and speech: ${audioOn ? "On" : "Off"}`}
-                    data-testid="audio-toggle"
-                    onClick={() => setAudioPreference(audioOn ? "off" : "on")}
-                    whileTap={motionEnabled ? { y: 2 } : undefined}
-                    transition={SPRINGS.snap}
-                    className={`min-h-[42px] min-w-[74px] rounded-xl border-2 border-b-4 px-3 py-1.5 font-display font-extrabold text-xs cursor-pointer shrink-0 ${
-                      audioOn
-                        ? "border-leaf-lip bg-leaf text-chalk"
-                        : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-danfo/25"
-                    }`}
-                  >
-                    {audioOn ? "On" : "Off"}
-                  </motion.button>
-                </div>
-
-                <div className="border-t border-line pt-2 flex items-center justify-between gap-3">
-                  <div className="flex flex-col min-w-0">
-                    <span className="font-display font-extrabold text-xs text-ink">
-                      Read Questions
-                    </span>
-                    <span className="text-[11px] text-ink/65 truncate">
-                      {autoReadPref === "auto"
-                        ? "Auto on P1–3"
-                        : autoReadPref === "on"
-                          ? "Auto on all classes"
-                          : "Manual Listen button"}
-                    </span>
-                  </div>
-                  <motion.button
-                    type="button"
-                    aria-label={`Auto-read questions mode: ${autoReadPref}`}
-                    data-testid="auto-read-toggle"
-                    onClick={() => {
-                      const next: AutoReadPreference =
-                        autoReadPref === "auto"
-                          ? "on"
-                          : autoReadPref === "on"
-                            ? "off"
-                            : "auto";
-                      setAutoReadPreference(next);
-                    }}
-                    whileTap={motionEnabled ? { y: 2 } : undefined}
-                    transition={SPRINGS.snap}
-                    className={`min-h-[42px] min-w-[78px] rounded-xl border-2 border-b-4 px-2.5 py-1.5 font-display font-extrabold text-xs cursor-pointer shrink-0 ${
-                      autoReadPref === "on"
-                        ? "border-leaf-lip bg-leaf text-chalk"
-                        : autoReadPref === "auto"
-                          ? "border-danfo-lip bg-danfo text-ink"
-                          : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-danfo/25"
-                    }`}
-                  >
-                    {autoReadPref === "auto" ? "P1–3" : autoReadPref === "on" ? "All" : "Off"}
-                  </motion.button>
-                </div>
-
-                {/* Motion Toggle */}
-                <div className="border-t border-line pt-2 flex items-center justify-between gap-3">
-                  <div className="flex flex-col">
-                    <span className="font-display font-extrabold text-xs text-ink">
-                      Motion
-                    </span>
-                    <span className="text-[11px] text-ink/65">
-                      {animationsOn ? "Springs active" : "Reduced motion"}
-                    </span>
-                  </div>
-                  <motion.button
-                    type="button"
-                    aria-pressed={animationsOn}
-                    aria-label={`Motion animations: ${animationsOn ? "On" : "Off"}`}
-                    data-testid="motion-toggle"
-                    onClick={() =>
-                      setMotionPreference(animationsOn ? "reduced" : "on")
-                    }
-                    whileTap={motionEnabled ? { y: 2 } : undefined}
-                    transition={SPRINGS.snap}
-                    className={`min-h-[42px] min-w-[74px] rounded-xl border-2 border-b-4 px-3 py-1.5 font-display font-extrabold text-xs cursor-pointer ${
-                      animationsOn
-                        ? "border-leaf-lip bg-leaf text-chalk"
-                        : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-danfo/25"
-                    }`}
-                  >
-                    {animationsOn ? "On" : "Off"}
-                  </motion.button>
-                </div>
-
-                <DataSaverSettings />
-
-                {/* Switch Learner + Cloud Account + Instant SPA Role Workspace Links */}
-                <div className="border-t border-line pt-2.5 flex flex-col gap-2">
-                  <button
-                    type="button"
-                    data-testid="settings-account-btn"
-                    onClick={() => {
-                      setOpen(false);
-                      setAuthOpen(true);
-                    }}
-                    className={`min-h-[42px] rounded-xl border-2 px-3 py-1.5 font-display font-extrabold text-xs cursor-pointer touch-manipulation truncate ${
-                      authSession
-                        ? "border-leaf-lip bg-leaf/15 text-ink hover:bg-leaf hover:text-chalk"
-                        : "border-adire-lip bg-adire text-chalk hover:bg-ink"
-                    }`}
-                  >
-                    {authSession
-                      ? `Synced · ${authSession.email || "Cloud Account"}`
-                      : "Save Progress to Account"}
-                  </button>
-
-                  {rolePrefs.role !== "teacher" && (
-                    <div className="grid grid-cols-2 gap-1.5">
-                      <button
-                        type="button"
-                        data-testid="settings-profiles-btn"
-                        onClick={() => {
-                          setOpen(false);
-                          setProfilesOpen(true);
-                        }}
-                        className="min-h-[42px] rounded-xl border-2 border-line-strong bg-surface-soft text-ink px-2.5 py-1.5 font-display font-extrabold text-xs cursor-pointer touch-manipulation hover:bg-danfo/25"
-                      >
-                        Learners ({profilesStore.profiles.length})
-                      </button>
-                      <Link
-                        href="/pupil"
-                        data-testid="settings-avatar-studio-link"
-                        onClick={() => setOpen(false)}
-                        className="min-h-[42px] rounded-xl border-2 border-danfo-lip bg-danfo/25 text-ink px-2.5 py-1.5 font-display font-extrabold text-xs inline-flex items-center justify-center touch-manipulation hover:bg-danfo"
-                      >
-                        Avatar Studio
-                      </Link>
-                    </div>
-                  )}
-
-                  <div className="grid grid-cols-3 gap-1" role="group" aria-label="Workspace mode">
-                    {(
-                      [
-                        { id: "learner" as const, label: "Student", href: "/" },
-                        { id: "parent" as const, label: "Parent", href: "/parent" },
-                        { id: "teacher" as const, label: "Teacher", href: "/classroom" },
-                      ] as const
-                    ).map((item) => {
-                      const active = rolePrefs.role === item.id;
-                      const itemClass = `min-h-[40px] rounded-xl border px-2 py-1 font-display font-extrabold text-[11px] inline-flex items-center justify-center cursor-pointer touch-manipulation ${
-                        active
-                          ? "border-danfo-lip bg-danfo text-ink"
-                          : "border-line bg-surface-soft text-ink/80 hover:text-ink"
-                      }`;
-
-                      if (pinLockActive && item.id !== "learner") {
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            aria-pressed={active}
-                            data-testid={`settings-role-${item.id}`}
-                            onClick={() => {
-                              setOpen(false);
-                              setPendingRole(item.id);
-                            }}
-                            className={itemClass}
-                          >
-                            {item.label}
-                          </button>
-                        );
-                      }
-
-                      return (
-                        <Link
-                          key={item.id}
-                          href={item.href}
-                          aria-current={active ? "page" : undefined}
-                          data-testid={`settings-role-${item.id}`}
-                          onClick={() => {
-                            setUserRole(item.id);
-                            setOpen(false);
-                          }}
-                          className={itemClass}
-                        >
-                          {item.label}
-                        </Link>
-                      );
-                    })}
-                  </div>
-
-                  {installState === "available" ? (
-                    <button
-                      type="button"
-                      data-testid="settings-install-btn"
-                      onClick={() => {
-                        void promptInstall();
-                        setOpen(false);
-                      }}
-                      className="min-h-[40px] rounded-xl border border-adire-lip bg-adire text-chalk px-3 py-1.5 font-display font-extrabold text-xs cursor-pointer touch-manipulation hover:bg-ink hover:text-danfo"
-                    >
-                      {copy.installApp}
-                    </button>
-                  ) : installState === "installed" ? (
-                    <span
-                      data-testid="settings-installed-badge"
-                      className="rounded-xl border border-leaf-lip bg-leaf/15 text-ink px-3 py-1.5 text-center font-display font-extrabold text-xs"
-                    >
-                      App installed on this device
-                    </span>
-                  ) : (
-                    <div className="flex flex-col gap-1.5">
-                      <button
-                        type="button"
-                        aria-expanded={showInstallHelp}
-                        data-testid="settings-install-help-btn"
-                        onClick={() => setShowInstallHelp((prev) => !prev)}
-                        className="min-h-[40px] rounded-xl border border-adire-lip bg-adire text-chalk px-3 py-1.5 font-display font-extrabold text-xs cursor-pointer touch-manipulation hover:bg-ink hover:text-danfo"
-                      >
-                        {copy.installApp}
-                      </button>
-                      {showInstallHelp && (
-                        <p
-                          data-testid="settings-install-hint"
-                          className="rounded-xl border border-adire-lip/40 bg-adire/10 p-2.5 text-[11px] font-bold text-ink leading-snug"
-                        >
-                          {getManualInstallHint(
-                            typeof navigator !== "undefined" ? navigator.userAgent : "",
-                          )}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                {/* Anonymous feedback */}
-                <div className="border-t border-line pt-2.5">
-                  <button
-                    type="button"
-                    data-testid="settings-feedback-btn"
-                    onClick={() => {
-                      setOpen(false);
-                      setFeedbackOpen(true);
-                    }}
-                    className="w-full min-h-[42px] rounded-xl border-2 border-leaf-lip bg-leaf/15 text-ink px-3 py-1.5 font-display font-extrabold text-xs cursor-pointer touch-manipulation hover:bg-leaf hover:text-chalk"
-                  >
-                    Send Feedback (anonymous)
-                  </button>
-                </div>
-
-                {/* Offline Availability Status */}
-                <div className="border-t border-line pt-2 flex items-center justify-between gap-2">
-                  <span
-                    className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
-                      isOnline
-                        ? "border-leaf-lip bg-leaf/15 text-ink"
-                        : "border-danfo-lip bg-danfo/30 text-ink"
-                    }`}
-                    data-testid="network-status-pill"
-                  >
-                    {isOnline ? copy.offlineReady : copy.offlineNow}
-                  </span>
-                  <span className="text-[11px] font-bold text-ink/55">
-                    {authSession ? "Cloud auto-sync" : "Saved locally"}
-                  </span>
-                </div>
+                {view === "main" && header}
+                {view === "main" && (inAdultMode ? adultMain : learnerMain)}
+                {view === "more" && moreView}
+                {view === "language" && languageView}
+                {footer}
               </motion.div>
             )}
           </AnimatePresence>,
           document.body,
         )}
 
-      {profilesOpen && (
-        <ProfileSwitcherModal open={profilesOpen} onClose={() => setProfilesOpen(false)} />
-      )}
-
-      {feedbackOpen && (
-        <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
-      )}
-
-      {authOpen && (
-        <AccountAuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
-      )}
-
-      {pendingRole && (
-        <AdultGateModal
-          open={Boolean(pendingRole)}
-          expectedPinHash={rolePrefs.parentPinHash}
-          destinationLabel={pendingRole === "parent" ? "Parent Hub" : "Teacher Studio"}
-          destinationHref={pendingRole === "parent" ? "/parent" : "/classroom"}
-          onClose={() => setPendingRole(null)}
-          onUnlock={() => {
-            const target = pendingRole;
-            setPendingRole(null);
-            setUserRole(target);
-          }}
+      {profilesOpen && <ProfileSwitcherModal open={profilesOpen} onClose={() => setProfilesOpen(false)} />}
+      {feedbackOpen && <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />}
+      {authOpen && <AccountAuthModal open={authOpen} onClose={() => setAuthOpen(false)} />}
+      {pinOpen && (
+        <SetPinModal
+          title={pinSet ? "Choose a new PIN" : undefined}
+          onClose={() => setPinOpen(false)}
+          onDone={() => setPinOpen(false)}
         />
+      )}
+      {adultEditOpen && (
+        <AdultEditFlow onClose={() => setAdultEditOpen(false)} />
       )}
     </div>
   );
+}
+
+/** Edit name/picture/roles. Rendered only after a tap, so the router is mounted. */
+function AdultEditFlow({ onClose }: { onClose: () => void }) {
+  const router = useRouter();
+  const rolePrefs = useRolePrefs();
+  return (
+    <AdultSetupModal
+      onClose={onClose}
+      onDone={({ roles }) => {
+        onClose();
+        if (rolePrefs.role !== "learner" && !roles.includes(rolePrefs.role)) {
+          const next = roles[0] ?? "parent";
+          setUserRole(next);
+          router.push(adultRoleHref(next));
+        }
+      }}
+    />
+  );
+}
+
+function ChildFace({ profileId }: { profileId: string }) {
+  const store = useProfilesStore();
+  const profile = store.profiles.find((p) => p.id === profileId);
+  if (!profile) return null;
+  const person = buildPersonSpec(profile.pupil, CLASS_BAND_META[profile.progress.classBand].avatarSize);
+  return <AvatarBadge person={person} size={38} ring="chalk" bg="chalk" mood="happy" still />;
 }
