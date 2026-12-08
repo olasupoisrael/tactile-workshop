@@ -8,7 +8,7 @@
 // - Clean 1-tap First-Visit Class Picker sheet (never clutters returning learners)
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
@@ -54,7 +54,8 @@ import {
   usePupilDraft,
   usePupilPerson,
 } from "@/lib/pupil-storage";
-import { loadRolePrefs, saveRolePrefs, useRolePrefs, type UserRole } from "@/lib/role-prefs";
+import { loadRolePrefs, setUserRole, useRolePrefs, type AdultRole, type UserRole } from "@/lib/role-prefs";
+import { AdultSetupModal } from "@/components/profiles/AdultSetupModal";
 import { useAuthSession } from "@/lib/supabase-auth";
 import { speakCastLine, stopSpeech } from "@/lib/speech-prefs";
 import { UI_COPY, getWorldTitleForUi } from "@/lib/ui-copy";
@@ -205,8 +206,6 @@ export function HomeView() {
   const motionEnabled = useMotionEnabled();
   const still = !motionEnabled;
   const isPcm = lang === "pcm";
-  const nameInputId = useId();
-  const schoolInputId = useId();
 
   const band = progress.classBand;
   const bandMeta = CLASS_BAND_META[band];
@@ -226,11 +225,10 @@ export function HomeView() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authDefaultTab, setAuthDefaultTab] = useState<"signup" | "signin">("signup");
   const [mobileClassModalOpen, setMobileClassModalOpen] = useState(false);
-  const [onboardStep, setOnboardStep] = useState<1 | 2 | 3>(2);
+  const [onboardStep, setOnboardStep] = useState<0 | 2 | 3>(0);
+  const [adultSetupOpen, setAdultSetupOpen] = useState(false);
   const [onboardRole, setOnboardRole] = useState<UserRole>(rolePrefs.role);
   const [onboardName, setOnboardName] = useState("");
-  const [onboardSchool, setOnboardSchool] = useState("");
-  const [onboardChildBand, setOnboardChildBand] = useState<ClassBand>("p4_6");
 
   function routeToActiveRoleHome(role: UserRole) {
     if (role === "teacher") {
@@ -266,28 +264,22 @@ export function HomeView() {
     };
   }, []);
 
-  function handleIdentityContinue(e: React.FormEvent) {
-    e.preventDefault();
-    const cleanName = sanitizeNickname(onboardName);
-    if (onboardRole === "teacher") {
-      saveRolePrefs({
-        role: "teacher",
-        teacherName: cleanName || "Teacher",
-        schoolName: onboardSchool.trim().slice(0, 40),
-      });
-    } else {
-      saveRolePrefs({ role: "parent" });
-      if (cleanName) {
-        savePupilDraft({ ...pupilDraft, nickname: cleanName });
-      }
-      const portal = isPrimaryBand(onboardChildBand) ? "primary" : "secondary";
-      switchSchoolPortal(portal, onboardChildBand);
+  function handleAdultSetupDone(roles: AdultRole[], childName: string) {
+    setAdultSetupOpen(false);
+    const chosen: AdultRole =
+      onboardRole === "teacher" || onboardRole === "parent"
+        ? roles.includes(onboardRole)
+          ? onboardRole
+          : (roles[0] ?? "parent")
+        : (roles[0] ?? "parent");
+    setUserRole(chosen);
+    setOnboardRole(chosen);
+    const cleanChild = sanitizeNickname(childName);
+    if (cleanChild) {
+      setOnboardName(cleanChild);
+      savePupilDraft({ ...pupilDraft, nickname: cleanChild });
     }
-    if (authSession) {
-      finishOnboardingAndNavigate(onboardRole === "teacher" ? "teacher" : "parent");
-    } else {
-      setOnboardStep(3);
-    }
+    setOnboardStep(2);
   }
 
   function finishOnboardingAndNavigate(role: UserRole) {
@@ -894,154 +886,63 @@ export function HomeView() {
               transition={SPRINGS.panel}
               className="w-full max-w-md max-h-[calc(100vh-2rem)] overflow-y-auto rounded-2xl bg-surface border-2 border-line-strong p-5 sm:p-6 flex flex-col gap-4 shadow-xl"
             >
-              {onboardStep === 1 ? (
-                <form
-                  onSubmit={handleIdentityContinue}
-                  data-testid="onboard-step-identity"
-                  className="flex flex-col gap-4"
-                >
-                  <div className="flex items-center gap-3">
-                    <AvatarBadge
-                      who={onboardRole === "teacher" ? "mr-bello" : "mama-ngozi"}
-                      size={54}
-                      ring="ink"
-                      bg={onboardRole === "teacher" ? "adire" : "laterite"}
-                      mood="happy"
-                      still
-                    />
-                    <div>
-                      <span className="font-display font-extrabold text-xs text-adire">
-                        Step 1 of 2 · Adult Setup
+              {onboardStep === 0 ? (
+                <div data-testid="onboard-step-who" className="flex flex-col gap-3">
+                  <div className="text-center">
+                    <h2 className="font-display font-black text-2xl text-ink leading-tight">
+                      Welcome to SabiMaths
+                    </h2>
+                    <p className="text-sm font-bold text-ink/60">Who are you?</p>
+                  </div>
+                  {(
+                    [
+                      { id: "learner" as const, title: "I'm a learner", hint: "I want to practise maths." },
+                      { id: "parent" as const, title: "I'm a parent", hint: "My child will use this phone. I'll set a PIN." },
+                      { id: "teacher" as const, title: "I'm a teacher", hint: "I run classes. I can add my own children later." },
+                    ] as const
+                  ).map((o) => (
+                    <button
+                      key={o.id}
+                      type="button"
+                      data-testid={`onboard-who-${o.id}`}
+                      onClick={() => {
+                        setOnboardRole(o.id);
+                        if (o.id === "learner") setOnboardStep(2);
+                        else setAdultSetupOpen(true);
+                      }}
+                      className="min-h-[76px] rounded-2xl border-2 border-b-4 border-line border-b-line-strong bg-surface p-3 flex items-center gap-3 text-left cursor-pointer hover:border-danfo-lip hover:bg-danfo/15"
+                    >
+                      {o.id === "learner" ? (
+                        <AvatarBadge person={pupilPerson} size={56} ring="ink" bg="danfo" mood="happy" still />
+                      ) : (
+                        <AvatarBadge
+                          who={o.id === "teacher" ? "mr-bello" : "mama-ngozi"}
+                          size={56}
+                          ring="ink"
+                          bg="adire"
+                          mood="happy"
+                          still
+                        />
+                      )}
+                      <span className="flex-1 min-w-0">
+                        <span className="block font-display font-black text-base text-ink">{o.title}</span>
+                        <span className="block text-xs font-bold text-ink/60 leading-snug">{o.hint}</span>
                       </span>
-                      <h2 className="font-display font-black text-xl text-ink leading-tight">
-                        {onboardRole === "teacher"
-                          ? "Teacher Studio Setup"
-                          : "Parent & Family Setup"}
-                      </h2>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2" role="group" aria-label="Select adult role">
-                    {(
-                      [
-                        { id: "parent" as const, label: "Parent / Guardian" },
-                        { id: "teacher" as const, label: "Teacher" },
-                      ] as const
-                    ).map((r) => {
-                      const active = onboardRole === r.id;
-                      return (
-                        <button
-                          key={r.id}
-                          type="button"
-                          aria-pressed={active}
-                          data-testid={`onboard-role-${r.id}`}
-                          onClick={() => setOnboardRole(r.id)}
-                          className={`min-h-[44px] rounded-xl border-2 border-b-4 px-3 py-2 font-display font-extrabold text-xs cursor-pointer ${
-                            active
-                              ? "border-adire-lip bg-adire text-chalk"
-                              : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-danfo/20"
-                          }`}
-                        >
-                          {r.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="flex flex-col gap-1.5">
-                    <label htmlFor={nameInputId} className="font-display font-extrabold text-xs text-ink">
-                      {onboardRole === "teacher"
-                        ? "Your name (e.g. Mrs. Okafor)"
-                        : "Your child's first name"}
-                    </label>
-                    <input
-                      id={nameInputId}
-                      name={onboardRole === "teacher" ? "teacher-name" : "child-name"}
-                      data-testid="onboard-name-input"
-                      type="text"
-                      maxLength={20}
-                      required
-                      autoFocus
-                      value={onboardName}
-                      onChange={(e) => setOnboardName(e.target.value)}
-                      placeholder={
-                        onboardRole === "teacher"
-                          ? "e.g. Mrs. Okafor"
-                          : "e.g. Kemi, Yusuf"
-                      }
-                      className="min-h-[48px] rounded-xl border-2 border-line-strong bg-surface-soft px-3.5 py-2 font-display font-bold text-base text-ink placeholder:text-ink/45 focus-visible:outline-2 focus-visible:outline-adire"
-                    />
-                  </div>
-
-                  {onboardRole === "teacher" ? (
-                    <div className="flex flex-col gap-1.5">
-                      <label htmlFor={schoolInputId} className="font-display font-extrabold text-xs text-ink">
-                        School name (optional)
-                      </label>
-                      <input
-                        id={schoolInputId}
-                        name="school-name"
-                        type="text"
-                        maxLength={40}
-                        value={onboardSchool}
-                        onChange={(e) => setOnboardSchool(e.target.value)}
-                        placeholder="e.g. Unity Secondary School"
-                        className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3.5 py-2 font-display font-bold text-sm text-ink placeholder:text-ink/45"
-                      />
-                    </div>
-                  ) : (
-                    <div className="flex flex-col gap-1.5">
-                      <span className="font-display font-extrabold text-xs text-ink">
-                        Child&apos;s class level
-                      </span>
-                      <div
-                        className="grid grid-cols-2 gap-1.5"
-                        role="group"
-                        aria-label="Child class level"
-                      >
-                        {CLASS_BANDS.map((b) => {
-                          const active = onboardChildBand === b;
-                          return (
-                            <button
-                              key={b}
-                              type="button"
-                              aria-pressed={active}
-                              data-testid={`onboard-child-band-${b}`}
-                              onClick={() => setOnboardChildBand(b)}
-                              className={`min-h-[42px] rounded-xl border-2 px-3 py-1.5 font-display font-extrabold text-xs cursor-pointer ${
-                                active
-                                  ? "border-danfo-lip bg-danfo text-ink"
-                                  : "border-line bg-surface-soft text-ink/80 hover:text-ink"
-                              }`}
-                            >
-                              {CLASS_BAND_META[b].short}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-
-                  <button
-                    type="submit"
-                    data-testid="onboard-next-btn"
-                    className="min-h-[50px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-5 py-2.5 font-display font-black text-base inline-flex items-center justify-center gap-2 cursor-pointer hover:bg-adire hover:border-adire-lip"
-                  >
-                    <span>Continue</span>
-                    <ArrowRightIcon className="w-4 h-4" />
-                  </button>
-
+                      <ArrowRightIcon className="w-4 h-4 text-adire shrink-0" />
+                    </button>
+                  ))}
                   <button
                     type="button"
+                    data-testid="onboard-have-account-btn"
                     onClick={() => {
-                      setOnboardRole("learner");
-                      setOnboardStep(2);
+                      setAuthDefaultTab("signin");
+                      setAuthModalOpen(true);
                     }}
-                    className="min-h-[38px] rounded-xl px-2.5 py-1 font-display font-bold text-xs text-ink/70 cursor-pointer hover:text-ink"
+                    className="min-h-[40px] font-display font-extrabold text-sm text-adire cursor-pointer hover:underline"
                   >
-                    &larr; Back to Student Class Picker
+                    I already have an account
                   </button>
-                </form>
+                </div>
               ) : onboardStep === 2 ? (
                 <div data-testid="onboard-step-level" className="flex flex-col gap-4">
                   <div className="flex items-center gap-3">
@@ -1123,10 +1024,7 @@ export function HomeView() {
                           <button
                             type="button"
                             data-testid="onboard-adult-btn"
-                            onClick={() => {
-                              setOnboardRole("parent");
-                              setOnboardStep(1);
-                            }}
+                            onClick={() => setOnboardStep(0)}
                             className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 font-display font-extrabold text-xs text-ink cursor-pointer hover:bg-danfo/20 hover:border-danfo-lip"
                           >
                             Parent or Teacher
@@ -1149,7 +1047,7 @@ export function HomeView() {
                     ) : (
                       <button
                         type="button"
-                        onClick={() => setOnboardStep(1)}
+                        onClick={() => setOnboardStep(0)}
                         className="self-start min-h-[40px] rounded-xl px-2.5 py-1 font-display font-bold text-xs text-ink/70 cursor-pointer hover:text-ink"
                       >
                         &larr; Back
@@ -1214,7 +1112,7 @@ export function HomeView() {
                   <div className="pt-1 border-t border-line">
                     <button
                       type="button"
-                      onClick={() => setOnboardStep(1)}
+                      onClick={() => setOnboardStep(2)}
                       className="min-h-[36px] rounded-xl px-2.5 py-1 font-display font-bold text-xs text-ink/70 cursor-pointer hover:text-ink"
                     >
                       &larr; Back
@@ -1226,6 +1124,15 @@ export function HomeView() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {adultSetupOpen && (
+        <AdultSetupModal
+          initialRoles={[onboardRole === "teacher" ? "teacher" : "parent"]}
+          askChildName
+          onClose={() => setAdultSetupOpen(false)}
+          onDone={({ roles, childName }) => handleAdultSetupDone(roles, childName)}
+        />
+      )}
 
       {authModalOpen && (
         <AccountAuthModal

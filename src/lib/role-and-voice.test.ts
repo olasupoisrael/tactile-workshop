@@ -2,7 +2,18 @@
 import { describe, expect, it } from "vitest";
 import { generateMarketProblems } from "@/lib/curriculum/market.gen";
 import { createRng } from "@/lib/curriculum/types";
-import { hashParentPin, hasParentPin, sanitizeRolePrefs, verifyParentPin } from "@/lib/role-prefs";
+import {
+  adultDisplayName,
+  adultHomeRole,
+  adultRoleHref,
+  adultRolesLabel,
+  hasAdultProfile,
+  hashParentPin,
+  hasParentPin,
+  needsPinToEnterAdult,
+  sanitizeRolePrefs,
+  verifyParentPin,
+} from "@/lib/role-prefs";
 import {
   buildProblemSpeechScript,
   formatSpeechText,
@@ -38,6 +49,9 @@ describe("Role workspace preferences & neural multi-accent voice ranking", () =>
       teacherName: "Mrs. Okafor",
       schoolName: "Unity High",
       parentPinHash: expectedHash,
+      adultName: "",
+      adultRoles: ["parent"],
+      adultAvatar: "mr-bello",
     });
     expect(hasParentPin(upgraded)).toBe(true);
 
@@ -46,7 +60,39 @@ describe("Role workspace preferences & neural multi-accent voice ranking", () =>
       teacherName: "",
       schoolName: "",
       parentPinHash: "",
+      adultName: "",
+      adultRoles: [],
+      adultAvatar: "mr-bello",
     });
+  });
+
+  it("keeps learners out of parent and teacher areas once a PIN exists", () => {
+    const pinHash = hashParentPin("2580");
+    const familyPhone = sanitizeRolePrefs({
+      role: "learner",
+      parentPinHash: pinHash,
+      adultName: "Mr Israel",
+      adultRoles: ["parent", "teacher", "admin"],
+    });
+    expect(familyPhone.adultRoles).toEqual(["parent", "teacher"]);
+    expect(hasAdultProfile(familyPhone)).toBe(true);
+    expect(adultRolesLabel(familyPhone)).toBe("Parent · Teacher");
+    expect(adultDisplayName(familyPhone)).toBe("Mr Israel");
+    expect(needsPinToEnterAdult(familyPhone)).toBe(true);
+
+    // Moving between parent and teacher, or down to learner, never asks for the PIN.
+    expect(needsPinToEnterAdult({ ...familyPhone, role: "teacher" })).toBe(false);
+
+    // A learner's own phone has no adult profile at all.
+    const ownPhone = sanitizeRolePrefs({ role: "learner" });
+    expect(hasAdultProfile(ownPhone)).toBe(false);
+    expect(needsPinToEnterAdult(ownPhone)).toBe(false);
+
+    // Older teacher devices become a teacher profile, landing on the classroom.
+    const oldTeacher = sanitizeRolePrefs({ role: "teacher", teacherName: "Mrs. Okafor" });
+    expect(oldTeacher.adultRoles).toEqual(["teacher"]);
+    expect(adultDisplayName(oldTeacher)).toBe("Mrs. Okafor");
+    expect(adultRoleHref(adultHomeRole(oldTeacher))).toBe("/classroom");
   });
 
   it("ranks neural British, American, and Nigerian OS voices ahead of legacy robotic desktop voices", () => {
