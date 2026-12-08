@@ -86,7 +86,7 @@ SabiMaths covers **~126 practice topics** mapped to the Nigerian school curricul
 
 SabiMaths is built with Next.js (App Router), TypeScript, Tailwind CSS, Motion, and Vitest. Everything runs offline locally with zero required keys; cloud accounts and Teacher Classrooms connect to Supabase when `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are set in `.env.local`.
 
-The Supabase database schema and the `instant-auth` sign-up function live in `supabase/`. See [`supabase/README.md`](supabase/README.md) to set up a fresh project.
+The Supabase database schema, Edge Functions and auth email templates live in `supabase/`. See [`supabase/README.md`](supabase/README.md) to set up a fresh project.
 
 ```bash
 npm install
@@ -101,5 +101,5 @@ npm run build         # Build production bundle
 - `src/components/` — Avatars, hands-on manipulatives, session runner, home portals, and guide UI
 - `src/lib/curriculum/` — Topic generators, misconception hints, and concept guides across all 8 worlds
 - `public/audio/voices/` — 144 native Nigerian neural MP3 clips (regenerable via `scripts/generate-nigerian-voices.py`)
-- `supabase/` — Database migrations and the `instant-auth` Edge Function
+- `supabase/` — Database migrations, Edge Functions and auth email templates
 - `design/CAST.md` — Visual palette, typography, and character proportions guide

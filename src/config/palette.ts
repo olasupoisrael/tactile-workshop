@@ -24,6 +24,18 @@ export const PALETTE = {
 
 export type PaletteKey = keyof typeof PALETTE;
 
+/**
+ * Google's own logo colours, used only for the "Continue with Google" button
+ * (Google's sign-in branding rules require the standard multi-colour "G").
+ * Not part of the app's design palette.
+ */
+export const GOOGLE_LOGO_COLORS = {
+  yellow: "#FBBC05",
+  red: "#EA4335",
+  green: "#34A853",
+  blue: "#4285F4",
+} as const;
+
 /** The seven scene/outfit tokens from the Avatar contract (CAST.md section 6). */
 export type Token =
   | "ink"
