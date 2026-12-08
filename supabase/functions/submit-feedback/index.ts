@@ -147,8 +147,8 @@ Deno.serve(async (req: Request) => {
     return reply({ ok: true }, 200, cors);
   }
 
-  const category = typeof body.category === "string" && CATEGORIES.has(body.category) ? body.category : null;
-  if (!category) return reply({ ok: false, error: "Pick what your feedback is about." }, 400, cors);
+  // Topic is optional in the form; anything missing or unknown is stored as "other".
+  const category = typeof body.category === "string" && CATEGORIES.has(body.category) ? body.category : "other";
   const rating =
     typeof body.rating === "number" && Number.isInteger(body.rating) && body.rating >= 1 && body.rating <= 4
       ? body.rating

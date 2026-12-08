@@ -45,18 +45,19 @@ function FeedbackDialogInner({ onClose }: { onClose: () => void }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const canSend = Boolean(category) && (rating !== null || message.trim().length > 0);
+  // Topic is optional: a face or a comment on its own is enough.
+  const canSend = rating !== null || message.trim().length > 0;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!category || stage === "sending") return;
+    if (stage === "sending") return;
     if (website.trim()) {
       // Bot filled the hidden field: pretend it worked.
       setStage("sent");
       return;
     }
     const payload = buildFeedbackPayload({
-      category,
+      category: category ?? "other",
       rating,
       message,
       band: progress.exactLevel ?? progress.classBand,
@@ -166,7 +167,7 @@ function FeedbackDialogInner({ onClose }: { onClose: () => void }) {
 
             <fieldset className="flex flex-col gap-1.5">
               <legend className="font-display font-extrabold text-xs text-ink/80 mb-1.5">
-                What is it about?
+                What is it about? (optional)
               </legend>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                 {FEEDBACK_CATEGORIES.map((c) => {
@@ -177,7 +178,7 @@ function FeedbackDialogInner({ onClose }: { onClose: () => void }) {
                       type="button"
                       aria-pressed={active}
                       data-testid={`feedback-category-${c.id}`}
-                      onClick={() => setCategory(c.id)}
+                      onClick={() => setCategory(active ? null : c.id)}
                       className={`min-h-[44px] rounded-xl border-2 px-3 py-1.5 text-left font-display font-extrabold text-xs cursor-pointer touch-manipulation ${
                         active
                           ? "border-adire-lip bg-adire text-chalk"
