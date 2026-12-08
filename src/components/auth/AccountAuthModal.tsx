@@ -744,6 +744,13 @@ export function AccountAuthModal({
                     ? "Create Free Account"
                     : "Sign In"}
               </button>
+              <p className="text-center text-[11px] font-bold text-ink/60">
+                See what we save in our{" "}
+                <a href="/privacy" className="text-adire hover:underline">
+                  Privacy Policy
+                </a>
+                .
+              </p>
             </form>
           </>
           )
