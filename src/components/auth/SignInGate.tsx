@@ -71,115 +71,117 @@ function SignInScreen() {
 
   return (
     <ModalShell label={`Sign in to ${APP_NAME}`} testId="sign-in-gate" full>
-      <div className="min-h-full max-w-md mx-auto px-5 py-8 sm:py-12 flex flex-col gap-5">
-        <div className="flex items-center gap-2.5">
-          <BrandLogo size={36} />
-          <span className="font-display font-black text-xl">{APP_NAME}</span>
-        </div>
-
-        <div className="flex items-center gap-3.5">
-          {returning ? (
-            <AvatarBadge person={pupilPerson} size={72} ring="ink" bg="danfo" mood="happy" still />
-          ) : (
-            <AvatarBadge who="conductor-seyi" size={72} ring="ink" bg="danfo" mood="happy" still />
-          )}
-          <div className="min-w-0">
-            <h1 className="font-display font-black text-2xl sm:text-3xl leading-tight">
-              {returning ? (summary.names[0] ? `Welcome back, ${summary.names[0]}!` : "Welcome back!") : "Welcome!"}
-            </h1>
-            <p className="text-sm font-bold text-ink/65 leading-snug">
-              {returning ? "Sign in to keep your progress safe." : "Sign in to start learning."}
-            </p>
+      <div className="min-h-full flex items-center justify-center">
+        <div className="w-full max-w-md px-5 py-8 sm:py-12 flex flex-col gap-5">
+          <div className="flex items-center gap-2.5">
+            <BrandLogo size={36} />
+            <span className="font-display font-black text-xl">{APP_NAME}</span>
           </div>
-        </div>
 
-        {returning && (
-          <div
-            data-testid="sign-in-gate-local-progress"
-            className="rounded-2xl border-2 border-danfo-lip bg-danfo/15 p-3.5 text-sm font-bold text-ink leading-snug"
-          >
-            {who ? `${who}'s` : "Your"} progress
-            {summary.totalSolved > 0 ? ` (${summary.totalSolved} answers` : ""}
-            {summary.totalSolved > 0 && summary.bestStreak > 0 ? `, ${summary.bestStreak}-day streak` : ""}
-            {summary.totalSolved > 0 ? ")" : ""} is only on this phone right now. Sign in and it moves
-            into your account, so nothing is lost.
+          <div className="flex items-center gap-3.5">
+            {returning ? (
+              <AvatarBadge person={pupilPerson} size={72} ring="ink" bg="danfo" mood="happy" still />
+            ) : (
+              <AvatarBadge who="conductor-seyi" size={72} ring="ink" bg="danfo" mood="happy" still />
+            )}
+            <div className="min-w-0">
+              <h1 className="font-display font-black text-2xl sm:text-3xl leading-tight">
+                {returning ? (summary.names[0] ? `Welcome back, ${summary.names[0]}!` : "Welcome back!") : "Welcome!"}
+              </h1>
+              <p className="text-sm font-bold text-ink/65 leading-snug">
+                {returning ? "Sign in to keep your progress safe." : "Sign in to start learning."}
+              </p>
+            </div>
           </div>
-        )}
 
-        <div className="flex flex-col gap-2.5">
-          <button
-            type="button"
-            disabled={googleBusy}
-            data-testid="sign-in-gate-google"
-            onClick={() => {
-              setError(null);
-              setGoogleBusy(true);
-              const res = startGoogleSignIn();
-              if (!res.ok) {
-                setGoogleBusy(false);
-                setError(res.error);
-              }
-            }}
-            className="min-h-[54px] w-full rounded-2xl border-2 border-line-strong border-b-4 bg-surface text-ink px-4 font-display font-black text-base cursor-pointer hover:bg-surface-soft disabled:opacity-60 flex items-center justify-center gap-3"
-          >
-            <GoogleLogo />
-            {googleBusy ? "Opening Google…" : "Continue with Google"}
-          </button>
-          <button
-            type="button"
-            data-testid="sign-in-gate-email"
-            onClick={() => setAuthTab("signup")}
-            className="min-h-[54px] w-full rounded-2xl border-2 border-adire-lip border-b-4 bg-adire text-chalk px-4 font-display font-black text-base cursor-pointer hover:bg-ink flex items-center justify-center gap-3"
-          >
-            <MailIcon className="w-5 h-5" />
-            Use my email
-          </button>
-          <button
-            type="button"
-            data-testid="sign-in-gate-have-account"
-            onClick={() => setAuthTab("signin")}
-            className="min-h-[40px] font-display font-extrabold text-sm text-adire cursor-pointer hover:underline"
-          >
-            I already have an email account
-          </button>
-          <p
-            data-testid="sign-in-gate-offline-note"
-            className="flex items-center justify-center gap-1.5 text-xs font-bold text-ink/70"
-          >
-            <CloudIcon className="w-4 h-4 text-leaf shrink-0" />
-            Sign in once, then practise offline.
-          </p>
-          {error && (
-            <p role="status" className="rounded-xl bg-laterite text-chalk px-3 py-2 text-xs font-bold">
-              {error}
-            </p>
-          )}
-          {!online && (
-            <p
-              role="status"
-              data-testid="sign-in-gate-offline"
-              className="rounded-xl border-2 border-ankara-lip bg-ankara/15 px-3 py-2 text-xs font-bold text-ink leading-snug"
+          {returning && (
+            <div
+              data-testid="sign-in-gate-local-progress"
+              className="rounded-2xl border-2 border-danfo-lip bg-danfo/15 p-3.5 text-sm font-bold text-ink leading-snug"
             >
-              No internet right now. Connect once to sign in. After that, {APP_NAME} works without data.
-            </p>
+              {who ? `${who}'s` : "Your"} progress
+              {summary.totalSolved > 0 ? ` (${summary.totalSolved} answers` : ""}
+              {summary.totalSolved > 0 && summary.bestStreak > 0 ? `, ${summary.bestStreak}-day streak` : ""}
+              {summary.totalSolved > 0 ? ")" : ""} is only on this phone right now. Sign in and it moves
+              into your account, so nothing is lost.
+            </div>
           )}
-        </div>
 
-        <div className="mt-auto pt-2 border-t-2 border-line flex flex-col items-center gap-1.5 text-center">
-          <button
-            type="button"
-            data-testid="sign-in-gate-guest"
-            onClick={() => setGuestMode(true)}
-            className="min-h-[40px] px-2 font-display font-extrabold text-sm text-ink/70 cursor-pointer hover:text-ink hover:underline"
-          >
-            {returning ? "Not now, keep using this phone only" : "No email? Try without an account"}
-          </button>
-          <p className="text-[11px] font-bold text-ink/55 leading-snug">
-            Without an account, progress stays on this phone only. You can sign in later in Settings.
-          </p>
-          <a href="/privacy" className="text-[11px] font-bold text-adire hover:underline">
-            Privacy Policy
-          </a>
+          <div className="flex flex-col gap-2.5">
+            <button
+              type="button"
+              disabled={googleBusy}
+              data-testid="sign-in-gate-google"
+              onClick={() => {
+                setError(null);
+                setGoogleBusy(true);
+                const res = startGoogleSignIn();
+                if (!res.ok) {
+                  setGoogleBusy(false);
+                  setError(res.error);
+                }
+              }}
+              className="min-h-[54px] w-full rounded-2xl border-2 border-line-strong border-b-4 bg-surface text-ink px-4 font-display font-black text-base cursor-pointer hover:bg-surface-soft disabled:opacity-60 flex items-center justify-center gap-3"
+            >
+              <GoogleLogo />
+              {googleBusy ? "Opening Google…" : "Continue with Google"}
+            </button>
+            <button
+              type="button"
+              data-testid="sign-in-gate-email"
+              onClick={() => setAuthTab("signup")}
+              className="min-h-[54px] w-full rounded-2xl border-2 border-adire-lip border-b-4 bg-adire text-chalk px-4 font-display font-black text-base cursor-pointer hover:bg-ink flex items-center justify-center gap-3"
+            >
+              <MailIcon className="w-5 h-5" />
+              Use my email
+            </button>
+            <button
+              type="button"
+              data-testid="sign-in-gate-have-account"
+              onClick={() => setAuthTab("signin")}
+              className="min-h-[40px] font-display font-extrabold text-sm text-adire cursor-pointer hover:underline"
+            >
+              I already have an email account
+            </button>
+            <p
+              data-testid="sign-in-gate-offline-note"
+              className="flex items-center justify-center gap-1.5 text-xs font-bold text-ink/70"
+            >
+              <CloudIcon className="w-4 h-4 text-leaf shrink-0" />
+              Sign in once, then practise offline.
+            </p>
+            {error && (
+              <p role="status" className="rounded-xl bg-laterite text-chalk px-3 py-2 text-xs font-bold">
+                {error}
+              </p>
+            )}
+            {!online && (
+              <p
+                role="status"
+                data-testid="sign-in-gate-offline"
+                className="rounded-xl border-2 border-ankara-lip bg-ankara/15 px-3 py-2 text-xs font-bold text-ink leading-snug"
+              >
+                No internet right now. Connect once to sign in. After that, {APP_NAME} works without data.
+              </p>
+            )}
+          </div>
+
+          <div className="pt-3 border-t-2 border-line flex flex-col items-center gap-1.5 text-center">
+            <button
+              type="button"
+              data-testid="sign-in-gate-guest"
+              onClick={() => setGuestMode(true)}
+              className="min-h-[40px] px-2 font-display font-extrabold text-sm text-ink/70 cursor-pointer hover:text-ink hover:underline"
+            >
+              {returning ? "Not now, keep using this phone only" : "No email? Try without an account"}
+            </button>
+            <p className="text-[11px] font-bold text-ink/55 leading-snug">
+              Without an account, progress stays on this phone only. You can sign in later in Settings.
+            </p>
+            <a href="/privacy" className="text-[11px] font-bold text-adire hover:underline">
+              Privacy Policy
+            </a>
+          </div>
         </div>
       </div>
 

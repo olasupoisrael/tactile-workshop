@@ -61,7 +61,7 @@ export function HomeworkHelperView() {
               type="submit"
               data-testid="helper-submit"
               disabled={!text.trim()}
-              className="min-h-[48px] rounded-2xl border-2 border-b-4 border-leaf-lip bg-leaf text-chalk px-5 py-2 font-display font-extrabold text-sm cursor-pointer disabled:opacity-50"
+              className="min-h-[48px] shrink-0 whitespace-nowrap rounded-2xl border-2 border-b-4 border-leaf-lip bg-leaf text-chalk px-5 py-2 font-display font-extrabold text-sm cursor-pointer disabled:opacity-50"
             >
               Find the method
             </button>

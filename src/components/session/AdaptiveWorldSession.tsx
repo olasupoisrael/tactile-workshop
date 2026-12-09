@@ -75,6 +75,7 @@ import { adaptProblemToRegion, useRegionPackId } from "@/lib/region-packs";
 import { ExamCbtRunner } from "./ExamCbtRunner";
 import { FeedbackSheet, type FeedbackSheetStatus } from "./FeedbackSheet";
 import type { RoundTopicSummary } from "./RoundScorecard";
+import { ReportQuestionButton } from "@/components/feedback/ReportQuestionButton";
 import { SessionProgressBar, type ProgressSegment } from "./SessionProgressBar";
 
 const ConceptPrimerModal = dynamic(
@@ -942,7 +943,7 @@ function WorldSessionRunner({
           </header>
         ) : (
           <div className="mx-auto max-w-4xl w-full px-3 sm:px-6 pt-4 flex items-center justify-between gap-2">
-            <div>
+            <div className="min-w-0">
               <h1 className="font-display font-black text-xl sm:text-2xl text-ink leading-tight">
                 {displayWorldTitle}
               </h1>
@@ -954,7 +955,7 @@ function WorldSessionRunner({
               type="button"
               data-testid="open-school-switcher"
               onClick={() => setSwitcherOpen(true)}
-              className={`min-h-[42px] rounded-xl border-2 px-3 py-1.5 font-display font-extrabold text-xs cursor-pointer ${
+              className={`min-h-[42px] shrink-0 whitespace-nowrap rounded-xl border-2 px-3 py-1.5 font-display font-extrabold text-xs cursor-pointer ${
                 isPrimary
                   ? "border-danfo-lip bg-danfo/25 text-ink hover:bg-danfo/45"
                   : "border-adire-lip bg-adire text-chalk hover:bg-ink"
@@ -1042,15 +1043,17 @@ function WorldSessionRunner({
               type="button"
               data-testid="open-school-switcher"
               onClick={() => setSwitcherOpen(true)}
-              className={`min-h-[44px] rounded-xl border-2 px-2.5 sm:px-3 py-1 font-display font-extrabold text-xs cursor-pointer ${isPrimary
+              className={`min-h-[44px] whitespace-nowrap rounded-xl border-2 px-2.5 sm:px-3 py-1 font-display font-extrabold text-xs cursor-pointer ${isPrimary
                 ? "border-danfo-lip bg-danfo/25 text-ink hover:bg-danfo/45"
                 : "border-adire-lip bg-adire text-chalk hover:bg-ink"
                 }`}
             >
               {bandMeta.short}
-              {band === "sss" && secondaryFocus !== "all"
-                ? ` · ${secondaryFocus === "further" ? "FM" : "Core"}`
-                : ""}
+              {band === "sss" && secondaryFocus !== "all" && (
+                <span className="hidden sm:inline">
+                  {` · ${secondaryFocus === "further" ? "FM" : "Core"}`}
+                </span>
+              )}
             </button>
 
             <SettingsMenu tone="light" />
@@ -1108,8 +1111,8 @@ function WorldSessionRunner({
                     className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-3 sm:p-6 flex flex-col gap-3 sm:gap-4"
                   >
                     {/* Subtle Topic + International Exam Crossover Metadata Strip */}
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex flex-wrap items-center gap-1.5">
                         <span className="rounded-full bg-adire/10 text-adire px-3 py-0.5 font-display font-extrabold text-xs">
                           {currentProblem.topicLabel[lang]}
                         </span>
@@ -1154,6 +1157,12 @@ function WorldSessionRunner({
                           </span>
                         )}
                       </div>
+                      <ReportQuestionButton
+                        topicLabel={currentProblem.topicLabel[lang]}
+                        topicId={currentProblem.topicId}
+                        questionText={currentProblem.prompt[lang]}
+                        className="shrink-0 -mt-1 -mr-1.5"
+                      />
                     </div>
 
                     {/* Host Avatar + Speech Bubble + Read Aloud */}
@@ -1520,9 +1529,9 @@ function WorldSessionRunner({
       {showStickyActionBar && currentProblem && (
         <div
           data-testid="lesson-bottom-bar"
-          className="fixed bottom-0 inset-x-0 z-20 border-t-2 border-line bg-surface px-3 py-2.5 sm:px-6"
+          className="fixed bottom-0 inset-x-0 z-20 border-t-2 border-line bg-surface py-2.5"
         >
-          <div className="mx-auto max-w-3xl flex flex-wrap items-center justify-between gap-2">
+          <div className="mx-auto max-w-3xl px-3 sm:px-6 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <motion.button
                 type="button"

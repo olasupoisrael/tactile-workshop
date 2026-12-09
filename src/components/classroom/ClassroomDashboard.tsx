@@ -7,6 +7,7 @@
 import { useId, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/nav/AppShell";
+import { AdultFeedbackSection } from "@/components/feedback/AdultFeedbackSection";
 import { TeacherHubTabs } from "@/components/nav/HubTabs";
 import {
   CLASS_BANDS,
@@ -392,6 +393,8 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
           </div>
         </section>
       )}
+
+      <AdultFeedbackSection audience="teacher" />
     </div>
   );
 

@@ -845,14 +845,11 @@ export function StudyPodsView() {
     <AppShell active="pods">
       <div className="mx-auto max-w-3xl w-full px-3 sm:px-6 py-4 sm:py-6 flex flex-col gap-5">
         <header className="flex flex-col gap-1">
-          <span className="self-start rounded-full border border-leaf-lip bg-leaf/15 text-leaf px-3 py-0.5 text-xs font-extrabold">
-            WhatsApp Study Squads
-          </span>
           <h1 className="font-display font-black text-2xl sm:text-3xl text-ink">
             Study Pods
           </h1>
           <p className="text-sm text-ink/75">
-            Create a group for your classmates or hostel friends, set challenges together, solve blindly, see who cracked which question, and share paper workings in your WhatsApp group.
+            Make a group with friends, set challenges and share workings on WhatsApp.
           </p>
         </header>
 

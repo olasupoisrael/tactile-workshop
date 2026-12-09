@@ -4,6 +4,7 @@
 // - Student mode (/drill?w=...&b=...&n=...&s=...): deterministic offline homework set -> verified teacher receipt
 "use client";
 
+import { ReportQuestionButton } from "@/components/feedback/ReportQuestionButton";
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand/BrandLogo";
@@ -887,6 +888,12 @@ function StudentHomeworkSession({
                 <h2 className="font-display font-extrabold text-lg sm:text-2xl leading-snug">
                   <MathText text={current.prompt[lang]} />
                 </h2>
+                <ReportQuestionButton
+                  className="self-end -mt-1"
+                  topicLabel={current.topicLabel[lang]}
+                  topicId={current.topicId}
+                  questionText={current.prompt[lang]}
+                />
 
                 {current.diagram && <VisualDiagram diagram={current.diagram} lang={lang} />}
 
