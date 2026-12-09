@@ -2,7 +2,7 @@
 // Plain-language privacy policy. Google sign-in needs a public privacy page to publish the app.
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AppShell } from "@/components/nav/AppShell";
+import { BrandLogo } from "@/components/brand/BrandLogo";
 import { APP_NAME, PRIVACY_CONTACT_EMAIL } from "@/config/brand";
 
 export const metadata: Metadata = {
@@ -24,7 +24,22 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 export default function PrivacyPage() {
   return (
-    <AppShell>
+    <div className="min-h-dvh bg-canvas text-ink">
+      <header className="sticky top-0 z-10 bg-surface/95 border-b-2 border-line">
+        <div className="mx-auto max-w-3xl px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3">
+          <Link href="/" className="inline-flex items-center gap-2 font-display font-black text-lg">
+            <BrandLogo size={30} variant="dark" />
+            {APP_NAME}
+          </Link>
+          <Link
+            href="/"
+            data-testid="privacy-back"
+            className="min-h-[40px] rounded-xl border-2 border-line border-b-4 border-b-line-strong bg-surface-soft px-3.5 inline-flex items-center font-display font-extrabold text-sm"
+          >
+            Back
+          </Link>
+        </div>
+      </header>
       <article className="mx-auto max-w-3xl w-full px-4 sm:px-6 py-6 sm:py-9 flex flex-col gap-6">
         <header className="flex flex-col gap-1">
           <h1 className="font-display font-black text-2xl sm:text-3xl">Privacy Policy</h1>
@@ -110,12 +125,7 @@ export default function PrivacyPage() {
           </p>
         </Section>
 
-        <p className="text-sm">
-          <Link href="/" className="font-extrabold text-adire hover:underline">
-            Back to {APP_NAME}
-          </Link>
-        </p>
       </article>
-    </AppShell>
+    </div>
   );
 }

@@ -313,14 +313,6 @@ export function ProgressReport() {
             >
               {authSession ? "Manage Account" : "Sign In / Create Account"}
             </button>
-            {isParentView && (
-              <Link
-                href="/parent"
-                className="min-h-[44px] rounded-xl border-2 border-adire-lip border-b-4 bg-adire text-chalk px-4 py-2 font-display font-extrabold text-xs inline-flex items-center justify-center hover:bg-ink"
-              >
-                Parent &amp; Family Hub &rarr;
-              </Link>
-            )}
           </div>
         </section>
       </div>

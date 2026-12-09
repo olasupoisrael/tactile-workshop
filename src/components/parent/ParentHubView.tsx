@@ -9,7 +9,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
-import { AccountAuthModal } from "@/components/auth/AccountAuthModal";
 import { AppShell } from "@/components/nav/AppShell";
 import { ProfileSwitcherModal } from "@/components/profiles/ProfileSwitcherModal";
 import { RenameLearnerModal } from "@/components/profiles/RenameLearnerModal";
@@ -28,20 +27,16 @@ import { switchLearnerProfile, useProfilesStore } from "@/lib/profiles-storage";
 import { buildPersonSpec, usePupilPerson } from "@/lib/pupil-storage";
 import { ParentHubTabs } from "@/components/nav/HubTabs";
 import { hasParentPin, setUserRole, useRolePrefs } from "@/lib/role-prefs";
-import { openProfilePicker } from "@/lib/profile-picker-events";
 import { SetPinModal } from "@/components/profiles/SetPinModal";
-import { useAuthSession } from "@/lib/supabase-auth";
 
 export function ParentHubView() {
   const progress = useProgress();
   const pupilPerson = usePupilPerson();
   const profilesStore = useProfilesStore();
   const rolePrefs = useRolePrefs();
-  const authSession = useAuthSession();
   const todayIso = useTodayIsoDate();
 
   const [profilesModalOpen, setProfilesModalOpen] = useState(false);
-  const [authModalOpen, setAuthModalOpen] = useState(false);
   const [pinModalOpen, setPinModalOpen] = useState(false);
   const [renameId, setRenameId] = useState<string | null>(null);
 
@@ -71,26 +66,11 @@ export function ParentHubView() {
         <ParentHubTabs active="family" />
 
         {/* Header Banner */}
-        <section className="rounded-2xl border-2 border-adire-lip border-b-4 bg-adire text-chalk p-5 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <span className="rounded-full bg-danfo text-ink px-3 py-0.5 font-display font-extrabold text-xs">
-              Parent &amp; Guardian Hub
-            </span>
-            <h1 className="font-display font-black text-2xl sm:text-3xl mt-1.5">
-              Family Learning Overview
-            </h1>
-            <p className="text-xs sm:text-sm text-chalk/85 mt-0.5">
-              Track your child&apos;s maths mastery, manage siblings on one phone, and lock adult settings.
-            </p>
-          </div>
-          <button
-            type="button"
-            data-testid="parent-hand-phone-btn"
-            onClick={openProfilePicker}
-            className="min-h-[46px] rounded-2xl border-2 border-danfo-lip border-b-4 bg-danfo text-ink px-5 py-2.5 font-display font-black text-sm inline-flex items-center cursor-pointer hover:bg-surface"
-          >
-            Give phone to a child &rarr;
-          </button>
+        <section className="rounded-2xl border-2 border-adire-lip border-b-4 bg-adire text-chalk p-5">
+          <h1 className="font-display font-black text-2xl sm:text-3xl">Family Learning Overview</h1>
+          <p className="text-xs sm:text-sm text-chalk/85 mt-0.5">
+            Track your child&apos;s maths, manage siblings on one phone, and lock adult settings.
+          </p>
         </section>
 
         {/* Family Children Strip */}
@@ -105,18 +85,6 @@ export function ParentHubView() {
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                data-testid="parent-account-sync-btn"
-                onClick={() => setAuthModalOpen(true)}
-                className={`min-h-[42px] max-w-full rounded-xl border-2 border-b-4 px-4 py-2 font-display font-extrabold text-xs cursor-pointer [overflow-wrap:anywhere] ${
-                  authSession
-                    ? "border-leaf-lip bg-leaf text-chalk hover:bg-ink"
-                    : "border-danfo-lip bg-danfo text-ink hover:bg-ankara hover:border-ankara-lip"
-                }`}
-              >
-                {authSession ? `Account Synced (${authSession.email})` : "Save Family to Account"}
-              </button>
               <button
                 type="button"
                 data-testid="parent-manage-children-btn"
@@ -183,7 +151,8 @@ export function ParentHubView() {
               <AvatarBadge person={pupilPerson} size={52} ring="ink" bg="danfo" mood="happy" still />
               <div>
                 <h2 className="font-display font-black text-xl text-ink">
-                  {pupilPerson.name}&apos;s Readiness ({CLASS_BAND_META[band].short})
+                  {pupilPerson.name}&apos;s Readiness{" "}
+                  <span className="whitespace-nowrap">({CLASS_BAND_META[band].short})</span>
                 </h2>
                 <p className="text-xs font-bold text-ink/65">
                   {summary.streakDays}d streak · {summary.totalSolved} questions solved ·{" "}
@@ -200,12 +169,6 @@ export function ParentHubView() {
               >
                 Weekly Update on WhatsApp
               </button>
-              <Link
-                href="/report"
-                className="min-h-[42px] rounded-xl border-2 border-line-strong bg-surface-soft text-ink px-4 py-2 font-display font-extrabold text-xs inline-flex items-center hover:bg-danfo/25"
-              >
-                Full Printable Report &amp; Sync
-              </Link>
             </div>
           </div>
 
@@ -299,13 +262,6 @@ export function ParentHubView() {
         <ProfileSwitcherModal
           open={profilesModalOpen}
           onClose={() => setProfilesModalOpen(false)}
-        />
-      )}
-
-      {authModalOpen && (
-        <AccountAuthModal
-          open={authModalOpen}
-          onClose={() => setAuthModalOpen(false)}
         />
       )}
     </AppShell>
