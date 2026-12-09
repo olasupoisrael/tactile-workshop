@@ -16,6 +16,8 @@ export const SS1_CONSTRUCTIONS_LESSON: Lesson = {
   level: "ss1",
   track: "core",
   chapter: 11,
+  // SSS 3 Ch 19 revises constructions.
+  alsoFor: [{ level: "ss3", track: "core", n: 19 }],
   steps: [
     {
       section: "Revision: construction instruments",
