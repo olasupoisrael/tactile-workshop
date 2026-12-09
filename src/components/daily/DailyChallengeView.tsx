@@ -473,14 +473,17 @@ export function DailyChallengeView() {
             {/* 3-Segment Daily Progress Dots */}
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
-                <AvatarBadge
-                  who={activeMeta.hostId}
-                  size={46}
-                  ring="ink"
-                  bg="danfo"
-                  mood={lastOutcome ? (lastOutcome.correct ? "happy" : "determined") : "happy"}
-                  still={still}
-                />
+                {/* Host shows from sm up; on phones the text needs the room. */}
+                <span className="hidden sm:block shrink-0">
+                  <AvatarBadge
+                    who={activeMeta.hostId}
+                    size={46}
+                    ring="ink"
+                    bg="danfo"
+                    mood={lastOutcome ? (lastOutcome.correct ? "happy" : "determined") : "happy"}
+                    still={still}
+                  />
+                </span>
                 <div className="min-w-0">
                   <p className="text-xs font-bold text-ink/65">
                     Question {stepIdx + 1} of {questions.length} · {activeMeta.title[lang]}

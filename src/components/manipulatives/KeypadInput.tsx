@@ -107,7 +107,7 @@ export function KeypadInput({
             const raw = e.target.value.replace(/[^0-9./-]/g, "");
             commitDraft(raw.slice(0, 12));
           }}
-          placeholder={lang === "pcm" ? "Type answer (e.g. 2.5 or 3/4)" : "Enter answer (e.g. 2.5 or 3/4)"}
+          placeholder="e.g. 2.5 or 3/4"
           aria-label={unit ? `Answer input in ${unit}` : "Answer input"}
           data-testid="keypad-input"
           className="flex-1 min-w-0 min-h-[48px] rounded-xl border-2 border-line-strong bg-surface px-3.5 py-2 font-mono text-xl font-bold text-ink placeholder:text-ink/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adire"
@@ -121,7 +121,7 @@ export function KeypadInput({
       </div>
 
       {/* Tactile on-screen keypad (quick tap on mobile, optional beside keyboard) */}
-      <div className="grid grid-cols-3 gap-2 w-full max-w-xs mx-auto sm:mx-0">
+      <div className="grid grid-cols-3 gap-2 w-full max-w-xs mx-auto">
         {keys.map((k) => (
           <motion.button
             key={k}
@@ -220,14 +220,14 @@ export function KeypadInput({
       </div>
 
       {!hideSubmitButton && (
-        <div className="flex justify-end pt-1">
+        <div className="flex justify-center pt-1">
           <motion.button
             type="submit"
             disabled={disabled || !value.trim()}
             whileTap={reduced ? undefined : { scale: 0.96, y: 1 }}
             transition={SPRINGS.snap}
             data-testid="submit-answer"
-            className="w-full sm:w-auto min-w-[140px] min-h-[48px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-6 py-2.5 font-display font-extrabold text-base cursor-pointer disabled:opacity-40 hover:bg-adire hover:border-adire-lip"
+            className="w-full max-w-xs min-h-[48px] rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-6 py-2.5 font-display font-extrabold text-base cursor-pointer disabled:opacity-40 hover:bg-adire hover:border-adire-lip"
           >
             {submitLabel ?? (lang === "pcm" ? "Check Am" : "Check Answer")}
           </motion.button>

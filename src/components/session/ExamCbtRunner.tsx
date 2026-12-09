@@ -444,7 +444,7 @@ export function ExamCbtRunner({
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <span className="rounded-full bg-adire/12 text-adire px-3 py-0.5 font-display font-extrabold text-xs">
-                Official CBT Simulator · Timer Paused Until Start
+                Timed CBT practice
               </span>
               <h1 className="font-display font-black text-2xl sm:text-3xl text-ink mt-1.5">
                 {spec.title}

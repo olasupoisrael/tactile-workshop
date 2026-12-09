@@ -445,7 +445,7 @@ export function AppShell({
               {topSlot ? (
                 <div className="min-w-0 flex items-center gap-1.5">{topSlot}</div>
               ) : (
-                <span className="font-display font-black text-lg tracking-tight truncate">
+                <span className="font-display font-black text-base min-[360px]:text-lg tracking-tight truncate">
                   {effectiveMode === "parent"
                     ? "Parent Hub"
                     : effectiveMode === "teacher"

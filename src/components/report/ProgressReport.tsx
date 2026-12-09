@@ -175,7 +175,8 @@ export function ProgressReport() {
             ))}
           </dl>
 
-          <div className="flex flex-col gap-3">
+          {/* On screen the Skills card below lists the same worlds, so this list is for print only. */}
+          <div className="hidden print:flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <h2 className="font-display font-extrabold text-base sm:text-lg">Mastery by stop</h2>
               <div className="flex items-center gap-2 font-mono text-xs font-bold">

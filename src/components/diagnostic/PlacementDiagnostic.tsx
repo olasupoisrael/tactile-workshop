@@ -121,7 +121,7 @@ export function PlacementDiagnostic() {
               <AvatarBadge who="mr-bello" size={64} ring="ink" bg="danfo" mood="happy" still={still} />
               <div>
                 <span className="inline-block rounded-full bg-adire text-chalk px-3 py-0.5 text-xs font-extrabold">
-                  Adaptive Placement · 6 Questions
+                  Level check
                 </span>
                 <h1 className="font-display font-black text-2xl sm:text-3xl mt-1">
                   Find Your True Maths Level
