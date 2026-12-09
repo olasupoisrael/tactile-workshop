@@ -11,8 +11,10 @@ import { AdultSetupModal } from "@/components/profiles/AdultSetupModal";
 import { AdultAvatar } from "@/components/profiles/AdultAvatar";
 import { LockIcon } from "@/components/nav/settings-icons";
 import {
+  ADULT_HANDOFF_GRACE_MS,
   hasAdultProfile,
   hasParentPin,
+  justLeftAdultArea,
   saveRolePrefs,
   setUserRole,
   useRolePrefs,
@@ -25,16 +27,28 @@ export function AdultAreaGate({ target }: { target: AdultRole }) {
   const adultExists = hasAdultProfile(prefs);
   const pinSet = hasParentPin(prefs);
   const [dismissed, setDismissed] = useState(false);
+  // Just handed the phone to a learner: the page is about to move on, so show
+  // nothing rather than flash the PIN box (or switch straight back to the adult).
+  const [handingOff, setHandingOff] = useState(() => justLeftAdultArea());
+
+  useEffect(() => {
+    if (!handingOff) return;
+    const t = window.setTimeout(() => setHandingOff(false), ADULT_HANDOFF_GRACE_MS);
+    return () => window.clearTimeout(t);
+  }, [handingOff]);
 
   // An adult profile without a PIN (set up before PINs were required) opens freely.
   useEffect(() => {
+    if (handingOff) return;
     if (adultExists && !pinSet) {
       if (!prefs.adultRoles.includes(target)) {
         saveRolePrefs({ adultRoles: [...prefs.adultRoles, target] });
       }
       setUserRole(target);
     }
-  }, [adultExists, pinSet, prefs.adultRoles, target]);
+  }, [handingOff, adultExists, pinSet, prefs.adultRoles, target]);
+
+  if (handingOff) return <div aria-busy="true" className="min-h-[50vh]" />;
 
   const label = target === "teacher" ? "Teacher Studio" : "Parent Hub";
 
