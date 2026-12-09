@@ -100,4 +100,9 @@ export const VISUALS: Record<LessonVisual, ComponentType> = {
   "enlarge": dynamic(() => import("./jss/Jss3Visuals").then((m) => m.EnlargeVisual), { loading: Loading }),
   "scale-grow": dynamic(() => import("./jss/Jss3Visuals").then((m) => m.ScaleGrowVisual), { loading: Loading }),
   "ring-area": dynamic(() => import("./jss/Jss3Visuals").then((m) => m.RingAreaVisual), { loading: Loading }),
+  "measure-length": dynamic(() => import("./primary/PrimaryVisuals").then((m) => m.MeasureLengthVisual), { loading: Loading }),
+  "shape-sides": dynamic(() => import("./primary/PrimaryVisuals").then((m) => m.ShapeSidesVisual), { loading: Loading }),
+  "symmetry": dynamic(() => import("./primary/PrimaryVisuals").then((m) => m.SymmetryVisual), { loading: Loading }),
+  "count-squares": dynamic(() => import("./primary/PrimaryVisuals").then((m) => m.CountSquaresVisual), { loading: Loading }),
+  "fill-jug": dynamic(() => import("./primary/PrimaryVisuals").then((m) => m.FillJugVisual), { loading: Loading }),
 };

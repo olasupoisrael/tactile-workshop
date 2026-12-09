@@ -119,6 +119,12 @@ export const LESSON_VISUALS = [
   "enlarge",
   "scale-grow",
   "ring-area",
+  // Primary
+  "measure-length",
+  "shape-sides",
+  "symmetry",
+  "count-squares",
+  "fill-jug",
 ] as const;
 
 export type LessonVisual = (typeof LESSON_VISUALS)[number];

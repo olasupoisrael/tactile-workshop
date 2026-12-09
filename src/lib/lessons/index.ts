@@ -13,6 +13,8 @@ import { SS3_LATITUDE_LESSON } from "./ss3-globe";
 import { JSS1_LESSONS } from "./jss1-shapes";
 import { JSS2_LESSONS } from "./jss2-shapes";
 import { JSS3_LESSONS } from "./jss3-shapes";
+import { PRIMARY_LESSONS_1 } from "./primary-shapes-1";
+import { PRIMARY_LESSONS_2 } from "./primary-shapes-2";
 import { SS3_TRIG_GRAPHS_LESSON } from "./ss3-trig-graphs";
 import { SS2_CHORDS_LESSON, SS2_CIRCLE_THEOREMS_LESSON } from "./ss2-circles";
 import { SS2_SINE_COSINE_LESSON } from "./ss2-trig";
@@ -35,6 +37,8 @@ export const LESSONS: readonly Lesson[] = [
   ...JSS1_LESSONS,
   ...JSS2_LESSONS,
   ...JSS3_LESSONS,
+  ...PRIMARY_LESSONS_1,
+  ...PRIMARY_LESSONS_2,
   SS3_LATITUDE_LESSON,
   SS3_COORDINATES_LESSON,
   SS3_STRAIGHT_LINE_LESSON,

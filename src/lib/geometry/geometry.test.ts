@@ -296,6 +296,8 @@ describe("See it first lessons", () => {
     expect(findLesson("jss1", "core", 20)?.href).toBe("/learn/jss1-angles");
     expect(findLesson("jss2", "core", 19)?.href).toBe("/learn/jss2-pythagoras");
     expect(findLesson("jss3", "core", 14)?.href).toBe("/learn/jss3-tangent");
+    expect(findLesson("p5", "core", 17)?.href).toBe("/learn/p5-area");
+    expect(findLesson("p1", "core", 10)).toBeUndefined();
     expect(findLesson("ss1", "core", 1)).toBeUndefined();
   });
 
