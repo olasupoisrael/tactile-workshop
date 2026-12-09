@@ -3,6 +3,13 @@
 // trigonometrical ratios, general angles and graphs, plane mensuration,
 // surface area and volume of solids, and statistics (1) and (2).
 import type { Rng } from "@/lib/curriculum/types";
+import {
+  baseHeightFigure,
+  circleRadiusFigure,
+  sameBaseFigure,
+  sectorFigure,
+  trapeziumFigure,
+} from "@/lib/geometry/mensuration-figures";
 import { elevationFigure, unitAngleFigure } from "@/lib/geometry/plane-figures";
 import { ratioLineFigure, rightTrigFigure, specialTrianglesFigure, trigGraphFigure } from "@/lib/geometry/trig-figures";
 import { fixed, frac, num, options } from "./helpers";
@@ -513,6 +520,7 @@ export const SS1_PLANE_MENSURATION: SyllabusChapter = {
           const A = ((a + b) * h) / 2;
           return {
             prompt: `A trapezium has parallel sides ${a} cm and ${b} cm, ${h} cm apart. Find its area.`,
+            figure: trapeziumFigure(a, b, h, { top: `${a} cm`, bottom: `${b} cm`, h: `${h} cm` }),
             options: options(
               `${num(A)} cm²`,
               [`${(a + b) * h} cm²`, `${a * b} cm²`, `${num((a * b * h) / 2)} cm²`],
@@ -531,6 +539,7 @@ export const SS1_PLANE_MENSURATION: SyllabusChapter = {
           const A = kind === "triangle" ? (b * h) / 2 : b * h;
           return {
             prompt: `Find the area of a ${kind} with base ${b} cm and perpendicular height ${h} cm.`,
+            figure: baseHeightFigure(kind, b, h, { b: `${b} cm`, h: `${h} cm` }),
             options: options(
               `${num(A)} cm²`,
               [`${kind === "triangle" ? b * h : num((b * h) / 2)} cm²`, `${2 * (b + h)} cm²`, `${b + h} cm²`],
@@ -546,6 +555,7 @@ export const SS1_PLANE_MENSURATION: SyllabusChapter = {
           const r = 7 * rng.int(1, 4);
           return {
             prompt: `Find the circumference and area of a circle of radius ${r} cm. (Take π = 22/7)`,
+            figure: circleRadiusFigure(`${r} cm`),
             options: options(
               `${num(2 * PI * r)} cm and ${num(PI * r * r)} cm²`,
               [
@@ -575,6 +585,7 @@ export const SS1_PLANE_MENSURATION: SyllabusChapter = {
             const area = b * h;
             return {
               prompt: `ABCD is a parallelogram with AB = ${b} cm and height ${h} cm. E is any point on DC. Find the area of triangle ABE.`,
+              figure: sameBaseFigure("tri-para", b, h, { b: `${b} cm`, h: `${h} cm` }),
               options: options(
                 `${num(area / 2)} cm²`,
                 [`${area} cm²`, `${num(area / 4)} cm²`, `${num((b * slant) / 2)} cm²`],
@@ -592,6 +603,7 @@ export const SS1_PLANE_MENSURATION: SyllabusChapter = {
             const area = (b * h) / 2;
             return {
               prompt: `Triangles ABC and ABD stand on the same base AB and between the same parallels AB and CD. AB = ${b} cm and the distance between the parallels is ${h} cm. Find the area of triangle ABD.`,
+              figure: sameBaseFigure("tri-tri", b, h, { b: `${b} cm`, h: `${h} cm` }),
               options: options(
                 `${num(area)} cm²`,
                 [`${b * h} cm²`, `${num((b * slant) / 2)} cm²`, `${num(area / 2)} cm²`],
@@ -606,6 +618,12 @@ export const SS1_PLANE_MENSURATION: SyllabusChapter = {
           const area = b * h;
           return {
             prompt: `Parallelograms ABCD and ABEF stand on the same base AB = ${b} cm and between the same parallels, which are ${h} cm apart. The slanting side AF is ${slant} cm. Find the area of ABEF.`,
+            figure: sameBaseFigure("para-para", b, h, {
+              b: `${b} cm`,
+              h: `${h} cm`,
+              slant: `${slant} cm`,
+              slantRun: Math.sqrt(Math.max(slant * slant - h * h, 1)),
+            }),
             options: options(
               `${area} cm²`,
               [`${num(b * slant)} cm²`, `${num(area / 2)} cm²`, `${num(2 * (b + slant))} cm²`],
@@ -629,6 +647,7 @@ export const SS1_PLANE_MENSURATION: SyllabusChapter = {
           const L = (t / 360) * 2 * PI * r;
           return {
             prompt: `Find the length of an arc of a circle of radius ${r} cm which subtends ${t}° at the centre. (Take π = 22/7)`,
+            figure: sectorFigure(t, { r: `${r} cm`, angle: `${t}°`, arc: "arc = ?" }, { shade: "none", ghost: true }),
             options: options(
               `${num(L, 2)} cm`,
               [`${num((t / 360) * PI * r * r, 2)} cm`, `${num((t / 360) * PI * r, 2)} cm`, `${num(2 * PI * r, 2)} cm`],
@@ -643,6 +662,11 @@ export const SS1_PLANE_MENSURATION: SyllabusChapter = {
           const L = (t / 360) * 2 * PI * r;
           return {
             prompt: `An arc of length ${num(L, 2)} cm is cut from a circle of radius ${r} cm. Find the angle it subtends at the centre. (Take π = 22/7)`,
+            figure: sectorFigure(
+              t,
+              { r: `${r} cm`, angle: "?", arc: `${num(L, 2)} cm` },
+              { shade: "none", ghost: true },
+            ),
             options: options(
               `${t}°`,
               [`${t > 180 ? t - 90 : 2 * t}°`, `${num(t / 2, 1)}°`, `${360 - t}°`],
@@ -662,6 +686,7 @@ export const SS1_PLANE_MENSURATION: SyllabusChapter = {
           const L = (t / 360) * 2 * PI * r;
           return {
             prompt: `Find the perimeter of a sector of radius ${r} cm and angle ${t}°. (Take π = 22/7)`,
+            figure: sectorFigure(t, { r: `${r} cm`, angle: `${t}°` }),
             options: options(
               `${num(L + 2 * r, 2)} cm`,
               [`${num(L, 2)} cm`, `${num(L + r, 2)} cm`, `${num(2 * PI * r + 2 * r, 2)} cm`],
@@ -681,6 +706,7 @@ export const SS1_PLANE_MENSURATION: SyllabusChapter = {
           const L = (t / 360) * 2 * PI * r;
           return {
             prompt: `A chord subtends ${t}° at the centre of a circle of radius ${r} cm. Find the perimeter of the minor segment, to 1 d.p. (Take π = 22/7)`,
+            figure: sectorFigure(t, { r: `${r} cm`, angle: `${t}°` }, { shade: "segment", ghost: true }),
             options: options(
               `${fixed(L + chord, 1)} cm`,
               [`${fixed(L + 2 * r, 1)} cm`, `${fixed(L, 1)} cm`, `${fixed(L + r, 1)} cm`],
@@ -704,6 +730,7 @@ export const SS1_PLANE_MENSURATION: SyllabusChapter = {
           const A = (t / 360) * PI * r * r;
           return {
             prompt: `Find the area of a sector of radius ${r} cm and angle ${t}°. (Take π = 22/7)`,
+            figure: sectorFigure(t, { r: `${r} cm`, angle: `${t}°` }, { ghost: true }),
             options: options(
               `${num(A, 2)} cm²`,
               [
@@ -729,6 +756,7 @@ export const SS1_PLANE_MENSURATION: SyllabusChapter = {
           const A = sector - tri;
           return {
             prompt: `Find the area of the minor segment cut off by a chord that subtends ${t}° at the centre of a circle of radius ${r} cm, to 1 d.p. (Take π = 22/7)`,
+            figure: sectorFigure(t, { r: `${r} cm`, angle: `${t}°` }, { shade: "segment", ghost: true }),
             options: options(
               `${fixed(A, 1)} cm²`,
               [`${fixed(sector, 1)} cm²`, `${fixed(sector + tri, 1)} cm²`, `${fixed(tri, 1)} cm²`],
@@ -753,6 +781,7 @@ export const SS1_PLANE_MENSURATION: SyllabusChapter = {
           const r = (t / 360) * L;
           return {
             prompt: `A sector of radius ${L} cm and angle ${t}° is folded to form a cone. Find the base radius of the cone.`,
+            figure: sectorFigure(t, { r: `${L} cm`, angle: `${t}°` }, { note: "fold into a cone" }),
             options: options(
               `${num(r, 2)} cm`,
               [`${num((t / 180) * L, 2)} cm`, `${num(L - r, 2)} cm`, `${num(t / L, 2)} cm`],
@@ -779,6 +808,7 @@ export const SS1_PLANE_MENSURATION: SyllabusChapter = {
           const t = (a / c) * 360;
           return {
             prompt: `A sector of radius ${c} cm and angle ${num(t, 1)}° is bent into a cone. Find the height of the cone.`,
+            figure: sectorFigure(t, { r: `${c} cm`, angle: `${num(t, 1)}°` }, { note: "bend into a cone" }),
             options: options(
               `${b} cm`,
               [`${a} cm`, `${c - a} cm`, `${num(Math.sqrt(c * c + a * a), 1)} cm`],

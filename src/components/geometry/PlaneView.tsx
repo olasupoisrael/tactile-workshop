@@ -70,9 +70,10 @@ export function PlaneLayer({ fig, layout }: { fig: PlaneFigure; layout: PlaneLay
       {(fig.curves ?? []).map((cv, i) => (
         <path
           key={`curve-${i}`}
-          d={cv.pts.map((p, k) => `${k === 0 ? "M" : "L"}${fp(layout.toScreen(p))}`).join("")}
-          fill="none"
-          stroke={v(cv.tone ?? "ink")}
+          d={cv.pts.map((p, k) => `${k === 0 ? "M" : "L"}${fp(layout.toScreen(p))}`).join("") + (cv.fill ? "Z" : "")}
+          fill={cv.fill ? v(cv.fill) : "none"}
+          fillOpacity={cv.fill ? 0.22 : undefined}
+          stroke={cv.width === 0 ? "none" : v(cv.tone ?? "ink")}
           strokeWidth={cv.width ?? 2}
           strokeDasharray={cv.dashed ? "5 4" : undefined}
           strokeLinejoin="round"

@@ -184,6 +184,7 @@ describe("flat question diagrams", () => {
     { level: "ss1", n: 15 },
     { level: "ss1", n: 16 },
     { level: "ss1", n: 14 },
+    { level: "ss1", n: 17 },
     { level: "ss2", n: 10 },
     { level: "ss2", n: 11 },
     { level: "ss2", n: 12 },
@@ -282,7 +283,8 @@ describe("See it first lessons", () => {
     expect(findLesson("ss1", "core", 18)?.href).toBe("/learn/ss1-solids");
     expect(findLesson("ss3", "core", 7)?.href).toBe("/learn/ss1-solids");
     expect(findLesson("ss2", "core", 11)?.href).toBe("/learn/ss2-circle-theorems");
-    expect(findLesson("ss1", "core", 17)).toBeUndefined();
+    expect(findLesson("ss1", "core", 17)?.href).toBe("/learn/ss1-plane-mensuration");
+    expect(findLesson("ss1", "core", 1)).toBeUndefined();
   });
 
   it("sends learners to practise the right chapter", () => {

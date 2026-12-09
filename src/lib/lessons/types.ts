@@ -47,6 +47,13 @@ export const LESSON_VISUALS = [
   "ratio-to-triangle",
   "ratio-solutions",
   "trig-graph",
+  // SSS 1 plane mensuration
+  "area-shapes",
+  "same-parallels",
+  "arc-length",
+  "sector-perimeter",
+  "sector-area",
+  "segment-area",
   // SSS 2 circles
   "chord-bisector",
   "crossing-chords",
