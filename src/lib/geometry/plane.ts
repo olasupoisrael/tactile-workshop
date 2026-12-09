@@ -94,7 +94,19 @@ export function layoutPlane(fig: PlaneFigure, width = 320, height = 240, pad = 3
   const northRoom = (fig.north?.length ?? 0) > 0 ? 26 : 0;
   const w = Math.max(maxX - minX, 1e-6);
   const h = Math.max(maxY - minY, 1e-6);
-  const scale = Math.min((width - 2 * pad) / w, (height - 2 * pad - northRoom) / h);
+  // A long label beside an upright line near the left or right edge needs extra side room.
+  let padX = pad;
+  for (const sg of fig.frame ? [] : (fig.segments ?? [])) {
+    const a = fig.points[sg.a];
+    const b = fig.points[sg.b];
+    if (!sg.label || !a || !b) continue;
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const steep = Math.abs(b[1] - a[1]) / len;
+    const mx = (a[0] + b[0]) / 2;
+    const nearEdge = mx - minX < 0.2 * w || maxX - mx < 0.2 * w;
+    if (nearEdge) padX = Math.max(padX, Math.min(64, 14 + 2 * steep * sg.label.length * 3.8));
+  }
+  const scale = Math.min((width - 2 * padX) / w, (height - 2 * pad - northRoom) / h);
   const ox = (width - w * scale) / 2;
   const oy = (height - h * scale + northRoom) / 2;
   const toScreen = (p: P2): Pt => [ox + (p[0] - minX) * scale, oy + (maxY - p[1]) * scale];

@@ -28,6 +28,16 @@ export const LESSON_VISUALS = [
   "archimedes",
   "frustum",
   "composite",
+  // SSS 1 theorems
+  "crossing-lines",
+  "triangle-sum",
+  "pythagoras-squares",
+  "isosceles",
+  "polygon-angles",
+  "congruence",
+  "parallelogram",
+  "midpoint",
+  "equal-intercepts",
   // SSS 2 circles
   "chord-bisector",
   "crossing-chords",

@@ -3,12 +3,15 @@
 import { SYLLABI } from "@/lib/class-practice/syllabus";
 import type { ClassLevel, ClassTrack } from "@/lib/class-practice/types";
 import { SS1_SOLIDS_LESSON } from "./ss1-solids";
+import { SS1_PARALLELOGRAMS_LESSON, SS1_TRIANGLE_THEOREMS_LESSON } from "./ss1-theorems";
 import { SS2_BEARINGS_LESSON } from "./ss2-bearings";
 import { SS2_CHORDS_LESSON, SS2_CIRCLE_THEOREMS_LESSON } from "./ss2-circles";
 import { SS2_SINE_COSINE_LESSON } from "./ss2-trig";
 import type { Lesson } from "./types";
 
 export const LESSONS: readonly Lesson[] = [
+  SS1_TRIANGLE_THEOREMS_LESSON,
+  SS1_PARALLELOGRAMS_LESSON,
   SS1_SOLIDS_LESSON,
   SS2_CHORDS_LESSON,
   SS2_CIRCLE_THEOREMS_LESSON,

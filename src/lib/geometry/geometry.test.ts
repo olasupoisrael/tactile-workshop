@@ -178,17 +178,28 @@ describe("labelled question diagrams", () => {
 });
 
 describe("flat question diagrams", () => {
-  const ss2 = SYLLABI.find((s) => s.level === "ss2" && s.track === "core")!;
+  // Chapters taught with flat diagrams. A question with numbers must carry one.
+  const CHAPTERS: readonly { level: string; n: number }[] = [
+    { level: "ss1", n: 13 },
+    { level: "ss1", n: 14 },
+    { level: "ss2", n: 10 },
+    { level: "ss2", n: 11 },
+    { level: "ss2", n: 12 },
+    { level: "ss2", n: 13 },
+  ];
 
-  it("every SSS 2 chord, circle, sine/cosine and bearing question has a sound diagram", () => {
-    for (const n of [10, 11, 12, 13]) {
-      const ch = ss2.chapters.find((c) => c.n === n)!;
+  it("every question in the diagram chapters has a sound diagram", () => {
+    for (const { level, n } of CHAPTERS) {
+      const ch = SYLLABI.find((s) => s.level === level && s.track === "core")!.chapters.find((c) => c.n === n)!;
       for (const sec of ch.sections) {
         for (const make of sec.makers) {
           for (let seed = 1; seed <= 8; seed++) {
             const q = make(createRng(seed * 7919));
-            expect(q.figure, `${sec.title}: ${q.prompt}`).toBeDefined();
-            const fig = q.figure!;
+            if (!q.figure) {
+              expect(/\d/.test(q.prompt), `${level} ch ${n} ${sec.title}: ${q.prompt}`).toBe(false);
+              continue;
+            }
+            const fig = q.figure;
             expect(isPlaneFigure(fig)).toBe(true);
             if (!isPlaneFigure(fig)) continue;
             const names = new Set(Object.keys(fig.points));

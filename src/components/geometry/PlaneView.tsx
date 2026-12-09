@@ -35,6 +35,9 @@ function Label({ at, children, size = 12.5, tone = "ink" }: { at: Pt; children: 
   );
 }
 
+const centroid = (pts: readonly Pt[]): Pt =>
+  pts.length === 0 ? [0, 0] : [pts.reduce((t, p) => t + p[0], 0) / pts.length, pts.reduce((t, p) => t + p[1], 0) / pts.length];
+
 /** Everything in a plane figure, drawn into an SVG that is already set up. */
 export function PlaneLayer({ fig, layout }: { fig: PlaneFigure; layout: PlaneLayout }) {
   const { at } = layout;
@@ -168,7 +171,10 @@ export function PlaneLayer({ fig, layout }: { fig: PlaneFigure; layout: PlaneLay
         const len = Math.hypot(nx, ny) || 1;
         nx /= len;
         ny /= len;
-        let away = (mid[0] - centre[0]) * nx + (mid[1] - centre[1]) * ny;
+        // Push the label away from the inside of its own shape when it has one.
+        const poly = (fig.polygons ?? []).find((pg) => pg.pts.includes(s.a) && pg.pts.includes(s.b));
+        const ref: Pt = poly ? centroid(poly.pts.map((n) => at[n]).filter(Boolean)) : centre;
+        let away = (mid[0] - ref[0]) * nx + (mid[1] - ref[1]) * ny;
         if (Math.abs(away) <= 4) away = (mid[0] - middle[0]) * nx + (mid[1] - middle[1]) * ny;
         const sign = s.side ?? (Math.abs(away) > 4 ? (away >= 0 ? 1 : -1) : 1);
         // Clear the line by half the label's width (steep line) or height (flat line).
