@@ -3,6 +3,7 @@
 // source "official" must carry the exam year, paper and question number so
 // learners can cite them; "practice" items are SabiMaths originals written in
 // the style of the paper.
+import type { QuestionFigure } from "@/lib/geometry/figures";
 import type { WorldId } from "@/lib/progress-storage";
 
 export type ExamBoard = "waec" | "neco" | "jamb" | "bece" | "common-entrance";
@@ -29,6 +30,8 @@ export type BankItem = {
   tip?: string;
   /** Optional chalkboard-style working, laid out the way a teacher writes it on the board. */
   board?: BoardWorking;
+  /** Optional labelled solid diagram drawn with the question. */
+  figure?: QuestionFigure;
 };
 
 /** One row of a board table. `line` draws the working line above the row; `answer` marks the result row. */

@@ -3,6 +3,32 @@
 // reasoning (1) and (2), basic constructions, quadrilaterals and loci, and
 // the basic theorems on triangles, polygons, parallelograms and intercepts.
 import type { Rng } from "@/lib/curriculum/types";
+import {
+  crossingLinesFigure,
+  divideLineFigure,
+  interceptFigure,
+  isoscelesFigure,
+  lineAnglesFigure,
+  midpointFigure,
+  parallelogramFigure,
+  polygonCornerFigure,
+  regularPolygonFigure,
+  rightTriangleFigure,
+  sasPairFigure,
+  triangleAnglesFigure,
+} from "@/lib/geometry/theorem-figures";
+import {
+  bisectorPointFigure,
+  perpendicularFigure,
+  quadAnglesFigure,
+  rectangleFigure,
+  rhombusFigure,
+  singleAngleFigure,
+  transversalFigure,
+  twoPointsFigure,
+  twoSidesFigure,
+} from "@/lib/geometry/construction-figures";
+import { circleRadiusFigure } from "@/lib/geometry/mensuration-figures";
 import { frac, num, options } from "./helpers";
 import { SS2_LOGIC } from "./ss2-reasoning";
 import type { MadeQuestion, SyllabusChapter } from "./types";
@@ -453,6 +479,7 @@ export const SS1_CONSTRUCTIONS: SyllabusChapter = {
           const ans = kind === "co-interior" ? 180 - a : a;
           return {
             prompt: `A transversal cuts two parallel lines and makes an angle of ${a}° with the first line. What is the ${kind} angle on the second line?`,
+            figure: transversalFigure(a, kind, `${a}°`),
             options: options(
               `${ans}°`,
               [`${180 - ans}°`, `${90 - (a % 90)}°`, `${360 - a}°`],
@@ -482,6 +509,7 @@ export const SS1_CONSTRUCTIONS: SyllabusChapter = {
           ] as const);
           return {
             prompt: `A perpendicular is drawn from P to the line AB, meeting it at N. PA = ${c} cm and AN = ${a} cm. Find PN, the distance of P from the line.`,
+            figure: perpendicularFigure(a, b, { pa: `${c} cm`, an: `${a} cm`, pn: "?" }),
             options: options(
               `${b} cm`,
               [`${c - a} cm`, `${c + a} cm`, `${num(Math.sqrt(c * c + a * a), 1)} cm`],
@@ -512,6 +540,7 @@ export const SS1_CONSTRUCTIONS: SyllabusChapter = {
           const pa = Math.sqrt(half * half + h * h);
           return {
             prompt: `AB = ${ab} cm. P lies on the perpendicular bisector of AB, ${h} cm from AB. Find PA${Number.isInteger(pa) ? "" : " to 1 decimal place"}.`,
+            figure: bisectorPointFigure(ab, h, { ab: `${ab} cm`, h: `${h} cm`, pa: "?" }),
             options: options(
               `${num(pa, 1)} cm`,
               [
@@ -564,6 +593,7 @@ export const SS1_CONSTRUCTIONS: SyllabusChapter = {
           ].filter((x) => !target.how.startsWith(x));
           return {
             prompt: `How can an angle of ${target.a}° be constructed?`,
+            figure: singleAngleFigure(target.a, `${target.a}°`),
             options: [target.how, ...rng.shuffle(others).slice(0, 3)] as [string, string, string, string],
             steps: [target.how],
           };
@@ -580,6 +610,7 @@ export const SS1_CONSTRUCTIONS: SyllabusChapter = {
           const bad = [a + b, a + b + rng.int(1, 3), a + b + 4];
           return {
             prompt: `Two sides of a triangle are ${a} cm and ${b} cm. Which length can be the third side?`,
+            figure: twoSidesFigure(a, b, { a: `${a} cm`, b: `${b} cm` }),
             options: [`${good} cm`, ...bad.map((x) => `${x} cm`)] as [string, string, string, string],
             steps: [
               "Any two sides of a triangle must add up to more than the third side.",
@@ -676,6 +707,7 @@ export const SS1_QUADS_LOCI: SyllabusChapter = {
           if (d <= 20 || d >= 170) return SS1_QUADS_LOCI.sections[0].makers[1](rng);
           return {
             prompt: `Three angles of a quadrilateral are ${a}°, ${b}° and ${c}°. Find the fourth angle.`,
+            figure: quadAnglesFigure(a, b, c, [`${a}°`, `${b}°`, `${c}°`, "?"]),
             options: options(`${d}°`, [`${d + 180}°`, `${Math.abs(180 - d)}°`, `${d + 20}°`], (k) => `${d + 5 * k}°`),
             steps: ["The angles of a quadrilateral add up to 360°.", `360° − (${a}° + ${b}° + ${c}°) = ${d}°.`],
           };
@@ -684,6 +716,7 @@ export const SS1_QUADS_LOCI: SyllabusChapter = {
           const a = rng.int(40, 80);
           return {
             prompt: `One angle of a parallelogram is ${a}°. Find the other three angles.`,
+            figure: quadAnglesFigure(a, 180 - a, a, [`${a}°`, "?", "", ""]),
             options: options(
               `${180 - a}°, ${a}°, ${180 - a}°`,
               [`${a}°, ${a}°, ${a}°`, `${90 - a / 2}°, ${a}°, ${90 - a / 2}°`, `${360 - 3 * a}°, ${a}°, ${a}°`],
@@ -710,6 +743,7 @@ export const SS1_QUADS_LOCI: SyllabusChapter = {
           ] as const);
           return {
             prompt: `A rectangle ABCD is constructed with AB = ${b} cm and BC = ${a} cm. How long is the diagonal AC?`,
+            figure: rectangleFigure(b, a, { ab: `${b} cm`, bc: `${a} cm`, ac: "?" }),
             options: options(`${c} cm`, [`${a + b} cm`, `${b - a} cm`, `${2 * (a + b)} cm`], (k) => `${c + k} cm`),
             steps: [
               "Each angle of a rectangle is 90°, so triangle ABC is right-angled at B.",
@@ -722,6 +756,7 @@ export const SS1_QUADS_LOCI: SyllabusChapter = {
           const ang = rng.pick([60, 120]);
           return {
             prompt: `A rhombus has side ${s} cm and one angle of ${ang}°. Find the length of its shorter diagonal.`,
+            figure: rhombusFigure(ang, { side: `${s} cm`, angle: `${ang}°`, diag: "?" }),
             options: options(
               `${s} cm`,
               [`${2 * s} cm`, `${s / 2} cm`, `${num(s * Math.sqrt(3), 1)} cm`],
@@ -752,6 +787,7 @@ export const SS1_QUADS_LOCI: SyllabusChapter = {
           const r = 7 * rng.int(1, 5);
           return {
             prompt: `A goat is tied to a peg by a rope ${r} m long and walks with the rope tight. How far does it walk in one full round? (Take π = 22/7)`,
+            figure: circleRadiusFigure(`${r} m`),
             options: options(
               `${2 * r * (22 / 7)} m`,
               [`${r * (22 / 7)} m`, `${r * r * (22 / 7)} m`, `${4 * r} m`],
@@ -774,6 +810,7 @@ export const SS1_QUADS_LOCI: SyllabusChapter = {
           const n = ab < 2 * r ? 2 : ab === 2 * r ? 1 : 0;
           return {
             prompt: `A and B are ${ab} cm apart. How many points are exactly ${r} cm from A and also ${r} cm from B?`,
+            figure: twoPointsFigure(ab, r, { ab: `${ab} cm`, r: `${r} cm` }),
             options: [String(n), ...["0", "1", "2", "4"].filter((x) => x !== String(n)).slice(0, 3)] as [
               string,
               string,
@@ -820,6 +857,7 @@ export const SS1_TRIANGLES_POLYGONS: SyllabusChapter = {
           const xRaw = (180 - c) / (k + 1);
           if (!Number.isInteger(xRaw)) return SS1_TRIANGLES_POLYGONS.sections[0].makers[0](rng);
           return {
+            figure: lineAnglesFigure([c, k * xRaw, xRaw], [`${c}°`, `${k}x`, "x"]),
             prompt: `Angles x, ${k}x and ${c}° lie together on a straight line. Find x.`,
             options: options(
               `${xRaw}°`,
@@ -836,6 +874,7 @@ export const SS1_TRIANGLES_POLYGONS: SyllabusChapter = {
         (rng) => {
           const a = rng.int(25, 85);
           return {
+            figure: crossingLinesFigure(a, { aoc: `${a}°`, bod: "x", cob: "y" }),
             prompt: `Two straight lines cross. One of the angles formed is ${a}°. Find the angle vertically opposite it and the angle next to it.`,
             options: options(
               `${a}° and ${180 - a}°`,
@@ -858,6 +897,7 @@ export const SS1_TRIANGLES_POLYGONS: SyllabusChapter = {
           const a = rng.int(30, 80);
           const b = rng.int(30, 80);
           return {
+            figure: triangleAnglesFigure(a, b, { A: `${a}°`, B: `${b}°`, ext: "?" }),
             prompt: `Two interior angles of a triangle are ${a}° and ${b}°. Find the exterior angle at the third vertex.`,
             options: options(
               `${a + b}°`,
@@ -875,6 +915,7 @@ export const SS1_TRIANGLES_POLYGONS: SyllabusChapter = {
           const k = rng.int(2, 3);
           const c = 180 - x - k * x;
           return {
+            figure: triangleAnglesFigure(x, k * x, { A: "x", B: `${k}x`, C: `${c}°` }),
             prompt: `The angles of a triangle are x, ${k}x and ${c}°. Find x.`,
             options: options(
               `${x}°`,
@@ -905,6 +946,7 @@ export const SS1_TRIANGLES_POLYGONS: SyllabusChapter = {
           const findHyp = rng.next() < 0.5;
           return findHyp
             ? {
+                figure: rightTriangleFigure(a * m, b * m, { ab: `${a * m} cm`, bc: `${b * m} cm`, ac: "?" }),
                 prompt: `The two shorter sides of a right-angled triangle are ${a * m} cm and ${b * m} cm. Find the hypotenuse.`,
                 options: options(
                   `${c * m} cm`,
@@ -918,6 +960,7 @@ export const SS1_TRIANGLES_POLYGONS: SyllabusChapter = {
                 ],
               }
             : {
+                figure: rightTriangleFigure(a * m, b * m, { ab: `${a * m} cm`, bc: "?", ac: `${c * m} cm` }),
                 prompt: `The hypotenuse of a right-angled triangle is ${c * m} cm and one side is ${a * m} cm. Find the third side.`,
                 options: options(
                   `${b * m} cm`,
@@ -939,6 +982,7 @@ export const SS1_TRIANGLES_POLYGONS: SyllabusChapter = {
           const apex = 2 * rng.int(10, 60);
           const base = (180 - apex) / 2;
           return {
+            figure: isoscelesFigure(apex, ["P", "Q", "R"], { apex: `${apex}°`, base: "?" }),
             prompt: `In triangle PQR, PQ = PR and ∠QPR = ${apex}°. Find ∠PQR.`,
             options: options(
               `${base}°`,
@@ -952,6 +996,7 @@ export const SS1_TRIANGLES_POLYGONS: SyllabusChapter = {
           const apex = 2 * rng.int(10, 60);
           const ext = 180 - (180 - apex) / 2;
           return {
+            figure: isoscelesFigure(apex, ["A", "B", "C"], { apex: `${apex}°`, ext: "?" }),
             prompt: `In triangle ABC, AB = AC and ∠BAC = ${apex}°. BC is produced to D. Find ∠ACD.`,
             options: options(
               `${ext}°`,
@@ -975,6 +1020,7 @@ export const SS1_TRIANGLES_POLYGONS: SyllabusChapter = {
           const n = rng.pick([5, 6, 7, 8, 9, 10, 12]);
           const s = (n - 2) * 180;
           return {
+            figure: regularPolygonFigure(n),
             prompt: `Find the sum of the interior angles of ${/^[aeiou]/.test(POLY_NAMES[n]) ? "an" : "a"} ${POLY_NAMES[n]}.`,
             options: options(`${s}°`, [`${n * 180}°`, `${(n - 1) * 180}°`, "360°"], (k) => `${s + 180 * k}°`),
             steps: ["Sum of interior angles = (n − 2) × 180°.", `(${n} − 2) × 180° = ${s}°.`],
@@ -986,11 +1032,13 @@ export const SS1_TRIANGLES_POLYGONS: SyllabusChapter = {
           const askSides = rng.next() < 0.5;
           return askSides
             ? {
+                figure: polygonCornerFigure(n, `${ext}°`, "exterior"),
                 prompt: `Each exterior angle of a regular polygon is ${ext}°. How many sides has the polygon?`,
                 options: options(String(n), [String(180 / ext), String(n + 2), String(n - 2)], (k) => String(n + k)),
                 steps: ["The exterior angles of any polygon add up to 360°.", `n = 360° ÷ ${ext}° = ${n}.`],
               }
             : {
+                figure: polygonCornerFigure(n, `${180 - ext}°`, "interior"),
                 prompt: `Each interior angle of a regular polygon is ${180 - ext}°. How many sides has it?`,
                 options: options(
                   String(n),
@@ -1023,6 +1071,7 @@ export const SS1_TRIANGLES_POLYGONS: SyllabusChapter = {
           const b = rng.int(4, 12);
           const ang = rng.int(30, 110);
           return {
+            figure: sasPairFigure(`${a} cm`, `${b} cm`, `${ang}°`),
             prompt: `In triangles ABC and PQR, AB = PQ = ${a} cm, AC = PR = ${b} cm and ∠BAC = ∠QPR = ${ang}°. Which statement is correct?`,
             options: [
               "△ABC ≡ △PQR (SAS)",
@@ -1059,6 +1108,9 @@ export const SS1_PARALLELOGRAMS: SyllabusChapter = {
           const c = a - 1;
           const d = a * x + b - c * x;
           return {
+            figure: parallelogramFigure(["A", "B", "C", "D"], {
+              diagonals: { ao: `${a}x + ${b}`, oc: `${c === 1 ? "" : c}x + ${d}` },
+            }),
             prompt: `The diagonals of parallelogram ABCD meet at O. AO = ${a}x + ${b} and OC = ${c === 1 ? "" : c}x + ${d}. Find the length of AC.`,
             options: options(String(2 * (a * x + b)), [String(a * x + b), String(x), String(2 * x + b)], (k) =>
               String(2 * (a * x + b) + 2 * k),
@@ -1074,6 +1126,7 @@ export const SS1_PARALLELOGRAMS: SyllabusChapter = {
           const x = rng.int(15, 30);
           const c = 170 - 5 * x;
           return {
+            figure: parallelogramFigure(["P", "Q", "R", "S"], { angles: ["(3x + 10)°", `(2x + ${c})°`] }),
             prompt: `In parallelogram PQRS, ∠P = (3x + 10)° and ∠Q = (2x + ${c})°. Find ∠P.`,
             options: options(
               `${3 * x + 10}°`,
@@ -1097,6 +1150,9 @@ export const SS1_PARALLELOGRAMS: SyllabusChapter = {
           const ab = 3 * x - 2;
           const bc = rng.int(4, 15);
           return {
+            figure: parallelogramFigure(["A", "B", "C", "D"], {
+              sides: ["(3x − 2) cm", `${bc} cm`, `(x + ${2 * x - 2}) cm`],
+            }),
             prompt: `In parallelogram ABCD, AB = (3x − 2) cm, DC = (x + ${2 * x - 2}) cm and BC = ${bc} cm. Find the perimeter.`,
             options: options(
               `${2 * (ab + bc)} cm`,
@@ -1119,6 +1175,9 @@ export const SS1_PARALLELOGRAMS: SyllabusChapter = {
           const d = a * x + b - c * x;
           const second = d === 0 ? `${c}x` : `${c}x ${d > 0 ? "+" : "−"} ${Math.abs(d)}`;
           return {
+            figure: parallelogramFigure(["A", "B", "C", "D"], {
+              sides: [`(${a}x + ${b}) cm`, undefined, `(${second}) cm`],
+            }),
             prompt: `Opposite sides of a parallelogram are (${a}x + ${b}) cm and (${second}) cm. Find x.`,
             options: options(String(x), [String(x + 1), String(Math.abs(b - d) + 1), String(2 * x)], (k) =>
               String(x + k + 1),
@@ -1139,6 +1198,7 @@ export const SS1_PARALLELOGRAMS: SyllabusChapter = {
         (rng) => {
           const bc = 2 * rng.int(4, 20);
           return {
+            figure: midpointFigure({ bc: `${bc} cm`, mn: "?" }),
             prompt: `In triangle ABC, M and N are the mid-points of AB and AC. BC = ${bc} cm. Find MN.`,
             options: options(`${bc / 2} cm`, [`${bc} cm`, `${2 * bc} cm`, `${bc / 4} cm`], (k) => `${bc / 2 + k} cm`),
             steps: [
@@ -1152,6 +1212,7 @@ export const SS1_PARALLELOGRAMS: SyllabusChapter = {
           if (a + b <= c || a + c <= b || b + c <= a) return SS1_PARALLELOGRAMS.sections[2].makers[1](rng);
           const p = (a + b + c) / 2;
           return {
+            figure: midpointFigure({ ab: `${a} cm`, ac: `${b} cm`, bc: `${c} cm` }),
             prompt: `A triangle has sides ${a} cm, ${b} cm and ${c} cm. The mid-points of its sides are joined to form a smaller triangle. Find the perimeter of the smaller triangle.`,
             options: options(
               `${num(p)} cm`,
@@ -1174,6 +1235,7 @@ export const SS1_PARALLELOGRAMS: SyllabusChapter = {
           const q = rng.int(2, 7);
           const scale = rng.pick([1.5, 2, 2.5, 3]);
           return {
+            figure: interceptFigure([`${p} cm`, `${q} cm`], [`${num(p * scale)} cm`, "?"], scale),
             prompt: `Three parallel lines cut one transversal in intercepts of ${p} cm and ${q} cm. They cut a second transversal and the first intercept there is ${num(p * scale)} cm. Find the second intercept.`,
             options: options(
               `${num(q * scale)} cm`,
@@ -1192,6 +1254,7 @@ export const SS1_PARALLELOGRAMS: SyllabusChapter = {
           const n = rng.int(3, 8);
           const len = n * rng.int(2, 4) + (rng.next() < 0.5 ? 0 : n / 2);
           return {
+            figure: divideLineFigure(n, `${num(len)} cm`),
             prompt: `A line ${num(len)} cm long is divided into ${n} equal parts using the equal intercept construction. How long is each part?`,
             options: options(
               `${num(len / n, 2)} cm`,
@@ -1216,6 +1279,7 @@ export const SS1_PARALLELOGRAMS: SyllabusChapter = {
           ] as const);
           const ap = (ab * m) / (m + n);
           return {
+            figure: divideLineFigure(m + n, `${ab} cm`, { at: m, label: "?" }),
             prompt: `A point P divides a line AB of length ${ab} cm internally in the ratio ${m} : ${n}. Find AP.`,
             options: options(
               `${frac(ab * m, m + n)} cm`,

@@ -1,6 +1,29 @@
 // src/lib/class-practice/syllabus/ss2-geometry.ts
 // SSS 2 Chapters 10–13 (New Concept Mathematics SS 2): chord properties,
 // circle theorems, sine and cosine rules, and bearings.
+import { triangleFromAngles, triangleFromSides } from "@/lib/geometry/plane";
+import {
+  backBearingFigure,
+  centreAngleFigure,
+  chordEqualsRadiusFigure,
+  chordFigure,
+  compassBearingFigure,
+  crossingChordsFigure,
+  cyclicQuadFigure,
+  depressionFigure,
+  eastwardFigure,
+  elevationFigure,
+  equalChordsFigure,
+  journeyFigure,
+  sameSegmentFigure,
+  semicircleFigure,
+  tangentChordFigure,
+  tangentLengthFigure,
+  triangleFigure,
+  twoRoadsFigure,
+  twoTangentsFigure,
+  unitAngleFigure,
+} from "@/lib/geometry/plane-figures";
 import { fixed, options } from "./helpers";
 import type { SyllabusChapter } from "./types";
 
@@ -32,6 +55,11 @@ export const SS2_CHORDS: SyllabusChapter = {
           const [a, b, r] = rng.pick(TRIPLES);
           const [h, d] = rng.next() < 0.5 ? [a, b] : [b, a];
           return {
+            figure: chordFigure(r, d, {
+              r: `${r} cm`,
+              d: `${d} cm`,
+              chord: "?",
+            }),
             prompt: `A chord is ${d} cm from the centre of a circle of radius ${r} cm. Find the length of the chord.`,
             options: options(
               `${2 * h} cm`,
@@ -50,6 +78,11 @@ export const SS2_CHORDS: SyllabusChapter = {
           const [a, b, r] = rng.pick(TRIPLES);
           const [h, d] = rng.next() < 0.5 ? [a, b] : [b, a];
           return {
+            figure: chordFigure(r, d, {
+              r: "?",
+              d: `${d} cm`,
+              chord: `${2 * h} cm`,
+            }),
             prompt: `A chord of length ${2 * h} cm is ${d} cm from the centre of a circle. Find the radius.`,
             options: options(
               `${r} cm`,
@@ -63,6 +96,11 @@ export const SS2_CHORDS: SyllabusChapter = {
           const [a, b, r] = rng.pick(TRIPLES);
           const [h, d] = rng.next() < 0.5 ? [a, b] : [b, a];
           return {
+            figure: chordFigure(r, d, {
+              r: `${r} cm`,
+              d: "?",
+              chord: `${2 * h} cm`,
+            }),
             prompt: `A chord of length ${2 * h} cm is drawn in a circle of radius ${r} cm. How far is the chord from the centre?`,
             options: options(
               `${d} cm`,
@@ -83,6 +121,12 @@ export const SS2_CHORDS: SyllabusChapter = {
           const cx = rng.pick([1, 2, 3, 4, 6].filter((v) => (ax * xb) % v === 0 && v !== ax && v !== xb).concat([1]));
           const xd = (ax * xb) / cx;
           return {
+            figure: crossingChordsFigure(ax, xb, cx, xd, {
+              ax: `${ax} cm`,
+              xb: `${xb} cm`,
+              cx: `${cx} cm`,
+              xd: "?",
+            }),
             prompt: `Two chords AB and CD of a circle cut at X. AX = ${ax} cm, XB = ${xb} cm and CX = ${cx} cm. Find XD.`,
             options: options(
               `${xd} cm`,
@@ -99,6 +143,7 @@ export const SS2_CHORDS: SyllabusChapter = {
         (rng) => {
           const r = rng.int(3, 12);
           return {
+            figure: chordEqualsRadiusFigure(`${r} cm`),
             prompt: `A chord of a circle of radius ${r} cm is also ${r} cm long. What angle does the chord subtend at the centre?`,
             options: ["60°", "90°", "45°", "120°"],
             steps: [
@@ -108,6 +153,7 @@ export const SS2_CHORDS: SyllabusChapter = {
           };
         },
         () => ({
+          figure: equalChordsFigure(),
           prompt: "Two chords of a circle are equal in length. What can you say about their distances from the centre?",
           options: [
             "They are equal",
@@ -139,6 +185,7 @@ export const SS2_CIRCLE_THEOREMS: SyllabusChapter = {
           const atCentre = rng.next() < 0.5;
           return atCentre
             ? {
+                figure: centreAngleFigure("?", `${x}°`),
                 prompt: `Arc AB subtends an angle of ${x}° at a point C on the circumference. Find the angle it subtends at the centre O.`,
                 options: options(`${2 * x}°`, [`${x}°`, `${x / 2}°`, `${180 - x}°`], (k) => `${2 * x + k}°`),
                 steps: [
@@ -148,6 +195,7 @@ export const SS2_CIRCLE_THEOREMS: SyllabusChapter = {
                 tip: "Centre angle = 2 × circumference angle, when both stand on the same arc.",
               }
             : {
+                figure: centreAngleFigure(`${2 * x}°`, "?"),
                 prompt: `∠AOB = ${2 * x}° where O is the centre of the circle. Find ∠ACB, where C is on the major arc.`,
                 options: options(`${x}°`, [`${2 * x}°`, `${180 - x}°`, `${4 * x}°`], (k) => `${x + k}°`),
                 steps: [
@@ -159,6 +207,7 @@ export const SS2_CIRCLE_THEOREMS: SyllabusChapter = {
         (rng) => {
           const a = rng.int(20, 70);
           return {
+            figure: semicircleFigure(`${a}°`, "?"),
             prompt: `AB is a diameter of a circle and C is a point on the circle. ∠CAB = ${a}°. Find ∠CBA.`,
             options: options(`${90 - a}°`, [`${180 - a}°`, `${a}°`, `${90 + a}°`], (k) => `${90 - a + k}°`),
             steps: [
@@ -176,6 +225,7 @@ export const SS2_CIRCLE_THEOREMS: SyllabusChapter = {
         (rng) => {
           const x = rng.int(20, 75);
           return {
+            figure: sameSegmentFigure(`${x}°`, "?"),
             prompt: `A, B, C and D lie on a circle, with C and D on the same side of AB. ∠ACB = ${x}°. Find ∠ADB.`,
             options: options(`${x}°`, [`${2 * x}°`, `${180 - x}°`, `${90 - x}°`], (k) => `${x + k}°`),
             steps: [
@@ -192,6 +242,10 @@ export const SS2_CIRCLE_THEOREMS: SyllabusChapter = {
         (rng) => {
           const a = rng.int(55, 125);
           return {
+            figure: cyclicQuadFigure(["P", "Q", "R", "S"], {
+              first: `${a}°`,
+              third: "?",
+            }),
             prompt: `PQRS is a cyclic quadrilateral with ∠P = ${a}°. Find ∠R.`,
             options: options(`${180 - a}°`, [`${a}°`, `${360 - a}°`, `${90 - (a % 90)}°`], (k) => `${180 - a + k}°`),
             steps: ["Opposite angles of a cyclic quadrilateral add up to 180°.", `∠R = 180° − ${a}° = ${180 - a}°.`],
@@ -201,6 +255,10 @@ export const SS2_CIRCLE_THEOREMS: SyllabusChapter = {
         (rng) => {
           const a = rng.int(55, 125);
           return {
+            figure: cyclicQuadFigure(["A", "B", "C", "D"], {
+              first: `${a}°`,
+              exterior: "?",
+            }),
             prompt: `ABCD is a cyclic quadrilateral with ∠BAD = ${a}°. Side DC is produced to E. Find the exterior angle ∠BCE.`,
             options: options(
               `${a}°`,
@@ -221,6 +279,7 @@ export const SS2_CIRCLE_THEOREMS: SyllabusChapter = {
         (rng) => {
           const x = rng.int(25, 80);
           return {
+            figure: tangentChordFigure(`${x}°`, "?", x),
             prompt: `TA is a tangent to a circle at A, and AB is a chord. The angle between the tangent and the chord, ∠TAB, is ${x}°. Find the angle AB subtends at a point C in the alternate segment.`,
             options: options(`${x}°`, [`${90 - x}°`, `${180 - x}°`, `${2 * x}°`], (k) => `${x + k}°`),
             steps: [
@@ -232,6 +291,11 @@ export const SS2_CIRCLE_THEOREMS: SyllabusChapter = {
         (rng) => {
           const [a, b, c] = rng.pick(TRIPLES);
           return {
+            figure: tangentLengthFigure(a, c, {
+              r: `${a} cm`,
+              op: `${c} cm`,
+              pt: "?",
+            }),
             prompt: `A tangent is drawn from a point P to a circle of radius ${a} cm. P is ${c} cm from the centre. Find the length of the tangent.`,
             options: options(
               `${b} cm`,
@@ -248,6 +312,7 @@ export const SS2_CIRCLE_THEOREMS: SyllabusChapter = {
         (rng) => {
           const t = rng.int(4, 15);
           return {
+            figure: twoTangentsFigure(`${t} cm`, "?"),
             prompt: `PA and PB are tangents from the same point P to a circle. PA = ${t} cm. Find PB.`,
             options: options(`${t} cm`, [`${2 * t} cm`, `${t / 2} cm`, "It cannot be found"], (k) => `${t + k} cm`),
             steps: ["Tangents from the same outside point to a circle are equal in length.", `PB = PA = ${t} cm.`],
@@ -285,11 +350,16 @@ export const SS2_SINE_COSINE: SyllabusChapter = {
           const val = exact ? EXACT[fn][alpha] : fixed(f(rad(alpha)), 4);
           const other = exact
             ? EXACT[fn === "sin" ? "cos" : fn === "cos" ? "sin" : "tan"][fn === "tan" ? 90 - alpha : alpha]
-            : fixed(Math.abs((fn === "tan" ? (x: number) => 1 / Math.tan(x) : fn === "sin" ? Math.cos : Math.sin)(rad(alpha))), 4);
+            : fixed(
+                Math.abs(
+                  (fn === "tan" ? (x: number) => 1 / Math.tan(x) : fn === "sin" ? Math.cos : Math.sin)(rad(alpha)),
+                ),
+                4,
+              );
           const ans = `${sign}${val}`;
-          const rule =
-            q === 2 ? `θ = 180° − ${alpha}°` : q === 3 ? `θ = 180° + ${alpha}°` : `θ = 360° − ${alpha}°`;
+          const rule = q === 2 ? `θ = 180° − ${alpha}°` : q === 3 ? `θ = 180° + ${alpha}°` : `θ = 360° − ${alpha}°`;
           return {
+            figure: unitAngleFigure(theta, `${theta}°`),
             prompt: exact
               ? `Find the exact value of ${fn} ${theta}° (leave it in surd or fraction form).`
               : `Given that ${fn} ${alpha}° = ${val}, find ${fn} ${theta}°.`,
@@ -317,6 +387,12 @@ export const SS2_SINE_COSINE: SyllabusChapter = {
           const a = rng.int(5, 20);
           const b = (a * Math.sin(rad(B))) / Math.sin(rad(A));
           return {
+            figure: triangleFigure(triangleFromAngles(1, A, B), {
+              a: `${a} cm`,
+              b: "?",
+              A: `${A}°`,
+              B: `${B}°`,
+            }),
             prompt: `In triangle ABC, a = ${a} cm, A = ${A}° and B = ${B}°. Find b, to 1 decimal place.`,
             options: options(
               `${fixed(b, 1)} cm`,
@@ -340,6 +416,12 @@ export const SS2_SINE_COSINE: SyllabusChapter = {
           const b = rng.int(4, a - 1);
           const B = deg(Math.asin((b * Math.sin(rad(A))) / a));
           return {
+            figure: triangleFigure(triangleFromAngles(1, A, B), {
+              a: `${a} cm`,
+              b: `${b} cm`,
+              A: `${A}°`,
+              B: "?",
+            }),
             prompt: `In triangle ABC, a = ${a} cm, b = ${b} cm and A = ${A}°. Find angle B, to the nearest degree.`,
             options: options(
               `${Math.round(B)}°`,
@@ -364,6 +446,14 @@ export const SS2_SINE_COSINE: SyllabusChapter = {
           const A = rng.pick([30, 45, 60, 75, 100, 120, 135]);
           const a = Math.sqrt(b * b + c * c - 2 * b * c * Math.cos(rad(A)));
           return {
+            figure: triangleFigure(
+              {
+                A: [0, 0],
+                B: [c, 0],
+                C: [b * Math.cos(rad(A)), b * Math.sin(rad(A))],
+              },
+              { a: "?", b: `${b} cm`, c: `${c} cm`, A: `${A}°` },
+            ),
             prompt: `In triangle ABC, b = ${b} cm, c = ${c} cm and A = ${A}°. Find a, to 1 decimal place.`,
             options: options(
               `${fixed(a, 1)} cm`,
@@ -394,6 +484,12 @@ export const SS2_SINE_COSINE: SyllabusChapter = {
           const cosC = (a * a + b * b - c * c) / (2 * a * b);
           const C = deg(Math.acos(cosC));
           return {
+            figure: triangleFigure(triangleFromSides(a, b, c), {
+              a: `${a} cm`,
+              b: `${b} cm`,
+              c: `${c} cm`,
+              C: "?",
+            }),
             prompt: `A triangle has sides a = ${a} cm, b = ${b} cm and c = ${c} cm. Find angle C, to the nearest degree.`,
             options: options(
               `${Math.round(C)}°`,
@@ -422,6 +518,14 @@ export const SS2_SINE_COSINE: SyllabusChapter = {
           const C = rng.pick([30, 45, 60, 90, 120, 150]);
           const area = 0.5 * a * b * Math.sin(rad(C));
           return {
+            figure: triangleFigure(
+              {
+                C: [0, 0],
+                B: [a, 0],
+                A: [b * Math.cos(rad(C)), b * Math.sin(rad(C))],
+              },
+              { a: `${a} cm`, b: `${b} cm`, C: `${C}°` },
+            ),
             prompt: `Find the area of a triangle with sides ${a} cm and ${b} cm and an included angle of ${C}°, to 1 decimal place.`,
             options: options(
               `${fixed(area, 1)} cm²`,
@@ -442,6 +546,12 @@ export const SS2_SINE_COSINE: SyllabusChapter = {
           const ang = rng.pick([60, 90, 120]);
           const d = Math.sqrt(p * p + q * q - 2 * p * q * Math.cos(rad(ang)));
           return {
+            figure: twoRoadsFigure(p, q, ang, {
+              p: `${p} km`,
+              q: `${q} km`,
+              angle: `${ang}°`,
+              d: "?",
+            }),
             prompt: `Two roads leave a junction at an angle of ${ang}°. Ada walks ${p} km along one and Bisi ${q} km along the other. How far apart are they, to 1 decimal place?`,
             options: options(
               `${fixed(d, 1)} km`,
@@ -477,6 +587,11 @@ export const SS2_BEARINGS: SyllabusChapter = {
           const t = rng.pick([20, 25, 30, 35, 40, 45, 50, 55, 60]);
           const h = d * Math.tan(rad(t));
           return {
+            figure: elevationFigure(d, t, {
+              d: `${d} m`,
+              h: "?",
+              angle: `${t}°`,
+            }),
             prompt: `From a point ${d} m from the foot of a tree, the angle of elevation of its top is ${t}°. Find the height of the tree, to 1 decimal place.`,
             options: options(
               `${fixed(h, 1)} m`,
@@ -499,6 +614,11 @@ export const SS2_BEARINGS: SyllabusChapter = {
           const t = rng.pick([25, 30, 35, 40, 45, 50, 60]);
           const d = h / Math.tan(rad(t));
           return {
+            figure: depressionFigure(h, t, {
+              h: `${h} m`,
+              d: "?",
+              angle: `${t}°`,
+            }),
             prompt: `From the top of a cliff ${h} m high, the angle of depression of a boat is ${t}°. How far is the boat from the foot of the cliff, to 1 decimal place?`,
             options: options(
               `${fixed(d, 1)} m`,
@@ -526,6 +646,7 @@ export const SS2_BEARINGS: SyllabusChapter = {
           const a = rng.int(5, 85);
           const b = ns === "N" ? (ew === "E" ? a : 360 - a) : ew === "E" ? 180 - a : 180 + a;
           return {
+            figure: compassBearingFigure(ns, ew, `${a}°`, a),
             prompt: `Write the bearing ${ns}${a}°${ew} as a three-figure bearing.`,
             options: options(three(b), [three(360 - b), three(b + 180), three(a)], (k) => three(b + 10 * k)),
             steps: [
@@ -545,6 +666,7 @@ export const SS2_BEARINGS: SyllabusChapter = {
           const b = rng.int(10, 350);
           const back = (b + 180) % 360;
           return {
+            figure: backBearingFigure(b, three(b), "?"),
             prompt: `The bearing of Q from P is ${three(b)}. What is the bearing of P from Q?`,
             options: options(three(back), [three(360 - b), three(b), three(b + 90)], (k) => three(back + 10 * k)),
             steps: [
@@ -562,6 +684,13 @@ export const SS2_BEARINGS: SyllabusChapter = {
         (rng) => {
           const [a, b, c] = rng.pick(TRIPLES);
           return {
+            figure: journeyFigure(
+              [
+                { bearing: 90, dist: a, label: `${a} km` },
+                { bearing: 180, dist: b, label: `${b} km` },
+              ],
+              "?",
+            ),
             prompt: `A cyclist rides ${a} km on a bearing of 090° and then ${b} km on a bearing of 180°. How far is she from her starting point?`,
             options: options(
               `${c} km`,
@@ -579,6 +708,11 @@ export const SS2_BEARINGS: SyllabusChapter = {
           const t = rng.pick([30, 40, 50, 60, 120, 135, 150]);
           const east = d * Math.sin(rad(t));
           return {
+            figure: eastwardFigure(t, d, {
+              d: `${d} km`,
+              bearing: three(t),
+              east: "?",
+            }),
             prompt: `A ship sails ${d} km on a bearing of ${three(t)}. How far east of its starting point is it, to 1 decimal place?`,
             options: options(
               `${fixed(east, 1)} km`,
