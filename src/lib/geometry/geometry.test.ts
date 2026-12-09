@@ -188,6 +188,7 @@ describe("flat question diagrams", () => {
     { level: "ss1", n: 14 },
     { level: "ss1", n: 17 },
     { level: "ss2", n: 10 },
+    { level: "ss3", n: 6 },
     { level: "ss3", n: 8 },
     { level: "ss3", n: 9 },
     { level: "ss3", n: 10 },

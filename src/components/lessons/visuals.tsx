@@ -82,4 +82,6 @@ export const VISUALS: Record<LessonVisual, ComponentType> = {
   "gradient-slope": dynamic(() => import("./ss3/CoordVisuals").then((m) => m.GradientVisual), { loading: Loading }),
   "perp-lines": dynamic(() => import("./ss3/CoordVisuals").then((m) => m.PerpLinesVisual), { loading: Loading }),
   "point-gradient": dynamic(() => import("./ss3/CoordVisuals").then((m) => m.PointGradientVisual), { loading: Loading }),
+  "tan-graph": dynamic(() => import("./ss3/TrigGraphVisuals").then((m) => m.TanGraphVisual), { loading: Loading }),
+  "graph-solve": dynamic(() => import("./ss3/TrigGraphVisuals").then((m) => m.GraphSolveVisual), { loading: Loading }),
 };

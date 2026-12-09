@@ -97,6 +97,9 @@ export const LESSON_VISUALS = [
   "gradient-slope",
   "perp-lines",
   "point-gradient",
+  // SSS 3 trig graphs
+  "tan-graph",
+  "graph-solve",
 ] as const;
 
 export type LessonVisual = (typeof LESSON_VISUALS)[number];
