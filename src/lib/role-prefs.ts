@@ -173,9 +173,25 @@ export function saveRolePrefs(patch: Partial<RolePrefs>): RolePrefs {
   return next;
 }
 
+// When an adult hands the phone to a learner, the role flips to "learner" a
+// moment before the page leaves /parent or /classroom. The adult-area lock uses
+// this to wait instead of flashing the PIN box during that moment.
+let leftAdultAreaAt = 0;
+const HANDOFF_GRACE_MS = 3000;
+
 export function setUserRole(role: UserRole): RolePrefs {
+  if (role === "learner" && loadRolePrefs().role !== "learner") {
+    leftAdultAreaAt = Date.now();
+  }
   return saveRolePrefs({ role });
 }
+
+/** True for a few seconds after switching from a parent/teacher profile to a learner. */
+export function justLeftAdultArea(now = Date.now()): boolean {
+  return now - leftAdultAreaAt < HANDOFF_GRACE_MS;
+}
+
+export const ADULT_HANDOFF_GRACE_MS = HANDOFF_GRACE_MS;
 
 function subscribe(cb: () => void): () => void {
   if (typeof window === "undefined") return () => {};

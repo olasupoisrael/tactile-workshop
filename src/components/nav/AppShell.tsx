@@ -5,7 +5,7 @@
 // - Teacher Studio: Dedicated school workspace (/classroom, /drill, /worksheet, /guide) — zero student clutter
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
@@ -129,6 +129,8 @@ function inferActiveKey(pathname: string): AppNavKey {
   return "learn";
 }
 
+const subscribeNothing = () => () => {};
+
 export function AppShell({
   active,
   topSlot,
@@ -153,6 +155,7 @@ export function AppShell({
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
   const effectiveMode: UserRole = rolePrefs.role;
+  const hydrated = useSyncExternalStore(subscribeNothing, () => true, () => false);
   const homeHref =
     effectiveMode === "parent"
       ? "/parent"
@@ -277,7 +280,18 @@ export function AppShell({
       : effectiveMode === "learner" && current === "teachers"
         ? "teacher"
         : null;
-  const pageContent = lockedArea ? <AdultAreaGate target={lockedArea} /> : children;
+  // The server can't see this phone's profile, so it always renders as a
+  // learner. Wait for the real profile before deciding to lock an adult page,
+  // otherwise a reload of /parent flashes the lock screen.
+  const isAdultRoute = current === "parent" || current === "teachers";
+  const pageContent =
+    isAdultRoute && !hydrated ? (
+      <div aria-busy="true" className="min-h-[50vh]" />
+    ) : lockedArea ? (
+      <AdultAreaGate target={lockedArea} />
+    ) : (
+      children
+    );
 
   const navItems =
     effectiveMode === "parent"
