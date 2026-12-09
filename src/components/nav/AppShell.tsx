@@ -396,7 +396,7 @@ export function AppShell({
               {authSession ? (
                 <>
                   <span className="w-2 h-2 rounded-full bg-leaf shrink-0" aria-hidden="true" />
-                  <span className="min-w-0 truncate">{authSession.email}</span>
+                  <span className="min-w-0 text-left leading-tight [overflow-wrap:anywhere]">{authSession.email}</span>
                 </>
               ) : (
                 <span className="truncate">Sign In / Save Progress</span>
@@ -479,7 +479,7 @@ export function AppShell({
                   authSession
                     ? "border-leaf-lip bg-leaf/15 text-ink"
                     : "border-adire-lip bg-adire text-chalk"
-                }`}
+                } ${authSession && effectiveMode !== "learner" ? "hidden sm:inline-flex sm:items-center" : ""}`}
               >
                 {authSession ? "Synced" : "Sign In"}
               </button>

@@ -30,6 +30,7 @@ import {
   SlidersIcon,
   SpeakerIcon,
   SwapIcon,
+  TrashIcon,
   UserIcon,
   WaveIcon,
 } from "@/components/nav/settings-icons";
@@ -89,6 +90,10 @@ const RenameLearnerModal = dynamic(
 );
 const SetPinModal = dynamic(
   () => import("@/components/profiles/SetPinModal").then((m) => m.SetPinModal),
+  { ssr: false },
+);
+const DeleteAccountModal = dynamic(
+  () => import("@/components/auth/DeleteAccountModal").then((m) => m.DeleteAccountModal),
   { ssr: false },
 );
 const SignOutModal = dynamic(
@@ -328,6 +333,7 @@ export function SettingsMenu({ tone, className = "" }: SettingsMenuProps): JSX.E
   const [profilesOpen, setProfilesOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
   const [signOutOpen, setSignOutOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [pinOpen, setPinOpen] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false);
@@ -743,14 +749,20 @@ export function SettingsMenu({ tone, className = "" }: SettingsMenuProps): JSX.E
           icon={<SignOutIcon />}
           tint="text-laterite"
           title={authSession ? "Sign out of this phone" : "Reset this phone"}
-          hint={
-            authSession
-              ? "Saves progress, then clears this phone for someone else"
-              : "Deletes progress on this phone and shows sign-in again"
-          }
+          hint={authSession ? "Saves progress first" : "Deletes progress on this phone"}
           testId="settings-sign-out-row"
           onClick={() => closeAnd(() => setSignOutOpen(true))}
         />
+        {authSession && (
+          <NavRow
+            icon={<TrashIcon />}
+            tint="text-laterite"
+            title="Delete account"
+            hint="Removes it and all saved progress"
+            testId="settings-delete-account-row"
+            onClick={() => closeAnd(() => setDeleteOpen(true))}
+          />
+        )}
         {!inAdultMode && (
           <NavRow
             icon={<UserIcon />}
@@ -896,6 +908,7 @@ export function SettingsMenu({ tone, className = "" }: SettingsMenuProps): JSX.E
       {feedbackOpen && <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />}
       {authOpen && <AccountAuthModal open={authOpen} onClose={() => setAuthOpen(false)} />}
       {signOutOpen && <SignOutModal onClose={() => setSignOutOpen(false)} />}
+      {deleteOpen && <DeleteAccountModal onClose={() => setDeleteOpen(false)} />}
       {pinOpen && (
         <SetPinModal
           title={pinSet ? "Choose a new PIN" : undefined}

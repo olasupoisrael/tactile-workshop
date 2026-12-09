@@ -5,3 +5,7 @@ project_id = "sabimaths"
 [functions.submit-feedback]
 # Anonymous feedback: called with only the publishable key.
 verify_jwt = false
+
+[functions.delete-account]
+# Checks the caller's own token inside the function (see its header comment).
+verify_jwt = false

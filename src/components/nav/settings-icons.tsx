@@ -133,3 +133,9 @@ export const PencilIcon = (p: IconProps) => (
     <path d="M13.5 7.5l3 3" />
   </Svg>
 );
+export const TrashIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4.5 7h15M9.5 7V4.5h5V7" />
+    <path d="M6.5 7l1 12.5h9l1-12.5M10.5 11v5M13.5 11v5" />
+  </Svg>
+);

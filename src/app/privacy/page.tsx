@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
 };
 
-const UPDATED = "8 December 2026";
+const UPDATED = "9 December 2026";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -32,91 +32,80 @@ export default function PrivacyPage() {
         </header>
 
         <p className="text-sm leading-relaxed text-ink/85">
-          {APP_NAME} is a maths practice app for pupils, parents and teachers. You can use it
-          without an account. Everything you do stays on your own device unless you choose to
-          create an account, join a classroom or Study Pod, or send feedback.
+          {APP_NAME} is a maths practice app. What you do stays on your device unless you create
+          an account, join a classroom or Study Pod, or send feedback.
         </p>
 
         <Section title="Without an account">
           <p>
-            Your progress, avatar, learner names and settings are saved only in your browser on
-            this device. We can&apos;t see them.
+            Progress, avatars, names and settings are saved only on this device. We can&apos;t see
+            them.
           </p>
         </Section>
 
         <Section title="With an account">
           <p>
-            If you create an account, we store your email address and a copy of your progress,
-            learner profiles, avatar and app settings, so you can carry on from another phone or
-            computer. Your password is handled by our sign-in provider and we never see it.
+            We store your email and a copy of your progress, learners, avatar and settings so you
+            can carry on from another phone. We never see your password.
           </p>
           <p>
-            If you choose <strong>Continue with Google</strong>, Google tells us only your email
-            address and basic profile (name and picture). We use the email to identify your
-            account. We don&apos;t get your Google password, contacts, files or anything else.
-          </p>
-          <p>
-            If you sign up with email, we send a one-time code to prove the address is yours. We
-            don&apos;t send marketing emails.
+            With <strong>Continue with Google</strong>, Google shares only your email, name and
+            picture. With email sign-up, we send a one-time code. No marketing emails.
           </p>
         </Section>
 
         <Section title="Classrooms and Study Pods">
           <p>
-            When a pupil hands in homework or a Study Pod challenge, we store the nickname they
-            typed, their score, and which topics they found hard, so the teacher or group can see
-            results. Teacher PINs are stored only in scrambled (hashed) form.
+            Homework and Study Pod results store the nickname typed, the score and weak topics,
+            so the teacher or group can see them. Teacher PINs are stored scrambled (hashed).
           </p>
         </Section>
 
         <Section title="Feedback">
           <p>
-            Feedback sent from Settings → Send Feedback is anonymous. We store the rating,
-            comment, class and page. Phone numbers and email addresses typed into the comment are
-            removed before it is saved.
+            Feedback from Settings is anonymous. Phone numbers and emails in a comment are removed
+            before it is saved.
           </p>
         </Section>
 
         <Section title="Usage statistics">
           <p>
-            We use Vercel Analytics and Speed Insights to count page visits and measure how fast
-            pages load. They don&apos;t use cookies and don&apos;t identify you.
+            We count page visits with Vercel Analytics. No cookies, nothing that identifies you.
           </p>
         </Section>
 
         <Section title="Who stores the data">
           <p>
-            Accounts, classrooms, Study Pods and feedback are stored with Supabase. The website is
-            hosted by Vercel. Sign-up codes are sent by email. We don&apos;t sell your data or show
-            ads, and we share it with nobody else unless the law requires it.
+            Data is stored with Supabase and the site is hosted by Vercel. We don&apos;t sell data,
+            show ads or share it with anyone unless the law requires it.
           </p>
         </Section>
 
         <Section title="Children">
           <p>
-            Many {APP_NAME} users are children. An account is optional, and a parent or teacher
-            can create one for a child. We collect only what the app needs to save progress.
+            Many users are children. An account is optional and a parent can create one. We
+            collect only what is needed to save progress.
           </p>
         </Section>
 
         <Section title="Deleting your data">
           <p>
-            Clearing your browser data removes everything saved on that device. Signing out
-            leaves your cloud copy in place. To delete your account and everything saved with it,
+            Signed in? Open <strong>Settings → More settings → Delete account</strong>. It deletes
+            your account and everything saved to it straight away.
+          </p>
+          <p>
+            Clearing your browser data removes what is saved on that device.
             {PRIVACY_CONTACT_EMAIL ? (
               <>
-                {" "}email{" "}
+                {" "}Questions?{" "}
                 <a
-                  href={`mailto:${PRIVACY_CONTACT_EMAIL}?subject=Delete%20my%20SabiMaths%20account`}
+                  href={`mailto:${PRIVACY_CONTACT_EMAIL}`}
                   className="font-extrabold text-adire hover:underline break-all"
                 >
                   {PRIVACY_CONTACT_EMAIL}
-                </a>{" "}
-                from the address you signed up with, and we&apos;ll remove it within 30 days.
+                </a>
               </>
-            ) : (
-              <> contact the {APP_NAME} team and we&apos;ll remove it within 30 days.</>
-            )}
+            ) : null}
           </p>
         </Section>
 

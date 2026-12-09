@@ -864,6 +864,39 @@ export function signOutAccount(): void {
   }
 }
 
+/**
+ * Deletes the signed-in account and everything saved with it (progress,
+ * learner profiles, settings) through the delete-account Edge Function.
+ * On success the session is removed from this phone; the caller clears
+ * the learner data on the phone and restarts the app.
+ */
+export async function deleteAccount(): Promise<{ ok: boolean; error?: string }> {
+  const cfg = getSupabaseConfig();
+  const session = await ensureFreshSession();
+  if (!cfg || !session) return { ok: false, error: "Please sign in again, then try once more." };
+  try {
+    const res = await fetch(`${cfg.url}/functions/v1/delete-account`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: cfg.key,
+        Authorization: `Bearer ${session.accessToken}`,
+      },
+      body: "{}",
+    });
+    const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+    if (!res.ok || !json.ok) {
+      if (res.status === 404) return { ok: false, error: "Account deletion isn't switched on yet. Please try later." };
+      return { ok: false, error: json.error || `Could not delete the account (HTTP ${res.status}).` };
+    }
+  } catch {
+    return { ok: false, error: "No internet. Connect and try again." };
+  }
+  writeAuthSession(null);
+  setSyncState({ status: "idle", lastSyncedAt: null, error: null });
+  return { ok: true };
+}
+
 export type AuthRedirectResult =
   | { kind: "signed-in"; email: string }
   | { kind: "error"; message: string };

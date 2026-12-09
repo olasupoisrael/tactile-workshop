@@ -55,6 +55,23 @@ and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are set, it uses Supabase for:
    email.
 4. Read all feedback in Table Editor → `feedback` (Export → CSV).
 
+## Turn on Delete account (live project)
+
+Settings → More settings → Delete account calls the `delete-account` Edge
+Function. It checks the user's own sign-in token, deletes their
+`user_accounts` row, then deletes the user from Supabase Auth. Classrooms,
+homework and Study Pods are not linked to accounts, so they stay.
+
+1. Deploy it: `npx supabase functions deploy delete-account`
+   (or Dashboard → Edge Functions → Deploy new function, name it
+   `delete-account`, paste `functions/delete-account/index.ts`, and turn off
+   "Verify JWT"; the function checks the token itself).
+2. No secrets to add: `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are
+   already there for every Edge Function.
+
+Until it is deployed, the button shows "Account deletion isn't switched on
+yet" and nothing is deleted.
+
 ## Sign-up: email code and Google (live project)
 
 New accounts must prove their email. Two ways, both on the free plan:
