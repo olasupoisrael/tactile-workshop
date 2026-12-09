@@ -278,7 +278,7 @@ export function ProgressReport() {
         <section
           aria-label="Account sync"
           data-testid="cloud-sync-card"
-          className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface text-ink p-4 sm:p-6 flex flex-wrap items-center justify-between gap-4 print:hidden"
+          className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface text-ink p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 print:hidden"
         >
           <div className="min-w-0 flex-1">
             <span
@@ -288,7 +288,7 @@ export function ProgressReport() {
             >
               {authSession ? "Account Connected" : "Cloud Account"}
             </span>
-            <h2 className="font-display font-black text-lg sm:text-xl mt-1 truncate">
+            <h2 className="font-display font-black text-lg sm:text-xl mt-1 [overflow-wrap:anywhere]">
               {authSession
                 ? `Synced to ${authSession.email}`
                 : "Save Progress Across Devices"}
@@ -300,7 +300,7 @@ export function ProgressReport() {
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2 min-w-0 max-w-full">
+          <div className="flex flex-col sm:flex-row gap-2 shrink-0">
             <button
               type="button"
               data-testid="report-account-sync-btn"
@@ -316,7 +316,7 @@ export function ProgressReport() {
             {isParentView && (
               <Link
                 href="/parent"
-                className="min-h-[44px] rounded-xl border-2 border-adire-lip border-b-4 bg-adire text-chalk px-4 py-2 font-display font-extrabold text-xs inline-flex items-center hover:bg-ink"
+                className="min-h-[44px] rounded-xl border-2 border-adire-lip border-b-4 bg-adire text-chalk px-4 py-2 font-display font-extrabold text-xs inline-flex items-center justify-center hover:bg-ink"
               >
                 Parent &amp; Family Hub &rarr;
               </Link>

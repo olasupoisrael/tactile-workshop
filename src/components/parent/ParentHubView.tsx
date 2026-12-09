@@ -12,6 +12,8 @@ import { AvatarBadge } from "@/components/avatar/AvatarBadge";
 import { AccountAuthModal } from "@/components/auth/AccountAuthModal";
 import { AppShell } from "@/components/nav/AppShell";
 import { ProfileSwitcherModal } from "@/components/profiles/ProfileSwitcherModal";
+import { RenameLearnerModal } from "@/components/profiles/RenameLearnerModal";
+import { PencilIcon } from "@/components/nav/settings-icons";
 import {
   CLASS_BAND_META,
   useProgress,
@@ -41,6 +43,7 @@ export function ParentHubView() {
   const [profilesModalOpen, setProfilesModalOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [pinModalOpen, setPinModalOpen] = useState(false);
+  const [renameId, setRenameId] = useState<string | null>(null);
 
   const band = progress.classBand;
   const summary = buildProgressSummary(progress, pupilPerson.name, band, todayIso);
@@ -98,7 +101,7 @@ export function ParentHubView() {
                 Children on This Device ({profilesStore.profiles.length})
               </h2>
               <p className="text-xs text-ink/65">
-                Tap a child to inspect their report or add up to 6 learners on a shared family phone.
+                Tap a child to see their report, or Rename to change their name. Up to 6 learners per phone.
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -106,7 +109,7 @@ export function ParentHubView() {
                 type="button"
                 data-testid="parent-account-sync-btn"
                 onClick={() => setAuthModalOpen(true)}
-                className={`min-h-[42px] rounded-xl border-2 border-b-4 px-4 py-2 font-display font-extrabold text-xs cursor-pointer ${
+                className={`min-h-[42px] max-w-full rounded-xl border-2 border-b-4 px-4 py-2 font-display font-extrabold text-xs cursor-pointer [overflow-wrap:anywhere] ${
                   authSession
                     ? "border-leaf-lip bg-leaf text-chalk hover:bg-ink"
                     : "border-danfo-lip bg-danfo text-ink hover:bg-ankara hover:border-ankara-lip"
@@ -133,26 +136,41 @@ export function ParentHubView() {
                 CLASS_BAND_META[profile.progress.classBand].avatarSize,
               );
               return (
-                <button
+                <div
                   key={profile.id}
-                  type="button"
-                  aria-pressed={isActive}
-                  onClick={() => switchLearnerProfile(profile.id)}
-                  className={`rounded-2xl border-2 p-3 text-left flex items-center gap-3 cursor-pointer ${
+                  data-testid={`parent-child-card-${profile.id}`}
+                  className={`rounded-2xl border-2 overflow-hidden flex items-stretch ${
                     isActive
                       ? "border-danfo-lip bg-danfo/20 text-ink"
                       : "border-line bg-surface-soft text-ink hover:border-line-strong"
                   }`}
                 >
-                  <AvatarBadge person={spec} size={42} ring="ink" bg="danfo" mood="happy" still />
-                  <div className="min-w-0 flex-1">
-                    <p className="font-display font-extrabold text-sm truncate">{spec.name}</p>
-                    <p className="text-xs font-bold text-ink/65">
-                      {CLASS_BAND_META[profile.progress.classBand].short} ·{" "}
-                      {profile.progress.totalSolved} solved
-                    </p>
-                  </div>
-                </button>
+                  <button
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => switchLearnerProfile(profile.id)}
+                    className="min-w-0 flex-1 p-3 text-left flex items-center gap-3 cursor-pointer"
+                  >
+                    <AvatarBadge person={spec} size={42} ring="ink" bg="danfo" mood="happy" still />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-display font-extrabold text-sm truncate">{spec.name}</p>
+                      <p className="text-xs font-bold text-ink/65">
+                        {CLASS_BAND_META[profile.progress.classBand].short} ·{" "}
+                        {profile.progress.totalSolved} solved
+                      </p>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid={`parent-rename-child-${profile.id}`}
+                    aria-label={`Change ${spec.name}'s name`}
+                    onClick={() => setRenameId(profile.id)}
+                    className="shrink-0 min-w-[48px] px-2 flex flex-col items-center justify-center gap-0.5 border-l-2 border-line text-adire font-display font-extrabold text-[11px] cursor-pointer hover:bg-adire/10"
+                  >
+                    <PencilIcon className="w-4 h-4" />
+                    Rename
+                  </button>
+                </div>
               );
             })}
           </div>
@@ -274,6 +292,8 @@ export function ParentHubView() {
           onDone={() => setPinModalOpen(false)}
         />
       )}
+
+      {renameId && <RenameLearnerModal profileId={renameId} onClose={() => setRenameId(null)} />}
 
       {profilesModalOpen && (
         <ProfileSwitcherModal
