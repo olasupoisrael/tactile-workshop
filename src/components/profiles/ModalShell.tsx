@@ -7,6 +7,19 @@ import { createPortal } from "react-dom";
 
 const subscribeNoop = () => () => {};
 
+// Stops the page behind from scrolling (and showing its scrollbar) while any
+// modal is open. Counted so nested modals don't unlock too early.
+let openModals = 0;
+function lockPageScroll(): () => void {
+  const root = document.documentElement;
+  openModals += 1;
+  if (openModals === 1) root.style.overflow = "hidden";
+  return () => {
+    openModals = Math.max(0, openModals - 1);
+    if (openModals === 0) root.style.overflow = "";
+  };
+}
+
 export function ModalShell({
   label,
   testId,
@@ -24,6 +37,8 @@ export function ModalShell({
   full?: boolean;
 }) {
   const isClient = useSyncExternalStore(subscribeNoop, () => true, () => false);
+
+  useEffect(() => lockPageScroll(), []);
 
   useEffect(() => {
     if (!onClose) return;

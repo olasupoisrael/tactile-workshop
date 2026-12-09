@@ -445,7 +445,7 @@ export function AppShell({
               {topSlot ? (
                 <div className="min-w-0 flex items-center gap-1.5">{topSlot}</div>
               ) : (
-                <span className="font-display font-black text-lg tracking-tight truncate">
+                <span className="font-display font-black text-base min-[360px]:text-lg tracking-tight truncate">
                   {effectiveMode === "parent"
                     ? "Parent Hub"
                     : effectiveMode === "teacher"
@@ -479,7 +479,7 @@ export function AppShell({
                   authSession
                     ? "border-leaf-lip bg-leaf/15 text-ink"
                     : "border-adire-lip bg-adire text-chalk"
-                } ${authSession && effectiveMode !== "learner" ? "hidden sm:inline-flex sm:items-center" : ""}`}
+                } ${authSession ? "hidden sm:inline-flex sm:items-center" : ""}`}
               >
                 {authSession ? "Synced" : "Sign In"}
               </button>

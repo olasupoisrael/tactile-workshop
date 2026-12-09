@@ -297,7 +297,7 @@ export function WorksheetStudio() {
                   </h2>
                 </div>
               </div>
-              <div className="text-right font-mono text-xs font-bold">
+              <div className="text-left sm:text-right font-mono text-xs font-bold">
                 <p>{CLASS_BAND_META[band].track.en}</p>
                 <p className="text-ink/70">
                   {worldLabel} · Set {seed}

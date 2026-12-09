@@ -3,6 +3,7 @@
 // unlocked stamps/gear, best combo streak, and a clear "Next up" CTA.
 "use client";
 
+import { QuickRatingCard } from "@/components/feedback/QuickRatingCard";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
@@ -578,6 +579,7 @@ export function RoundScorecard({
           onSignedIn={() => setJustSignedUp(true)}
         />
       )}
+      {!isWelcomeWarmup && <QuickRatingCard context={`after a ${bandShort} round in ${worldTitle}`} />}
     </motion.div>
   );
 }

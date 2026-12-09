@@ -438,14 +438,17 @@ export function PupilCreator() {
         >
           <div className="flex items-center justify-between gap-1.5 px-3 py-2 lg:px-4 lg:py-3 border-b-2 border-line bg-surface">
             <div className="min-w-0 flex items-center gap-1.5 sm:gap-2">
-              <AvatarBadge
-                person={previewPerson}
-                size={32}
-                ring="ink"
-                bg={previewBg}
-                mood={mood}
-                still={!motionEnabled}
-              />
+              {/* The big preview sits right below, so the small face is only shown on wider screens. */}
+              <span className="hidden sm:block shrink-0">
+                <AvatarBadge
+                  person={previewPerson}
+                  size={32}
+                  ring="ink"
+                  bg={previewBg}
+                  mood={mood}
+                  still={!motionEnabled}
+                />
+              </span>
               <span className="font-display font-extrabold text-xs sm:text-base truncate">
                 {previewPerson.name}
               </span>

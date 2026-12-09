@@ -11,6 +11,7 @@ import Link from "next/link";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
 import { AppShell } from "@/components/nav/AppShell";
 import { ProfileSwitcherModal } from "@/components/profiles/ProfileSwitcherModal";
+import { AdultFeedbackSection } from "@/components/feedback/AdultFeedbackSection";
 import { RenameLearnerModal } from "@/components/profiles/RenameLearnerModal";
 import { PencilIcon } from "@/components/nav/settings-icons";
 import {
@@ -96,7 +97,7 @@ export function ParentHubView() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
             {profilesStore.profiles.map((profile) => {
               const isActive = profile.id === profilesStore.activeProfileId;
               const spec = buildPersonSpec(
@@ -246,6 +247,7 @@ export function ParentHubView() {
             {hasParentPin(rolePrefs) ? "Change PIN" : "Set PIN"}
           </button>
         </section>
+        <AdultFeedbackSection audience="parent" />
       </div>
 
       {pinModalOpen && (
