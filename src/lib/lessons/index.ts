@@ -8,6 +8,7 @@ import { SS1_SOLIDS_LESSON } from "./ss1-solids";
 import { SS1_PARALLELOGRAMS_LESSON, SS1_TRIANGLE_THEOREMS_LESSON } from "./ss1-theorems";
 import { SS1_TRIG_GRAPHS_LESSON, SS1_TRIG_RATIOS_LESSON } from "./ss1-trig";
 import { SS2_BEARINGS_LESSON } from "./ss2-bearings";
+import { SS3_COORDINATES_LESSON, SS3_STRAIGHT_LINE_LESSON } from "./ss3-coordinates";
 import { SS3_LATITUDE_LESSON } from "./ss3-globe";
 import { SS2_CHORDS_LESSON, SS2_CIRCLE_THEOREMS_LESSON } from "./ss2-circles";
 import { SS2_SINE_COSINE_LESSON } from "./ss2-trig";
@@ -27,6 +28,8 @@ export const LESSONS: readonly Lesson[] = [
   SS2_SINE_COSINE_LESSON,
   SS2_BEARINGS_LESSON,
   SS3_LATITUDE_LESSON,
+  SS3_COORDINATES_LESSON,
+  SS3_STRAIGHT_LINE_LESSON,
 ];
 
 export const lessonHref = (lesson: Lesson) => `/learn/${lesson.id}`;

@@ -75,4 +75,11 @@ export const VISUALS: Record<LessonVisual, ComponentType> = {
   "meridian-distance": dynamic(() => import("./ss3/GlobeVisuals").then((m) => m.MeridianDistanceVisual), { loading: Loading }),
   "parallel-distance": dynamic(() => import("./ss3/GlobeVisuals").then((m) => m.ParallelDistanceVisual), { loading: Loading }),
   "over-pole": dynamic(() => import("./ss3/GlobeVisuals").then((m) => m.OverPoleVisual), { loading: Loading }),
+  "coord-plane": dynamic(() => import("./ss3/CoordVisuals").then((m) => m.CoordPlaneVisual), { loading: Loading }),
+  "line-plot": dynamic(() => import("./ss3/CoordVisuals").then((m) => m.LinePlotVisual), { loading: Loading }),
+  "distance-grid": dynamic(() => import("./ss3/CoordVisuals").then((m) => m.DistanceVisual), { loading: Loading }),
+  "midpoint-grid": dynamic(() => import("./ss3/CoordVisuals").then((m) => m.MidpointVisual), { loading: Loading }),
+  "gradient-slope": dynamic(() => import("./ss3/CoordVisuals").then((m) => m.GradientVisual), { loading: Loading }),
+  "perp-lines": dynamic(() => import("./ss3/CoordVisuals").then((m) => m.PerpLinesVisual), { loading: Loading }),
+  "point-gradient": dynamic(() => import("./ss3/CoordVisuals").then((m) => m.PointGradientVisual), { loading: Loading }),
 };

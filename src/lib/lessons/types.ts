@@ -89,6 +89,14 @@ export const LESSON_VISUALS = [
   "meridian-distance",
   "parallel-distance",
   "over-pole",
+  // SSS 3 coordinate geometry
+  "coord-plane",
+  "line-plot",
+  "distance-grid",
+  "midpoint-grid",
+  "gradient-slope",
+  "perp-lines",
+  "point-gradient",
 ] as const;
 
 export type LessonVisual = (typeof LESSON_VISUALS)[number];

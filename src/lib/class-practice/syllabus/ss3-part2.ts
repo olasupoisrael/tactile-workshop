@@ -3,6 +3,7 @@
 // and latitude, coordinate geometry, the straight line, inequalities,
 // differentiation, integration and binary operations.
 import type { Rng } from "@/lib/curriculum/types";
+import { coordFigure, twoLinesFigure } from "@/lib/geometry/coord-figures";
 import { earthSliceFigure, globeFigure, polarViewFigure } from "@/lib/geometry/globe";
 import { commas, frac, lead, lin, nonZero, num, options, quad, signed, sup, term } from "./helpers";
 import { SS1_PLANE_MENSURATION } from "./ss1-trig-mensuration";
@@ -303,6 +304,7 @@ export const SS3_COORDINATES: SyllabusChapter = {
           const q = x > 0 ? (y > 0 ? 1 : 4) : y > 0 ? 2 : 3;
           return {
             prompt: `In which quadrant is the point ${pt(x, y)}?`,
+            figure: coordFigure({ quadrants: true, alt: "The x and y axes split the plane into four quadrants." }),
             options: [`Quadrant ${q}`, ...[1, 2, 3, 4].filter((z) => z !== q).map((z) => `Quadrant ${z}`)] as [
               string,
               string,
@@ -324,6 +326,11 @@ export const SS3_COORDINATES: SyllabusChapter = {
           const y = m * x + c;
           return {
             prompt: `Complete the table of values for y = ${lin(m, c)}: find y when x = ${signed(x)}.`,
+            figure: coordFigure({
+              lines: [{ m, c }],
+              points: [{ name: "P", at: [x, y], tag: `x = ${signed(x)}, y = ?` }],
+              alt: `The line y = ${lin(m, c)} with the point where x = ${signed(x)}.`,
+            }),
             options: options(signed(y), [signed(m + x + c), signed(-y), signed(m * x - c)], (k) => signed(y + k)),
             steps: [`y = ${signed(m)}(${signed(x)})${term(c)} = ${signed(y)}.`],
           };
@@ -334,6 +341,14 @@ export const SS3_COORDINATES: SyllabusChapter = {
           const c = -m * x0;
           return {
             prompt: `Where does the line y = ${lin(m, c)} cut the x-axis and the y-axis?`,
+            figure: coordFigure({
+              lines: [{ m, c }],
+              points: [
+                { name: "A", at: [x0, 0], tag: "?" },
+                { name: "B", at: [0, c], tag: "?" },
+              ],
+              alt: `The line y = ${lin(m, c)} cutting the axes at A and B.`,
+            }),
             options: options(
               `${pt(x0, 0)} and ${pt(0, c)}`,
               [`${pt(0, x0)} and ${pt(c, 0)}`, `${pt(-x0, 0)} and ${pt(0, c)}`, `${pt(c, 0)} and ${pt(0, x0)}`],
@@ -355,6 +370,15 @@ export const SS3_COORDINATES: SyllabusChapter = {
           const [x2, y2] = [x1 + sx * a, y1 + sy * b];
           return {
             prompt: `Find the distance between A${pt(x1, y1)} and B${pt(x2, y2)}.`,
+            figure: coordFigure({
+              points: [
+                { name: "A", at: [x1, y1], tag: pt(x1, y1) },
+                { name: "B", at: [x2, y2], tag: pt(x2, y2) },
+              ],
+              segments: [{ a: "A", b: "B", label: "?", tone: "ankara" }],
+              slope: { from: [x1, y1], run: x2 - x1, m: (y2 - y1) / (x2 - x1), labels: { run: "Δx", rise: "Δy" } },
+              alt: `A${pt(x1, y1)} and B${pt(x2, y2)} with the right-angled triangle under AB.`,
+            }),
             options: options(
               `${c} units`,
               [`${a + b} units`, `${num(Math.sqrt(Math.abs(a * a - b * b)), 2)} units`, `${c * c} units`],
@@ -378,6 +402,18 @@ export const SS3_COORDINATES: SyllabusChapter = {
           const t = (v: number) => num(v).replace(/^-/, "−");
           return {
             prompt: `Find the mid-point of P${pt(x1, y1)} and Q${pt(x2, y2)}.`,
+            figure: coordFigure({
+              points: [
+                { name: "P", at: [x1, y1], tag: pt(x1, y1) },
+                { name: "Q", at: [x2, y2], tag: pt(x2, y2) },
+                { name: "M", at: [mx, my], tag: "?" },
+              ],
+              segments: [
+                { a: "P", b: "M", ticks: 1 },
+                { a: "M", b: "Q", ticks: 1 },
+              ],
+              alt: `P${pt(x1, y1)} and Q${pt(x2, y2)} with the mid-point M.`,
+            }),
             options: options(
               `(${t(mx)}, ${t(my)})`,
               [`(${t((x2 - x1) / 2)}, ${t((y2 - y1) / 2)})`, `(${t(x1 + x2)}, ${t(y1 + y2)})`, `(${t(my)}, ${t(mx)})`],
@@ -399,6 +435,18 @@ export const SS3_COORDINATES: SyllabusChapter = {
           const [bx, by] = [2 * mx - ax, 2 * my - ay];
           return {
             prompt: `M${pt(mx, my)} is the mid-point of AB, and A is ${pt(ax, ay)}. Find B.`,
+            figure: coordFigure({
+              points: [
+                { name: "A", at: [ax, ay], tag: pt(ax, ay) },
+                { name: "M", at: [mx, my], tag: pt(mx, my) },
+                { name: "B", at: [bx, by], tag: "?" },
+              ],
+              segments: [
+                { a: "A", b: "M", ticks: 1 },
+                { a: "M", b: "B", ticks: 1 },
+              ],
+              alt: `A${pt(ax, ay)}, the mid-point M${pt(mx, my)} and the unknown end B.`,
+            }),
             options: options(
               pt(bx, by),
               [pt((ax + mx) / 2, (ay + my) / 2).replace(/\.5/g, ".5"), pt(mx - ax, my - ay), pt(ax + mx, ay + my)],
@@ -415,6 +463,21 @@ export const SS3_COORDINATES: SyllabusChapter = {
           const [x, y] = [rng.int(-4, 4), rng.int(-4, 4)];
           return {
             prompt: `A rectangle has vertices ${pt(x, y)}, ${pt(x + a, y)}, ${pt(x + a, y + b)} and ${pt(x, y + b)}. Find its area.`,
+            figure: coordFigure({
+              points: [
+                { name: "A", at: [x, y], tag: pt(x, y) },
+                { name: "B", at: [x + a, y], tag: pt(x + a, y) },
+                { name: "C", at: [x + a, y + b], tag: pt(x + a, y + b) },
+                { name: "D", at: [x, y + b], tag: pt(x, y + b) },
+              ],
+              segments: [
+                { a: "A", b: "B", tone: "adire" },
+                { a: "B", b: "C", tone: "adire" },
+                { a: "C", b: "D", tone: "adire" },
+                { a: "D", b: "A", tone: "adire" },
+              ],
+              alt: "The rectangle ABCD on the axes.",
+            }),
             options: options(
               `${a * b} square units`,
               [`${2 * (a + b)} square units`, `${a + b} square units`, `${(a * b) / 2} square units`],
@@ -452,6 +515,11 @@ export const SS3_STRAIGHT_LINE: SyllabusChapter = {
           const ci = frac(c, b);
           return {
             prompt: `Find the gradient and the y-intercept of the line ${lin(a, 0)}${term(b, "y")} = ${signed(c)}.`,
+            figure: coordFigure({
+              lines: [{ m: -a / b, c: c / b }],
+              slope: { from: [0, c / b], run: 1, m: -a / b },
+              alt: "The line with a rise-over-run triangle at the y-axis.",
+            }),
             options: options(
               `gradient ${m}, intercept ${ci}`,
               [
@@ -479,6 +547,13 @@ export const SS3_STRAIGHT_LINE: SyllabusChapter = {
           const ans = perp ? frac(-q, p) : frac(p, q);
           return {
             prompt: `A line has gradient ${frac(p, q)}. What is the gradient of a line ${perp ? "perpendicular" : "parallel"} to it?`,
+            figure: coordFigure({
+              lines: [
+                { m: p / q, c: 0, label: `m = ${frac(p, q)}` },
+                { m: perp ? -q / p : p / q, c: perp ? 0 : 2, tone: "ankara", label: "m = ?" },
+              ],
+              alt: `A line of gradient ${frac(p, q)} and a ${perp ? "perpendicular" : "parallel"} line.`,
+            }),
             options: options(
               ans,
               [perp ? frac(p, q) : frac(-q, p), perp ? frac(q, p) : frac(-p, q), perp ? frac(-p, q) : frac(q, p)],
@@ -504,6 +579,7 @@ export const SS3_STRAIGHT_LINE: SyllabusChapter = {
           const th = (Math.atan(t) * 180) / Math.PI;
           return {
             prompt: `Find the acute angle between lines with gradients ${num(m1).replace("-", "−")} and ${num(m2).replace("-", "−")}, to the nearest degree.`,
+            figure: twoLinesFigure(m1, m2, `m = ${num(m1)}`, `m = ${num(m2)}`, "?"),
             options: options(
               `${Math.round(th)}°`,
               [
@@ -530,6 +606,12 @@ export const SS3_STRAIGHT_LINE: SyllabusChapter = {
           const c = rng.int(-8, 8);
           return {
             prompt: `Find the equation of the line with gradient ${signed(m)} and y-intercept ${signed(c)}.`,
+            figure: coordFigure({
+              lines: [{ m, c }],
+              points: [{ name: "C", at: [0, c], tag: `(0, ${signed(c)})` }],
+              slope: { from: [0, c], run: 1, m },
+              alt: `A line through (0, ${signed(c)}) with gradient ${signed(m)}.`,
+            }),
             options: options(
               `y = ${lin(m, c)}`,
               [`y = ${lin(c || 1, m)}`, `y = ${lin(-m, c)}`, `y = ${lin(m, -c || 1)}`],
@@ -549,6 +631,12 @@ export const SS3_STRAIGHT_LINE: SyllabusChapter = {
           const c = y1 - m * x1;
           return {
             prompt: `Find the equation of the line through ${pt(x1, y1)} with gradient ${signed(m)}.`,
+            figure: coordFigure({
+              lines: [{ m, c }],
+              points: [{ name: "P", at: [x1, y1], tag: pt(x1, y1) }],
+              slope: { from: [x1, y1], run: 1, m },
+              alt: `A line through ${pt(x1, y1)} with gradient ${signed(m)}.`,
+            }),
             options: options(
               `y = ${lin(m, c)}`,
               [`y = ${lin(m, y1 + m * x1)}`, `y = ${lin(-m, c)}`, `y = ${lin(m, c + 1)}`],
@@ -574,6 +662,14 @@ export const SS3_STRAIGHT_LINE: SyllabusChapter = {
           const c = y1 - m * x1;
           return {
             prompt: `Find the equation of the line through ${pt(x1, y1)} and ${pt(x2, y2)}.`,
+            figure: coordFigure({
+              lines: [{ m, c: y1 - m * x1 }],
+              points: [
+                { name: "A", at: [x1, y1], tag: pt(x1, y1) },
+                { name: "B", at: [x2, y2], tag: pt(x2, y2) },
+              ],
+              alt: `The line through ${pt(x1, y1)} and ${pt(x2, y2)}.`,
+            }),
             options: options(
               `y = ${lin(m, c)}`,
               [`y = ${lin(-m, c)}`, `y = ${lin(m, c + m)}`, `y = ${lin(c || 2, m)}`],
