@@ -97,4 +97,7 @@ export const VISUALS: Record<LessonVisual, ComponentType> = {
   "conversion-graph": dynamic(() => import("./jss/Jss2Visuals").then((m) => m.ConversionGraphVisual), { loading: Loading }),
   "tessellate": dynamic(() => import("./jss/Jss2Visuals").then((m) => m.TessellateVisual), { loading: Loading }),
   "scale-drawing": dynamic(() => import("./jss/Jss2Visuals").then((m) => m.ScaleDrawingVisual), { loading: Loading }),
+  "enlarge": dynamic(() => import("./jss/Jss3Visuals").then((m) => m.EnlargeVisual), { loading: Loading }),
+  "scale-grow": dynamic(() => import("./jss/Jss3Visuals").then((m) => m.ScaleGrowVisual), { loading: Loading }),
+  "ring-area": dynamic(() => import("./jss/Jss3Visuals").then((m) => m.RingAreaVisual), { loading: Loading }),
 };

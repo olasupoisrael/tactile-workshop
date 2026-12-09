@@ -115,6 +115,10 @@ export const LESSON_VISUALS = [
   "conversion-graph",
   "tessellate",
   "scale-drawing",
+  // JSS 3
+  "enlarge",
+  "scale-grow",
+  "ring-area",
 ] as const;
 
 export type LessonVisual = (typeof LESSON_VISUALS)[number];
