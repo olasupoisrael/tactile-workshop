@@ -23,6 +23,7 @@ import {
   DownloadIcon,
   GlobeIcon,
   LockIcon,
+  PencilIcon,
   PlusIcon,
   ReadIcon,
   SignOutIcon,
@@ -80,6 +81,10 @@ const FeedbackModal = dynamic(
 );
 const ProfileSwitcherModal = dynamic(
   () => import("@/components/profiles/ProfileSwitcherModal").then((m) => m.ProfileSwitcherModal),
+  { ssr: false },
+);
+const RenameLearnerModal = dynamic(
+  () => import("@/components/profiles/RenameLearnerModal").then((m) => m.RenameLearnerModal),
   { ssr: false },
 );
 const SetPinModal = dynamic(
@@ -325,6 +330,7 @@ export function SettingsMenu({ tone, className = "" }: SettingsMenuProps): JSX.E
   const [signOutOpen, setSignOutOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [pinOpen, setPinOpen] = useState(false);
+  const [renameOpen, setRenameOpen] = useState(false);
   const [adultEditOpen, setAdultEditOpen] = useState(false);
   const [packState, setPackState] = useState<"idle" | "saving" | "done" | "failed">("idle");
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -449,7 +455,16 @@ export function SettingsMenu({ tone, className = "" }: SettingsMenuProps): JSX.E
         <AvatarBadge person={pupilPerson} size={52} ring="danfo" bg="chalk" mood="happy" still />
       </Link>
       <div className="min-w-0 flex-1">
-        <div className="font-display font-black text-lg leading-tight truncate">{pupilPerson.name}</div>
+        <button
+          type="button"
+          data-testid="settings-edit-name"
+          aria-label={`Change your name (${pupilPerson.name})`}
+          onClick={() => closeAnd(() => setRenameOpen(true))}
+          className="max-w-full -mx-1 px-1 rounded-lg inline-flex items-center gap-1.5 cursor-pointer hover:bg-chalk/10 focus-visible:outline-2 focus-visible:outline-danfo"
+        >
+          <span className="font-display font-black text-lg leading-tight truncate">{pupilPerson.name}</span>
+          <PencilIcon className="w-4 h-4 shrink-0 text-danfo" />
+        </button>
         <div className="text-[11px] font-bold text-chalk/80 truncate">
           {classShort}
           {progress.streakDays > 0 ? ` · ${progress.streakDays}-day streak` : ""}
@@ -875,6 +890,9 @@ export function SettingsMenu({ tone, className = "" }: SettingsMenuProps): JSX.E
         )}
 
       {profilesOpen && <ProfileSwitcherModal open={profilesOpen} onClose={() => setProfilesOpen(false)} />}
+      {renameOpen && (
+        <RenameLearnerModal own profileId={profilesStore.activeProfileId} onClose={() => setRenameOpen(false)} />
+      )}
       {feedbackOpen && <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />}
       {authOpen && <AccountAuthModal open={authOpen} onClose={() => setAuthOpen(false)} />}
       {signOutOpen && <SignOutModal onClose={() => setSignOutOpen(false)} />}

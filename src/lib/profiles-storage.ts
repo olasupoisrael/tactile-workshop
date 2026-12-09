@@ -34,7 +34,61 @@ export type LearnerProfile = {
   createdAt: string;
   pupil: PupilDraft;
   progress: ProgressState;
+  /**
+   * Names this learner was known by before a rename (lower-cased). Lets the
+   * cloud merge, which matches learners by name, recognise "Tobi" on another
+   * phone as the same child who is now "Tobi Ade" instead of adding a copy.
+   */
+  formerNames?: string[];
 };
+
+export const MAX_FORMER_NAMES = 8;
+
+export function nameKey(name: string): string {
+  return name.trim().toLowerCase();
+}
+
+/** Cleans a formerNames list: lower-cased, unique, without the current name. */
+export function sanitizeFormerNames(raw: unknown, currentName = ""): string[] {
+  if (!Array.isArray(raw)) return [];
+  const current = nameKey(currentName);
+  const out: string[] = [];
+  for (const item of raw) {
+    const key = nameKey(sanitizeNickname(item));
+    if (!key || key === current || out.includes(key)) continue;
+    out.push(key);
+  }
+  return out.slice(-MAX_FORMER_NAMES);
+}
+
+/**
+ * A name now used by one learner must not stay listed as another learner's
+ * former name, or sync could mix the two children up.
+ */
+function releaseName(profiles: LearnerProfile[], name: string, keepId: string): LearnerProfile[] {
+  const key = nameKey(name);
+  if (!key) return profiles;
+  return profiles.map((p) => {
+    if (p.id === keepId || !(p.formerNames ?? []).includes(key)) return p;
+    const formerNames = p.formerNames!.filter((n) => n !== key);
+    const next: LearnerProfile = { ...p, formerNames };
+    if (formerNames.length === 0) delete next.formerNames;
+    return next;
+  });
+}
+
+/** Returns the profile with a new name, remembering the old one. */
+function withNickname(profile: LearnerProfile, pupil: PupilDraft): LearnerProfile {
+  const oldKey = nameKey(profile.pupil.nickname);
+  const newKey = nameKey(pupil.nickname);
+  const former = [...(profile.formerNames ?? [])];
+  if (oldKey && oldKey !== newKey) former.push(oldKey);
+  const formerNames = sanitizeFormerNames(former, pupil.nickname);
+  const next: LearnerProfile = { ...profile, pupil };
+  if (formerNames.length > 0) next.formerNames = formerNames;
+  else delete next.formerNames;
+  return next;
+}
 
 export type ProfilesStore = {
   activeProfileId: string;
@@ -77,11 +131,14 @@ export function sanitizeProfilesStore(raw: unknown): ProfilesStore {
         : `learner-${profiles.length + 1}`;
     if (seen.has(id)) continue;
     seen.add(id);
+    const pupil = sanitizePupilDraft(rec.pupil);
+    const formerNames = sanitizeFormerNames(rec.formerNames, pupil.nickname);
     profiles.push({
       id,
       createdAt: typeof rec.createdAt === "string" ? rec.createdAt.slice(0, 32) : "",
-      pupil: sanitizePupilDraft(rec.pupil),
+      pupil,
       progress: sanitizeProgressState(rec.progress),
+      ...(formerNames.length > 0 ? { formerNames } : {}),
     });
   }
 
@@ -180,6 +237,33 @@ export function switchLearnerProfile(profileId: string): ProfilesStore {
   return next;
 }
 
+/**
+ * Renames one learner. Works for the learner using the phone now (also
+ * updates the live pupil draft) and for any other child on the device.
+ * The old name is kept in formerNames so cloud sync treats it as a rename.
+ */
+export function renameLearnerProfile(profileId: string, rawName: string): ProfilesStore {
+  const name = sanitizeNickname(rawName);
+  const current = loadProfilesStore();
+  const target = current.profiles.find((p) => p.id === profileId);
+  if (!target || !name || name === target.pupil.nickname) return current;
+
+  const renamed = withNickname(target, { ...target.pupil, nickname: name });
+  const next: ProfilesStore = {
+    activeProfileId: current.activeProfileId,
+    profiles: releaseName(
+      current.profiles.map((p) => (p.id === profileId ? renamed : p)),
+      name,
+      profileId,
+    ),
+  };
+  const saved = persistProfilesStore(next);
+  if (profileId === current.activeProfileId) {
+    savePupilDraft(renamed.pupil);
+  }
+  return saved;
+}
+
 export function createLearnerProfile(input: {
   nickname: string;
   classBand: ClassBand;
@@ -222,7 +306,7 @@ export function createLearnerProfile(input: {
 
   const next: ProfilesStore = {
     activeProfileId: created.id,
-    profiles: [...current.profiles, created],
+    profiles: [...releaseName(current.profiles, nextPupil.nickname, created.id), created],
   };
 
   persistProfilesStore(next);
