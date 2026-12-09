@@ -3,6 +3,8 @@
 // and latitude, coordinate geometry, the straight line, inequalities,
 // differentiation, integration and binary operations.
 import type { Rng } from "@/lib/curriculum/types";
+import { coordFigure, twoLinesFigure } from "@/lib/geometry/coord-figures";
+import { earthSliceFigure, globeFigure, polarViewFigure } from "@/lib/geometry/globe";
 import { commas, frac, lead, lin, nonZero, num, options, quad, signed, sup, term } from "./helpers";
 import { SS1_PLANE_MENSURATION } from "./ss1-trig-mensuration";
 import { SS2_GRADIENT } from "./ss2-algebra";
@@ -71,6 +73,18 @@ export const SS3_LATITUDE: SyllabusChapter = {
           const d = Math.abs(a - b);
           return {
             prompt: `Find the difference in longitude between P(${lat(rng.int(1, 6) * 10)}, ${lng(a)}) and Q(${lat(rng.int(1, 6) * 10)}, ${lng(b)}).`,
+            figure: polarViewFigure({
+              rays: [
+                { name: "P", lon: a },
+                { name: "Q", lon: b },
+              ],
+              angles: [{ a: "P", b: "Q", label: "?" }],
+              tags: [
+                { name: "P", text: lng(a) },
+                { name: "Q", text: lng(b) },
+              ],
+              alt: `Looking down on the North Pole: P on ${lng(a)}, Q on ${lng(b)}.`,
+            }),
             options: options(
               `${d}°`,
               [
@@ -96,6 +110,11 @@ export const SS3_LATITUDE: SyllabusChapter = {
           const t = h + (east ? 1 : -1) * (d / 15);
           return {
             prompt: `When it is ${h}:00 at Greenwich (0°), what is the local time at a town on longitude ${d}°${east ? "E" : "W"}?`,
+            figure: polarViewFigure({
+              rays: [{ name: "T", lon: east ? d : -d }],
+              angles: [{ a: "G", b: "T", label: `${d}°` }],
+              alt: `Looking down on the North Pole: the town T is ${d}° ${east ? "east" : "west"} of Greenwich.`,
+            }),
             options: options(
               `${((t % 24) + 24) % 24}:00`,
               [`${(((h + (east ? -1 : 1) * (d / 15)) % 24) + 24) % 24}:00`, `${h}:00`, `${(h + d / 15 + 2) % 24}:00`],
@@ -118,6 +137,11 @@ export const SS3_LATITUDE: SyllabusChapter = {
           const r = R * Math.cos(rad(t));
           return {
             prompt: `Find the radius of the parallel of latitude ${t}°N, to the nearest km. (R = 6400 km)`,
+            figure: earthSliceFigure({
+              places: [{ name: "P", lat: t }],
+              parallelAt: { name: "P", r: "r = ?", R: "6400 km", theta: `${t}°` },
+              alt: `Slice through the poles: the parallel ${t}°N has radius r.`,
+            }),
             options: options(km(r), [km(R * Math.sin(rad(t))), km(R - t * 10), km(R / Math.cos(rad(t)))], (k) =>
               km(r + 100 * k),
             ),
@@ -127,7 +151,10 @@ export const SS3_LATITUDE: SyllabusChapter = {
         },
       ],
     },
-    { title: "Length of an arc of a circle (revision)", makers: SS1_PLANE_MENSURATION.sections.find((s) => s.title === "Length of an arc")!.makers },
+    {
+      title: "Length of an arc of a circle (revision)",
+      makers: SS1_PLANE_MENSURATION.sections.find((s) => s.title === "Length of an arc")!.makers,
+    },
     {
       title: "Distance along a great circle (a meridian)",
       makers: [
@@ -140,6 +167,18 @@ export const SS3_LATITUDE: SyllabusChapter = {
           const dist = (d / 360) * 2 * PI * R;
           return {
             prompt: `P(${lat(a)}, ${lng(long)}) and Q(${lat(b)}, ${lng(long)}) are on the same meridian. Find the distance PQ along the meridian, to the nearest km. ${PIT}`,
+            figure: earthSliceFigure({
+              places: [
+                { name: "P", lat: a },
+                { name: "Q", lat: b },
+              ],
+              arcs: [{ from: a, to: b }],
+              tags: [
+                { name: "P", text: lat(a) },
+                { name: "Q", text: lat(b) },
+              ],
+              alt: `Slice along the meridian: P at ${lat(a)} and Q at ${lat(b)}.`,
+            }),
             options: options(
               km(dist),
               [
@@ -169,6 +208,17 @@ export const SS3_LATITUDE: SyllabusChapter = {
           const dist = (d / 360) * 2 * PI * R * Math.cos(rad(t));
           return {
             prompt: `X(${t}°N, ${lng(a)}) and Y(${t}°N, ${lng(b)}) are on the same parallel of latitude. Find the distance XY along the parallel, to the nearest km. ${PIT}`,
+            figure: globeFigure({
+              view: { yaw: -(a + b) / 2, tilt: 24 },
+              parallels: [t],
+              meridians: [a, b],
+              paths: [{ kind: "parallel", at: t, from: Math.min(a, b), to: Math.max(a, b), tone: "ankara" }],
+              places: [
+                { name: "X", lat: t, lon: a },
+                { name: "Y", lat: t, lon: b },
+              ],
+              alt: `Globe: X and Y on the parallel ${t}°N at ${lng(a)} and ${lng(b)}.`,
+            }),
             options: options(
               km(dist),
               [
@@ -199,6 +249,21 @@ export const SS3_LATITUDE: SyllabusChapter = {
           const par = (180 / 360) * 2 * PI * R * Math.cos(rad(t));
           return {
             prompt: `A(${t}°N, ${lng(a)}) and B(${t}°N, ${lng(a - 180)}) lie on opposite meridians. Find the shortest distance between them over the North Pole, to the nearest km. ${PIT}`,
+            figure: earthSliceFigure({
+              places: [
+                { name: "A", lat: t, side: 1 },
+                { name: "B", lat: t, side: -1 },
+              ],
+              arcs: [
+                { from: t, to: 90, side: 1 },
+                { from: t, to: 90, side: -1 },
+              ],
+              angles: [
+                { a: "E", b: "A", label: `${t}°` },
+                { a: "B", b: "W", label: `${t}°` },
+              ],
+              alt: `Slice through the poles: A and B both at ${t}°N on opposite meridians; the route goes over N.`,
+            }),
             options: options(km(dist), [km(par), km(((2 * t) / 360) * 2 * PI * R), km((t / 360) * 2 * PI * R)], (k) =>
               km(dist + 100 * k),
             ),
@@ -239,6 +304,7 @@ export const SS3_COORDINATES: SyllabusChapter = {
           const q = x > 0 ? (y > 0 ? 1 : 4) : y > 0 ? 2 : 3;
           return {
             prompt: `In which quadrant is the point ${pt(x, y)}?`,
+            figure: coordFigure({ quadrants: true, alt: "The x and y axes split the plane into four quadrants." }),
             options: [`Quadrant ${q}`, ...[1, 2, 3, 4].filter((z) => z !== q).map((z) => `Quadrant ${z}`)] as [
               string,
               string,
@@ -260,6 +326,11 @@ export const SS3_COORDINATES: SyllabusChapter = {
           const y = m * x + c;
           return {
             prompt: `Complete the table of values for y = ${lin(m, c)}: find y when x = ${signed(x)}.`,
+            figure: coordFigure({
+              lines: [{ m, c }],
+              points: [{ name: "P", at: [x, y], tag: `x = ${signed(x)}, y = ?` }],
+              alt: `The line y = ${lin(m, c)} with the point where x = ${signed(x)}.`,
+            }),
             options: options(signed(y), [signed(m + x + c), signed(-y), signed(m * x - c)], (k) => signed(y + k)),
             steps: [`y = ${signed(m)}(${signed(x)})${term(c)} = ${signed(y)}.`],
           };
@@ -270,6 +341,14 @@ export const SS3_COORDINATES: SyllabusChapter = {
           const c = -m * x0;
           return {
             prompt: `Where does the line y = ${lin(m, c)} cut the x-axis and the y-axis?`,
+            figure: coordFigure({
+              lines: [{ m, c }],
+              points: [
+                { name: "A", at: [x0, 0], tag: "?" },
+                { name: "B", at: [0, c], tag: "?" },
+              ],
+              alt: `The line y = ${lin(m, c)} cutting the axes at A and B.`,
+            }),
             options: options(
               `${pt(x0, 0)} and ${pt(0, c)}`,
               [`${pt(0, x0)} and ${pt(c, 0)}`, `${pt(-x0, 0)} and ${pt(0, c)}`, `${pt(c, 0)} and ${pt(0, x0)}`],
@@ -291,6 +370,15 @@ export const SS3_COORDINATES: SyllabusChapter = {
           const [x2, y2] = [x1 + sx * a, y1 + sy * b];
           return {
             prompt: `Find the distance between A${pt(x1, y1)} and B${pt(x2, y2)}.`,
+            figure: coordFigure({
+              points: [
+                { name: "A", at: [x1, y1], tag: pt(x1, y1) },
+                { name: "B", at: [x2, y2], tag: pt(x2, y2) },
+              ],
+              segments: [{ a: "A", b: "B", label: "?", tone: "ankara" }],
+              slope: { from: [x1, y1], run: x2 - x1, m: (y2 - y1) / (x2 - x1), labels: { run: "Δx", rise: "Δy" } },
+              alt: `A${pt(x1, y1)} and B${pt(x2, y2)} with the right-angled triangle under AB.`,
+            }),
             options: options(
               `${c} units`,
               [`${a + b} units`, `${num(Math.sqrt(Math.abs(a * a - b * b)), 2)} units`, `${c * c} units`],
@@ -314,6 +402,18 @@ export const SS3_COORDINATES: SyllabusChapter = {
           const t = (v: number) => num(v).replace(/^-/, "−");
           return {
             prompt: `Find the mid-point of P${pt(x1, y1)} and Q${pt(x2, y2)}.`,
+            figure: coordFigure({
+              points: [
+                { name: "P", at: [x1, y1], tag: pt(x1, y1) },
+                { name: "Q", at: [x2, y2], tag: pt(x2, y2) },
+                { name: "M", at: [mx, my], tag: "?" },
+              ],
+              segments: [
+                { a: "P", b: "M", ticks: 1 },
+                { a: "M", b: "Q", ticks: 1 },
+              ],
+              alt: `P${pt(x1, y1)} and Q${pt(x2, y2)} with the mid-point M.`,
+            }),
             options: options(
               `(${t(mx)}, ${t(my)})`,
               [`(${t((x2 - x1) / 2)}, ${t((y2 - y1) / 2)})`, `(${t(x1 + x2)}, ${t(y1 + y2)})`, `(${t(my)}, ${t(mx)})`],
@@ -335,6 +435,18 @@ export const SS3_COORDINATES: SyllabusChapter = {
           const [bx, by] = [2 * mx - ax, 2 * my - ay];
           return {
             prompt: `M${pt(mx, my)} is the mid-point of AB, and A is ${pt(ax, ay)}. Find B.`,
+            figure: coordFigure({
+              points: [
+                { name: "A", at: [ax, ay], tag: pt(ax, ay) },
+                { name: "M", at: [mx, my], tag: pt(mx, my) },
+                { name: "B", at: [bx, by], tag: "?" },
+              ],
+              segments: [
+                { a: "A", b: "M", ticks: 1 },
+                { a: "M", b: "B", ticks: 1 },
+              ],
+              alt: `A${pt(ax, ay)}, the mid-point M${pt(mx, my)} and the unknown end B.`,
+            }),
             options: options(
               pt(bx, by),
               [pt((ax + mx) / 2, (ay + my) / 2).replace(/\.5/g, ".5"), pt(mx - ax, my - ay), pt(ax + mx, ay + my)],
@@ -351,6 +463,21 @@ export const SS3_COORDINATES: SyllabusChapter = {
           const [x, y] = [rng.int(-4, 4), rng.int(-4, 4)];
           return {
             prompt: `A rectangle has vertices ${pt(x, y)}, ${pt(x + a, y)}, ${pt(x + a, y + b)} and ${pt(x, y + b)}. Find its area.`,
+            figure: coordFigure({
+              points: [
+                { name: "A", at: [x, y], tag: pt(x, y) },
+                { name: "B", at: [x + a, y], tag: pt(x + a, y) },
+                { name: "C", at: [x + a, y + b], tag: pt(x + a, y + b) },
+                { name: "D", at: [x, y + b], tag: pt(x, y + b) },
+              ],
+              segments: [
+                { a: "A", b: "B", tone: "adire" },
+                { a: "B", b: "C", tone: "adire" },
+                { a: "C", b: "D", tone: "adire" },
+                { a: "D", b: "A", tone: "adire" },
+              ],
+              alt: "The rectangle ABCD on the axes.",
+            }),
             options: options(
               `${a * b} square units`,
               [`${2 * (a + b)} square units`, `${a + b} square units`, `${(a * b) / 2} square units`],
@@ -388,6 +515,11 @@ export const SS3_STRAIGHT_LINE: SyllabusChapter = {
           const ci = frac(c, b);
           return {
             prompt: `Find the gradient and the y-intercept of the line ${lin(a, 0)}${term(b, "y")} = ${signed(c)}.`,
+            figure: coordFigure({
+              lines: [{ m: -a / b, c: c / b }],
+              slope: { from: [0, c / b], run: 1, m: -a / b },
+              alt: "The line with a rise-over-run triangle at the y-axis.",
+            }),
             options: options(
               `gradient ${m}, intercept ${ci}`,
               [
@@ -415,6 +547,13 @@ export const SS3_STRAIGHT_LINE: SyllabusChapter = {
           const ans = perp ? frac(-q, p) : frac(p, q);
           return {
             prompt: `A line has gradient ${frac(p, q)}. What is the gradient of a line ${perp ? "perpendicular" : "parallel"} to it?`,
+            figure: coordFigure({
+              lines: [
+                { m: p / q, c: 0, label: `m = ${frac(p, q)}` },
+                { m: perp ? -q / p : p / q, c: perp ? 0 : 2, tone: "ankara", label: "m = ?" },
+              ],
+              alt: `A line of gradient ${frac(p, q)} and a ${perp ? "perpendicular" : "parallel"} line.`,
+            }),
             options: options(
               ans,
               [perp ? frac(p, q) : frac(-q, p), perp ? frac(q, p) : frac(-p, q), perp ? frac(-p, q) : frac(q, p)],
@@ -440,6 +579,7 @@ export const SS3_STRAIGHT_LINE: SyllabusChapter = {
           const th = (Math.atan(t) * 180) / Math.PI;
           return {
             prompt: `Find the acute angle between lines with gradients ${num(m1).replace("-", "−")} and ${num(m2).replace("-", "−")}, to the nearest degree.`,
+            figure: twoLinesFigure(m1, m2, `m = ${num(m1)}`, `m = ${num(m2)}`, "?"),
             options: options(
               `${Math.round(th)}°`,
               [
@@ -466,6 +606,12 @@ export const SS3_STRAIGHT_LINE: SyllabusChapter = {
           const c = rng.int(-8, 8);
           return {
             prompt: `Find the equation of the line with gradient ${signed(m)} and y-intercept ${signed(c)}.`,
+            figure: coordFigure({
+              lines: [{ m, c }],
+              points: [{ name: "C", at: [0, c], tag: `(0, ${signed(c)})` }],
+              slope: { from: [0, c], run: 1, m },
+              alt: `A line through (0, ${signed(c)}) with gradient ${signed(m)}.`,
+            }),
             options: options(
               `y = ${lin(m, c)}`,
               [`y = ${lin(c || 1, m)}`, `y = ${lin(-m, c)}`, `y = ${lin(m, -c || 1)}`],
@@ -485,6 +631,12 @@ export const SS3_STRAIGHT_LINE: SyllabusChapter = {
           const c = y1 - m * x1;
           return {
             prompt: `Find the equation of the line through ${pt(x1, y1)} with gradient ${signed(m)}.`,
+            figure: coordFigure({
+              lines: [{ m, c }],
+              points: [{ name: "P", at: [x1, y1], tag: pt(x1, y1) }],
+              slope: { from: [x1, y1], run: 1, m },
+              alt: `A line through ${pt(x1, y1)} with gradient ${signed(m)}.`,
+            }),
             options: options(
               `y = ${lin(m, c)}`,
               [`y = ${lin(m, y1 + m * x1)}`, `y = ${lin(-m, c)}`, `y = ${lin(m, c + 1)}`],
@@ -510,6 +662,14 @@ export const SS3_STRAIGHT_LINE: SyllabusChapter = {
           const c = y1 - m * x1;
           return {
             prompt: `Find the equation of the line through ${pt(x1, y1)} and ${pt(x2, y2)}.`,
+            figure: coordFigure({
+              lines: [{ m, c: y1 - m * x1 }],
+              points: [
+                { name: "A", at: [x1, y1], tag: pt(x1, y1) },
+                { name: "B", at: [x2, y2], tag: pt(x2, y2) },
+              ],
+              alt: `The line through ${pt(x1, y1)} and ${pt(x2, y2)}.`,
+            }),
             options: options(
               `y = ${lin(m, c)}`,
               [`y = ${lin(-m, c)}`, `y = ${lin(m, c + m)}`, `y = ${lin(c || 2, m)}`],
@@ -1406,9 +1566,21 @@ export const SS3_BINARY_OPS: SyllabusChapter = {
           const ops = [
             { rule: "a + b", f: (a: number, b: number) => a + b, show: (a: number, b: number) => `${a} + ${b}` },
             { rule: "a − b", f: (a: number, b: number) => a - b, show: (a: number, b: number) => `${a} − ${b}` },
-            { rule: "2a + b", f: (a: number, b: number) => 2 * a + b, show: (a: number, b: number) => `2 × ${a} + ${b}` },
-            { rule: "a + b + 1", f: (a: number, b: number) => a + b + 1, show: (a: number, b: number) => `${a} + ${b} + 1` },
-            { rule: "a + b − 3", f: (a: number, b: number) => a + b - 3, show: (a: number, b: number) => `${a} + ${b} − 3` },
+            {
+              rule: "2a + b",
+              f: (a: number, b: number) => 2 * a + b,
+              show: (a: number, b: number) => `2 × ${a} + ${b}`,
+            },
+            {
+              rule: "a + b + 1",
+              f: (a: number, b: number) => a + b + 1,
+              show: (a: number, b: number) => `${a} + ${b} + 1`,
+            },
+            {
+              rule: "a + b − 3",
+              f: (a: number, b: number) => a + b - 3,
+              show: (a: number, b: number) => `${a} + ${b} − 3`,
+            },
             { rule: "ab", f: (a: number, b: number) => a * b, show: (a: number, b: number) => `${a} × ${b}` },
           ];
           const o = rng.pick(ops);
@@ -1426,8 +1598,16 @@ export const SS3_BINARY_OPS: SyllabusChapter = {
             options: options(
               equal ? yes : no,
               equal
-                ? [`No: ${signed(left)} ≠ ${signed(left + p)}`, `Yes: both sides equal ${signed(inner)}`, `No: ${signed(inner)} ≠ ${signed(left)}`]
-                : [`Yes: both sides equal ${signed(left)}`, `Yes: both sides equal ${signed(right)}`, `No: ${signed(inner)} ≠ ${signed(right)}`],
+                ? [
+                    `No: ${signed(left)} ≠ ${signed(left + p)}`,
+                    `Yes: both sides equal ${signed(inner)}`,
+                    `No: ${signed(inner)} ≠ ${signed(left)}`,
+                  ]
+                : [
+                    `Yes: both sides equal ${signed(left)}`,
+                    `Yes: both sides equal ${signed(right)}`,
+                    `No: ${signed(inner)} ≠ ${signed(right)}`,
+                  ],
               (k) => `No: ${signed(left + k)} ≠ ${signed(right)}`,
             ),
             steps: [

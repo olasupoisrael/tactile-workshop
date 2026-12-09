@@ -188,6 +188,10 @@ describe("flat question diagrams", () => {
     { level: "ss1", n: 14 },
     { level: "ss1", n: 17 },
     { level: "ss2", n: 10 },
+    { level: "ss3", n: 6 },
+    { level: "ss3", n: 8 },
+    { level: "ss3", n: 9 },
+    { level: "ss3", n: 10 },
     { level: "ss2", n: 11 },
     { level: "ss2", n: 12 },
     { level: "ss2", n: 13 },
@@ -286,6 +290,14 @@ describe("See it first lessons", () => {
     expect(findLesson("ss3", "core", 7)?.href).toBe("/learn/ss1-solids");
     expect(findLesson("ss2", "core", 11)?.href).toBe("/learn/ss2-circle-theorems");
     expect(findLesson("ss1", "core", 17)?.href).toBe("/learn/ss1-plane-mensuration");
+    expect(findLesson("ss3", "core", 6)?.href).toBe("/learn/ss3-trig-graphs");
+    expect(findLesson("ss3", "core", 19)?.href).toBe("/learn/ss1-constructions");
+    expect(findLesson("ss3", "core", 20)?.href).toBe("/learn/ss1-plane-mensuration");
+    expect(findLesson("jss1", "core", 20)?.href).toBe("/learn/jss1-angles");
+    expect(findLesson("jss2", "core", 19)?.href).toBe("/learn/jss2-pythagoras");
+    expect(findLesson("jss3", "core", 14)?.href).toBe("/learn/jss3-tangent");
+    expect(findLesson("p5", "core", 17)?.href).toBe("/learn/p5-area");
+    expect(findLesson("p1", "core", 10)).toBeUndefined();
     expect(findLesson("ss1", "core", 1)).toBeUndefined();
   });
 
