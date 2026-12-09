@@ -10,11 +10,18 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/nav/AppShell";
 import { PodChallengeRunner } from "@/components/pods/PodChallengeRunner";
-import { parseClassTopicId } from "@/lib/class-practice/resolve-topic";
+import { ModalShell } from "@/components/profiles/ModalShell";
+import { CLASS_LEVELS, CLASS_LEVEL_META, type ClassLevel, type ClassTrack, type Term } from "@/lib/class-practice/types";
+import {
+  buildClassTermTopicId,
+  parseClassTopicId,
+  termName,
+} from "@/lib/class-practice/resolve-topic";
 import { CURRICULUM_WORLDS, WORLD_META_MAP } from "@/lib/curriculum";
 import type { HomeworkCount, HomeworkTimerMinutes } from "@/lib/homework-drill";
 import { buildWhatsAppUrl } from "@/lib/progress-share";
 import {
+  BAND_TO_EXACT_LEVELS,
   CLASS_BANDS,
   CLASS_BAND_META,
   WORLD_IDS,
@@ -31,9 +38,15 @@ import {
   buildPodInviteWhatsAppText,
   createPodChallenge,
   createStudyPod,
+  deleteStudyPod,
+  describePodScope,
   encodePodTopicAndFocus,
   fetchPodDetail,
+  findClassChapterTerm,
+  forgetDeletedPod,
   generatePodCode,
+  getClassTermChapters,
+  getPodOwnerKey,
   isValidPodCode,
   normalizePodCode,
   removeSavedStudyPod,
@@ -45,6 +58,15 @@ import {
 
 const POD_COUNTS: readonly HomeworkCount[] = [5, 10];
 const POD_TIMERS: readonly HomeworkTimerMinutes[] = [0, 10, 15];
+
+/** A Pod that no longer exists is cleared from this phone so it can't be opened again. */
+function podErrorText(code: string, error: string): string {
+  if (error === "Study Pod not found.") {
+    forgetDeletedPod(code);
+    return "This Pod was deleted or the code is wrong.";
+  }
+  return error;
+}
 
 function randomSeed(): number {
   return Math.floor(1000 + Math.random() * 899_000);
@@ -65,6 +87,8 @@ export function StudyPodsView() {
   const challengeBandSelectId = useId();
   const challengeWorldSelectId = useId();
   const challengeTopicSelectId = useId();
+  const challengeLevelSelectId = useId();
+  const challengeChapterSelectId = useId();
 
   const [routeCode, setRouteCode] = useState("");
   const [routeChallengeId, setRouteChallengeId] = useState("");
@@ -95,7 +119,15 @@ export function StudyPodsView() {
 
   // New Challenge Builder state
   const [builderOpen, setBuilderOpen] = useState(false);
-  const [chTitle, setChTitle] = useState("Evening Squad Challenge");
+  const [chTitleOverride, setChTitle] = useState<string | null>(null);
+  const [chSource, setChSource] = useState<"class" | "world">("class");
+  const [chLevelOverride, setChLevelOverride] = useState<ClassLevel | null>(null);
+  const [chClassTrack, setChClassTrack] = useState<ClassTrack>("core");
+  const [chTerm, setChTerm] = useState<Term>(1);
+  const [chChapter, setChChapter] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState<{ code: string; name: string } | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
   const [chBandOverride, setChBandOverride] = useState<ClassBand | null>(null);
   const [chFocusOverride, setChFocusOverride] = useState<SecondaryFocus | null>(null);
   const [chWorld, setChWorld] = useState<WorldId>("football");
@@ -133,12 +165,17 @@ export function StudyPodsView() {
         setChBandOverride(b);
         const parsedTopic = t ? parseClassTopicId(t) : null;
         const fParam = sp.get("f");
+        setChSource(parsedTopic ? "class" : "world");
         if (parsedTopic) {
           setChFocusOverride(parsedTopic.track);
+          setChLevelOverride(parsedTopic.level);
+          setChClassTrack(parsedTopic.track);
+          setChTerm(findClassChapterTerm(parsedTopic.level, parsedTopic.track, parsedTopic.chapterTitle) ?? 1);
+          setChChapter(t);
         } else if (fParam === "core" || fParam === "further" || fParam === "all") {
           setChFocusOverride(fParam);
         }
-        setChTopic(t);
+        setChTopic(parsedTopic ? "" : t);
         setChTitle(rawTitle);
         setBuilderOpen(true);
       }
@@ -179,7 +216,7 @@ export function StudyPodsView() {
     setPodLoading(false);
     if (!res.ok) {
       setPodDetailState(null);
-      setPodError(res.error);
+      setPodError(podErrorText(code, res.error));
       return;
     }
     setPodDetailState(res.detail);
@@ -197,7 +234,7 @@ export function StudyPodsView() {
       setPodLoading(false);
       if (!res.ok) {
         setPodDetailState(null);
-        setPodError(res.error);
+        setPodError(podErrorText(routeCode, res.error));
         return;
       }
       setPodDetailState(res.detail);
@@ -234,6 +271,32 @@ export function StudyPodsView() {
   const validTopicId =
     parsedClassTopic !== null || availableTopics.some((t) => t.id === chTopic) ? chTopic : "";
 
+  // "From my class" scope: class, Core/Further, term, and one chapter or the whole term.
+  const podBandLevels = BAND_TO_EXACT_LEVELS[podDetail?.pod.class_band ?? progress.classBand];
+  const chLevel: ClassLevel =
+    chLevelOverride ??
+    (progress.exactLevel && podBandLevels.includes(progress.exactLevel)
+      ? progress.exactLevel
+      : podBandLevels[0]!);
+  const chLevelIsSss = chLevel.startsWith("ss");
+  const chTrackForLevel: ClassTrack = chLevelIsSss ? chClassTrack : "core";
+  const termChapters = useMemo(
+    () => getClassTermChapters(chLevel, chTrackForLevel, chTerm),
+    [chLevel, chTrackForLevel, chTerm],
+  );
+  const validChapter = termChapters.some((c) => c.topicId === chChapter) ? chChapter : "";
+  const classTopicId = validChapter || buildClassTermTopicId(chLevel, chTrackForLevel, chTerm);
+  const autoTitle =
+    chSource === "class"
+      ? (() => {
+          const levelShort = CLASS_LEVEL_META[chLevel].short;
+          const fm = chTrackForLevel === "further" ? " FM" : "";
+          const chapter = termChapters.find((c) => c.topicId === validChapter);
+          return (chapter ? `${levelShort}${fm}: ${chapter.title}` : `${levelShort}${fm} ${termName(chTerm)} mix`).slice(0, 60);
+        })()
+      : "Evening Squad Challenge";
+  const chTitle = chTitleOverride ?? autoTitle;
+
   async function handleCreatePod(e: React.FormEvent) {
     e.preventDefault();
     setLobbyError("");
@@ -257,6 +320,64 @@ export function StudyPodsView() {
     setPodName("");
     setBuilderOpen(true);
     navigateToPod(res.pod.pod_code);
+  }
+
+  async function handleDeletePod() {
+    if (!deleteTarget) return;
+    setDeleteBusy(true);
+    setDeleteError("");
+    const res = await deleteStudyPod(deleteTarget.code);
+    setDeleteBusy(false);
+    if (!res.ok) {
+      setDeleteError(res.error);
+      return;
+    }
+    setDeleteTarget(null);
+    if (routeCode === deleteTarget.code) navigateToPod("");
+  }
+
+  const deleteModal = deleteTarget && (
+    <ModalShell
+      label="Delete Study Pod"
+      testId="pod-delete-modal"
+      onClose={deleteBusy ? undefined : () => setDeleteTarget(null)}
+    >
+      <h2 className="font-display font-black text-lg text-ink text-center">
+        Delete {deleteTarget.name}?
+      </h2>
+      <p className="text-sm text-ink/80 text-center">
+        All its challenges and scores go too, for everyone. This can&apos;t be undone.
+      </p>
+      {deleteError && (
+        <p role="alert" className="text-xs font-bold text-laterite text-center">
+          {deleteError}
+        </p>
+      )}
+      <div className="grid grid-cols-2 gap-2 w-full">
+        <button
+          type="button"
+          disabled={deleteBusy}
+          onClick={() => setDeleteTarget(null)}
+          className="min-h-[44px] rounded-xl border-2 border-line bg-surface-soft px-3 font-display font-extrabold text-sm text-ink cursor-pointer disabled:opacity-50"
+        >
+          Keep it
+        </button>
+        <button
+          type="button"
+          disabled={deleteBusy}
+          data-testid="pod-delete-confirm"
+          onClick={() => void handleDeletePod()}
+          className="min-h-[44px] rounded-xl border-2 border-laterite-lip border-b-4 bg-laterite text-chalk px-3 font-display font-extrabold text-sm cursor-pointer disabled:opacity-50"
+        >
+          {deleteBusy ? "Deleting..." : "Delete"}
+        </button>
+      </div>
+    </ModalShell>
+  );
+
+  function askDelete(code: string, name: string) {
+    setDeleteError("");
+    setDeleteTarget({ code, name });
   }
 
   async function handleJoinPod(e: React.FormEvent) {
@@ -284,12 +405,15 @@ export function StudyPodsView() {
     if (!podDetail) return;
     setChError("");
     setChBusy(true);
+    const fromClass = chSource === "class";
     const res = await createPodChallenge({
       podCode: podDetail.pod.pod_code,
       title: chTitle,
-      worldId: chWorld,
-      classBand: chBand,
-      topicId: encodePodTopicAndFocus(chBand, validTopicId, chFocus) || undefined,
+      worldId: fromClass ? "exam-hall" : chWorld,
+      classBand: fromClass ? CLASS_LEVEL_META[chLevel].band : chBand,
+      topicId: fromClass
+        ? classTopicId
+        : encodePodTopicAndFocus(chBand, validTopicId, chFocus) || undefined,
       questionCount: chCount,
       seed: randomSeed(),
       timerMinutes: chTimer,
@@ -301,6 +425,7 @@ export function StudyPodsView() {
       return;
     }
     setJustCreatedChallengeId(res.challenge.id);
+    setChTitle(null);
     setPendingDraft(null);
     setBuilderOpen(false);
     await loadPod(podDetail.pod.pod_code);
@@ -323,10 +448,15 @@ export function StudyPodsView() {
             const challengeBand = activeChallenge.class_band;
             const parsed = parseClassTopicId(topicId);
             if (parsed) {
+              setChSource("class");
+              setChLevelOverride(parsed.level);
+              setChClassTrack(parsed.track);
+              setChTerm(findClassChapterTerm(parsed.level, parsed.track, parsed.chapterTitle) ?? 1);
+              setChChapter(topicId);
               setChWorld(activeChallenge.world_id);
               setChBandOverride(challengeBand);
               if (challengeBand === "sss") setChFocusOverride(parsed.track);
-              setChTopic(topicId);
+              setChTopic("");
               setChTitle(`Rematch: ${parsed.chapterTitle}`.slice(0, 60));
             } else {
               const ownerWorld = CURRICULUM_WORLDS.find((w) =>
@@ -334,6 +464,7 @@ export function StudyPodsView() {
               );
               const meta = ownerWorld?.bandTopics[challengeBand].find((t) => t.id === topicId);
               if (ownerWorld) {
+                setChSource("world");
                 setChWorld(ownerWorld.id);
                 setChTopic(topicId);
                 if (meta) setChTitle(`Rematch: ${meta.label.en}`.slice(0, 60));
@@ -518,23 +649,146 @@ export function StudyPodsView() {
                     Set a Challenge for {podDetail.pod.pod_name}
                   </h2>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="flex flex-col gap-1">
-                      <label htmlFor={challengeTitleInputId} className="text-xs font-extrabold">
-                        Challenge Title
-                      </label>
-                      <input
-                        id={challengeTitleInputId}
-                        name="pod-challenge-title"
-                        data-testid="pod-challenge-title-input"
-                        type="text"
-                        maxLength={60}
-                        value={chTitle}
-                        onChange={(e) => setChTitle(e.target.value)}
-                        className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 font-bold text-sm"
-                      />
-                    </div>
+                  <div
+                    className="grid grid-cols-2 gap-1.5 rounded-2xl border-2 border-line bg-surface-soft p-1"
+                    role="group"
+                    aria-label="Where questions come from"
+                  >
+                    {(
+                      [
+                        ["class", "My class & term"],
+                        ["world", "Story worlds"],
+                      ] as const
+                    ).map(([value, label]) => (
+                      <button
+                        key={value}
+                        type="button"
+                        aria-pressed={chSource === value}
+                        data-testid={`pod-source-${value}`}
+                        onClick={() => {
+                          setChSource(value);
+                          setChTitle(null);
+                        }}
+                        className={`min-h-[44px] rounded-xl px-2 font-display font-extrabold text-xs cursor-pointer ${
+                          chSource === value ? "bg-adire text-chalk" : "text-ink/75 hover:text-ink"
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
 
+                  {chSource === "class" ? (
+                    <div className="flex flex-col gap-3" data-testid="pod-class-scope">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="flex flex-col gap-1">
+                          <label htmlFor={challengeLevelSelectId} className="text-xs font-extrabold">
+                            Class
+                          </label>
+                          <select
+                            id={challengeLevelSelectId}
+                            name="pod-challenge-level"
+                            data-testid="pod-class-level-select"
+                            value={chLevel}
+                            onChange={(e) => {
+                              setChLevelOverride(e.target.value as ClassLevel);
+                              setChChapter("");
+                              setChTitle(null);
+                            }}
+                            className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 font-bold text-sm"
+                          >
+                            {CLASS_LEVELS.map((lvl) => (
+                              <option key={lvl} value={lvl}>
+                                {CLASS_LEVEL_META[lvl].label}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        {chLevelIsSss && (
+                          <div className="flex flex-col gap-1">
+                            <span className="text-xs font-extrabold">Subject</span>
+                            <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Subject">
+                              {(["core", "further"] as const).map((tr) => (
+                                <button
+                                  key={tr}
+                                  type="button"
+                                  aria-pressed={chTrackForLevel === tr}
+                                  data-testid={`pod-class-track-${tr}`}
+                                  onClick={() => {
+                                    setChClassTrack(tr);
+                                    setChChapter("");
+                                    setChTitle(null);
+                                  }}
+                                  className={`min-h-[44px] rounded-xl border-2 px-2 font-display font-extrabold text-xs cursor-pointer ${
+                                    chTrackForLevel === tr
+                                      ? "border-danfo-lip bg-danfo text-ink"
+                                      : "border-line bg-surface-soft text-ink/75 hover:text-ink"
+                                  }`}
+                                >
+                                  {tr === "core" ? "Maths" : "Further Maths"}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex flex-col gap-1">
+                        <span className="text-xs font-extrabold">Term</span>
+                        <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Term">
+                          {([1, 2, 3] as const).map((tm) => (
+                            <button
+                              key={tm}
+                              type="button"
+                              aria-pressed={chTerm === tm}
+                              data-testid={`pod-class-term-${tm}`}
+                              onClick={() => {
+                                setChTerm(tm);
+                                setChChapter("");
+                                setChTitle(null);
+                              }}
+                              className={`min-h-[44px] rounded-xl border-2 px-1 font-display font-extrabold text-xs cursor-pointer ${
+                                chTerm === tm
+                                  ? "border-adire-lip bg-adire text-chalk"
+                                  : "border-line bg-surface-soft text-ink"
+                              }`}
+                            >
+                              {["First", "Second", "Third"][tm - 1]}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col gap-1">
+                        <label htmlFor={challengeChapterSelectId} className="text-xs font-extrabold">
+                          Topic
+                        </label>
+                        <select
+                          id={challengeChapterSelectId}
+                          name="pod-challenge-chapter"
+                          data-testid="pod-class-chapter-select"
+                          value={validChapter}
+                          onChange={(e) => {
+                            setChChapter(e.target.value);
+                            setChTitle(null);
+                          }}
+                          className="min-h-[44px] w-full min-w-0 rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 font-bold text-sm"
+                        >
+                          <option value="">
+                            All {termName(chTerm).toLowerCase()} topics ({termChapters.length})
+                          </option>
+                          {termChapters.map((c) => (
+                            <option key={c.topicId} value={c.topicId}>
+                              {c.title}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="flex flex-col gap-1">
                       <label htmlFor={challengeBandSelectId} className="text-xs font-extrabold">
                         Class Level
@@ -608,7 +862,7 @@ export function StudyPodsView() {
                         ))}
                       </select>
                     </div>
-                  </div>
+                      </div>
 
                   {chBand === "sss" && (
                     <div
@@ -645,6 +899,25 @@ export function StudyPodsView() {
                     </div>
                   )}
 
+                    </>
+                  )}
+
+                    <div className="flex flex-col gap-1">
+                      <label htmlFor={challengeTitleInputId} className="text-xs font-extrabold">
+                        Challenge name
+                      </label>
+                      <input
+                        id={challengeTitleInputId}
+                        name="pod-challenge-title"
+                        data-testid="pod-challenge-title-input"
+                        type="text"
+                        maxLength={60}
+                        value={chTitle}
+                        onChange={(e) => setChTitle(e.target.value)}
+                        className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 font-bold text-sm"
+                      />
+                    </div>
+
                   <div className="flex flex-wrap items-center gap-4">
                     <div className="flex items-center gap-1.5" role="group" aria-label="Question count">
                       <span className="text-xs font-extrabold text-ink/75">Questions:</span>
@@ -673,7 +946,7 @@ export function StudyPodsView() {
                           type="button"
                           aria-pressed={chTimer === m}
                           onClick={() => setChTimer(m)}
-                          className={`min-h-[44px] rounded-xl border-2 px-3 font-display font-extrabold text-xs cursor-pointer ${
+                          className={`min-h-[44px] whitespace-nowrap rounded-xl border-2 px-3 font-display font-extrabold text-xs cursor-pointer ${
                             chTimer === m
                               ? "border-danfo-lip bg-danfo text-ink"
                               : "border-line bg-surface-soft text-ink"
@@ -728,11 +1001,8 @@ export function StudyPodsView() {
                   podDetail.challenges.map((ch) => {
                     const count = ch.submission_count ?? 0;
                     const aliases = ch.submitted_aliases ?? [];
-                    const parsedCls = ch.topic_id ? parseClassTopicId(ch.topic_id) : null;
                     const chFocusTag = resolvePodChallengeFocus(ch);
-                    const scopeLine = parsedCls
-                      ? `${parsedCls.levelShort}${parsedCls.track === "further" ? " Further Maths" : parsedCls.level.startsWith("ss") ? " Core Maths" : ""} · ${parsedCls.chapterTitle}`
-                      : `${CLASS_BAND_META[ch.class_band].short} · ${WORLD_META_MAP[ch.world_id]?.title.en ?? ch.world_id}`;
+                    const scopeLine = describePodScope(ch);
                     const chShareUrl =
                       typeof window !== "undefined"
                         ? `${window.location.origin}/pods?code=${encodeURIComponent(ch.pod_code)}&c=${encodeURIComponent(ch.id)}`
@@ -833,9 +1103,21 @@ export function StudyPodsView() {
                   </ul>
                 </section>
               )}
+
+              {getPodOwnerKey(podDetail.pod.pod_code) && (
+                <button
+                  type="button"
+                  data-testid="pod-delete-btn"
+                  onClick={() => askDelete(podDetail.pod.pod_code, podDetail.pod.pod_name)}
+                  className="min-h-[44px] self-start rounded-xl border-2 border-laterite-lip bg-surface px-4 py-2 font-display font-extrabold text-xs text-laterite cursor-pointer hover:bg-laterite/10"
+                >
+                  Delete this Pod
+                </button>
+              )}
             </>
           )}
         </div>
+        {deleteModal}
       </AppShell>
     );
   }
@@ -911,13 +1193,24 @@ export function StudyPodsView() {
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => removeSavedStudyPod(pod.podCode)}
-                      className="min-h-[44px] rounded-xl border border-line bg-surface px-3 py-1 font-bold text-xs text-ink/70 cursor-pointer hover:text-laterite"
-                    >
-                      Remove
-                    </button>
+                    {getPodOwnerKey(pod.podCode) ? (
+                      <button
+                        type="button"
+                        data-testid={`pod-saved-delete-${pod.podCode}`}
+                        onClick={() => askDelete(pod.podCode, pod.podName)}
+                        className="min-h-[44px] rounded-xl border border-laterite-lip bg-surface px-3 py-1 font-bold text-xs text-laterite cursor-pointer hover:bg-laterite/10"
+                      >
+                        Delete
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => removeSavedStudyPod(pod.podCode)}
+                        className="min-h-[44px] rounded-xl border border-line bg-surface px-3 py-1 font-bold text-xs text-ink/70 cursor-pointer hover:text-laterite"
+                      >
+                        Remove
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => navigateToPod(pod.podCode)}
@@ -1057,6 +1350,7 @@ export function StudyPodsView() {
           </form>
         </div>
       </div>
+      {deleteModal}
     </AppShell>
   );
 }
