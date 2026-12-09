@@ -20,8 +20,8 @@ import { VisualDiagram } from "@/components/manipulatives/VisualDiagram";
 import { MathText } from "@/components/math/MathText";
 import { ChalkboardWorking } from "@/components/past-questions/BoardWorkingView";
 import { ScratchpadDrawer } from "@/components/session/ScratchpadDrawer";
-import { WORLD_META_MAP, checkProblemAnswer } from "@/lib/curriculum";
-import { parseClassTopicId, resolveTopicLink } from "@/lib/class-practice/resolve-topic";
+import { checkProblemAnswer } from "@/lib/curriculum";
+import { resolveTopicLink } from "@/lib/class-practice/resolve-topic";
 import { useLanguage } from "@/lib/language-prefs";
 import { useMotionEnabled } from "@/lib/motion-prefs";
 import { buildWhatsAppUrl } from "@/lib/progress-share";
@@ -39,6 +39,7 @@ import {
   generatePodQuestions,
   generatePodUnlockToken,
   loadLocalPodAttempt,
+  describePodScope,
   resolvePodChallengeFocus,
   sanitizePodAlias,
   saveLocalPodAttempt,
@@ -78,10 +79,6 @@ export function PodChallengeRunner({
   const questions = useMemo(
     () => generatePodQuestions(challenge, region.id),
     [challenge, region.id],
-  );
-  const parsedClassTopic = useMemo(
-    () => (challenge.topic_id ? parseClassTopicId(challenge.topic_id) : null),
-    [challenge.topic_id],
   );
 
   const [alias, setAlias] = useState(() => {
@@ -297,7 +294,6 @@ export function PodChallengeRunner({
 
   const current = questions[idx];
   const answeredCount = Object.keys(answers).length;
-  const worldMeta = WORLD_META_MAP[challenge.world_id];
   const challengeFocus = resolvePodChallengeFocus(challenge);
 
   function setNumericDraft(val: number | null) {
@@ -353,11 +349,7 @@ export function PodChallengeRunner({
                 {challenge.title}
               </h1>
               <p className="text-xs text-ink/70 mt-0.5">
-                {parsedClassTopic
-                  ? `${parsedClassTopic.levelShort}${parsedClassTopic.track === "further" ? " Further Maths" : parsedClassTopic.level.startsWith("ss") ? " Core Maths" : ""} · ${parsedClassTopic.chapterTitle}`
-                  : challengeFocus
-                    ? `${CLASS_BAND_META[challenge.class_band].short} · ${formatSecondaryFocusLabel(challengeFocus)} · ${worldMeta?.title.en ?? challenge.world_id}`
-                    : `${CLASS_BAND_META[challenge.class_band].short} · ${worldMeta?.title.en ?? challenge.world_id}`}
+                {describePodScope(challenge)}
               </p>
             </div>
 
@@ -719,7 +711,7 @@ export function PodChallengeRunner({
           <div>
             <h1 className="font-display font-black text-2xl text-ink">{challenge.title}</h1>
             <p className="text-sm text-ink/75 mt-1">
-              Set by {challenge.created_by_alias} in {podName} ({worldMeta?.title.en ?? challenge.world_id}).
+              {describePodScope(challenge)}. Set by {challenge.created_by_alias} in {podName}.
             </p>
           </div>
 

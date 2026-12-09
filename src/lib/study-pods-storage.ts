@@ -129,3 +129,50 @@ function subscribeSavedPods(cb: () => void): () => void {
 export function useSavedStudyPods(): readonly SavedStudyPod[] {
   return useSyncExternalStore(subscribeSavedPods, getSavedStudyPods, () => EMPTY_PODS);
 }
+
+// ---------------------------------------------------------------------------
+// Owner keys: the phone that creates a Pod keeps a secret that lets it delete
+// the Pod for everyone. Kept apart from the saved list so "Remove" never
+// throws the key away by accident.
+// ---------------------------------------------------------------------------
+export const POD_OWNER_KEYS_KEY = "cast.pod-owner-keys.v1";
+
+function readOwnerKeys(): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(POD_OWNER_KEYS_KEY) ?? "{}");
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeOwnerKeys(next: Record<string, string>): void {
+  try {
+    window.localStorage.setItem(POD_OWNER_KEYS_KEY, JSON.stringify(next));
+    window.dispatchEvent(new Event("cast:study-pods"));
+  } catch {
+    // Ignore storage failures.
+  }
+}
+
+export function rememberPodOwnerKey(podCode: string, ownerKey: string): void {
+  if (typeof window === "undefined") return;
+  const code = normalizePodCode(podCode);
+  if (!isValidPodCode(code) || !ownerKey) return;
+  writeOwnerKeys({ ...readOwnerKeys(), [code]: ownerKey });
+}
+
+export function getPodOwnerKey(podCode: string): string {
+  const key = readOwnerKeys()[normalizePodCode(podCode)];
+  return typeof key === "string" ? key : "";
+}
+
+export function forgetPodOwnerKey(podCode: string): void {
+  if (typeof window === "undefined") return;
+  const code = normalizePodCode(podCode);
+  const keys = readOwnerKeys();
+  if (!(code in keys)) return;
+  delete keys[code];
+  writeOwnerKeys(keys);
+}

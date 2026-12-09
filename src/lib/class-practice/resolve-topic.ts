@@ -6,9 +6,10 @@ import { WORLD_META_MAP } from "@/lib/curriculum/world-meta";
 import type { Language } from "@/lib/language-prefs";
 import type { ClassBand, WorldId } from "@/lib/progress-storage";
 import { SYLLABUS_CHAPTER_INDEX } from "./chapter-index";
-import { CLASS_LEVEL_META, type ClassLevel, type ClassTrack } from "./types";
+import { CLASS_LEVEL_META, type ClassLevel, type ClassTrack, type Term } from "./types";
 
 const CLS_TOPIC_RE = /^cls-(p[1-6]|jss[1-3]|ss[1-3])-(core|fm)-c(\d+)$/;
+const CLS_TERM_RE = /^clsterm-(p[1-6]|jss[1-3]|ss[1-3])-(core|fm)-t([1-3])$/;
 const EXAM_TOPIC_RE = /^exam-(waec|neco|jamb|bece|common-entrance)(?:-(core|further))?$/;
 const BANK_TOPIC_RE = /^bank-(waec|neco|jamb|bece|common-entrance)(?:-(further))?$/;
 const CLASS_MIX_RE = /^class-(p[1-6]|jss[1-3]|ss[1-3])(?:-(further))?$/;
@@ -49,6 +50,53 @@ export function parseClassTopicId(topicId: string): ParsedClassTopic | null {
   };
 }
 
+export type ParsedClassTerm = {
+  level: ClassLevel;
+  track: ClassTrack;
+  term: Term;
+  levelShort: string;
+  levelLabel: string;
+};
+
+/** A whole term of one class, mixing every chapter taught that term: `clsterm-ss1-core-t2`. */
+export function parseClassTermTopicId(topicId: string): ParsedClassTerm | null {
+  const match = CLS_TERM_RE.exec((topicId ?? "").trim());
+  if (!match) return null;
+  const level = match[1] as ClassLevel;
+  const meta = CLASS_LEVEL_META[level];
+  return {
+    level,
+    track: match[2] === "fm" ? "further" : "core",
+    term: Number(match[3]) as Term,
+    levelShort: meta?.short ?? level.toUpperCase(),
+    levelLabel: meta?.label ?? level.toUpperCase(),
+  };
+}
+
+export function buildClassTermTopicId(level: ClassLevel, track: ClassTrack, term: Term): string {
+  return `clsterm-${level}-${track === "further" ? "fm" : "core"}-t${term}`;
+}
+
+const TERM_NAMES = ["First", "Second", "Third"] as const;
+
+export function termName(term: Term): string {
+  return `${TERM_NAMES[term - 1]} Term`;
+}
+
+/** Chapter number for a chapter title in one class syllabus, if it is in the index. */
+export function findClassChapterNumber(
+  level: ClassLevel,
+  track: ClassTrack,
+  chapterTitle: string,
+): number | undefined {
+  const index = SYLLABUS_CHAPTER_INDEX[`${level}:${track}`];
+  if (!index) return undefined;
+  for (const [n, title] of Object.entries(index)) {
+    if (title === chapterTitle) return Number(n);
+  }
+  return undefined;
+}
+
 export function buildClassTopicId(
   level: ClassLevel,
   track: ClassTrack,
@@ -71,6 +119,16 @@ export function resolveTopicLink(
       label: `${parsedCls.chapterTitle} (${parsedCls.levelShort}${suffix})`,
       worldTitle: `${parsedCls.levelLabel}${fullSuffix}`,
       href: `/past-questions?mode=class&level=${parsedCls.level}&track=${parsedCls.track}&topic=${encodeURIComponent(parsedCls.chapterTitle)}`,
+    };
+  }
+
+  const parsedTerm = parseClassTermTopicId(topicId);
+  if (parsedTerm) {
+    const fullSuffix = parsedTerm.track === "further" ? " Further Maths" : "";
+    return {
+      label: `${parsedTerm.levelShort}${parsedTerm.track === "further" ? " FM" : ""} ${termName(parsedTerm.term)}`,
+      worldTitle: `${parsedTerm.levelLabel}${fullSuffix}`,
+      href: `/past-questions?mode=class&level=${parsedTerm.level}&track=${parsedTerm.track}&term=${parsedTerm.term}`,
     };
   }
 

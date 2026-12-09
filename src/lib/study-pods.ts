@@ -3,8 +3,14 @@
 // server-enforced anti-peeking, "Who Cracked What" question breakdowns, and
 // 1-tap pre-filled WhatsApp discussion prompts for paper-and-pen explanation.
 
-import { getClassQuestions } from "@/lib/class-practice";
-import { parseClassTopicId } from "@/lib/class-practice/resolve-topic";
+import { getClassQuestions, getClassTopics, type ClassLevel, type ClassTrack, type Term } from "@/lib/class-practice";
+import {
+  buildClassTopicId,
+  findClassChapterNumber,
+  parseClassTermTopicId,
+  parseClassTopicId,
+  termName,
+} from "@/lib/class-practice/resolve-topic";
 import { WORLD_META_MAP, type GeneratedProblem } from "@/lib/curriculum";
 import {
   generateHomeworkQuestions,
@@ -24,9 +30,12 @@ import { adaptProblemToRegion, type RegionPackId } from "@/lib/region-packs";
 import { callSupabaseRpc, randomChars } from "@/lib/supabase-cloud";
 import {
   SAVED_PODS_KEY,
+  forgetPodOwnerKey,
+  getPodOwnerKey,
   getSavedStudyPods,
   isValidPodCode,
   normalizePodCode,
+  rememberPodOwnerKey,
   removeSavedStudyPod,
   sanitizePodName,
   saveStudyPodLocally,
@@ -36,6 +45,7 @@ import {
 
 export {
   SAVED_PODS_KEY,
+  getPodOwnerKey,
   getSavedStudyPods,
   isValidPodCode,
   normalizePodCode,
@@ -151,6 +161,10 @@ export function generatePodCode(): string {
   return `POD-${randomChars(6)}`;
 }
 
+export function generatePodOwnerKey(): string {
+  return randomChars(32);
+}
+
 export function generatePodUnlockToken(): string {
   return randomChars(32);
 }
@@ -189,7 +203,7 @@ export function resolvePodChallengeFocus(
   if (raw === "focus:core") return "core";
   if (raw === "focus:further") return "further";
   if (raw) {
-    const parsedCls = parseClassTopicId(raw);
+    const parsedCls = parseClassTopicId(raw) ?? parseClassTermTopicId(raw);
     if (parsedCls) return parsedCls.track;
     const topicMeta = WORLD_META_MAP[challenge.world_id]?.bandTopics.sss.find(
       (t) => t.id === raw,
@@ -223,6 +237,11 @@ export function generatePodQuestions(
   regionId: RegionPackId = "ng",
 ): GeneratedProblem[] {
   const count = ([5, 8, 10, 15].includes(challenge.question_count) ? challenge.question_count : 5) as number;
+  const parsedTerm = challenge.topic_id ? parseClassTermTopicId(challenge.topic_id) : null;
+  if (parsedTerm) {
+    const termQs = generateClassTermQuestions(challenge, parsedTerm, count, regionId);
+    if (termQs.length > 0) return termQs;
+  }
   const parsedCls = challenge.topic_id ? parseClassTopicId(challenge.topic_id) : null;
   if (parsedCls) {
     const picked: GeneratedProblem[] = [];
@@ -260,6 +279,107 @@ export function generatePodQuestions(
     if (picked.length > 0) return picked.slice(0, count);
   }
   return generateHomeworkQuestions(podChallengeToHomeworkConfig(challenge), regionId);
+}
+
+/** Chapters taught in one class and term, in book order. */
+export function getClassTermChapters(
+  level: ClassLevel,
+  track: ClassTrack,
+  term: Term,
+): { n: number; title: string; topicId: string }[] {
+  const out: { n: number; title: string; topicId: string }[] = [];
+  for (const title of getClassTopics(level, term, track)) {
+    const n = findClassChapterNumber(level, track, title);
+    if (n !== undefined) out.push({ n, title, topicId: buildClassTopicId(level, track, n) });
+  }
+  return out.sort((a, b) => a.n - b.n);
+}
+
+/** Which term a chapter is taught in, for one class. */
+export function findClassChapterTerm(
+  level: ClassLevel,
+  track: ClassTrack,
+  chapterTitle: string,
+): Term | undefined {
+  return getClassQuestions({ level, track, topic: chapterTitle })[0]?.term;
+}
+
+/**
+ * A whole-term round: takes questions from every chapter of the term in turn,
+ * so a 10-question round touches as many chapters as it can. Each question is
+ * tagged with its own chapter so weak topics and rematches name the chapter.
+ */
+function generateClassTermQuestions(
+  challenge: PodChallengeSummary,
+  parsed: { level: ClassLevel; track: ClassTrack; term: Term },
+  count: number,
+  regionId: RegionPackId,
+): GeneratedProblem[] {
+  const pool = getClassQuestions({
+    level: parsed.level,
+    track: parsed.track,
+    term: parsed.term,
+    seed: challenge.seed,
+  });
+  if (pool.length === 0) return [];
+  const byTopic = new Map<string, typeof pool>();
+  for (const q of pool) {
+    const list = byTopic.get(q.topic);
+    if (list) list.push(q);
+    else byTopic.set(q.topic, [q]);
+  }
+  const topics = [...byTopic.keys()];
+  const start = challenge.seed % topics.length;
+  const picked: GeneratedProblem[] = [];
+  for (let round = 0; picked.length < count && round < 50; round++) {
+    let addedThisRound = false;
+    for (let t = 0; t < topics.length && picked.length < count; t++) {
+      const topic = topics[(start + t) % topics.length]!;
+      const list = byTopic.get(topic)!;
+      if (round >= list.length) continue;
+      const cq = list[(challenge.seed + round * 7 + t) % list.length]!;
+      const chapterN = findClassChapterNumber(parsed.level, parsed.track, cq.topic);
+      const topicId =
+        chapterN !== undefined ? buildClassTopicId(parsed.level, parsed.track, chapterN) : challenge.topic_id;
+      const problem = classQuestionToProblem(cq);
+      picked.push(
+        adaptProblemToRegion(
+          {
+            ...problem,
+            instanceId: `pod-term-${challenge.seed}-${picked.length}-${cq.id}`,
+            worldId: challenge.world_id,
+            band: challenge.class_band,
+            topicId,
+          },
+          regionId,
+        ),
+      );
+      addedThisRound = true;
+    }
+    if (!addedThisRound) break;
+  }
+  return picked;
+}
+
+/** One-line "what is this round on" label shared by the feed, runner and WhatsApp text. */
+export function describePodScope(
+  challenge: Pick<PodChallengeSummary, "class_band" | "world_id" | "topic_id">,
+): string {
+  const trackSuffix = (level: string, track: ClassTrack) =>
+    track === "further" ? " Further Maths" : level.startsWith("ss") ? " Core Maths" : "";
+  const parsedTerm = challenge.topic_id ? parseClassTermTopicId(challenge.topic_id) : null;
+  if (parsedTerm) {
+    return `${parsedTerm.levelShort}${trackSuffix(parsedTerm.level, parsedTerm.track)} · ${termName(parsedTerm.term)} · All topics`;
+  }
+  const parsedCls = challenge.topic_id ? parseClassTopicId(challenge.topic_id) : null;
+  if (parsedCls) {
+    return `${parsedCls.levelShort}${trackSuffix(parsedCls.level, parsedCls.track)} · ${parsedCls.chapterTitle}`;
+  }
+  const worldTitle = WORLD_META_MAP[challenge.world_id]?.title.en ?? challenge.world_id;
+  const focus = resolvePodChallengeFocus(challenge);
+  return focus
+    ? `${CLASS_BAND_META[challenge.class_band].short} · ${formatSecondaryFocusLabel(focus)} · ${worldTitle}`
+    : `${CLASS_BAND_META[challenge.class_band].short} · ${worldTitle}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -326,15 +446,27 @@ export async function createStudyPod(params: {
     return { ok: false, error: "Give your Study Pod a name (at least 2 letters)." };
   }
 
-  const res = await callSupabaseRpc<{ ok: boolean; pod?: StudyPodMeta; error?: string }>(
+  const ownerKey = generatePodOwnerKey();
+  const basePayload = {
+    p_pod_code: podCode,
+    p_pod_name: podName,
+    p_class_band: params.classBand,
+    p_creator_alias: creatorAlias,
+  };
+  let res = await callSupabaseRpc<{ ok: boolean; pod?: StudyPodMeta; error?: string }>(
     "create_study_pod",
-    {
-      p_pod_code: podCode,
-      p_pod_name: podName,
-      p_class_band: params.classBand,
-      p_creator_alias: creatorAlias,
-    },
+    { ...basePayload, p_owner_key: ownerKey },
   );
+  let ownerKeySaved = true;
+  // Until the delete SQL is run on the live project, create_study_pod has no
+  // p_owner_key argument (HTTP 404). Fall back so creating a Pod never breaks.
+  if (!res.ok && res.error.includes("HTTP 404")) {
+    ownerKeySaved = false;
+    res = await callSupabaseRpc<{ ok: boolean; pod?: StudyPodMeta; error?: string }>(
+      "create_study_pod",
+      basePayload,
+    );
+  }
   if (!res.ok) return res;
   if (!res.data.ok || !res.data.pod) {
     return { ok: false, error: res.data.error ?? "Unable to create Study Pod." };
@@ -344,7 +476,56 @@ export async function createStudyPod(params: {
     podName: res.data.pod.pod_name,
     classBand: res.data.pod.class_band,
   });
+  if (ownerKeySaved) rememberPodOwnerKey(res.data.pod.pod_code, ownerKey);
   return { ok: true, pod: res.data.pod };
+}
+
+/**
+ * Deletes a Pod for everyone, with all its challenges and scores. Only the
+ * phone that created the Pod holds its owner key, so only it can delete.
+ */
+export async function deleteStudyPod(
+  podCode: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const code = normalizePodCode(podCode);
+  const ownerKey = getPodOwnerKey(code);
+  if (!ownerKey) {
+    return { ok: false, error: "Only the phone that made this Pod can delete it." };
+  }
+  const res = await callSupabaseRpc<{ ok: boolean; error?: string }>("delete_study_pod", {
+    p_pod_code: code,
+    p_owner_key: ownerKey,
+  });
+  if (!res.ok) return res;
+  if (!res.data.ok) {
+    return { ok: false, error: res.data.error ?? "Unable to delete this Pod." };
+  }
+  forgetDeletedPod(code);
+  return { ok: true };
+}
+
+/** Clears a Pod that no longer exists from this phone. */
+export function forgetDeletedPod(podCode: string): void {
+  const code = normalizePodCode(podCode);
+  removeSavedStudyPod(code);
+  forgetPodOwnerKey(code);
+  if (typeof window === "undefined") return;
+  try {
+    const stale: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const key = window.localStorage.key(i);
+      if (!key?.startsWith(POD_ATTEMPT_PREFIX)) continue;
+      try {
+        const parsed = JSON.parse(window.localStorage.getItem(key) ?? "null") as { podCode?: string } | null;
+        if (parsed && normalizePodCode(parsed.podCode ?? "") === code) stale.push(key);
+      } catch {
+        // Leave unreadable entries alone.
+      }
+    }
+    for (const key of stale) window.localStorage.removeItem(key);
+  } catch {
+    // Ignore storage failures.
+  }
 }
 
 export async function createPodChallenge(params: {
@@ -602,14 +783,7 @@ export function buildPodChallengeWhatsAppText(params: {
   challenge: PodChallengeSummary;
   shareUrl: string;
 }): string {
-  const parsedCls = params.challenge.topic_id ? parseClassTopicId(params.challenge.topic_id) : null;
-  const focus = resolvePodChallengeFocus(params.challenge);
-  const worldTitle = WORLD_META_MAP[params.challenge.world_id]?.title.en ?? params.challenge.world_id;
-  const scopeLabel = parsedCls
-    ? `${parsedCls.levelShort}${parsedCls.track === "further" ? " Further Maths" : parsedCls.level.startsWith("ss") ? " Core Maths" : ""} · ${parsedCls.chapterTitle}`
-    : focus
-      ? `${CLASS_BAND_META[params.challenge.class_band].short} · ${formatSecondaryFocusLabel(focus)} · ${worldTitle}`
-      : `${CLASS_BAND_META[params.challenge.class_band].short} · ${worldTitle}`;
+  const scopeLabel = describePodScope(params.challenge);
   const timerNote =
     params.challenge.timer_minutes > 0 ? ` · ${params.challenge.timer_minutes} min` : "";
   return [
