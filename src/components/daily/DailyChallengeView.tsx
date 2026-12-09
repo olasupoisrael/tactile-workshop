@@ -407,7 +407,7 @@ export function DailyChallengeView() {
                       <p className="text-[11px] font-extrabold opacity-90">
                         Stop {idx + 1} · {ok ? "Solved" : "Missed"}
                       </p>
-                      <p className="font-display font-extrabold text-sm truncate">
+                      <p className="font-display font-extrabold text-sm leading-snug">
                         {meta.title.en}
                       </p>
                     </div>
@@ -484,7 +484,7 @@ export function DailyChallengeView() {
                   <p className="text-xs font-bold text-ink/65">
                     Question {stepIdx + 1} of {questions.length} · {activeMeta.title[lang]}
                   </p>
-                  <p className="font-display font-extrabold text-sm text-adire truncate">
+                  <p className="font-display font-extrabold text-sm text-adire leading-snug">
                     {activeQuestion.problem.topicLabel[lang]}
                   </p>
                 </div>

@@ -864,6 +864,128 @@ export function signOutAccount(): void {
   }
 }
 
+/** How long a deletion waits before it happens. Keep in step with the delete-account function. */
+export const ACCOUNT_DELETION_GRACE_DAYS = 30;
+
+/**
+ * Step 1 of Delete account: emails a 6-digit code to the signed-in account's
+ * address (Supabase "Magic Link" email template, see supabase/README.md).
+ */
+export async function sendAccountDeletionCode(): Promise<AuthResult> {
+  const cfg = getSupabaseConfig();
+  const session = readAuthSession();
+  if (!cfg || !session?.email) return { ok: false, error: "Please sign in again, then try once more." };
+  try {
+    const res = await fetch(`${cfg.url}/auth/v1/otp`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: cfg.key },
+      body: JSON.stringify({ email: session.email.toLowerCase(), create_user: false }),
+    });
+    const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!res.ok) {
+      return { ok: false, error: friendlyRateLimitError(res.status, json) ?? "Could not send the code. Try again." };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "No internet. Connect and try again." };
+  }
+}
+
+/**
+ * Step 2 of Delete account: checks the emailed code, then asks the
+ * delete-account Edge Function to delete the account in 30 days. The function
+ * signs the account out on every phone; the caller then calls signOutAccount(),
+ * clears learner data and restarts the app (after showing the date).
+ */
+export async function requestAccountDeletion(
+  codeRaw: string,
+): Promise<{ ok: true; deleteAfter: string } | { ok: false; error: string }> {
+  const cfg = getSupabaseConfig();
+  const current = readAuthSession();
+  if (!cfg || !current?.email) return { ok: false, error: "Please sign in again, then try once more." };
+  const token = normaliseEmailCode(codeRaw);
+  if (token.length < 6) return { ok: false, error: "Enter the 6-digit code from the email." };
+  const email = current.email.toLowerCase();
+  try {
+    const verify = await fetch(`${cfg.url}/auth/v1/verify`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: cfg.key },
+      body: JSON.stringify({ type: "email", email, token }),
+    });
+    const vjson = (await verify.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!verify.ok) {
+      return {
+        ok: false,
+        error:
+          friendlyRateLimitError(verify.status, vjson) ??
+          "That code is wrong or has expired. Check the latest email, or send a new code.",
+      };
+    }
+    const session = parseGoTrueSession(vjson, email);
+    if (!session) return { ok: false, error: "Could not check the code. Try again." };
+    writeAuthSession(session);
+
+    const res = await fetch(`${cfg.url}/functions/v1/delete-account`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: cfg.key,
+        Authorization: `Bearer ${session.accessToken}`,
+      },
+      body: "{}",
+    });
+    const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; deleteAfter?: string };
+    if (!res.ok || !json.ok) {
+      if (res.status === 404) return { ok: false, error: "Account deletion isn't switched on yet. Please try later." };
+      return { ok: false, error: json.error || `Could not delete the account (HTTP ${res.status}).` };
+    }
+    const fallback = new Date(Date.now() + ACCOUNT_DELETION_GRACE_DAYS * 86400_000).toISOString();
+    return { ok: true, deleteAfter: typeof json.deleteAfter === "string" ? json.deleteAfter : fallback };
+  } catch {
+    return { ok: false, error: "No internet. Connect and try again." };
+  }
+}
+
+async function callAccountRpc(name: string): Promise<{ ok: boolean; value: unknown }> {
+  const cfg = getSupabaseConfig();
+  const session = await ensureFreshSession();
+  if (!cfg || !session) return { ok: false, value: null };
+  try {
+    const res = await fetch(`${cfg.url}/rest/v1/rpc/${name}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: cfg.key,
+        Authorization: `Bearer ${session.accessToken}`,
+      },
+      body: "{}",
+    });
+    if (!res.ok) return { ok: false, value: null };
+    return { ok: true, value: await res.json().catch(() => null) };
+  } catch {
+    return { ok: false, value: null };
+  }
+}
+
+/** The date the signed-in account is due to be deleted, or null. */
+export async function readPendingAccountDeletion(): Promise<string | null> {
+  const res = await callAccountRpc("my_account_deletion");
+  return res.ok && typeof res.value === "string" && res.value ? res.value : null;
+}
+
+/** "Keep my account": cancels a pending deletion. */
+export async function cancelAccountDeletion(): Promise<boolean> {
+  const res = await callAccountRpc("cancel_my_account_deletion");
+  return res.ok;
+}
+
+/** "9 January 2027" */
+export function formatDeletionDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "in 30 days";
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+}
+
 export type AuthRedirectResult =
   | { kind: "signed-in"; email: string }
   | { kind: "error"; message: string };

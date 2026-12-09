@@ -1022,15 +1022,12 @@ function WorldSessionRunner({
             className="min-h-[44px] min-w-[44px] shrink-0 rounded-xl border-2 border-line bg-surface-soft text-ink px-2.5 sm:px-3.5 py-1.5 font-display font-extrabold text-sm inline-flex items-center justify-center gap-1.5 hover:border-line-strong hover:bg-danfo/20"
           >
             <CloseXIcon className="w-4 h-4" />
-            <span className="hidden sm:inline truncate max-w-[140px]">
-              {headerWorldTitle}
-            </span>
           </Link>
 
           <div className="flex-1 min-w-0 max-w-xl">
             <SessionProgressBar
               tone="light"
-              contextLabel={`${headerWorldTitle} · ${bandMeta.short}`}
+              contextLabel={headerWorldTitle}
               segments={progressSegments}
               stepIdx={stepIdx}
               sessionDone={sessionDone}
