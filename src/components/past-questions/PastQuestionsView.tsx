@@ -8,7 +8,7 @@
 import { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { MathText } from "@/components/math/MathText";
-import { SolidFigureView } from "@/components/geometry/SolidView";
+import { FigureView } from "@/components/geometry/FigureView";
 import { ChalkboardWorking } from "@/components/past-questions/BoardWorkingView";
 import { findLesson } from "@/lib/lessons";
 import { AppShell } from "@/components/nav/AppShell";
@@ -627,7 +627,7 @@ export function PastQuestionsView() {
                 <h2 className="font-display font-extrabold text-base sm:text-lg text-ink">
                   <MathText text={q.prompt} />
                 </h2>
-                {q.figure && <SolidFigureView key={q.id} figure={q.figure} testId="pq-figure" />}
+                {q.figure && <FigureView key={q.id} figure={q.figure} testId="pq-figure" />}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" role="group" aria-label="Answer options">
                   {q.options.map((opt, i) => {
                     const isAnswer = i === q.answerIndex;

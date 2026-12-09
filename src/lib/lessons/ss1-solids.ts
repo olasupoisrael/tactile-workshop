@@ -1,58 +1,19 @@
 // src/lib/lessons/ss1-solids.ts
 // "See it first" lesson for New Concept Mathematics SS 1, Chapter 18: surface
 // area and volume of solid shapes. One step per textbook section, in book order.
-//
-// How each step teaches (SabiMaths wording throughout; no book text is copied):
-// - Think first: a quick guess before any formula (problems before
-//   explanations, as Art of Problem Solving books do).
-// - See it: a picture the learner moves (fold, unroll, stack, pour, slice).
-// - Why it works: a short argument in a few lines, so the formula is
-//   discovered rather than memorised (the spirit of Lockhart's Measurement;
-//   the coin and slice arguments go back to Archimedes and Cavalieri).
-// - The formula, written the way the class textbook writes it.
-// - Try one: a fresh question with a labelled diagram, hints one at a time,
-//   then the full board working.
-// - Watch out: the slip WAEC examiners keep reporting for this kind of question.
-
-export type LessonVisual =
-  | "box-net"
-  | "cylinder-unroll"
-  | "cone-unroll"
-  | "coin-stack"
-  | "cylinder-play"
-  | "pour"
-  | "cube-split"
-  | "archimedes"
-  | "frustum"
-  | "composite";
-
-export type LessonStep = {
-  /** Must match the syllabus section title, so "Try one" draws from that section. */
-  section: string;
-  short: string;
-  think: { q: string; options: readonly string[]; answer: number; after: string };
-  visuals: readonly LessonVisual[];
-  why: readonly string[];
-  /** KaTeX, one short line each so they fit a phone. */
-  formulas: readonly string[];
-  /** What the letters stand for. */
-  key?: string;
-  watch: string;
-};
-
-export type Lesson = {
-  id: string;
-  title: string;
-  chapterLabel: string;
-  intro: string;
-  steps: readonly LessonStep[];
-};
+import type { Lesson } from "./types";
 
 export const SS1_SOLIDS_LESSON: Lesson = {
   id: "ss1-solids",
   title: "Surface area and volume of solid shapes",
   chapterLabel: "SSS 1 · Chapter 18",
   intro: "Don't just learn the formulas: watch where each one comes from. Move every picture yourself, then try a question.",
+  blurb:
+    "Fold a box net, unroll a tin label, pour cones into a cylinder and slice a sphere like Archimedes: see where every SSS 1 mensuration formula comes from, then practise.",
+  level: "ss1",
+  track: "core",
+  chapter: 18,
+  alsoFor: [{ level: "ss3", track: "core", n: 7 }],
   steps: [
     {
       section: "Surface area of cubes, cuboids and prisms",

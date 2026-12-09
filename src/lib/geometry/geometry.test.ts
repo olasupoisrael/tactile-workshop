@@ -2,8 +2,11 @@
 import { describe, expect, it } from "vitest";
 import { SYLLABI } from "@/lib/class-practice/syllabus";
 import { createRng } from "@/lib/curriculum/types";
-import { findLesson, LESSONS } from "@/lib/lessons";
-import { buildFigure, type SolidFigure } from "./figures";
+import { findLesson, getLesson, LESSONS, lessonChapters, lessonPracticeHref } from "@/lib/lessons";
+import { LESSON_VISUALS } from "@/lib/lessons/types";
+import { buildFigure, isPlaneFigure, type SolidFigure } from "./figures";
+import { angleAt, angleMark, layoutPlane, triangleFromAngles, triangleFromSides, walkBearing } from "./plane";
+import { crossingChordsFigure } from "./plane-figures";
 import {
   cone,
   cubeIntoThreePyramids,
@@ -174,26 +177,107 @@ describe("labelled question diagrams", () => {
   });
 });
 
-describe("See it first lessons", () => {
-  it("each lesson step matches a textbook section, and every section has a step", () => {
-    for (const link of LESSONS) {
-      for (const c of link.chapters) {
-        const syl = SYLLABI.find((s) => s.level === c.level && s.track === c.track)!;
-        expect(syl.chapters.find((ch) => ch.n === c.n), `${c.level} ch ${c.n}`).toBeDefined();
-      }
-      const home = link.chapters[0];
-      const ch = SYLLABI.find((s) => s.level === home.level && s.track === home.track)!.chapters.find((x) => x.n === home.n)!;
-      expect(link.lesson.steps.map((s) => s.section)).toEqual(ch.sections.map((s) => s.title));
-      for (const step of link.lesson.steps) {
-        expect(step.think.answer).toBeLessThan(step.think.options.length);
-        expect(new Set(step.think.options).size).toBe(step.think.options.length);
-        expect(step.visuals.length).toBeGreaterThan(0);
+describe("flat question diagrams", () => {
+  const ss2 = SYLLABI.find((s) => s.level === "ss2" && s.track === "core")!;
+
+  it("every SSS 2 chord, circle, sine/cosine and bearing question has a sound diagram", () => {
+    for (const n of [10, 11, 12, 13]) {
+      const ch = ss2.chapters.find((c) => c.n === n)!;
+      for (const sec of ch.sections) {
+        for (const make of sec.makers) {
+          for (let seed = 1; seed <= 8; seed++) {
+            const q = make(createRng(seed * 7919));
+            expect(q.figure, `${sec.title}: ${q.prompt}`).toBeDefined();
+            const fig = q.figure!;
+            expect(isPlaneFigure(fig)).toBe(true);
+            if (!isPlaneFigure(fig)) continue;
+            const names = new Set(Object.keys(fig.points));
+            for (const p of Object.values(fig.points)) expect(p.every(Number.isFinite), q.prompt).toBe(true);
+            for (const sg of fig.segments ?? []) expect(names.has(sg.a) && names.has(sg.b), `${sg.a}${sg.b} in ${q.prompt}`).toBe(true);
+            for (const g of fig.angles ?? []) expect([g.at, g.a, g.b].every((k) => names.has(k)), q.prompt).toBe(true);
+            // Every number printed on the diagram comes from the question.
+            const printed = [...(fig.segments ?? []).map((x) => x.label), ...(fig.angles ?? []).map((x) => x.label)];
+            for (const label of printed) {
+              for (const num of label?.match(/\d+(\.\d+)?/g) ?? []) expect(q.prompt, `${label} in ${q.prompt}`).toContain(num);
+            }
+            // At most one unknown, and never the answer printed.
+            expect(printed.filter((l) => l === "?").length).toBeLessThanOrEqual(1);
+            const layout = layoutPlane(fig);
+            for (const pt of Object.values(layout.at)) {
+              expect(pt[0]).toBeGreaterThanOrEqual(-1);
+              expect(pt[0]).toBeLessThanOrEqual(layout.width + 1);
+            }
+          }
+        }
       }
     }
   });
 
+  it("crossing chords are drawn to scale", () => {
+    const f = crossingChordsFigure(3, 8, 4, 6, {}, false);
+    const d = (a: string, b: string) => Math.hypot(f.points[a][0] - f.points[b][0], f.points[a][1] - f.points[b][1]);
+    expect(d("A", "X")).toBeCloseTo(3);
+    expect(d("X", "B")).toBeCloseTo(8);
+    expect(d("C", "X")).toBeCloseTo(4);
+    expect(d("X", "D")).toBeCloseTo(6);
+    const r = f.circles![0].r;
+    for (const k of ["A", "B", "C", "D"]) expect(Math.hypot(...f.points[k])).toBeCloseTo(r);
+  });
+
+  it("angle marks measure the angle they mark", () => {
+    const m = angleMark([0, 0], [10, 0], [0, -10]);
+    expect(m.degrees).toBeCloseTo(90);
+    expect(angleMark([0, 0], [10, 0], [0, -10], { reflex: true }).degrees).toBeCloseTo(270);
+    const t = triangleFromSides(5, 4, 3);
+    expect(angleAt(t.B, t.A, t.C)).toBeCloseTo(90);
+    const u = triangleFromAngles(10, 50, 60);
+    expect(angleAt(u.B, u.A, u.C)).toBeCloseTo(50);
+    expect(angleAt(u.A, u.B, u.C)).toBeCloseTo(60);
+  });
+
+  it("bearings walk clockwise from North", () => {
+    const [x, y] = walkBearing([0, 0], 90, 5);
+    expect(x).toBeCloseTo(5);
+    expect(y).toBeCloseTo(0);
+    const [x2, y2] = walkBearing([0, 0], 225, Math.SQRT2);
+    expect(x2).toBeCloseTo(-1);
+    expect(y2).toBeCloseTo(-1);
+  });
+});
+
+describe("See it first lessons", () => {
+  it("each lesson follows its chapter section by section", () => {
+    for (const lesson of LESSONS) {
+      for (const c of lessonChapters(lesson)) {
+        const syl = SYLLABI.find((s) => s.level === c.level && s.track === c.track)!;
+        expect(syl.chapters.find((ch) => ch.n === c.n), `${c.level} ch ${c.n}`).toBeDefined();
+      }
+      const ch = SYLLABI.find((s) => s.level === lesson.level && s.track === lesson.track)!.chapters.find((x) => x.n === lesson.chapter)!;
+      expect(lesson.steps.map((s) => s.section), lesson.id).toEqual(ch.sections.map((s) => s.title));
+      for (const step of lesson.steps) {
+        expect(step.think.answer).toBeLessThan(step.think.options.length);
+        expect(new Set(step.think.options).size).toBe(step.think.options.length);
+        expect(step.visuals.length).toBeGreaterThan(0);
+        for (const vis of step.visuals) expect(LESSON_VISUALS).toContain(vis);
+      }
+      expect(lesson.id).toMatch(/^[a-z0-9-]+$/);
+    }
+    expect(new Set(LESSONS.map((l) => l.id)).size).toBe(LESSONS.length);
+  });
+
   it("finds the lesson from the class chapter", () => {
     expect(findLesson("ss1", "core", 18)?.href).toBe("/learn/ss1-solids");
+    expect(findLesson("ss3", "core", 7)?.href).toBe("/learn/ss1-solids");
+    expect(findLesson("ss2", "core", 11)?.href).toBe("/learn/ss2-circle-theorems");
     expect(findLesson("ss1", "core", 17)).toBeUndefined();
+  });
+
+  it("sends learners to practise the right chapter", () => {
+    const href = lessonPracticeHref(getLesson("ss2-bearings")!);
+    const q = new URLSearchParams(href.split("?")[1]);
+    expect(q.get("level")).toBe("ss2");
+    expect(q.get("topic")).toBe("Bearings");
+    expect(q.get("term")).toBe("3");
+    expect(new URLSearchParams(lessonPracticeHref(getLesson("ss1-solids")!).split("?")[1]).get("term")).toBe("3");
   });
 });

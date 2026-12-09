@@ -270,10 +270,10 @@ function Labels({ built, view, frame }: { built: BuiltFigure; view: View; frame:
           <g key={`lab-${i}`}>
             {lab.kind === "line" && (
               <line
-                x1={a[0]}
-                y1={a[1]}
-                x2={b[0]}
-                y2={b[1]}
+                x1={a[0].toFixed(1)}
+                y1={a[1].toFixed(1)}
+                x2={b[0].toFixed(1)}
+                y2={b[1].toFixed(1)}
                 stroke={v("ankara")}
                 strokeWidth={1.8}
                 strokeDasharray={lab.inside ? "5 3" : undefined}
@@ -281,8 +281,8 @@ function Labels({ built, view, frame }: { built: BuiltFigure; view: View; frame:
               />
             )}
             <text
-              x={tx}
-              y={ty}
+              x={tx.toFixed(1)}
+              y={ty.toFixed(1)}
               textAnchor="middle"
               dominantBaseline="central"
               className="font-mono font-bold"

@@ -1,28 +1,46 @@
 // src/lib/lessons/index.ts
 // "See it first" visual lessons, and which class chapters they teach.
+import { SYLLABI } from "@/lib/class-practice/syllabus";
 import type { ClassLevel, ClassTrack } from "@/lib/class-practice/types";
-import { SS1_SOLIDS_LESSON, type Lesson } from "./ss1-solids";
+import { SS1_SOLIDS_LESSON } from "./ss1-solids";
+import { SS2_BEARINGS_LESSON } from "./ss2-bearings";
+import { SS2_CHORDS_LESSON, SS2_CIRCLE_THEOREMS_LESSON } from "./ss2-circles";
+import { SS2_SINE_COSINE_LESSON } from "./ss2-trig";
+import type { Lesson } from "./types";
 
-export type LessonLink = {
-  lesson: Lesson;
-  href: string;
-  /** Class chapters that this lesson teaches (or revises). */
-  chapters: readonly { level: ClassLevel; track: ClassTrack; n: number }[];
-};
-
-export const LESSONS: readonly LessonLink[] = [
-  {
-    lesson: SS1_SOLIDS_LESSON,
-    href: "/learn/ss1-solids",
-    chapters: [
-      { level: "ss1", track: "core", n: 18 },
-      { level: "ss3", track: "core", n: 7 },
-    ],
-  },
+export const LESSONS: readonly Lesson[] = [
+  SS1_SOLIDS_LESSON,
+  SS2_CHORDS_LESSON,
+  SS2_CIRCLE_THEOREMS_LESSON,
+  SS2_SINE_COSINE_LESSON,
+  SS2_BEARINGS_LESSON,
 ];
 
-export function findLesson(level: ClassLevel, track: ClassTrack, chapter: number): LessonLink | undefined {
-  return LESSONS.find((l) => l.chapters.some((c) => c.level === level && c.track === track && c.n === chapter));
+export const lessonHref = (lesson: Lesson) => `/learn/${lesson.id}`;
+
+export function getLesson(id: string): Lesson | undefined {
+  return LESSONS.find((l) => l.id === id);
 }
 
-export type { Lesson, LessonStep, LessonVisual } from "./ss1-solids";
+/** Every class chapter a lesson teaches or revises. */
+export function lessonChapters(lesson: Lesson): { level: ClassLevel; track: ClassTrack; n: number }[] {
+  return [{ level: lesson.level, track: lesson.track, n: lesson.chapter }, ...(lesson.alsoFor ?? [])];
+}
+
+export function findLesson(level: ClassLevel, track: ClassTrack, chapter: number): { lesson: Lesson; href: string } | undefined {
+  const lesson = LESSONS.find((l) => lessonChapters(l).some((c) => c.level === level && c.track === track && c.n === chapter));
+  return lesson ? { lesson, href: lessonHref(lesson) } : undefined;
+}
+
+/** Practice for the whole chapter in the question bank. */
+export function lessonPracticeHref(lesson: Lesson): string {
+  const ch = SYLLABI.find((s) => s.level === lesson.level && s.track === lesson.track)?.chapters.find((c) => c.n === lesson.chapter);
+  const params = new URLSearchParams({ mode: "class", level: lesson.level, track: lesson.track });
+  if (ch) {
+    params.set("term", String(ch.term));
+    params.set("topic", ch.title);
+  }
+  return `/past-questions?${params.toString()}`;
+}
+
+export type { Lesson, LessonStep, LessonVisual } from "./types";

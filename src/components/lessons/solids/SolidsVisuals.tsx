@@ -5,12 +5,13 @@
 // pull a composite solid apart. Every picture is plain SVG drawn from code.
 "use client";
 
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import { v, type PaletteKey } from "@/config/palette";
 import { SPRINGS } from "@/config/motion";
 import { ConvexSolidLayer, SceneLayer, SOLID_H, SOLID_W, TurnableFrame, useTurn } from "@/components/geometry/SolidView";
 import { useMotionEnabled } from "@/lib/motion-prefs";
+import { Note, Slider, Stage, SvgText } from "../VisualKit";
 import {
   add,
   cone,
@@ -32,86 +33,6 @@ import {
 } from "@/lib/geometry/solid-mesh";
 
 // ---------- Shared bits ----------
-
-export function Slider({
-  label,
-  value,
-  min,
-  max,
-  step,
-  onChange,
-  testId,
-  left,
-  right,
-}: {
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  step: number;
-  onChange: (n: number) => void;
-  testId: string;
-  left?: string;
-  right?: string;
-}) {
-  const id = useId();
-  return (
-    <div className="w-full max-w-[420px] flex flex-col gap-1">
-      <label htmlFor={id} className="font-display font-extrabold text-xs text-ink">
-        {label}
-      </label>
-      <input
-        id={id}
-        name={testId}
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        data-testid={testId}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="w-full h-8 accent-adire cursor-pointer"
-      />
-      {(left || right) && (
-        <div className="flex justify-between text-[11px] font-bold text-ink/55">
-          <span>{left}</span>
-          <span>{right}</span>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function Stage({ children, testId }: { children: ReactNode; testId: string }) {
-  return (
-    <div data-testid={testId} className="rounded-2xl border-2 border-line bg-surface-soft p-2.5 flex flex-col items-center gap-2">
-      {children}
-    </div>
-  );
-}
-
-function Note({ children }: { children: ReactNode }) {
-  return <p className="w-full max-w-[420px] text-sm text-ink/85 leading-snug">{children}</p>;
-}
-
-function SvgText({ x, y, children, size = 12.5, anchor = "middle" }: { x: number; y: number; children: ReactNode; size?: number; anchor?: "start" | "middle" | "end" }) {
-  return (
-    <text
-      x={x}
-      y={y}
-      textAnchor={anchor}
-      dominantBaseline="central"
-      className="font-mono font-bold"
-      fontSize={size}
-      fill={v("ink")}
-      stroke={v("chalk")}
-      strokeWidth={3.5}
-      paintOrder="stroke"
-    >
-      {children}
-    </text>
-  );
-}
 
 /** As t goes 0 → 1 the camera rises from `from` to look more from above. */
 function lift(view: View, t: number, to: number): View {

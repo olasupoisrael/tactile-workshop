@@ -1,0 +1,39 @@
+// src/components/lessons/visuals.tsx
+// Every "See it first" picture by id. Each group is its own download, so a
+// lesson page only fetches the pictures it uses (data is scarce).
+"use client";
+
+import dynamic from "next/dynamic";
+import type { ComponentType } from "react";
+import type { LessonVisual } from "@/lib/lessons";
+
+function Loading() {
+  return <div className="w-full max-w-[420px] min-h-[300px] mx-auto rounded-2xl border-2 border-line bg-surface-soft" aria-hidden />;
+}
+
+export const VISUALS: Record<LessonVisual, ComponentType> = {
+  "box-net": dynamic(() => import("./solids/SolidsVisuals").then((m) => m.BoxNetVisual), { loading: Loading }),
+  "cylinder-unroll": dynamic(() => import("./solids/SolidsVisuals").then((m) => m.CylinderUnrollVisual), { loading: Loading }),
+  "cone-unroll": dynamic(() => import("./solids/SolidsVisuals").then((m) => m.ConeUnrollVisual), { loading: Loading }),
+  "coin-stack": dynamic(() => import("./solids/SolidsVisuals").then((m) => m.CoinStackVisual), { loading: Loading }),
+  "cylinder-play": dynamic(() => import("./solids/SolidsVisuals").then((m) => m.CylinderPlayground), { loading: Loading }),
+  pour: dynamic(() => import("./solids/SolidsVisuals").then((m) => m.PourConesVisual), { loading: Loading }),
+  "cube-split": dynamic(() => import("./solids/SolidsVisuals").then((m) => m.CubeSplitVisual), { loading: Loading }),
+  archimedes: dynamic(() => import("./solids/SolidsVisuals").then((m) => m.ArchimedesVisual), { loading: Loading }),
+  frustum: dynamic(() => import("./solids/SolidsVisuals").then((m) => m.FrustumCutVisual), { loading: Loading }),
+  composite: dynamic(() => import("./solids/SolidsVisuals").then((m) => m.CompositeVisual), { loading: Loading }),
+  "chord-bisector": dynamic(() => import("./ss2/CircleVisuals").then((m) => m.ChordBisectorVisual), { loading: Loading }),
+  "crossing-chords": dynamic(() => import("./ss2/CircleVisuals").then((m) => m.CrossingChordsVisual), { loading: Loading }),
+  "centre-angle": dynamic(() => import("./ss2/CircleVisuals").then((m) => m.CentreAngleVisual), { loading: Loading }),
+  "same-segment": dynamic(() => import("./ss2/CircleVisuals").then((m) => m.SameSegmentVisual), { loading: Loading }),
+  "cyclic-quad": dynamic(() => import("./ss2/CircleVisuals").then((m) => m.CyclicQuadVisual), { loading: Loading }),
+  "tangent-lengths": dynamic(() => import("./ss2/CircleVisuals").then((m) => m.TangentLengthsVisual), { loading: Loading }),
+  "alternate-segment": dynamic(() => import("./ss2/CircleVisuals").then((m) => m.AlternateSegmentVisual), { loading: Loading }),
+  "unit-circle": dynamic(() => import("./ss2/TrigVisuals").then((m) => m.UnitCircleVisual), { loading: Loading }),
+  "sine-rule": dynamic(() => import("./ss2/TrigVisuals").then((m) => m.SineRuleVisual), { loading: Loading }),
+  "cosine-rule": dynamic(() => import("./ss2/TrigVisuals").then((m) => m.CosineRuleVisual), { loading: Loading }),
+  "area-sine": dynamic(() => import("./ss2/TrigVisuals").then((m) => m.AreaSineVisual), { loading: Loading }),
+  elevation: dynamic(() => import("./ss2/BearingVisuals").then((m) => m.ElevationVisual), { loading: Loading }),
+  compass: dynamic(() => import("./ss2/BearingVisuals").then((m) => m.CompassVisual), { loading: Loading }),
+  journey: dynamic(() => import("./ss2/BearingVisuals").then((m) => m.JourneyVisual), { loading: Loading }),
+};

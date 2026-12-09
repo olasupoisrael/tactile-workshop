@@ -5,7 +5,7 @@
 // numbers each time) with its answer, wrong options from common mistakes,
 // worked steps and, where it helps, board-style working.
 import type { Rng } from "@/lib/curriculum/types";
-import type { SolidFigure } from "@/lib/geometry/figures";
+import type { QuestionFigure } from "@/lib/geometry/figures";
 import type { BoardWorking } from "@/lib/past-questions/types";
 import type { WorldId } from "@/lib/progress-storage";
 import type { ClassLevel, ClassTrack, Term } from "../types";
@@ -18,7 +18,7 @@ export type MadeQuestion = {
   tip?: string;
   board?: BoardWorking;
   /** Labelled diagram shown with the question. */
-  figure?: SolidFigure;
+  figure?: QuestionFigure;
 };
 
 export type Maker = (rng: Rng) => MadeQuestion;

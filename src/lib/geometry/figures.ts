@@ -21,6 +21,7 @@ import {
   type Mesh,
   type Vec3,
 } from "./solid-mesh";
+import type { PlaneFigure } from "./plane";
 
 export type SolidFigure =
   | { solid: "cuboid"; l: number; b: number; h: number; labels?: { l?: string; b?: string; h?: string } }
@@ -277,4 +278,11 @@ export function describeFigure(fig: SolidFigure): string {
     case "cylinder-cone":
       return `Diagram of a cylinder of radius ${fig.labels?.r ?? fig.r} and length ${fig.labels?.H ?? fig.H} with a cone of height ${fig.labels?.h ?? fig.h} on top.`;
   }
+}
+
+/** Any labelled diagram a question can carry: a solid or a flat figure. */
+export type QuestionFigure = SolidFigure | PlaneFigure;
+
+export function isPlaneFigure(fig: QuestionFigure): fig is PlaneFigure {
+  return "kind" in fig && fig.kind === "plane";
 }

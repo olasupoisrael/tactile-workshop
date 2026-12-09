@@ -6,39 +6,15 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { SolidFigureView } from "@/components/geometry/SolidView";
+import { FigureView } from "@/components/geometry/FigureView";
 import { MathFormula, MathText } from "@/components/math/MathText";
 import { AppShell } from "@/components/nav/AppShell";
 import { ChalkboardWorking } from "@/components/past-questions/BoardWorkingView";
 import { SYLLABI } from "@/lib/class-practice/syllabus";
 import { createRng } from "@/lib/curriculum/types";
 import { hashString } from "@/lib/past-questions/shuffle";
-import type { Lesson, LessonStep, LessonVisual } from "@/lib/lessons";
-import {
-  ArchimedesVisual,
-  BoxNetVisual,
-  CoinStackVisual,
-  CompositeVisual,
-  ConeUnrollVisual,
-  CubeSplitVisual,
-  CylinderPlayground,
-  CylinderUnrollVisual,
-  FrustumCutVisual,
-  PourConesVisual,
-} from "./solids/SolidsVisuals";
-
-const VISUALS: Record<LessonVisual, () => React.JSX.Element> = {
-  "box-net": BoxNetVisual,
-  "cylinder-unroll": CylinderUnrollVisual,
-  "cone-unroll": ConeUnrollVisual,
-  "coin-stack": CoinStackVisual,
-  "cylinder-play": CylinderPlayground,
-  pour: PourConesVisual,
-  "cube-split": CubeSplitVisual,
-  archimedes: ArchimedesVisual,
-  frustum: FrustumCutVisual,
-  composite: CompositeVisual,
-};
+import type { Lesson, LessonStep } from "@/lib/lessons";
+import { VISUALS } from "./visuals";
 
 const LETTERS = ["A", "B", "C", "D"] as const;
 
@@ -117,7 +93,7 @@ function TryOne({ step, level, track, chapter }: { step: LessonStep; level: stri
   const hintLines = q.steps.slice(0, Math.max(1, q.steps.length - 1));
   return (
     <Card title="Try one" testId="lesson-try">
-      {q.figure && <SolidFigureView key={`${step.section}-${seed}`} figure={q.figure} testId="try-figure" />}
+      {q.figure && <FigureView key={`${step.section}-${seed}`} figure={q.figure} testId="try-figure" />}
       <p className="font-display font-extrabold text-base text-ink">
         <MathText text={q.prompt} />
       </p>
@@ -195,19 +171,7 @@ function TryOne({ step, level, track, chapter }: { step: LessonStep; level: stri
   );
 }
 
-export function LessonView({
-  lesson,
-  level,
-  track,
-  chapter,
-  practiceHref,
-}: {
-  lesson: Lesson;
-  level: string;
-  track: string;
-  chapter: number;
-  practiceHref: string;
-}) {
+export function LessonView({ lesson, practiceHref }: { lesson: Lesson; practiceHref: string }) {
   const [stepIdx, setStepIdx] = useState(0);
   const step = lesson.steps[stepIdx];
   const last = stepIdx === lesson.steps.length - 1;
@@ -270,7 +234,7 @@ export function LessonView({
             </div>
             {step.key && <p className="text-xs font-bold text-ink/70">{step.key}</p>}
           </Card>
-          <TryOne key={`try-${step.section}`} step={step} level={level} track={track} chapter={chapter} />
+          <TryOne key={`try-${step.section}`} step={step} level={lesson.level} track={lesson.track} chapter={lesson.chapter} />
           <div data-testid="lesson-watch" className="rounded-xl border-2 border-danfo-lip bg-danfo/15 p-3 flex flex-col gap-1">
             <p className="font-display font-extrabold text-xs text-ink">Exam watch-out</p>
             <p className="text-sm text-ink/85">{step.watch}</p>
