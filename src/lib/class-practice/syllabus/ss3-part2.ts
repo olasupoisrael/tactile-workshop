@@ -3,6 +3,7 @@
 // and latitude, coordinate geometry, the straight line, inequalities,
 // differentiation, integration and binary operations.
 import type { Rng } from "@/lib/curriculum/types";
+import { earthSliceFigure, globeFigure, polarViewFigure } from "@/lib/geometry/globe";
 import { commas, frac, lead, lin, nonZero, num, options, quad, signed, sup, term } from "./helpers";
 import { SS1_PLANE_MENSURATION } from "./ss1-trig-mensuration";
 import { SS2_GRADIENT } from "./ss2-algebra";
@@ -71,6 +72,18 @@ export const SS3_LATITUDE: SyllabusChapter = {
           const d = Math.abs(a - b);
           return {
             prompt: `Find the difference in longitude between P(${lat(rng.int(1, 6) * 10)}, ${lng(a)}) and Q(${lat(rng.int(1, 6) * 10)}, ${lng(b)}).`,
+            figure: polarViewFigure({
+              rays: [
+                { name: "P", lon: a },
+                { name: "Q", lon: b },
+              ],
+              angles: [{ a: "P", b: "Q", label: "?" }],
+              tags: [
+                { name: "P", text: lng(a) },
+                { name: "Q", text: lng(b) },
+              ],
+              alt: `Looking down on the North Pole: P on ${lng(a)}, Q on ${lng(b)}.`,
+            }),
             options: options(
               `${d}°`,
               [
@@ -96,6 +109,11 @@ export const SS3_LATITUDE: SyllabusChapter = {
           const t = h + (east ? 1 : -1) * (d / 15);
           return {
             prompt: `When it is ${h}:00 at Greenwich (0°), what is the local time at a town on longitude ${d}°${east ? "E" : "W"}?`,
+            figure: polarViewFigure({
+              rays: [{ name: "T", lon: east ? d : -d }],
+              angles: [{ a: "G", b: "T", label: `${d}°` }],
+              alt: `Looking down on the North Pole: the town T is ${d}° ${east ? "east" : "west"} of Greenwich.`,
+            }),
             options: options(
               `${((t % 24) + 24) % 24}:00`,
               [`${(((h + (east ? -1 : 1) * (d / 15)) % 24) + 24) % 24}:00`, `${h}:00`, `${(h + d / 15 + 2) % 24}:00`],
@@ -118,6 +136,11 @@ export const SS3_LATITUDE: SyllabusChapter = {
           const r = R * Math.cos(rad(t));
           return {
             prompt: `Find the radius of the parallel of latitude ${t}°N, to the nearest km. (R = 6400 km)`,
+            figure: earthSliceFigure({
+              places: [{ name: "P", lat: t }],
+              parallelAt: { name: "P", r: "r = ?", R: "6400 km", theta: `${t}°` },
+              alt: `Slice through the poles: the parallel ${t}°N has radius r.`,
+            }),
             options: options(km(r), [km(R * Math.sin(rad(t))), km(R - t * 10), km(R / Math.cos(rad(t)))], (k) =>
               km(r + 100 * k),
             ),
@@ -127,7 +150,10 @@ export const SS3_LATITUDE: SyllabusChapter = {
         },
       ],
     },
-    { title: "Length of an arc of a circle (revision)", makers: SS1_PLANE_MENSURATION.sections.find((s) => s.title === "Length of an arc")!.makers },
+    {
+      title: "Length of an arc of a circle (revision)",
+      makers: SS1_PLANE_MENSURATION.sections.find((s) => s.title === "Length of an arc")!.makers,
+    },
     {
       title: "Distance along a great circle (a meridian)",
       makers: [
@@ -140,6 +166,18 @@ export const SS3_LATITUDE: SyllabusChapter = {
           const dist = (d / 360) * 2 * PI * R;
           return {
             prompt: `P(${lat(a)}, ${lng(long)}) and Q(${lat(b)}, ${lng(long)}) are on the same meridian. Find the distance PQ along the meridian, to the nearest km. ${PIT}`,
+            figure: earthSliceFigure({
+              places: [
+                { name: "P", lat: a },
+                { name: "Q", lat: b },
+              ],
+              arcs: [{ from: a, to: b }],
+              tags: [
+                { name: "P", text: lat(a) },
+                { name: "Q", text: lat(b) },
+              ],
+              alt: `Slice along the meridian: P at ${lat(a)} and Q at ${lat(b)}.`,
+            }),
             options: options(
               km(dist),
               [
@@ -169,6 +207,17 @@ export const SS3_LATITUDE: SyllabusChapter = {
           const dist = (d / 360) * 2 * PI * R * Math.cos(rad(t));
           return {
             prompt: `X(${t}°N, ${lng(a)}) and Y(${t}°N, ${lng(b)}) are on the same parallel of latitude. Find the distance XY along the parallel, to the nearest km. ${PIT}`,
+            figure: globeFigure({
+              view: { yaw: -(a + b) / 2, tilt: 24 },
+              parallels: [t],
+              meridians: [a, b],
+              paths: [{ kind: "parallel", at: t, from: Math.min(a, b), to: Math.max(a, b), tone: "ankara" }],
+              places: [
+                { name: "X", lat: t, lon: a },
+                { name: "Y", lat: t, lon: b },
+              ],
+              alt: `Globe: X and Y on the parallel ${t}°N at ${lng(a)} and ${lng(b)}.`,
+            }),
             options: options(
               km(dist),
               [
@@ -199,6 +248,21 @@ export const SS3_LATITUDE: SyllabusChapter = {
           const par = (180 / 360) * 2 * PI * R * Math.cos(rad(t));
           return {
             prompt: `A(${t}°N, ${lng(a)}) and B(${t}°N, ${lng(a - 180)}) lie on opposite meridians. Find the shortest distance between them over the North Pole, to the nearest km. ${PIT}`,
+            figure: earthSliceFigure({
+              places: [
+                { name: "A", lat: t, side: 1 },
+                { name: "B", lat: t, side: -1 },
+              ],
+              arcs: [
+                { from: t, to: 90, side: 1 },
+                { from: t, to: 90, side: -1 },
+              ],
+              angles: [
+                { a: "E", b: "A", label: `${t}°` },
+                { a: "B", b: "W", label: `${t}°` },
+              ],
+              alt: `Slice through the poles: A and B both at ${t}°N on opposite meridians; the route goes over N.`,
+            }),
             options: options(km(dist), [km(par), km(((2 * t) / 360) * 2 * PI * R), km((t / 360) * 2 * PI * R)], (k) =>
               km(dist + 100 * k),
             ),
@@ -1406,9 +1470,21 @@ export const SS3_BINARY_OPS: SyllabusChapter = {
           const ops = [
             { rule: "a + b", f: (a: number, b: number) => a + b, show: (a: number, b: number) => `${a} + ${b}` },
             { rule: "a − b", f: (a: number, b: number) => a - b, show: (a: number, b: number) => `${a} − ${b}` },
-            { rule: "2a + b", f: (a: number, b: number) => 2 * a + b, show: (a: number, b: number) => `2 × ${a} + ${b}` },
-            { rule: "a + b + 1", f: (a: number, b: number) => a + b + 1, show: (a: number, b: number) => `${a} + ${b} + 1` },
-            { rule: "a + b − 3", f: (a: number, b: number) => a + b - 3, show: (a: number, b: number) => `${a} + ${b} − 3` },
+            {
+              rule: "2a + b",
+              f: (a: number, b: number) => 2 * a + b,
+              show: (a: number, b: number) => `2 × ${a} + ${b}`,
+            },
+            {
+              rule: "a + b + 1",
+              f: (a: number, b: number) => a + b + 1,
+              show: (a: number, b: number) => `${a} + ${b} + 1`,
+            },
+            {
+              rule: "a + b − 3",
+              f: (a: number, b: number) => a + b - 3,
+              show: (a: number, b: number) => `${a} + ${b} − 3`,
+            },
             { rule: "ab", f: (a: number, b: number) => a * b, show: (a: number, b: number) => `${a} × ${b}` },
           ];
           const o = rng.pick(ops);
@@ -1426,8 +1502,16 @@ export const SS3_BINARY_OPS: SyllabusChapter = {
             options: options(
               equal ? yes : no,
               equal
-                ? [`No: ${signed(left)} ≠ ${signed(left + p)}`, `Yes: both sides equal ${signed(inner)}`, `No: ${signed(inner)} ≠ ${signed(left)}`]
-                : [`Yes: both sides equal ${signed(left)}`, `Yes: both sides equal ${signed(right)}`, `No: ${signed(inner)} ≠ ${signed(right)}`],
+                ? [
+                    `No: ${signed(left)} ≠ ${signed(left + p)}`,
+                    `Yes: both sides equal ${signed(inner)}`,
+                    `No: ${signed(inner)} ≠ ${signed(left)}`,
+                  ]
+                : [
+                    `Yes: both sides equal ${signed(left)}`,
+                    `Yes: both sides equal ${signed(right)}`,
+                    `No: ${signed(inner)} ≠ ${signed(right)}`,
+                  ],
               (k) => `No: ${signed(left + k)} ≠ ${signed(right)}`,
             ),
             steps: [

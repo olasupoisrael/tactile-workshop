@@ -82,6 +82,13 @@ export const LESSON_VISUALS = [
   "elevation",
   "compass",
   "journey",
+  // SSS 3 longitude and latitude
+  "globe",
+  "lat-long",
+  "parallel-radius",
+  "meridian-distance",
+  "parallel-distance",
+  "over-pole",
 ] as const;
 
 export type LessonVisual = (typeof LESSON_VISUALS)[number];

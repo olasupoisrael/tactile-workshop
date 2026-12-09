@@ -69,4 +69,10 @@ export const VISUALS: Record<LessonVisual, ComponentType> = {
   elevation: dynamic(() => import("./ss2/BearingVisuals").then((m) => m.ElevationVisual), { loading: Loading }),
   compass: dynamic(() => import("./ss2/BearingVisuals").then((m) => m.CompassVisual), { loading: Loading }),
   journey: dynamic(() => import("./ss2/BearingVisuals").then((m) => m.JourneyVisual), { loading: Loading }),
+  globe: dynamic(() => import("./ss3/GlobeVisuals").then((m) => m.GlobeVisual), { loading: Loading }),
+  "lat-long": dynamic(() => import("./ss3/GlobeVisuals").then((m) => m.LatLongVisual), { loading: Loading }),
+  "parallel-radius": dynamic(() => import("./ss3/GlobeVisuals").then((m) => m.ParallelRadiusVisual), { loading: Loading }),
+  "meridian-distance": dynamic(() => import("./ss3/GlobeVisuals").then((m) => m.MeridianDistanceVisual), { loading: Loading }),
+  "parallel-distance": dynamic(() => import("./ss3/GlobeVisuals").then((m) => m.ParallelDistanceVisual), { loading: Loading }),
+  "over-pole": dynamic(() => import("./ss3/GlobeVisuals").then((m) => m.OverPoleVisual), { loading: Loading }),
 };
