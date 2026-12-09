@@ -3,6 +3,7 @@
 // for Primary (P1-6) and Secondary (JSS-SSS) with daily streak and 1-tap WhatsApp share card.
 "use client";
 
+import { ReportQuestionButton } from "@/components/feedback/ReportQuestionButton";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
@@ -487,6 +488,12 @@ export function DailyChallengeView() {
                   <p className="font-display font-extrabold text-sm text-adire leading-snug">
                     {activeQuestion.problem.topicLabel[lang]}
                   </p>
+                  <ReportQuestionButton
+                    className="-ml-2.5"
+                    topicLabel={activeQuestion.problem.topicLabel[lang]}
+                    topicId={activeQuestion.problem.topicId}
+                    questionText={activeQuestion.problem.prompt[lang]}
+                  />
                 </div>
               </div>
 

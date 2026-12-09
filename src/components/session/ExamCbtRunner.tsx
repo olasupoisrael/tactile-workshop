@@ -4,6 +4,7 @@
 // reference sheet, and full post-exam diagnostic grading & misconception review.
 "use client";
 
+import { ReportQuestionButton } from "@/components/feedback/ReportQuestionButton";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { BalanceScaleInput } from "@/components/manipulatives/BalanceScaleInput";
@@ -382,6 +383,12 @@ export function ExamCbtRunner({
                 <p className="font-bold text-sm sm:text-base">
                   <MathText text={problem.prompt[lang]} />
                 </p>
+                <ReportQuestionButton
+                  className="self-start -ml-2.5"
+                  topicLabel={problem.topicLabel[lang]}
+                  topicId={problem.topicId}
+                  questionText={problem.prompt[lang]}
+                />
 
                 <div className="flex flex-wrap gap-3 font-mono text-xs font-bold">
                   <span>

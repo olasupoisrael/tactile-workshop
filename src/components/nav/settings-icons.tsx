@@ -139,3 +139,9 @@ export const TrashIcon = (p: IconProps) => (
     <path d="M6.5 7l1 12.5h9l1-12.5M10.5 11v5M13.5 11v5" />
   </Svg>
 );
+export const FlagIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M5.5 21V4.5" />
+    <path d="M5.5 5h11l-2 4 2 4h-11" />
+  </Svg>
+);

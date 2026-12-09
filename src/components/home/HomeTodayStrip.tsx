@@ -187,7 +187,7 @@ export function HomeTodayStrip({
           <ArrowRight className="w-4 h-4 shrink-0" />
         </Link>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div className={`grid grid-cols-1 gap-2 ${latestPod ? "sm:grid-cols-2" : ""}`}>
           <Link
             href={classEntry.href}
             prefetch={false}
@@ -205,24 +205,24 @@ export function HomeTodayStrip({
             <ArrowRight className="w-4 h-4 text-adire shrink-0" />
           </Link>
 
-          <Link
-            href={latestPod ? `/pods?code=${encodeURIComponent(latestPod.podCode)}` : "/pods"}
-            prefetch={false}
-            data-testid="home-study-pods-card"
-            className="min-h-[56px] rounded-xl border-2 border-leaf-lip/55 border-b-4 bg-leaf/10 px-3 py-2.5 flex items-center justify-between gap-2 text-ink hover:bg-leaf/20"
-          >
-            <span className="min-w-0">
-              <span className="block font-display font-extrabold text-sm truncate">
-                {latestPod ? `Study Pod: ${latestPod.podName}` : "Study Pods · Solve with friends"}
+          {latestPod && (
+            <Link
+              href={`/pods?code=${encodeURIComponent(latestPod.podCode)}`}
+              prefetch={false}
+              data-testid="home-study-pods-card"
+              className="min-h-[56px] rounded-xl border-2 border-leaf-lip/55 border-b-4 bg-leaf/10 px-3 py-2.5 flex items-center justify-between gap-2 text-ink hover:bg-leaf/20"
+            >
+              <span className="min-w-0">
+                <span className="block font-display font-extrabold text-sm truncate">
+                  {`Study Pod: ${latestPod.podName}`}
+                </span>
+                <span className="block text-xs text-ink/70 leading-snug">
+                  {`${latestPod.podCode} · Open friend challenges`}
+                </span>
               </span>
-              <span className="block text-xs text-ink/70 leading-snug">
-                {latestPod
-                  ? `${latestPod.podCode} · Open friend challenges`
-                  : "Create a group or join with a POD code"}
-              </span>
-            </span>
-            <ArrowRight className="w-4 h-4 text-leaf shrink-0" />
-          </Link>
+              <ArrowRight className="w-4 h-4 text-leaf shrink-0" />
+            </Link>
+          )}
         </div>
 
         {total > 0 ? (

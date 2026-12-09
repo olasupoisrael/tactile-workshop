@@ -11,6 +11,7 @@ import Link from "next/link";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
 import { AppShell } from "@/components/nav/AppShell";
 import { ProfileSwitcherModal } from "@/components/profiles/ProfileSwitcherModal";
+import { AdultFeedbackSection } from "@/components/feedback/AdultFeedbackSection";
 import { RenameLearnerModal } from "@/components/profiles/RenameLearnerModal";
 import { PencilIcon } from "@/components/nav/settings-icons";
 import {
@@ -246,6 +247,7 @@ export function ParentHubView() {
             {hasParentPin(rolePrefs) ? "Change PIN" : "Set PIN"}
           </button>
         </section>
+        <AdultFeedbackSection audience="parent" />
       </div>
 
       {pinModalOpen && (

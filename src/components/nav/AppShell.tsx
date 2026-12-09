@@ -479,7 +479,7 @@ export function AppShell({
                   authSession
                     ? "border-leaf-lip bg-leaf/15 text-ink"
                     : "border-adire-lip bg-adire text-chalk"
-                } ${authSession && effectiveMode !== "learner" ? "hidden sm:inline-flex sm:items-center" : ""}`}
+                } ${authSession ? "hidden sm:inline-flex sm:items-center" : ""}`}
               >
                 {authSession ? "Synced" : "Sign In"}
               </button>

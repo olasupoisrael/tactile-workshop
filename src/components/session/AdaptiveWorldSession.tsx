@@ -75,6 +75,7 @@ import { adaptProblemToRegion, useRegionPackId } from "@/lib/region-packs";
 import { ExamCbtRunner } from "./ExamCbtRunner";
 import { FeedbackSheet, type FeedbackSheetStatus } from "./FeedbackSheet";
 import type { RoundTopicSummary } from "./RoundScorecard";
+import { ReportQuestionButton } from "@/components/feedback/ReportQuestionButton";
 import { SessionProgressBar, type ProgressSegment } from "./SessionProgressBar";
 
 const ConceptPrimerModal = dynamic(
@@ -1154,6 +1155,11 @@ function WorldSessionRunner({
                           </span>
                         )}
                       </div>
+                      <ReportQuestionButton
+                        topicLabel={currentProblem.topicLabel[lang]}
+                        topicId={currentProblem.topicId}
+                        questionText={currentProblem.prompt[lang]}
+                      />
                     </div>
 
                     {/* Host Avatar + Speech Bubble + Read Aloud */}
