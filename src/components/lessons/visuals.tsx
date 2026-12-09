@@ -93,4 +93,8 @@ export const VISUALS: Record<LessonVisual, ComponentType> = {
   "solid-faces": dynamic(() => import("./jss/Jss1Visuals").then((m) => m.SolidFacesVisual), { loading: Loading }),
   "cube-fill": dynamic(() => import("./jss/Jss1Visuals").then((m) => m.CubeFillVisual), { loading: Loading }),
   "parallel-angles": dynamic(() => import("./jss/Jss1Visuals").then((m) => m.ParallelAnglesVisual), { loading: Loading }),
+  "distance-time": dynamic(() => import("./jss/Jss2Visuals").then((m) => m.DistanceTimeVisual), { loading: Loading }),
+  "conversion-graph": dynamic(() => import("./jss/Jss2Visuals").then((m) => m.ConversionGraphVisual), { loading: Loading }),
+  "tessellate": dynamic(() => import("./jss/Jss2Visuals").then((m) => m.TessellateVisual), { loading: Loading }),
+  "scale-drawing": dynamic(() => import("./jss/Jss2Visuals").then((m) => m.ScaleDrawingVisual), { loading: Loading }),
 };

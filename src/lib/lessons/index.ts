@@ -11,6 +11,7 @@ import { SS2_BEARINGS_LESSON } from "./ss2-bearings";
 import { SS3_COORDINATES_LESSON, SS3_STRAIGHT_LINE_LESSON } from "./ss3-coordinates";
 import { SS3_LATITUDE_LESSON } from "./ss3-globe";
 import { JSS1_LESSONS } from "./jss1-shapes";
+import { JSS2_LESSONS } from "./jss2-shapes";
 import { SS3_TRIG_GRAPHS_LESSON } from "./ss3-trig-graphs";
 import { SS2_CHORDS_LESSON, SS2_CIRCLE_THEOREMS_LESSON } from "./ss2-circles";
 import { SS2_SINE_COSINE_LESSON } from "./ss2-trig";
@@ -31,6 +32,7 @@ export const LESSONS: readonly Lesson[] = [
   SS2_BEARINGS_LESSON,
   SS3_TRIG_GRAPHS_LESSON,
   ...JSS1_LESSONS,
+  ...JSS2_LESSONS,
   SS3_LATITUDE_LESSON,
   SS3_COORDINATES_LESSON,
   SS3_STRAIGHT_LINE_LESSON,

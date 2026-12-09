@@ -110,6 +110,11 @@ export const LESSON_VISUALS = [
   "solid-faces",
   "cube-fill",
   "parallel-angles",
+  // JSS 2
+  "distance-time",
+  "conversion-graph",
+  "tessellate",
+  "scale-drawing",
 ] as const;
 
 export type LessonVisual = (typeof LESSON_VISUALS)[number];
