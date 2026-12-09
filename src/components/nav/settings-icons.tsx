@@ -127,3 +127,9 @@ export const SignOutIcon = (p: IconProps) => (
     <path d="M10.5 12H20M16.5 8.5L20 12l-3.5 3.5" />
   </Svg>
 );
+export const PencilIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M15.5 5.5l3 3L8 19H5v-3L15.5 5.5z" />
+    <path d="M13.5 7.5l3 3" />
+  </Svg>
+);

@@ -12,7 +12,7 @@ import { usePathname } from "next/navigation";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { ModalShell } from "@/components/profiles/ModalShell";
-import { CloudIcon, DataIcon, MailIcon, PhoneOffIcon } from "@/components/nav/settings-icons";
+import { CloudIcon, MailIcon } from "@/components/nav/settings-icons";
 import { GoogleLogo } from "./GoogleLogo";
 import { APP_NAME } from "@/config/brand";
 import {
@@ -142,6 +142,13 @@ function SignInScreen() {
           >
             I already have an email account
           </button>
+          <p
+            data-testid="sign-in-gate-offline-note"
+            className="flex items-center justify-center gap-1.5 text-xs font-bold text-ink/70"
+          >
+            <CloudIcon className="w-4 h-4 text-leaf shrink-0" />
+            Sign in once, then practise offline.
+          </p>
           {error && (
             <p role="status" className="rounded-xl bg-laterite text-chalk px-3 py-2 text-xs font-bold">
               {error}
@@ -157,19 +164,6 @@ function SignInScreen() {
             </p>
           )}
         </div>
-
-        <ul className="rounded-2xl border-2 border-line bg-surface p-3.5 flex flex-col gap-2.5" aria-label="How it works">
-          {[
-            { icon: <CloudIcon className="w-5 h-5" />, tint: "text-leaf bg-leaf/10", text: "Sign in once with internet." },
-            { icon: <DataIcon className="w-5 h-5" />, tint: "text-ankara bg-ankara/15", text: "Then practise without data. Your work saves on the phone." },
-            { icon: <PhoneOffIcon className="w-5 h-5" />, tint: "text-adire bg-adire/10", text: "When you're back online, it saves to your account. Lost phone? Sign in on another." },
-          ].map((row) => (
-            <li key={row.text} className="flex items-center gap-3">
-              <span className={`w-9 h-9 rounded-xl inline-flex items-center justify-center shrink-0 ${row.tint}`}>{row.icon}</span>
-              <span className="text-xs sm:text-sm font-bold text-ink/80 leading-snug">{row.text}</span>
-            </li>
-          ))}
-        </ul>
 
         <div className="mt-auto pt-2 border-t-2 border-line flex flex-col items-center gap-1.5 text-center">
           <button

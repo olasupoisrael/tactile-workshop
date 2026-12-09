@@ -14,6 +14,8 @@ import {
   MAX_PROFILES,
   PROFILES_STORAGE_KEY,
   loadProfilesStore,
+  nameKey,
+  sanitizeFormerNames,
   sanitizeProfilesStore,
   type LearnerProfile,
   type ProfilesStore,
@@ -286,26 +288,49 @@ export function mergeProfilesStores(
   const mergedProfiles: LearnerProfile[] = remote.profiles.map((r) => ({ ...r }));
 
   for (const loc of local.profiles) {
-    const locName = loc.pupil.nickname.trim().toLowerCase();
+    const locName = nameKey(loc.pupil.nickname);
     const matchIdx = mergedProfiles.findIndex((rem) => {
-      const remName = rem.pupil.nickname.trim().toLowerCase();
-      if (locName && remName) return locName === remName;
+      const remName = nameKey(rem.pupil.nickname);
+      if (locName && remName) {
+        return (
+          locName === remName ||
+          (rem.formerNames ?? []).includes(locName) ||
+          (loc.formerNames ?? []).includes(remName)
+        );
+      }
       return rem.id === loc.id;
     });
 
     if (matchIdx >= 0) {
       const rem = mergedProfiles[matchIdx]!;
+      const remName = nameKey(rem.pupil.nickname);
       const preferLocalPupil =
         loc.progress.totalSolved > rem.progress.totalSolved && Boolean(locName);
-      mergedProfiles[matchIdx] = {
+      let pupil = preferLocalPupil
+        ? loc.pupil
+        : rem.pupil.nickname.trim()
+          ? rem.pupil
+          : loc.pupil;
+      // A rename on either side wins over the old name, whoever has more progress.
+      if (locName && remName && locName !== remName) {
+        if ((rem.formerNames ?? []).includes(locName)) {
+          pupil = { ...pupil, nickname: rem.pupil.nickname };
+        } else if ((loc.formerNames ?? []).includes(remName)) {
+          pupil = { ...pupil, nickname: loc.pupil.nickname };
+        }
+      }
+      const formerNames = sanitizeFormerNames(
+        [...(rem.formerNames ?? []), ...(loc.formerNames ?? []), locName, remName],
+        pupil.nickname,
+      );
+      const merged: LearnerProfile = {
         ...rem,
-        pupil: preferLocalPupil
-          ? loc.pupil
-          : rem.pupil.nickname.trim()
-            ? rem.pupil
-            : loc.pupil,
+        pupil,
         progress: mergeProgressStates(rem.progress, loc.progress),
       };
+      if (formerNames.length > 0) merged.formerNames = formerNames;
+      else delete merged.formerNames;
+      mergedProfiles[matchIdx] = merged;
     } else if (mergedProfiles.length < MAX_PROFILES) {
       let id = loc.id;
       let seq = mergedProfiles.length + 1;

@@ -48,6 +48,7 @@ import {
   type PupilOutfit,
   type PupilProp,
 } from "@/lib/pupil-storage";
+import { loadProfilesStore, renameLearnerProfile } from "@/lib/profiles-storage";
 import { useAuthSession } from "@/lib/supabase-auth";
 
 // Reviewed against CAST.md voice guide.
@@ -331,6 +332,8 @@ export function PupilCreator() {
 
   function handleSave(e: React.FormEvent) {
     e.preventDefault();
+    // Record a name change on the profile first so cloud sync sees a rename.
+    renameLearnerProfile(loadProfilesStore().activeProfileId, draft.nickname);
     const persisted = savePupilDraft(draft);
     setLocalDraft(null);
     setPose("cheer");
