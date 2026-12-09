@@ -5,6 +5,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { AccountSyncBootstrap } from "@/components/auth/AccountSyncBootstrap";
 import { ProfilePickerHost } from "@/components/profiles/ProfilePickerHost";
 import { SignInGate } from "@/components/auth/SignInGate";
+import { PendingDeletionPrompt } from "@/components/auth/PendingDeletionPrompt";
 import { MotionPrefRoot } from "@/components/motion/MotionControls";
 import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
 import { PaletteStyle } from "@/components/tokens/PaletteStyle";
@@ -133,6 +134,7 @@ export default function RootLayout({
           {children}
           <ProfilePickerHost />
           <SignInGate />
+          <PendingDeletionPrompt />
         </MotionPrefRoot>
         {process.env.VERCEL ? (
           <>

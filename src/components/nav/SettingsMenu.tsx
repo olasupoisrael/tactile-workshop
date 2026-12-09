@@ -758,7 +758,7 @@ export function SettingsMenu({ tone, className = "" }: SettingsMenuProps): JSX.E
             icon={<TrashIcon />}
             tint="text-laterite"
             title="Delete account"
-            hint="Removes it and all saved progress"
+            hint="Asks for an email code, then waits 30 days"
             testId="settings-delete-account-row"
             onClick={() => closeAnd(() => setDeleteOpen(true))}
           />

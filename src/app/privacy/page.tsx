@@ -90,8 +90,9 @@ export default function PrivacyPage() {
 
         <Section title="Deleting your data">
           <p>
-            Signed in? Open <strong>Settings → More settings → Delete account</strong>. It deletes
-            your account and everything saved to it straight away.
+            Signed in? Open <strong>Settings → More settings → Delete account</strong>. We email you
+            a code to confirm. Your account and everything saved to it are deleted 30 days later.
+            Sign in before then to keep it.
           </p>
           <p>
             Clearing your browser data removes what is saved on that device.

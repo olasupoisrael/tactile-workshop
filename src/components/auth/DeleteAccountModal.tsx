@@ -1,8 +1,10 @@
 // src/components/auth/DeleteAccountModal.tsx
-// Settings → More settings → Delete account. Asks for the parent PIN first
-// (when the phone has one and a learner is using it), then asks the person to
-// type DELETE. Deletes the account and its cloud copy, clears this phone and
-// goes back to the sign-in screen.
+// Settings → More settings → Delete account.
+// 1. Parent PIN first (when the phone has one and a learner is using it).
+// 2. We email a 6-digit code to the account's address, so only whoever reads
+//    that inbox (usually the parent) can confirm.
+// 3. The account is deleted after 30 days and signed out on every phone.
+//    Signing in again before then offers "Keep my account".
 "use client";
 
 import { useId, useState } from "react";
@@ -10,17 +12,34 @@ import { AdultGateModal } from "@/components/nav/AdultGateModal";
 import { ModalShell } from "@/components/profiles/ModalShell";
 import { clearLearnerDataOnThisPhone } from "@/lib/device-reset";
 import { needsPinToEnterAdult, useRolePrefs } from "@/lib/role-prefs";
-import { deleteAccount, useAuthSession } from "@/lib/supabase-auth";
+import {
+  ACCOUNT_DELETION_GRACE_DAYS,
+  formatDeletionDate,
+  normaliseEmailCode,
+  requestAccountDeletion,
+  sendAccountDeletionCode,
+  signOutAccount,
+  useAuthSession,
+} from "@/lib/supabase-auth";
 
-const CONFIRM_WORD = "DELETE";
+type Step = "intro" | "code" | "done";
+
+const primaryBtn =
+  "min-h-[50px] rounded-2xl border-2 border-b-4 border-laterite-lip bg-laterite text-chalk px-4 font-display font-black text-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed";
+const quietBtn =
+  "min-h-[44px] font-display font-extrabold text-sm text-ink/70 cursor-pointer disabled:opacity-50";
 
 export function DeleteAccountModal({ onClose }: { onClose: () => void }) {
   const session = useAuthSession();
   const prefs = useRolePrefs();
   const [unlocked, setUnlocked] = useState(() => !needsPinToEnterAdult(prefs));
-  const [typed, setTyped] = useState("");
+  const [step, setStep] = useState<Step>("intro");
+  const [email] = useState(() => session?.email ?? "");
+  const [code, setCode] = useState("");
+  const [deleteAfter, setDeleteAfter] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [resent, setResent] = useState(false);
   const inputId = useId();
 
   if (!unlocked) {
@@ -34,75 +53,131 @@ export function DeleteAccountModal({ onClose }: { onClose: () => void }) {
     );
   }
 
-  const ready = typed.trim().toUpperCase() === CONFIRM_WORD;
+  const shownEmail = <span className="text-ink [overflow-wrap:anywhere]">{email || "your email"}</span>;
 
-  async function handleDelete(e: React.FormEvent) {
-    e.preventDefault();
-    if (!ready || busy) return;
+  async function sendCode(again = false) {
     setBusy(true);
     setError(null);
-    const res = await deleteAccount();
-    if (res.ok) {
-      clearLearnerDataOnThisPhone();
-      window.location.replace(`${window.location.origin}/`);
+    const res = await sendAccountDeletionCode();
+    setBusy(false);
+    if (!res.ok) {
+      setError(res.error);
       return;
     }
-    setBusy(false);
-    setError(res.error ?? "Something went wrong. Try again.");
+    setResent(again);
+    setStep("code");
   }
 
+  async function confirm(e: React.FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    const res = await requestAccountDeletion(code);
+    setBusy(false);
+    if (!res.ok) {
+      setError(res.error);
+      return;
+    }
+    setDeleteAfter(res.deleteAfter);
+    setStep("done");
+  }
+
+  function finish() {
+    signOutAccount();
+    clearLearnerDataOnThisPhone();
+    window.location.replace(`${window.location.origin}/`);
+  }
+
+  const errorBox = error && (
+    <p
+      role="status"
+      data-testid="delete-account-error"
+      className="rounded-xl border-2 border-laterite-lip bg-laterite/10 px-3 py-2 text-xs font-bold text-ink leading-snug"
+    >
+      {error}
+    </p>
+  );
+
   return (
-    <ModalShell label="Delete account" testId="delete-account-modal" onClose={busy ? undefined : onClose} wide>
-      <form onSubmit={handleDelete} className="w-full flex flex-col gap-3">
-        <h2 className="font-display font-black text-xl text-center">Delete your account?</h2>
-        <p className="text-sm font-bold text-ink/75 leading-snug text-center">
-          This deletes <span className="text-ink [overflow-wrap:anywhere]">{session?.email || "your account"}</span> and
-          all progress saved to it, for every learner. It can&apos;t be undone.
-        </p>
-        <div className="flex flex-col gap-1">
-          <label htmlFor={inputId} className="font-display font-extrabold text-sm">
-            Type {CONFIRM_WORD} to confirm
+    <ModalShell
+      label="Delete account"
+      testId="delete-account-modal"
+      onClose={busy || step === "done" ? undefined : onClose}
+      wide
+    >
+      {step === "intro" && (
+        <div className="w-full flex flex-col gap-3">
+          <h2 className="font-display font-black text-xl text-center">Delete your account?</h2>
+          <p className="text-sm font-bold text-ink/75 leading-snug text-center">
+            We&apos;ll email a code to {shownEmail}. After you enter it, the account and all its progress are
+            deleted in {ACCOUNT_DELETION_GRACE_DAYS} days. Sign in before then to keep it.
+          </p>
+          {errorBox}
+          <button
+            type="button"
+            disabled={busy}
+            data-testid="delete-account-send-code"
+            onClick={() => sendCode()}
+            className={primaryBtn}
+          >
+            {busy ? "Sending…" : "Email me a code"}
+          </button>
+          <button type="button" disabled={busy} data-testid="delete-account-cancel" onClick={onClose} className={quietBtn}>
+            Cancel
+          </button>
+        </div>
+      )}
+
+      {step === "code" && (
+        <form onSubmit={confirm} className="w-full flex flex-col gap-3">
+          <h2 className="font-display font-black text-xl text-center">Enter the code</h2>
+          <p className="text-sm font-bold text-ink/75 leading-snug text-center">
+            {resent ? "We sent a new code to " : "We sent a code to "}
+            {shownEmail}.
+          </p>
+          <label htmlFor={inputId} className="sr-only">
+            6-digit code
           </label>
           <input
             id={inputId}
-            name="confirm-delete"
-            data-testid="delete-account-input"
+            name="delete-account-code"
+            data-testid="delete-account-code"
             type="text"
-            value={typed}
-            autoComplete="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            onChange={(e) => setTyped(e.target.value.slice(0, 12))}
-            className="w-full rounded-xl border-2 border-line-strong bg-surface-soft px-3.5 py-2.5 text-base font-bold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-laterite"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            placeholder="123456"
+            value={code}
+            onChange={(e) => setCode(normaliseEmailCode(e.target.value))}
+            className="w-full rounded-xl border-2 border-line-strong bg-surface-soft px-3.5 py-3 text-center font-mono text-2xl font-bold tracking-[0.3em] text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-laterite"
           />
-        </div>
-        {error && (
-          <p
-            role="status"
-            data-testid="delete-account-error"
-            className="rounded-xl border-2 border-laterite-lip bg-laterite/10 px-3 py-2 text-xs font-bold text-ink leading-snug"
-          >
-            {error}
+          {errorBox}
+          <button type="submit" disabled={busy || code.length < 6} data-testid="delete-account-confirm" className={primaryBtn}>
+            {busy ? "Checking…" : `Delete in ${ACCOUNT_DELETION_GRACE_DAYS} days`}
+          </button>
+          <div className="flex items-center justify-between gap-2">
+            <button type="button" disabled={busy} onClick={() => sendCode(true)} className={quietBtn}>
+              Send a new code
+            </button>
+            <button type="button" disabled={busy} data-testid="delete-account-cancel" onClick={onClose} className={quietBtn}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+
+      {step === "done" && (
+        <div className="w-full flex flex-col gap-3" data-testid="delete-account-done">
+          <h2 className="font-display font-black text-xl text-center">Account will be deleted</h2>
+          <p className="text-sm font-bold text-ink/75 leading-snug text-center">
+            {shownEmail} will be deleted on <span className="text-ink">{formatDeletionDate(deleteAfter)}</span>.
+            Changed your mind? Sign in before then and tap Keep my account.
           </p>
-        )}
-        <button
-          type="submit"
-          disabled={!ready || busy}
-          data-testid="delete-account-confirm"
-          className="min-h-[50px] rounded-2xl border-2 border-b-4 border-laterite-lip bg-laterite text-chalk px-4 font-display font-black text-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {busy ? "Deleting…" : "Delete account for good"}
-        </button>
-        <button
-          type="button"
-          disabled={busy}
-          data-testid="delete-account-cancel"
-          onClick={onClose}
-          className="min-h-[44px] font-display font-extrabold text-sm text-ink/70 cursor-pointer disabled:opacity-50"
-        >
-          Cancel
-        </button>
-      </form>
+          <button type="button" data-testid="delete-account-finish" onClick={finish} className={primaryBtn}>
+            OK
+          </button>
+        </div>
+      )}
     </ModalShell>
   );
 }
