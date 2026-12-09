@@ -3,6 +3,7 @@
 // and series, quadratic equations, simultaneous linear and quadratic
 // equations, and gradient of a curve. One set of makers per guide section.
 import type { Rng } from "@/lib/curriculum/types";
+import { coordFigure } from "@/lib/geometry/coord-figures";
 import {
   commas,
   fixed,
@@ -984,6 +985,15 @@ export const SS2_GRADIENT: SyllabusChapter = {
           const m = frac(y2 - y1, x2 - x1);
           return {
             prompt: `Find the gradient of the line joining (${signed(x1)}, ${signed(y1)}) and (${signed(x2)}, ${signed(y2)}).`,
+            figure: coordFigure({
+              points: [
+                { name: "A", at: [x1, y1], tag: `(${signed(x1)}, ${signed(y1)})` },
+                { name: "B", at: [x2, y2], tag: `(${signed(x2)}, ${signed(y2)})` },
+              ],
+              segments: [{ a: "A", b: "B", tone: "adire" }],
+              slope: { from: [x1, y1], run: x2 - x1, m: (y2 - y1) / (x2 - x1) },
+              alt: "Two points with the rise and run between them.",
+            }),
             options: options(
               m,
               [frac(x2 - x1, y2 - y1 || 1), frac(y2 + y1, x2 + x1 || 1), frac(-(y2 - y1), x2 - x1)],
@@ -1002,6 +1012,11 @@ export const SS2_GRADIENT: SyllabusChapter = {
           const c = rng.int(-9, 9);
           return {
             prompt: `Find the gradient of the line ${lin(a, 0)}${term(b, "y")}${term(c)} = 0.`,
+            figure: coordFigure({
+              lines: [{ m: -a / b, c: -c / b }],
+              slope: { from: [0, -c / b], run: 1, m: -a / b },
+              alt: "The line with a rise-over-run triangle at the y-axis.",
+            }),
             options: options(frac(-a, b), [frac(a, b), frac(-b, a), frac(-c, b)], (k) => frac(-a + k, b)),
             steps: [
               `Make y the subject: ${lead(b, "y")} = ${lin(-a, -c)}.`,

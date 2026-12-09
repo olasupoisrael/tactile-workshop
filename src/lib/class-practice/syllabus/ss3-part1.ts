@@ -3,6 +3,8 @@
 // matrices and determinants, logarithms, arithmetic of finance, linear and
 // quadratic equations, graphs of trigonometrical ratios, and solids.
 import type { Rng } from "@/lib/curriculum/types";
+import { unitAngleFigure } from "@/lib/geometry/plane-figures";
+import { sinCosFigure, tanGraphFigure, trigGraphFigure } from "@/lib/geometry/trig-figures";
 import { commas, frac, gcd, lin, nonZero, num, options, quad, signed, term } from "./helpers";
 import { SS1_LOGARITHMS, SS1_QUADRATICS } from "./ss1-number";
 import { SS1_SOLIDS, SS1_TRIG_GRAPHS } from "./ss1-trig-mensuration";
@@ -1085,6 +1087,7 @@ export const SS3_TRIG_GRAPHS: SyllabusChapter = {
           const flip = (v: string) => (v.startsWith("−") ? v.slice(1) : `−${v}`);
           return {
             prompt: `A point moves round the unit circle. What are its coordinates when the radius makes ${t}° with the positive x-axis?`,
+            figure: unitAngleFigure(t, `${t}°`),
             options: options(
               `(${c}, ${s})`,
               [`(${s}, ${c})`, `(${flip(c)}, ${s})`, `(${c}, ${flip(s)})`],
@@ -1107,6 +1110,7 @@ export const SS3_TRIG_GRAPHS: SyllabusChapter = {
           const a = rng.int(1, 5);
           return {
             prompt: `For y = ${a === 1 ? "" : a}cos x, 0° ≤ x ≤ 360°, at which values of x is y greatest and least?`,
+            figure: trigGraphFigure("cos", a, 0, { label: `y = ${a === 1 ? "" : a}cos x` }),
             options: [
               "Greatest at 0° and 360°, least at 180°",
               "Greatest at 90°, least at 270°",
@@ -1124,6 +1128,7 @@ export const SS3_TRIG_GRAPHS: SyllabusChapter = {
       makers: [
         () => ({
           prompt: "For 0° ≤ x ≤ 360°, at which values is y = tan x not defined (where the graph has asymptotes)?",
+          figure: tanGraphFigure(),
           options: ["90° and 270°", "0°, 180° and 360°", "45° and 225°", "180° only"],
           steps: [
             "tan x = sin x ÷ cos x.",
@@ -1137,6 +1142,7 @@ export const SS3_TRIG_GRAPHS: SyllabusChapter = {
           const t = (n: number) => n.toFixed(2).replace(/^-/, "−");
           return {
             prompt: `Complete the table for y = tan x: find y when x = ${x}°, to 2 d.p.`,
+            figure: tanGraphFigure({ mark: x }),
             options: options(t(v), [t(-v), t(1 / v), t(Math.sin((x * Math.PI) / 180))], (k) => t(v + k / 2)),
             steps: [
               `tan ${x}° = ${t(v)} (reference angle ${[x, 180 - x, x - 180, 360 - x].find((r) => r >= 0 && r < 90)}°, sign by CAST).`,
@@ -1151,6 +1157,7 @@ export const SS3_TRIG_GRAPHS: SyllabusChapter = {
         ...SS1_TRIG_GRAPHS.sections[2].makers,
         () => ({
           prompt: "Where do the graphs of y = sin x and y = cos x cross, for 0° ≤ x ≤ 360°?",
+          figure: sinCosFigure(),
           options: ["x = 45° and x = 225°", "x = 45° and x = 135°", "x = 90° and x = 270°", "x = 135° and x = 315°"],
           steps: ["sin x = cos x means tan x = 1.", "tan x = 1 at 45° and 45° + 180° = 225°."],
         }),

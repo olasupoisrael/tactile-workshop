@@ -157,3 +157,83 @@ export function trigGraphFigure(
     alt: `Graph of ${opts.label ?? `y = ${f} x`} from 0 to 360 degrees.`,
   };
 }
+
+/** y = tan x from 0° to 360°, cut off at ±3, with the asymptotes at 90° and 270° dashed. */
+export function tanGraphFigure(opts: { mark?: number; markLabel?: string } = {}): PlaneFigure {
+  const sy = 0.6;
+  const cap = 3;
+  const branches: P2[][] = [[], [], []];
+  for (let x = 0; x <= 360; x += 2.5) {
+    if (Math.abs((x % 180) - 90) < 1e-9) continue;
+    const y = Math.tan((x * Math.PI) / 180);
+    if (Math.abs(y) > cap) continue;
+    branches[x < 90 ? 0 : x < 270 ? 1 : 2].push([x / 60, y * sy]);
+  }
+  const top = cap * sy + 0.3;
+  const pts: Record<string, P2> = {
+    O: [0, 0],
+    X: [6.5, 0],
+    Y: [0, top],
+    Ym: [0, -top],
+    A1: [1.5, top],
+    A2: [1.5, -top],
+    B1: [4.5, top],
+    B2: [4.5, -top],
+  };
+  const segments: Seg[] = [
+    { a: "O", b: "X", arrow: true },
+    { a: "Ym", b: "Y", arrow: true },
+    { a: "A1", b: "A2", dashed: true, tone: "ankara" },
+    { a: "B1", b: "B2", dashed: true, tone: "ankara" },
+  ];
+  if (opts.mark !== undefined) {
+    const y = Math.max(-cap, Math.min(cap, Math.tan((opts.mark * Math.PI) / 180)));
+    pts.M = [opts.mark / 60, y * sy];
+    pts.F = [opts.mark / 60, 0];
+    segments.push({ a: "F", b: "M", dashed: true, tone: "ankara", label: opts.markLabel ?? "?" });
+  }
+  return {
+    kind: "plane",
+    points: pts,
+    named: [],
+    dots: opts.mark !== undefined ? ["M"] : [],
+    curves: branches.filter((b) => b.length > 1).map((b) => ({ pts: b, tone: "adire" as const, width: 2.4 })),
+    segments,
+    notes: [
+      { at: [6.5, -0.32], text: "x" },
+      { at: [1.5, -top - 0.25], text: "90°" },
+      { at: [4.5, -top - 0.25], text: "270°" },
+      { at: [3, top + 0.25], text: "y = tan x" },
+    ],
+    alt: "Graph of y = tan x from 0° to 360°, with breaks at 90° and 270°.",
+  };
+}
+
+/** y = sin x and y = cos x on the same axes, 0° to 360°. */
+export function sinCosFigure(): PlaneFigure {
+  const sy = 1.1;
+  const curve = (f: (r: number) => number): P2[] => {
+    const out: P2[] = [];
+    for (let x = 0; x <= 360; x += 7.5) out.push([x / 60, f((x * Math.PI) / 180) * sy]);
+    return out;
+  };
+  return {
+    kind: "plane",
+    points: { O: [0, 0], X: [6.5, 0], Y: [0, 1.6], Ym: [0, -1.6] },
+    named: [],
+    curves: [
+      { pts: curve(Math.sin), tone: "adire", width: 2.4 },
+      { pts: curve(Math.cos), tone: "leaf", width: 2.4 },
+    ],
+    segments: [
+      { a: "O", b: "X", arrow: true },
+      { a: "Ym", b: "Y", arrow: true },
+    ],
+    notes: [
+      { at: [6.5, -0.32], text: "x" },
+      { at: [1.5, 1.45], text: "sin x" },
+      { at: [0.55, 1.45], text: "cos x" },
+    ],
+    alt: "Graphs of y = sin x and y = cos x from 0° to 360°.",
+  };
+}

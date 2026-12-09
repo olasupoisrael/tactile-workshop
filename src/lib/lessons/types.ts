@@ -82,6 +82,49 @@ export const LESSON_VISUALS = [
   "elevation",
   "compass",
   "journey",
+  // SSS 3 longitude and latitude
+  "globe",
+  "lat-long",
+  "parallel-radius",
+  "meridian-distance",
+  "parallel-distance",
+  "over-pole",
+  // SSS 3 coordinate geometry
+  "coord-plane",
+  "line-plot",
+  "distance-grid",
+  "midpoint-grid",
+  "gradient-slope",
+  "perp-lines",
+  "point-gradient",
+  // SSS 3 trig graphs
+  "tan-graph",
+  "graph-solve",
+  // JSS 1 shapes, measurement and angles
+  "angle-turn",
+  "clock-angle",
+  "triangle-types",
+  "unit-ladder",
+  "perimeter-walk",
+  "circle-roll",
+  "solid-faces",
+  "cube-fill",
+  "parallel-angles",
+  // JSS 2
+  "distance-time",
+  "conversion-graph",
+  "tessellate",
+  "scale-drawing",
+  // JSS 3
+  "enlarge",
+  "scale-grow",
+  "ring-area",
+  // Primary
+  "measure-length",
+  "shape-sides",
+  "symmetry",
+  "count-squares",
+  "fill-jug",
 ] as const;
 
 export type LessonVisual = (typeof LESSON_VISUALS)[number];

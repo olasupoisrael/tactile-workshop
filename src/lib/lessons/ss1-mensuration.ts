@@ -15,6 +15,11 @@ export const SS1_PLANE_MENSURATION_LESSON: Lesson = {
   level: "ss1",
   track: "core",
   chapter: 17,
+  // SSS 3 revises plane shapes (Ch 18) and arcs and sectors (Ch 20).
+  alsoFor: [
+    { level: "ss3", track: "core", n: 18 },
+    { level: "ss3", track: "core", n: 20 },
+  ],
   steps: [
     {
       section: "Perimeter and area of plane shapes",
