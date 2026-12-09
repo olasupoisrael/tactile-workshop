@@ -54,6 +54,10 @@ export type PlaneFigure = {
   frame?: { min: P2; max: P2 };
   /** Short description for screen readers. */
   alt?: string;
+  /** Free curves (graphs, arcs) as lists of points in figure coordinates. */
+  curves?: readonly { pts: readonly P2[]; tone?: PlaneTone; dashed?: boolean; width?: number }[];
+  /** A reference picture (e.g. the special-angle triangles) whose numbers are facts, not the question's data. */
+  reference?: boolean;
 };
 
 export type Pt = readonly [number, number];
@@ -82,6 +86,12 @@ export function layoutPlane(fig: PlaneFigure, width = 320, height = 240, pad = 3
     if (!p) continue;
     xs.push(p[0] - c.r, p[0] + c.r);
     ys.push(p[1] - c.r, p[1] + c.r);
+  }
+  for (const cv of fig.frame ? [] : (fig.curves ?? [])) {
+    for (const p of cv.pts) {
+      xs.push(p[0]);
+      ys.push(p[1]);
+    }
   }
   for (const n of fig.frame ? [] : (fig.notes ?? [])) {
     xs.push(n.at[0]);

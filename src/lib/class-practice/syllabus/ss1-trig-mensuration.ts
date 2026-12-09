@@ -3,6 +3,8 @@
 // trigonometrical ratios, general angles and graphs, plane mensuration,
 // surface area and volume of solids, and statistics (1) and (2).
 import type { Rng } from "@/lib/curriculum/types";
+import { elevationFigure, unitAngleFigure } from "@/lib/geometry/plane-figures";
+import { ratioLineFigure, rightTrigFigure, specialTrianglesFigure, trigGraphFigure } from "@/lib/geometry/trig-figures";
 import { fixed, frac, num, options } from "./helpers";
 import { SS2_BEARINGS } from "./ss2-geometry";
 import { SS2_HISTOGRAMS } from "./ss2-statistics";
@@ -53,6 +55,7 @@ export const SS1_TRIG_RATIOS: SyllabusChapter = {
           const ratio = rng.pick(["sin", "cos", "tan"] as const);
           const ans = ratio === "sin" ? frac(a, c) : ratio === "cos" ? frac(b, c) : frac(a, b);
           return {
+            figure: rightTrigFigure(b, a, { opp: `${a} cm`, adj: `${b} cm`, hyp: `${c} cm`, theta: "θ" }),
             prompt: `In right-angled triangle ABC, ∠B = 90°, the side opposite angle θ at A is ${a} cm, the side adjacent to θ is ${b} cm and the hypotenuse is ${c} cm. Find ${ratio} θ.`,
             options: options(ans, [frac(a, c), frac(b, c), frac(a, b), frac(b, a), frac(c, a)], (k) => frac(a + k, c)),
             steps: [
@@ -73,6 +76,11 @@ export const SS1_TRIG_RATIOS: SyllabusChapter = {
           const kind = rng.pick(["opp", "adj"] as const);
           const v = kind === "opp" ? h * Math.sin(rad(ang)) : h * Math.cos(rad(ang));
           return {
+            figure: rightTrigFigure(h * Math.cos(rad(ang)), h * Math.sin(rad(ang)), {
+              hyp: `${h} m`,
+              theta: `${ang}°`,
+              ...(kind === "opp" ? { opp: "?" } : { adj: "?" }),
+            }),
             prompt: `A ladder ${h} m long leans against a wall and makes ${ang}° with the ground. How ${kind === "opp" ? "high up the wall does it reach" : "far is its foot from the wall"}? (to 1 d.p.)`,
             options: options(
               `${fixed(v, 1)} m`,
@@ -96,6 +104,7 @@ export const SS1_TRIG_RATIOS: SyllabusChapter = {
           const adj = rng.int(5, 40);
           const v = adj * Math.tan(rad(ang));
           return {
+            figure: elevationFigure(adj, ang, { d: `${adj} m`, h: "?", angle: `${ang}°` }),
             prompt: `From a point ${adj} m from the foot of a pole, the angle between the ground and the top of the pole is ${ang}°. Find the height of the pole (to 1 d.p.).`,
             options: options(
               `${fixed(v, 1)} m`,
@@ -123,6 +132,7 @@ export const SS1_TRIG_RATIOS: SyllabusChapter = {
           if (o === a) return SS1_TRIG_RATIOS.sections[2].makers[0](rng);
           const th = deg(Math.atan(o / a));
           return {
+            figure: rightTrigFigure(a, o, { opp: `${o} cm`, adj: `${a} cm`, theta: "θ" }),
             prompt: `In a right-angled triangle the side opposite θ is ${o} cm and the side adjacent to θ is ${a} cm. Find θ to the nearest degree.`,
             options: options(
               `${Math.round(th)}°`,
@@ -140,6 +150,7 @@ export const SS1_TRIG_RATIOS: SyllabusChapter = {
           const h = o + rng.int(1, 15);
           const th = deg(Math.asin(o / h));
           return {
+            figure: rightTrigFigure(Math.sqrt(h * h - o * o), o, { opp: `${o}`, hyp: `${h}`, theta: "θ" }),
             prompt: `sin θ = ${o}/${h} and θ is acute. Find θ to the nearest degree.`,
             options: options(
               `${Math.round(th)}°`,
@@ -159,6 +170,10 @@ export const SS1_TRIG_RATIOS: SyllabusChapter = {
           const b = rng.int(5, 30);
           const x = 90 - a - b;
           return {
+            figure: rightTrigFigure(Math.cos(rad(90 - b)), Math.sin(rad(90 - b)), {
+              theta: `(x + ${a})°`,
+              other: `${b}°`,
+            }),
             prompt: `If sin(x + ${a})° = cos ${b}°, find x, given that the angles are acute.`,
             options: options(
               `${x}°`,
@@ -172,6 +187,7 @@ export const SS1_TRIG_RATIOS: SyllabusChapter = {
         (rng) => {
           const t = rng.int(10, 80);
           return {
+            figure: rightTrigFigure(Math.cos(rad(t)), Math.sin(rad(t)), { theta: `${t}°`, other: `${90 - t}°` }),
             prompt: `Without tables, simplify sin ${t}° ÷ cos ${90 - t}°.`,
             options: ["1", "0", `tan ${t}°`, `sin ${2 * t}°`],
             steps: [`cos ${90 - t}° = sin ${t}° (complementary angles).`, "So the quotient is 1."],
@@ -189,6 +205,7 @@ export const SS1_TRIG_RATIOS: SyllabusChapter = {
           const d = p.d * q.d;
           const ans = frac(n, d);
           return {
+            figure: specialTrianglesFigure(),
             prompt: `Without tables, evaluate ${p.text} ${op} ${q.text}.`,
             options: options(ans, [frac(p.n + q.n, p.d + q.d), frac(n + d, d), frac(d, n || 1)], (k) => frac(n + k, d)),
             steps: [
@@ -211,6 +228,7 @@ export const SS1_TRIG_RATIOS: SyllabusChapter = {
           ]);
           const pool = ["√3/2", "√3", "1/√3", "1/√2", "1/2", "2", "√2"].filter((x) => x !== v.a);
           return {
+            figure: specialTrianglesFigure(),
             prompt: `Give the exact value of ${v.t}.`,
             options: [v.a, ...rng.shuffle(pool).slice(0, 3)] as [string, string, string, string],
             steps: [
@@ -230,6 +248,12 @@ export const SS1_TRIG_RATIOS: SyllabusChapter = {
           const ask = rng.pick((["sin", "cos", "tan"] as const).filter((r) => r !== given));
           const val = { sin: frac(a, c), cos: frac(b, c), tan: frac(a, b) };
           return {
+            figure: rightTrigFigure(b, a, {
+              theta: "θ",
+              opp: given === "cos" ? "?" : `${a}`,
+              adj: given === "sin" ? "?" : `${b}`,
+              hyp: given === "tan" ? "?" : `${c}`,
+            }),
             prompt: `${given} θ = ${val[given]} and θ is acute. Find ${ask} θ.`,
             options: options(val[ask], [frac(b, a), frac(c, a), frac(c, b), frac(a, c), frac(b, c)], (k) =>
               frac(a + k, c),
@@ -268,6 +292,7 @@ export const SS1_TRIG_GRAPHS: SyllabusChapter = {
           if (t % 90 === 0) return SS1_TRIG_GRAPHS.sections[0].makers[0](rng);
           const q = quadrantOf(t);
           return {
+            figure: unitAngleFigure(t, `${t}°`),
             prompt: `In which quadrant does an angle of ${t}° lie, and which ratios are positive there?`,
             options: [
               `Quadrant ${q}: ${QUADRANT_SIGNS[q - 1]}`,
@@ -294,6 +319,7 @@ export const SS1_TRIG_GRAPHS: SyllabusChapter = {
           const positive = (q === 2 && r === "sin") || (q === 3 && r === "tan") || (q === 4 && r === "cos");
           const ans = `${positive ? "" : "−"}${r} ${ref}°`;
           return {
+            figure: unitAngleFigure(t, `${t}°`),
             prompt: `Express ${r} ${t}° as a ratio of an acute angle.`,
             options: [
               ans,
@@ -317,6 +343,7 @@ export const SS1_TRIG_GRAPHS: SyllabusChapter = {
           const base = ref === 45 ? "1/√2" : (ref === 30) === (r === "sin") ? "1/2" : "√3/2";
           const ans = `${pos ? "" : "−"}${base}`;
           return {
+            figure: unitAngleFigure(t, `${t}°`),
             prompt: `Without tables, find the exact value of ${r} ${t}°.`,
             options: options(
               ans,
@@ -359,6 +386,11 @@ export const SS1_TRIG_GRAPHS: SyllabusChapter = {
             [1, 3],
           ].filter((x) => x.join() !== qs.join());
           return {
+            figure: ratioLineFigure(
+              r,
+              r === "tan" ? (neg ? -1 : 1) : neg ? -0.5 : 0.5,
+              r === "sin" ? `y = ${value}` : r === "cos" ? `x = ${value}` : neg ? "y = −x" : "y = x",
+            ),
             prompt: `Solve ${r} θ = ${value} for 0° ≤ θ ≤ 360°.`,
             options: [
               `θ = ${ans[0]}° or ${ans[1]}°`,
@@ -385,6 +417,7 @@ export const SS1_TRIG_GRAPHS: SyllabusChapter = {
           const f = rng.pick(["sin", "cos"] as const);
           const yText = `y = ${a === 1 ? "" : a}${f} x${c === 0 ? "" : c > 0 ? ` + ${c}` : ` − ${-c}`}`;
           return {
+            figure: trigGraphFigure(f, a, c, { label: yText }),
             prompt: `Find the greatest and least values of ${yText} for 0° ≤ x ≤ 360°.`,
             options: options(
               `${a + c} and ${c - a}`.replace(/(^| )-/g, "$1−"),
@@ -405,6 +438,7 @@ export const SS1_TRIG_GRAPHS: SyllabusChapter = {
         (rng) => {
           const f = rng.pick(["sin", "cos"] as const);
           return {
+            figure: trigGraphFigure(f, 1, 0, { label: `y = ${f} x` }),
             prompt: `Between 0° and 360°, where does the graph of y = ${f} x cut the x-axis?`,
             options:
               f === "sin"
@@ -427,6 +461,7 @@ export const SS1_TRIG_GRAPHS: SyllabusChapter = {
           const x = rng.pick([0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330]);
           const y = a * (f === "sin" ? Math.sin(rad(x)) : Math.cos(rad(x)));
           return {
+            figure: trigGraphFigure(f, a, 0, { mark: x, label: `y = ${a} ${f} x` }),
             prompt: `Complete the table of values for y = ${a} ${f} x: find y when x = ${x}°, to 2 d.p.`,
             options: options(
               fixed(y, 2)
@@ -540,7 +575,11 @@ export const SS1_PLANE_MENSURATION: SyllabusChapter = {
             const area = b * h;
             return {
               prompt: `ABCD is a parallelogram with AB = ${b} cm and height ${h} cm. E is any point on DC. Find the area of triangle ABE.`,
-              options: options(`${num(area / 2)} cm²`, [`${area} cm²`, `${num(area / 4)} cm²`, `${num((b * slant) / 2)} cm²`], (k) => `${num(area / 2 + k)} cm²`),
+              options: options(
+                `${num(area / 2)} cm²`,
+                [`${area} cm²`, `${num(area / 4)} cm²`, `${num((b * slant) / 2)} cm²`],
+                (k) => `${num(area / 2 + k)} cm²`,
+              ),
               steps: [
                 "Triangle ABE and parallelogram ABCD stand on the same base AB and lie between the same parallels AB and DC.",
                 "Theorem: such a triangle is half the area of the parallelogram.",
@@ -553,7 +592,11 @@ export const SS1_PLANE_MENSURATION: SyllabusChapter = {
             const area = (b * h) / 2;
             return {
               prompt: `Triangles ABC and ABD stand on the same base AB and between the same parallels AB and CD. AB = ${b} cm and the distance between the parallels is ${h} cm. Find the area of triangle ABD.`,
-              options: options(`${num(area)} cm²`, [`${b * h} cm²`, `${num((b * slant) / 2)} cm²`, `${num(area / 2)} cm²`], (k) => `${num(area + k)} cm²`),
+              options: options(
+                `${num(area)} cm²`,
+                [`${b * h} cm²`, `${num((b * slant) / 2)} cm²`, `${num(area / 2)} cm²`],
+                (k) => `${num(area + k)} cm²`,
+              ),
               steps: [
                 "Triangles on the same base and between the same parallels are equal in area, because they have the same base and the same height.",
                 `Area = ½ × base × height = ½ × ${b} × ${h} = ${num(area)} cm².`,
@@ -563,7 +606,11 @@ export const SS1_PLANE_MENSURATION: SyllabusChapter = {
           const area = b * h;
           return {
             prompt: `Parallelograms ABCD and ABEF stand on the same base AB = ${b} cm and between the same parallels, which are ${h} cm apart. The slanting side AF is ${slant} cm. Find the area of ABEF.`,
-            options: options(`${area} cm²`, [`${num(b * slant)} cm²`, `${num(area / 2)} cm²`, `${num(2 * (b + slant))} cm²`], (k) => `${area + k} cm²`),
+            options: options(
+              `${area} cm²`,
+              [`${num(b * slant)} cm²`, `${num(area / 2)} cm²`, `${num(2 * (b + slant))} cm²`],
+              (k) => `${area + k} cm²`,
+            ),
             steps: [
               "Parallelograms on the same base and between the same parallels are equal in area.",
               `Area = base × perpendicular height = ${b} × ${h} = ${area} cm². The slanting side (${slant} cm) is not the height.`,
@@ -792,7 +839,13 @@ export const SS1_SOLIDS: SyllabusChapter = {
               [`${(a * b * len) / 2} cm²`, `${(a + b + c) * len} cm²`, `${S + a * b} cm²`],
               (k) => `${S + 2 * k} cm²`,
             ),
-            figure: { solid: "tri-prism", a, b, len, labels: { a: `${a} cm`, b: `${b} cm`, c: `${c} cm`, len: `${len} cm` } },
+            figure: {
+              solid: "tri-prism",
+              a,
+              b,
+              len,
+              labels: { a: `${a} cm`, b: `${b} cm`, c: `${c} cm`, len: `${len} cm` },
+            },
             steps: [
               `Two triangular ends: 2 × ½ × ${a} × ${b} = ${a * b} cm².`,
               `Three rectangles: (${a} + ${b} + ${c}) × ${len} = ${(a + b + c) * len} cm².`,
@@ -972,7 +1025,14 @@ export const SS1_SOLIDS: SyllabusChapter = {
               ],
               (k) => `${num(V + 22 * k)} cm³`,
             ),
-            figure: { solid: "cone-frustum", R, r, h, wideTop: true, labels: { R: `${R} cm`, r: `${r} cm`, h: `${h} cm` } },
+            figure: {
+              solid: "cone-frustum",
+              R,
+              r,
+              h,
+              wideTop: true,
+              labels: { R: `${R} cm`, r: `${r} cm`, h: `${h} cm` },
+            },
             steps: [
               "Volume of a frustum = ⅓πh(R² + Rr + r²).",
               `= ⅓ × 22/7 × ${h} × (${R * R} + ${R * r} + ${r * r}) = ${num(V)} cm³.`,

@@ -67,6 +67,18 @@ export function PlaneLayer({ fig, layout }: { fig: PlaneFigure; layout: PlaneLay
         const pts = poly.pts.map((n) => at[n]).filter(Boolean);
         return <polygon key={`poly-${i}`} points={pts.map(fp).join(" ")} fill={v(poly.tone ?? "danfo")} fillOpacity={0.22} stroke="none" />;
       })}
+      {(fig.curves ?? []).map((cv, i) => (
+        <path
+          key={`curve-${i}`}
+          d={cv.pts.map((p, k) => `${k === 0 ? "M" : "L"}${fp(layout.toScreen(p))}`).join("")}
+          fill="none"
+          stroke={v(cv.tone ?? "ink")}
+          strokeWidth={cv.width ?? 2}
+          strokeDasharray={cv.dashed ? "5 4" : undefined}
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+      ))}
       {(fig.circles ?? []).map((c, i) =>
         at[c.c] ? (
           <circle

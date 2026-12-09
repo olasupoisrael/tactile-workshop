@@ -181,6 +181,8 @@ describe("flat question diagrams", () => {
   // Chapters taught with flat diagrams. A question with numbers must carry one.
   const CHAPTERS: readonly { level: string; n: number }[] = [
     { level: "ss1", n: 13 },
+    { level: "ss1", n: 15 },
+    { level: "ss1", n: 16 },
     { level: "ss1", n: 14 },
     { level: "ss2", n: 10 },
     { level: "ss2", n: 11 },
@@ -208,7 +210,7 @@ describe("flat question diagrams", () => {
             for (const g of fig.angles ?? []) expect([g.at, g.a, g.b].every((k) => names.has(k)), q.prompt).toBe(true);
             // Every number printed on the diagram comes from the question.
             const printed = [...(fig.segments ?? []).map((x) => x.label), ...(fig.angles ?? []).map((x) => x.label)];
-            for (const label of printed) {
+            for (const label of fig.reference ? [] : printed) {
               for (const num of label?.match(/\d+(\.\d+)?/g) ?? []) expect(q.prompt, `${label} in ${q.prompt}`).toContain(num);
             }
             // At most one unknown, and never the answer printed.

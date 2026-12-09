@@ -38,6 +38,15 @@ export const LESSON_VISUALS = [
   "parallelogram",
   "midpoint",
   "equal-intercepts",
+  // SSS 1 trigonometry
+  "trig-ratios",
+  "ladder",
+  "find-angle",
+  "complementary",
+  "special-triangles",
+  "ratio-to-triangle",
+  "ratio-solutions",
+  "trig-graph",
   // SSS 2 circles
   "chord-bisector",
   "crossing-chords",

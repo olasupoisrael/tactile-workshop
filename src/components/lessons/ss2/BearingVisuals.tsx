@@ -38,7 +38,7 @@ export function ElevationVisual() {
       const height = d * Math.tan(rad(angle));
       return {
         kind: "plane",
-        frame: { min: [-4, -3], max: [46, Math.max(36, height + 3)] },
+        frame: { min: [-4, -3], max: [54, Math.max(36, height + 3)] },
         points: { E: [0, 0], F: [d, 0], T: [d, height], G: [d + 4, 0], Z: [-4, 0] },
         named: ["E", "F", "T"],
         dots: ["E", "T"],
