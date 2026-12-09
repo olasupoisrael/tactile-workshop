@@ -100,6 +100,16 @@ export const LESSON_VISUALS = [
   // SSS 3 trig graphs
   "tan-graph",
   "graph-solve",
+  // JSS 1 shapes, measurement and angles
+  "angle-turn",
+  "clock-angle",
+  "triangle-types",
+  "unit-ladder",
+  "perimeter-walk",
+  "circle-roll",
+  "solid-faces",
+  "cube-fill",
+  "parallel-angles",
 ] as const;
 
 export type LessonVisual = (typeof LESSON_VISUALS)[number];

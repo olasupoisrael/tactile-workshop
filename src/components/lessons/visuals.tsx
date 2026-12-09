@@ -84,4 +84,13 @@ export const VISUALS: Record<LessonVisual, ComponentType> = {
   "point-gradient": dynamic(() => import("./ss3/CoordVisuals").then((m) => m.PointGradientVisual), { loading: Loading }),
   "tan-graph": dynamic(() => import("./ss3/TrigGraphVisuals").then((m) => m.TanGraphVisual), { loading: Loading }),
   "graph-solve": dynamic(() => import("./ss3/TrigGraphVisuals").then((m) => m.GraphSolveVisual), { loading: Loading }),
+  "angle-turn": dynamic(() => import("./jss/Jss1Visuals").then((m) => m.AngleTurnVisual), { loading: Loading }),
+  "clock-angle": dynamic(() => import("./jss/Jss1Visuals").then((m) => m.ClockVisual), { loading: Loading }),
+  "triangle-types": dynamic(() => import("./jss/Jss1Visuals").then((m) => m.TriangleTypesVisual), { loading: Loading }),
+  "unit-ladder": dynamic(() => import("./jss/Jss1Visuals").then((m) => m.UnitLadderVisual), { loading: Loading }),
+  "perimeter-walk": dynamic(() => import("./jss/Jss1Visuals").then((m) => m.PerimeterWalkVisual), { loading: Loading }),
+  "circle-roll": dynamic(() => import("./jss/Jss1Visuals").then((m) => m.CircleRollVisual), { loading: Loading }),
+  "solid-faces": dynamic(() => import("./jss/Jss1Visuals").then((m) => m.SolidFacesVisual), { loading: Loading }),
+  "cube-fill": dynamic(() => import("./jss/Jss1Visuals").then((m) => m.CubeFillVisual), { loading: Loading }),
+  "parallel-angles": dynamic(() => import("./jss/Jss1Visuals").then((m) => m.ParallelAnglesVisual), { loading: Loading }),
 };
