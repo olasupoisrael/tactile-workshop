@@ -770,6 +770,7 @@ export const SS1_SOLIDS: SyllabusChapter = {
               [`${l * b * h} cm²`, `${l * b + b * h + l * h} cm²`, `${S - l * b} cm²`],
               (k) => `${S + 2 * k} cm²`,
             ),
+            figure: { solid: "cuboid", l, b, h, labels: { l: `${l} cm`, b: `${b} cm`, h: `${h} cm` } },
             steps: [
               "A cuboid has three pairs of equal rectangular faces.",
               `S = 2(${l}×${b} + ${b}×${h} + ${l}×${h}) = ${S} cm².`,
@@ -791,6 +792,7 @@ export const SS1_SOLIDS: SyllabusChapter = {
               [`${(a * b * len) / 2} cm²`, `${(a + b + c) * len} cm²`, `${S + a * b} cm²`],
               (k) => `${S + 2 * k} cm²`,
             ),
+            figure: { solid: "tri-prism", a, b, len, labels: { a: `${a} cm`, b: `${b} cm`, c: `${c} cm`, len: `${len} cm` } },
             steps: [
               `Two triangular ends: 2 × ½ × ${a} × ${b} = ${a * b} cm².`,
               `Three rectangles: (${a} + ${b} + ${c}) × ${len} = ${(a + b + c) * len} cm².`,
@@ -817,6 +819,7 @@ export const SS1_SOLIDS: SyllabusChapter = {
               [`${num(closed ? curved : total)} cm²`, `${num(PI * r * r * h)} cm²`, `${num(PI * r * h)} cm²`],
               (k) => `${num(ans + 22 * k)} cm²`,
             ),
+            figure: { solid: "cylinder", r, h, labels: { r: `${r} cm`, h: `${h} cm` } },
             steps: [
               `Curved surface = 2πrh = 2 × 22/7 × ${r} × ${h} = ${num(curved)} cm².`,
               ...(closed ? [`Two ends = 2πr² = ${num(2 * PI * r * r)} cm².`, `Total = ${num(total)} cm².`] : []),
@@ -836,6 +839,7 @@ export const SS1_SOLIDS: SyllabusChapter = {
               [`${num(PI * r * h)} cm²`, `${num(curved + PI * r * r)} cm²`, `${num(2 * PI * r * l)} cm²`],
               (k) => `${num(curved + 22 * k)} cm²`,
             ),
+            figure: { solid: "cone", r, h, labels: { r: `${r} cm`, h: `${h} cm`, l: "l" } },
             steps: [
               `Slant height l = √(${r}² + ${h}²) = ${l} cm.`,
               `Curved surface = πrl = 22/7 × ${r} × ${l} = ${num(curved)} cm².`,
@@ -859,6 +863,7 @@ export const SS1_SOLIDS: SyllabusChapter = {
               [`${num(2 * PI * r * h)} cm³`, `${num(PI * r * h)} cm³`, `${num(V / 3, 2)} cm³`],
               (k) => `${num(V + 22 * k)} cm³`,
             ),
+            figure: { solid: "cylinder", r, h, labels: { r: `${r} cm`, h: `${h} cm` } },
             steps: ["Volume = πr²h.", `= 22/7 × ${r}² × ${h} = ${num(V)} cm³.`],
           };
         },
@@ -873,6 +878,7 @@ export const SS1_SOLIDS: SyllabusChapter = {
               [`${a * b * len} cm³`, `${num(V / 3)} cm³`, `${(a + b) * len} cm³`],
               (k) => `${num(V + k)} cm³`,
             ),
+            figure: { solid: "tri-prism", a, b, len, labels: { a: `${a} cm`, b: `${b} cm`, len: `${len} cm` } },
             steps: [
               "Volume of a prism = area of cross-section × length.",
               `Cross-section = ½ × ${a} × ${b} = ${num((a * b) / 2)} cm².`,
@@ -896,6 +902,7 @@ export const SS1_SOLIDS: SyllabusChapter = {
               [`${s * s * h} cm³`, `${num(V / 2)} cm³`, `${num((s * s * h) / 2)} cm³`],
               (k) => `${num(V + k)} cm³`,
             ),
+            figure: { solid: "pyramid", s, h, labels: { s: `${s} cm`, h: `${h} cm` } },
             steps: ["Volume of a pyramid = ⅓ × base area × height.", `= ⅓ × ${s}² × ${h} = ${num(V)} cm³.`],
           };
         },
@@ -910,6 +917,7 @@ export const SS1_SOLIDS: SyllabusChapter = {
               [`${num(PI * r * r * h)} cm³`, `${num((PI * r * h) / 3)} cm³`, `${num(V / 2)} cm³`],
               (k) => `${num(V + 22 * k)} cm³`,
             ),
+            figure: { solid: "cone", r, h, labels: { r: `${r} cm`, h: `${h} cm` } },
             steps: ["Volume of a cone = ⅓πr²h.", `= ⅓ × 22/7 × ${r}² × ${h} = ${num(V)} cm³.`],
             tip: "A cone holds exactly one third of the cylinder with the same base and height.",
           };
@@ -936,6 +944,7 @@ export const SS1_SOLIDS: SyllabusChapter = {
                   ],
               (k) => `${num(v + 22 * k, 2)} ${area ? "cm²" : "cm³"}`,
             ),
+            figure: { solid: "sphere", r, label: `${r} cm` },
             steps: [
               area ? "Surface area of a sphere = 4πr²." : "Volume of a sphere = ⁴⁄₃πr³.",
               `= ${num(v, 2)} ${area ? "cm²" : "cm³"}.`,
@@ -963,6 +972,7 @@ export const SS1_SOLIDS: SyllabusChapter = {
               ],
               (k) => `${num(V + 22 * k)} cm³`,
             ),
+            figure: { solid: "cone-frustum", R, r, h, wideTop: true, labels: { R: `${R} cm`, r: `${r} cm`, h: `${h} cm` } },
             steps: [
               "Volume of a frustum = ⅓πh(R² + Rr + r²).",
               `= ⅓ × 22/7 × ${h} × (${R * R} + ${R * r} + ${r * r}) = ${num(V)} cm³.`,
@@ -985,6 +995,7 @@ export const SS1_SOLIDS: SyllabusChapter = {
               ],
               (k) => `${num(V + k)} cm³`,
             ),
+            figure: { solid: "pyramid-frustum", a, b, h, labels: { a: `${a} cm`, b: `${b} cm`, h: `${h} cm` } },
             steps: [
               "Volume = ⅓h(A₁ + √(A₁A₂) + A₂), with A₁, A₂ the end areas.",
               `= ⅓ × ${h} × (${a * a} + ${a * b} + ${b * b}) = ${num(V)} cm³.`,
@@ -1009,6 +1020,7 @@ export const SS1_SOLIDS: SyllabusChapter = {
               [`${fixed(cyl, 1)} cm³`, `${fixed(cyl + 2 * hemi, 1)} cm³`, `${fixed(cyl + hemi / 2, 1)} cm³`],
               (k) => `${fixed(V + 10 * k, 1)} cm³`,
             ),
+            figure: { solid: "cylinder-hemisphere", r, h, labels: { r: `${r} cm`, h: `${h} cm` } },
             steps: [
               `Cylinder = πr²h = ${fixed(cyl, 2)} cm³.`,
               `Hemisphere = ⅔πr³ = ${fixed(hemi, 2)} cm³.`,
@@ -1032,6 +1044,7 @@ export const SS1_SOLIDS: SyllabusChapter = {
               ],
               (k) => `${num(V + 22 * k)} cm³`,
             ),
+            figure: { solid: "cylinder-cone", r, H, h, labels: { r: `${r} cm`, H: `${H} cm`, h: `${h} cm` } },
             steps: [
               `Cylinder = 22/7 × ${r}² × ${H} = ${num(PI * r * r * H)} cm³.`,
               `Cone = ⅓ × 22/7 × ${r}² × ${h} = ${num((PI * r * r * h) / 3)} cm³.`,
