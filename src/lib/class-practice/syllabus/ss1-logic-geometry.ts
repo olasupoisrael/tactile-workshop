@@ -17,6 +17,18 @@ import {
   sasPairFigure,
   triangleAnglesFigure,
 } from "@/lib/geometry/theorem-figures";
+import {
+  bisectorPointFigure,
+  perpendicularFigure,
+  quadAnglesFigure,
+  rectangleFigure,
+  rhombusFigure,
+  singleAngleFigure,
+  transversalFigure,
+  twoPointsFigure,
+  twoSidesFigure,
+} from "@/lib/geometry/construction-figures";
+import { circleRadiusFigure } from "@/lib/geometry/mensuration-figures";
 import { frac, num, options } from "./helpers";
 import { SS2_LOGIC } from "./ss2-reasoning";
 import type { MadeQuestion, SyllabusChapter } from "./types";
@@ -467,6 +479,7 @@ export const SS1_CONSTRUCTIONS: SyllabusChapter = {
           const ans = kind === "co-interior" ? 180 - a : a;
           return {
             prompt: `A transversal cuts two parallel lines and makes an angle of ${a}° with the first line. What is the ${kind} angle on the second line?`,
+            figure: transversalFigure(a, kind, `${a}°`),
             options: options(
               `${ans}°`,
               [`${180 - ans}°`, `${90 - (a % 90)}°`, `${360 - a}°`],
@@ -496,6 +509,7 @@ export const SS1_CONSTRUCTIONS: SyllabusChapter = {
           ] as const);
           return {
             prompt: `A perpendicular is drawn from P to the line AB, meeting it at N. PA = ${c} cm and AN = ${a} cm. Find PN, the distance of P from the line.`,
+            figure: perpendicularFigure(a, b, { pa: `${c} cm`, an: `${a} cm`, pn: "?" }),
             options: options(
               `${b} cm`,
               [`${c - a} cm`, `${c + a} cm`, `${num(Math.sqrt(c * c + a * a), 1)} cm`],
@@ -526,6 +540,7 @@ export const SS1_CONSTRUCTIONS: SyllabusChapter = {
           const pa = Math.sqrt(half * half + h * h);
           return {
             prompt: `AB = ${ab} cm. P lies on the perpendicular bisector of AB, ${h} cm from AB. Find PA${Number.isInteger(pa) ? "" : " to 1 decimal place"}.`,
+            figure: bisectorPointFigure(ab, h, { ab: `${ab} cm`, h: `${h} cm`, pa: "?" }),
             options: options(
               `${num(pa, 1)} cm`,
               [
@@ -578,6 +593,7 @@ export const SS1_CONSTRUCTIONS: SyllabusChapter = {
           ].filter((x) => !target.how.startsWith(x));
           return {
             prompt: `How can an angle of ${target.a}° be constructed?`,
+            figure: singleAngleFigure(target.a, `${target.a}°`),
             options: [target.how, ...rng.shuffle(others).slice(0, 3)] as [string, string, string, string],
             steps: [target.how],
           };
@@ -594,6 +610,7 @@ export const SS1_CONSTRUCTIONS: SyllabusChapter = {
           const bad = [a + b, a + b + rng.int(1, 3), a + b + 4];
           return {
             prompt: `Two sides of a triangle are ${a} cm and ${b} cm. Which length can be the third side?`,
+            figure: twoSidesFigure(a, b, { a: `${a} cm`, b: `${b} cm` }),
             options: [`${good} cm`, ...bad.map((x) => `${x} cm`)] as [string, string, string, string],
             steps: [
               "Any two sides of a triangle must add up to more than the third side.",
@@ -690,6 +707,7 @@ export const SS1_QUADS_LOCI: SyllabusChapter = {
           if (d <= 20 || d >= 170) return SS1_QUADS_LOCI.sections[0].makers[1](rng);
           return {
             prompt: `Three angles of a quadrilateral are ${a}°, ${b}° and ${c}°. Find the fourth angle.`,
+            figure: quadAnglesFigure(a, b, c, [`${a}°`, `${b}°`, `${c}°`, "?"]),
             options: options(`${d}°`, [`${d + 180}°`, `${Math.abs(180 - d)}°`, `${d + 20}°`], (k) => `${d + 5 * k}°`),
             steps: ["The angles of a quadrilateral add up to 360°.", `360° − (${a}° + ${b}° + ${c}°) = ${d}°.`],
           };
@@ -698,6 +716,7 @@ export const SS1_QUADS_LOCI: SyllabusChapter = {
           const a = rng.int(40, 80);
           return {
             prompt: `One angle of a parallelogram is ${a}°. Find the other three angles.`,
+            figure: quadAnglesFigure(a, 180 - a, a, [`${a}°`, "?", "", ""]),
             options: options(
               `${180 - a}°, ${a}°, ${180 - a}°`,
               [`${a}°, ${a}°, ${a}°`, `${90 - a / 2}°, ${a}°, ${90 - a / 2}°`, `${360 - 3 * a}°, ${a}°, ${a}°`],
@@ -724,6 +743,7 @@ export const SS1_QUADS_LOCI: SyllabusChapter = {
           ] as const);
           return {
             prompt: `A rectangle ABCD is constructed with AB = ${b} cm and BC = ${a} cm. How long is the diagonal AC?`,
+            figure: rectangleFigure(b, a, { ab: `${b} cm`, bc: `${a} cm`, ac: "?" }),
             options: options(`${c} cm`, [`${a + b} cm`, `${b - a} cm`, `${2 * (a + b)} cm`], (k) => `${c + k} cm`),
             steps: [
               "Each angle of a rectangle is 90°, so triangle ABC is right-angled at B.",
@@ -736,6 +756,7 @@ export const SS1_QUADS_LOCI: SyllabusChapter = {
           const ang = rng.pick([60, 120]);
           return {
             prompt: `A rhombus has side ${s} cm and one angle of ${ang}°. Find the length of its shorter diagonal.`,
+            figure: rhombusFigure(ang, { side: `${s} cm`, angle: `${ang}°`, diag: "?" }),
             options: options(
               `${s} cm`,
               [`${2 * s} cm`, `${s / 2} cm`, `${num(s * Math.sqrt(3), 1)} cm`],
@@ -766,6 +787,7 @@ export const SS1_QUADS_LOCI: SyllabusChapter = {
           const r = 7 * rng.int(1, 5);
           return {
             prompt: `A goat is tied to a peg by a rope ${r} m long and walks with the rope tight. How far does it walk in one full round? (Take π = 22/7)`,
+            figure: circleRadiusFigure(`${r} m`),
             options: options(
               `${2 * r * (22 / 7)} m`,
               [`${r * (22 / 7)} m`, `${r * r * (22 / 7)} m`, `${4 * r} m`],
@@ -788,6 +810,7 @@ export const SS1_QUADS_LOCI: SyllabusChapter = {
           const n = ab < 2 * r ? 2 : ab === 2 * r ? 1 : 0;
           return {
             prompt: `A and B are ${ab} cm apart. How many points are exactly ${r} cm from A and also ${r} cm from B?`,
+            figure: twoPointsFigure(ab, r, { ab: `${ab} cm`, r: `${r} cm` }),
             options: [String(n), ...["0", "1", "2", "4"].filter((x) => x !== String(n)).slice(0, 3)] as [
               string,
               string,

@@ -180,6 +180,8 @@ describe("labelled question diagrams", () => {
 describe("flat question diagrams", () => {
   // Chapters taught with flat diagrams. A question with numbers must carry one.
   const CHAPTERS: readonly { level: string; n: number }[] = [
+    { level: "ss1", n: 11 },
+    { level: "ss1", n: 12 },
     { level: "ss1", n: 13 },
     { level: "ss1", n: 15 },
     { level: "ss1", n: 16 },

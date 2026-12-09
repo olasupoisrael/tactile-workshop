@@ -28,6 +28,17 @@ export const LESSON_VISUALS = [
   "archimedes",
   "frustum",
   "composite",
+  // SSS 1 constructions and loci
+  "compass-circle",
+  "construct-parallel",
+  "construct-perpendicular",
+  "bisect-line",
+  "construct-angles",
+  "construct-triangle",
+  "quad-family",
+  "construct-quad",
+  "locus",
+  "loci-meet",
   // SSS 1 theorems
   "crossing-lines",
   "triangle-sum",

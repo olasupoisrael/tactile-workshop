@@ -2,6 +2,7 @@
 // "See it first" visual lessons, and which class chapters they teach.
 import { SYLLABI } from "@/lib/class-practice/syllabus";
 import type { ClassLevel, ClassTrack } from "@/lib/class-practice/types";
+import { SS1_CONSTRUCTIONS_LESSON, SS1_QUADS_LOCI_LESSON } from "./ss1-constructions";
 import { SS1_PLANE_MENSURATION_LESSON } from "./ss1-mensuration";
 import { SS1_SOLIDS_LESSON } from "./ss1-solids";
 import { SS1_PARALLELOGRAMS_LESSON, SS1_TRIANGLE_THEOREMS_LESSON } from "./ss1-theorems";
@@ -12,6 +13,8 @@ import { SS2_SINE_COSINE_LESSON } from "./ss2-trig";
 import type { Lesson } from "./types";
 
 export const LESSONS: readonly Lesson[] = [
+  SS1_CONSTRUCTIONS_LESSON,
+  SS1_QUADS_LOCI_LESSON,
   SS1_TRIANGLE_THEOREMS_LESSON,
   SS1_PARALLELOGRAMS_LESSON,
   SS1_TRIG_RATIOS_LESSON,
