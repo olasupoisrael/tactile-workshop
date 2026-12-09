@@ -10,7 +10,7 @@ import { AdultGateModal } from "@/components/nav/AdultGateModal";
 import { ModalShell } from "@/components/profiles/ModalShell";
 import { clearLearnerDataOnThisPhone, joinNames, summariseLocalProgress } from "@/lib/device-reset";
 import { useProfilesStore } from "@/lib/profiles-storage";
-import { hasParentPin, needsPinToEnterAdult, useRolePrefs } from "@/lib/role-prefs";
+import { needsPinToEnterAdult, useRolePrefs } from "@/lib/role-prefs";
 import { pullAndMergeCloudAccount, signOutAccount, useAuthSession } from "@/lib/supabase-auth";
 
 function finishAndRestart(signedIn: boolean) {
@@ -74,10 +74,8 @@ export function SignOutModal({ onClose }: { onClose: () => void }) {
 
         {signedIn ? (
           <p className="text-sm font-bold text-ink/75 leading-snug text-center">
-            We&apos;ll save the latest progress to{" "}
-            <span className="text-ink break-all">{session?.email || "your account"}</span>, then remove
-            {who ? ` ${who}'s` : " all"} progress{hasParentPin(prefs) ? ", names and PIN" : " and names"} from
-            this phone. Sign in again on any phone to get it all back.
+            We&apos;ll save your progress to{" "}
+            <span className="text-ink [overflow-wrap:anywhere]">{session?.email || "your account"}</span>.
           </p>
         ) : (
           <p className="text-sm font-bold text-ink/75 leading-snug text-center">

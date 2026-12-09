@@ -27,7 +27,7 @@ and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are set, it uses Supabase for:
   sliding-window Postgres rate limits, and Study Pods `unlock_token` verification.
 - `migrations/20261205195000_drop_duplicate_drill_index.sql`: drops the
   legacy duplicate `(class_code, submitted_at desc)` index on `drill_submissions`.
-- `templates/`: the "Confirm signup" and "Reset Password" emails. They show a
+- `templates/`: the "Confirm signup", "Reset Password" and "Magic Link" (Delete account code) emails. They show a
   6-digit code (`{{ .Token }}`) and no link. Paste them into the dashboard (see
   below).
 - `migrations/20261208140000_anonymous_feedback.sql`: the `feedback` table.
@@ -54,6 +54,37 @@ and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are set, it uses Supabase for:
    Without a verified domain, Resend only delivers to your own Resend login
    email.
 4. Read all feedback in Table Editor → `feedback` (Export → CSV).
+
+## Turn on Delete account (live project)
+
+Settings → More settings → Delete account works like this:
+
+1. The app emails a 6-digit code to the account's email (Supabase sends it,
+   using the **Magic Link** template). Only whoever reads that inbox can go on.
+2. With the code, the `delete-account` Edge Function puts the account in
+   `public.account_deletions` with a date 30 days away, signs it out on every
+   phone, and emails you an alert (if the feedback Resend secrets are set).
+3. Signing in again before then shows "Keep my account?". Keeping it removes
+   the row.
+4. A pg_cron job runs every day at 02:00 UTC and deletes accounts whose date
+   has passed. Their `user_accounts` row goes with them. Classrooms, homework
+   and Study Pods aren't linked to accounts, so they stay.
+
+Setup, once:
+
+1. SQL Editor: run `migrations/20261209030000_account_deletions.sql`
+   (creates the table, the keep/cancel functions and the daily job; it turns
+   on the `pg_cron` extension, which the free plan includes).
+2. Deploy the function: `npx supabase functions deploy delete-account`
+   (or Dashboard → Edge Functions → Deploy new function, name it
+   `delete-account`, paste `functions/delete-account/index.ts`, and turn off
+   "Verify JWT"; the function checks the token itself).
+3. Authentication → Emails → **Magic Link**: set Subject to
+   `Your SabiMaths code` and paste `templates/magic-link.html`. (The app only
+   uses this email for Delete account.)
+
+To see pending deletions: Table Editor → `account_deletions`. To check the job:
+Database → Cron Jobs → `sabimaths-delete-due-accounts`.
 
 ## Sign-up: email code and Google (live project)
 
