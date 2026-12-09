@@ -74,6 +74,7 @@ export function generateSyllabus(s: Syllabus, seed: number, perSection = PER_SEC
             steps: made.steps.map(tidyMinus),
             ...(made.tip ? { tip: tidyMinus(made.tip) } : {}),
             ...(made.board ? { board: tidyBoard(made.board) } : {}),
+            ...(made.figure ? { figure: made.figure } : {}),
           });
           break;
         }

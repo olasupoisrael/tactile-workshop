@@ -1,6 +1,7 @@
 // src/app/sitemap.ts
 import type { MetadataRoute } from "next";
 import { getSiteUrl } from "@/config/site";
+import { LESSONS, lessonHref } from "@/lib/lessons";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const siteUrl = getSiteUrl();
@@ -26,6 +27,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/clinic", changeFrequency: "weekly", priority: 0.85 },
     { path: "/exam-hall", changeFrequency: "weekly", priority: 0.85 },
     { path: "/past-questions", changeFrequency: "weekly", priority: 0.85 },
+    ...LESSONS.map((l) => ({ path: lessonHref(l), changeFrequency: "monthly" as const, priority: 0.8 })),
     { path: "/help", changeFrequency: "monthly", priority: 0.8 },
     { path: "/privacy", changeFrequency: "yearly", priority: 0.3 },
     { path: "/algebra-scale", changeFrequency: "monthly", priority: 0.8 },

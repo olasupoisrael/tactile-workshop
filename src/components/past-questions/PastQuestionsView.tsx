@@ -8,7 +8,9 @@
 import { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { MathText } from "@/components/math/MathText";
+import { FigureView } from "@/components/geometry/FigureView";
 import { ChalkboardWorking } from "@/components/past-questions/BoardWorkingView";
+import { findLesson } from "@/lib/lessons";
 import { AppShell } from "@/components/nav/AppShell";
 import { WORLD_META_MAP } from "@/lib/curriculum/world-meta";
 import {
@@ -188,6 +190,12 @@ export function PastQuestionsView() {
     [level, resolvedClassTrack],
   );
 
+  const activeLessonHref = useMemo(() => {
+    if (mode !== "class" || !topic) return undefined;
+    const ch = classSyllabus?.chapters.find((c) => c.title === topic);
+    return ch ? findLesson(level, resolvedClassTrack, ch.n)?.href : undefined;
+  }, [classSyllabus, level, mode, resolvedClassTrack, topic]);
+
   const chapterCards = useMemo(() => {
     if (mode !== "class") return [];
     const band = CLASS_LEVEL_META[level].band;
@@ -203,6 +211,7 @@ export function PastQuestionsView() {
       const badge = getMasteryBadge(entry);
       return {
         title,
+        lessonHref: ch ? findLesson(level, resolvedClassTrack, ch.n)?.href : undefined,
         chapterNum: ch?.n ?? order + 1,
         count: countMap.get(title) ?? 0,
         clsTopicId,
@@ -521,8 +530,8 @@ export function PastQuestionsView() {
                         : "bg-surface-soft text-ink/65";
 
                 return (
+                  <div key={card.title} className="flex flex-col gap-1.5">
                   <button
-                    key={card.title}
                     type="button"
                     data-testid={`pq-chapter-${card.chapterNum}`}
                     onClick={() => startTopicRound(card.title)}
@@ -548,6 +557,16 @@ export function PastQuestionsView() {
                       </div>
                     )}
                   </button>
+                  {card.lessonHref && (
+                    <Link
+                      href={card.lessonHref}
+                      data-testid={`pq-chapter-${card.chapterNum}-lesson`}
+                      className="min-h-[40px] rounded-xl border-2 border-b-4 border-adire-lip bg-adire text-chalk px-3 py-1.5 font-display font-extrabold text-xs inline-flex items-center justify-center gap-1.5 hover:bg-ink"
+                    >
+                      See it first: picture lesson &rarr;
+                    </Link>
+                  )}
+                  </div>
                 );
               })}
             </div>
@@ -572,6 +591,15 @@ export function PastQuestionsView() {
                     {topic || (mode === "class" ? "All topics mix" : `${EXAM_BOARD_LABELS[exam]} mix`)}
                   </span>
                 </div>
+                {activeLessonHref && (
+                  <Link
+                    href={activeLessonHref}
+                    data-testid="pq-lesson-link"
+                    className="min-h-[36px] rounded-xl border-2 border-adire-lip bg-adire text-chalk px-3 py-1 font-display font-extrabold text-xs inline-flex items-center hover:bg-ink"
+                  >
+                    See it first
+                  </Link>
+                )}
 
                 <Link
                   href={challengePodHref}
@@ -599,6 +627,7 @@ export function PastQuestionsView() {
                 <h2 className="font-display font-extrabold text-base sm:text-lg text-ink">
                   <MathText text={q.prompt} />
                 </h2>
+                {q.figure && <FigureView key={q.id} figure={q.figure} testId="pq-figure" />}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" role="group" aria-label="Answer options">
                   {q.options.map((opt, i) => {
                     const isAnswer = i === q.answerIndex;
