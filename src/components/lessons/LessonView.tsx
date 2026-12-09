@@ -224,7 +224,7 @@ export function LessonView({
           <p className="text-sm text-ink/75">{lesson.intro}</p>
         </header>
 
-        <nav aria-label="Lesson steps" className="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1">
+        <nav aria-label="Lesson steps" className="flex flex-wrap gap-1.5">
           {lesson.steps.map((s, i) => (
             <button
               key={s.section}
@@ -232,7 +232,7 @@ export function LessonView({
               data-testid={`lesson-step-${i + 1}`}
               aria-current={i === stepIdx ? "step" : undefined}
               onClick={() => go(i)}
-              className={`shrink-0 min-h-[40px] rounded-xl border-2 border-b-4 px-3 font-display font-extrabold text-xs cursor-pointer ${
+              className={`min-h-[40px] rounded-xl border-2 border-b-4 px-3 py-1 text-left font-display font-extrabold text-xs cursor-pointer ${
                 i === stepIdx ? "border-adire-lip bg-adire text-chalk" : "border-line border-b-line-strong bg-surface text-ink hover:bg-danfo/20"
               }`}
             >
@@ -260,9 +260,10 @@ export function LessonView({
             </ul>
           </Card>
           <Card title="The formula" testId="lesson-formula" tone="adire">
-            <div className="flex flex-col gap-2 text-ink text-base sm:text-lg py-1">
+            <div className="flex flex-col gap-1 text-ink text-[15px] sm:text-lg" data-testid="lesson-formulas">
               {step.formulas.map((f) => (
-                <div key={f} className="max-w-full overflow-x-auto">
+                // Room above and below so powers and fractions are never cut off.
+                <div key={f} className="max-w-full overflow-x-auto overflow-y-hidden px-0.5 pt-2 pb-1.5 leading-normal">
                   <MathFormula latex={f} />
                 </div>
               ))}

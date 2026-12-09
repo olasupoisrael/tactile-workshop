@@ -740,8 +740,46 @@ export function startGoogleSignIn(): AuthResult {
   const returnTo = `${window.location.origin}${window.location.pathname}${window.location.search}`;
   const url = googleSignInUrl(returnTo);
   if (!url) return { ok: false, error: "Cloud accounts are not configured." };
+  rememberReturnPath(`${window.location.pathname}${window.location.search}`);
   window.location.assign(url);
   return { ok: true };
+}
+
+/** Page to come back to after a Google sign-in, in case Supabase sends the user to the home page instead. */
+export const AUTH_RETURN_KEY = "cast.auth.return.v1";
+const RETURN_MAX_AGE_MS = 30 * 60 * 1000;
+
+function rememberReturnPath(path: string): void {
+  try {
+    window.localStorage.setItem(AUTH_RETURN_KEY, JSON.stringify({ path, at: Date.now() }));
+  } catch {
+    // Storage blocked: Google still returns to Supabase's Site URL.
+  }
+}
+
+/** Only same-site paths like "/learn/x?y=1"; never "//other.site" or a full URL. */
+export function safeReturnPath(raw: unknown): string | null {
+  if (typeof raw !== "string" || !raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\")) return null;
+  return raw.length <= 500 ? raw : null;
+}
+
+/**
+ * The page the learner was on before a Google sign-in, if they have landed somewhere
+ * else (usually the home page). Read once; the saved path is then forgotten.
+ */
+export function takeReturnPath(currentPath: string, now = Date.now()): string | null {
+  if (typeof window === "undefined") return null;
+  let saved: { path?: unknown; at?: unknown } | null = null;
+  try {
+    const raw = window.localStorage.getItem(AUTH_RETURN_KEY);
+    window.localStorage.removeItem(AUTH_RETURN_KEY);
+    saved = raw ? (JSON.parse(raw) as { path?: unknown; at?: unknown }) : null;
+  } catch {
+    return null;
+  }
+  if (!saved || typeof saved.at !== "number" || now - saved.at > RETURN_MAX_AGE_MS) return null;
+  const path = safeReturnPath(saved.path);
+  return path && path !== currentPath ? path : null;
 }
 
 export async function signInWithEmailPassword(

@@ -3,8 +3,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   consumeAuthRedirectHash,
+  takeReturnPath,
   type AuthRedirectResult,
   pullAndMergeCloudAccount,
   pushCloudAccountNow,
@@ -19,6 +21,7 @@ import {
  */
 export function AccountSyncBootstrap() {
   const [notice, setNotice] = useState<AuthRedirectResult | null>(null);
+  const router = useRouter();
 
   useEffect(() => {
     if (!notice) return;
@@ -31,6 +34,11 @@ export function AccountSyncBootstrap() {
     // Show the result of a Google sign-in redirect (signed in, or why it failed).
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-off read of the URL hash on load
     if (redirect) setNotice(redirect);
+    // Back to the page the learner signed in from (e.g. a lesson link), not the home page.
+    if (redirect) {
+      const back = takeReturnPath(`${window.location.pathname}${window.location.search}`);
+      if (back && redirect.kind === "signed-in") router.replace(back);
+    }
     if (redirect?.kind !== "signed-in" && readAuthSession()) {
       void pullAndMergeCloudAccount();
     }
@@ -71,7 +79,7 @@ export function AccountSyncBootstrap() {
       }
       window.removeEventListener("online", onOnline);
     };
-  }, []);
+  }, [router]);
 
   if (!notice) return null;
   return (
