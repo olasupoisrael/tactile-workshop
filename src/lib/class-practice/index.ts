@@ -1,38 +1,20 @@
 // src/lib/class-practice/index.ts
 // Query helpers for class-by-class practice (Primary 1 – SSS 3).
-import { shuffleOptions } from "@/lib/past-questions/shuffle";
 import type { ClassBand } from "@/lib/progress-storage";
-import { FMP_SCHEME, FURTHER_QUESTIONS, getFmpBlock } from "./further";
-import { LOG_TABLE_QUESTIONS } from "./log-tables";
-import { PRIMARY_QUESTIONS } from "./primary";
-import { SECONDARY_QUESTIONS } from "./secondary";
-import { SYLLABI, generateSyllabus } from "./syllabus";
+import { FMP_SCHEME, getFmpBlock } from "./further";
+import { CLASS_QUESTIONS, describeClassItem, generatedFor, hasClassFurther } from "./query";
+import { SYLLABI } from "./syllabus";
 import { CLASS_LEVELS, CLASS_LEVEL_META, type ClassLevel, type ClassQuestion, type ClassTrack, type Term } from "./types";
 
-export { CLASS_LEVELS, CLASS_LEVEL_META };
+export { CLASS_LEVELS, CLASS_LEVEL_META, CLASS_QUESTIONS, describeClassItem, hasClassFurther };
 export type { ClassLevel, ClassQuestion, ClassTrack, Term };
 
-export const CLASS_QUESTIONS: readonly ClassQuestion[] = [
-  ...PRIMARY_QUESTIONS,
-  ...SECONDARY_QUESTIONS,
-  ...LOG_TABLE_QUESTIONS,
-  ...FURTHER_QUESTIONS,
-].map(shuffleOptions);
-
-const generatedCache = new Map<number, readonly ClassQuestion[]>();
-
 /**
- * Questions made fresh from the section-by-section syllabi. Each seed gives a
- * new set of numbers; the same seed always gives the same questions.
+ * Questions made fresh from the section-by-section syllabi, every class. Each
+ * seed gives a new set of numbers; the same seed always gives the same questions.
  */
 export function getGeneratedQuestions(seed = 1): readonly ClassQuestion[] {
-  let out = generatedCache.get(seed);
-  if (!out) {
-    out = SYLLABI.flatMap((s) => generateSyllabus(s, seed)).map(shuffleOptions);
-    if (generatedCache.size > 20) generatedCache.clear();
-    generatedCache.set(seed, out);
-  }
-  return out;
+  return SYLLABI.flatMap((s) => generatedFor(s, seed));
 }
 
 /** Defaults to Core Maths and seed 1; pass track "further" for SSS Further Maths, or another seed for fresh numbers. */
@@ -40,7 +22,14 @@ export function getClassQuestions(
   filter: { level?: ClassLevel; term?: Term; topic?: string; band?: ClassBand; track?: ClassTrack; seed?: number } = {},
 ): ClassQuestion[] {
   const track = filter.track ?? "core";
-  return [...getGeneratedQuestions(filter.seed ?? 1), ...CLASS_QUESTIONS].filter(
+  // Only build the syllabi asked for: making every class takes a while on a phone.
+  const made = SYLLABI.filter(
+    (s) =>
+      s.track === track &&
+      (!filter.level || s.level === filter.level) &&
+      (!filter.band || CLASS_LEVEL_META[s.level].band === filter.band),
+  ).flatMap((s) => generatedFor(s, filter.seed ?? 1));
+  return [...made, ...CLASS_QUESTIONS].filter(
     (q) =>
       q.track === track &&
       (!filter.level || q.level === filter.level) &&
@@ -53,16 +42,6 @@ export function getClassQuestions(
 /** Topics for a class (optionally one term), in the order they are taught. */
 export function getClassTopics(level: ClassLevel, term?: Term, track?: ClassTrack): string[] {
   return Array.from(new Set(getClassQuestions({ level, term, track }).map((q) => q.topic)));
-}
-
-/** Classes that have Further Maths practice (SSS 1–3). */
-export function hasClassFurther(level: ClassLevel): boolean {
-  return CLASS_QUESTIONS.some((q) => q.level === level && q.track === "further");
-}
-
-export function describeClassItem(q: ClassQuestion): string {
-  const termName = ["First", "Second", "Third"][q.term - 1];
-  return `${CLASS_LEVEL_META[q.level].label}${q.track === "further" ? " Further Maths" : ""}, ${termName} Term`;
 }
 
 export { FMP_SCHEME, getFmpBlock, SYLLABI };

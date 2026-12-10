@@ -1,6 +1,6 @@
 // src/lib/lessons/index.ts
 // "See it first" visual lessons, and which class chapters they teach.
-import { SYLLABI } from "@/lib/class-practice/syllabus";
+import { SYLLABUS_CHAPTER_INDEX, SYLLABUS_CHAPTER_TERMS } from "@/lib/class-practice/chapter-index";
 import type { ClassLevel, ClassTrack } from "@/lib/class-practice/types";
 import { SS1_CONSTRUCTIONS_LESSON, SS1_QUADS_LOCI_LESSON } from "./ss1-constructions";
 import { SS1_PLANE_MENSURATION_LESSON } from "./ss1-mensuration";
@@ -62,11 +62,13 @@ export function findLesson(level: ClassLevel, track: ClassTrack, chapter: number
 
 /** Practice for the whole chapter in the question bank. */
 export function lessonPracticeHref(lesson: Lesson): string {
-  const ch = SYLLABI.find((s) => s.level === lesson.level && s.track === lesson.track)?.chapters.find((c) => c.n === lesson.chapter);
+  const key = `${lesson.level}:${lesson.track}`;
+  const title = SYLLABUS_CHAPTER_INDEX[key]?.[lesson.chapter];
+  const term = SYLLABUS_CHAPTER_TERMS[key]?.[lesson.chapter];
   const params = new URLSearchParams({ mode: "class", level: lesson.level, track: lesson.track });
-  if (ch) {
-    params.set("term", String(ch.term));
-    params.set("topic", ch.title);
+  if (title && term) {
+    params.set("term", String(term));
+    params.set("topic", title);
   }
   return `/past-questions?${params.toString()}`;
 }

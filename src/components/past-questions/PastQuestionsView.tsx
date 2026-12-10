@@ -1,11 +1,15 @@
 // src/components/past-questions/PastQuestionsView.tsx
 // Question bank with two ways in: "Exam style" (WAEC Core / Further, JAMB,
 // BECE, Common Entrance) and "By class" (Primary 1 – SSS 3, term by term).
-// Visual class & chapter cards show live mastery & review status, chalkboard
-// worked steps (with Copy / WhatsApp share), and a 1-tap Study Pod challenge bridge.
+// By class is a short walk with a Back button at every step:
+// class → term → chapter → questions. Each step is in the page address, so the
+// phone's own Back button works too. Only the chosen class's question makers
+// are downloaded (see class-practice/syllabus/load), which keeps this page quick.
+// Chapter cards show live mastery & review status, chalkboard worked steps
+// (with Copy / WhatsApp share), and a 1-tap Study Pod challenge bridge.
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { MathText } from "@/components/math/MathText";
 import { FigureView } from "@/components/geometry/FigureView";
@@ -13,29 +17,20 @@ import { ChalkboardWorking } from "@/components/past-questions/BoardWorkingView"
 import { findLesson } from "@/lib/lessons";
 import { AppShell } from "@/components/nav/AppShell";
 import { WORLD_META_MAP } from "@/lib/curriculum/world-meta";
-import {
-  CLASS_LEVELS,
-  CLASS_LEVEL_META,
-  SYLLABI,
-  describeClassItem,
-  getClassQuestions,
-  getClassTopics,
-  hasClassFurther,
-  type ClassLevel,
-  type Term,
-} from "@/lib/class-practice";
+import { SYLLABUS_CHAPTER_INDEX, SYLLABUS_CHAPTER_TERMS } from "@/lib/class-practice/chapter-index";
+import { classQuestionsFrom, classTopicsFrom, describeClassItem, hasClassFurther } from "@/lib/class-practice/query";
+import { getLoadedSyllabus, loadSyllabus, subscribeSyllabi } from "@/lib/class-practice/syllabus/load";
 import { buildClassTopicId } from "@/lib/class-practice/resolve-topic";
+import { CLASS_LEVELS, CLASS_LEVEL_META, type ClassLevel, type ClassTrack, type Term } from "@/lib/class-practice/types";
 import {
-  EXAM_BOARD_LABELS,
   describeSource,
   getBankBoards,
   getBankQuestions,
   getBankTopics,
   hasFurtherTrack,
   type BankTrack,
-  type ExamBoard,
-} from "@/lib/past-questions";
-import type { BankItem } from "@/lib/past-questions/types";
+} from "@/lib/past-questions/bank-query";
+import { EXAM_BOARD_LABELS, type BankItem, type ExamBoard } from "@/lib/past-questions/types";
 import {
   getMasteryBadge,
   isTopicReviewDue,
@@ -62,20 +57,8 @@ const LEVEL_GROUPS: ReadonlyArray<{ label: string; levels: readonly ClassLevel[]
 ];
 
 type Mode = "exam" | "class";
+type ClassStep = "class" | "term" | "chapters" | "questions";
 type CardItem = BankItem & { source: string; examinerNote?: string; section?: string };
-
-function defaultLevelForBand(band: ClassBand): ClassLevel {
-  switch (band) {
-    case "p1_3":
-      return "p2";
-    case "p4_6":
-      return "p5";
-    case "jss":
-      return "jss2";
-    case "sss":
-      return "ss2";
-  }
-}
 
 const chip = (active: boolean) =>
   `min-h-[40px] rounded-xl border-2 border-b-4 px-3 py-1.5 font-display font-extrabold text-xs cursor-pointer ${
@@ -84,11 +67,68 @@ const chip = (active: boolean) =>
       : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-danfo/20"
   }`;
 
-const noopSubscribe = (cb: () => void) => {
+const backBtn =
+  "min-h-[40px] rounded-xl border-2 border-b-4 border-line border-b-line-strong bg-surface px-3 py-1.5 font-display font-extrabold text-xs text-ink cursor-pointer hover:bg-danfo/20 inline-flex items-center gap-1.5 self-start";
+
+// The page address holds the By class step, so links, reloads and the phone's
+// Back button all land on the right step.
+const NAV_EVENT = "pq:navigate";
+const subscribeSearch = (cb: () => void) => {
   if (typeof window === "undefined") return () => {};
   window.addEventListener("popstate", cb);
-  return () => window.removeEventListener("popstate", cb);
+  window.addEventListener(NAV_EVENT, cb);
+  return () => {
+    window.removeEventListener("popstate", cb);
+    window.removeEventListener(NAV_EVENT, cb);
+  };
 };
+
+type HistoryState = { pqDepth?: number } | null;
+
+function currentDepth(): number {
+  const st = window.history.state as HistoryState;
+  return typeof st?.pqDepth === "number" ? st.pqDepth : 0;
+}
+
+/** Moves to a step. push = a step forward (Back returns here); otherwise the address is replaced. */
+function navigate(params: Record<string, string | undefined>, push: boolean) {
+  const sp = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== "") sp.set(k, v);
+  const url = `${window.location.pathname}?${sp.toString()}`;
+  const depth = currentDepth();
+  if (push) window.history.pushState({ ...(window.history.state ?? {}), pqDepth: depth + 1 }, "", url);
+  else window.history.replaceState({ ...(window.history.state ?? {}), pqDepth: depth }, "", url);
+  window.dispatchEvent(new Event(NAV_EVENT));
+  window.scrollTo({ top: 0 });
+}
+
+/** Back one step: uses the browser history when we came from that step, else replaces the address. */
+function navigateBack(parent: Record<string, string | undefined>) {
+  if (currentDepth() > 0) window.history.back();
+  else navigate(parent, false);
+}
+
+function chapterCountFor(level: ClassLevel, track: ClassTrack, term?: Term): number {
+  const terms = SYLLABUS_CHAPTER_TERMS[`${level}:${track}`] ?? {};
+  return Object.values(terms).filter((t) => !term || t === term).length;
+}
+
+function chapterTitlesFor(level: ClassLevel, track: ClassTrack, term?: Term): { n: number; title: string }[] {
+  const key = `${level}:${track}`;
+  const titles = SYLLABUS_CHAPTER_INDEX[key] ?? {};
+  const terms = SYLLABUS_CHAPTER_TERMS[key] ?? {};
+  return Object.keys(titles)
+    .map(Number)
+    .sort((a, b) => a - b)
+    .filter((n) => !term || terms[n] === term)
+    .map((n) => ({ n, title: titles[n] }));
+}
+
+function trackParam(level: ClassLevel, track: ClassTrack): string | undefined {
+  return hasClassFurther(level) ? track : undefined;
+}
+
+type Round = { key: string; idx: number; picked: number | null; right: number; done: number };
 
 export function PastQuestionsView() {
   const boards = getBankBoards();
@@ -97,81 +137,122 @@ export function PastQuestionsView() {
   const audioOn = useAudioEnabled();
 
   const search = useSyncExternalStore(
-    noopSubscribe,
+    subscribeSearch,
     () => (typeof window === "undefined" ? "" : window.location.search),
     () => "",
   );
-  const urlInit = useMemo(() => {
+  const url = useMemo(() => {
     const sp = new URLSearchParams(search);
     const m = sp.get("mode");
     const ex = sp.get("exam");
     const lvl = sp.get("level");
     const tr = sp.get("track");
-    const tm = Number(sp.get("term"));
-    const tp = sp.get("topic");
+    const tmRaw = sp.get("term");
+    const tm = Number(tmRaw);
     return {
       mode: m === "class" || m === "exam" ? (m as Mode) : null,
       exam: ex && boards.includes(ex as ExamBoard) ? (ex as ExamBoard) : null,
       level: lvl && (CLASS_LEVELS as readonly string[]).includes(lvl) ? (lvl as ClassLevel) : null,
       track: tr === "core" || tr === "further" ? (tr as BankTrack) : null,
-      term: tm === 0 || tm === 1 || tm === 2 || tm === 3 ? (tm as Term | 0) : null,
-      topic: tp ?? null,
+      term: tmRaw !== null && (tm === 0 || tm === 1 || tm === 2 || tm === 3) ? (tm as Term | 0) : null,
+      topic: sp.get("topic"),
+      mix: sp.get("view") === "mix",
     };
   }, [boards, search]);
 
-  const [modeOverride, setMode] = useState<Mode | null>(null);
   const [examOverride, setExam] = useState<ExamBoard | null>(null);
-  const [trackOverride, setTrack] = useState<BankTrack | null>(null);
-  const [levelOverride, setLevel] = useState<ClassLevel | null>(null);
-  const [termOverride, setTerm] = useState<Term | 0 | null>(null);
-  const [topicOverride, setTopic] = useState<string | null>(null);
-  const [browsingOverride, setBrowsingOverride] = useState<boolean | null>(null);
+  const [examTrackOverride, setExamTrack] = useState<BankTrack | null>(null);
+  const [examTopic, setExamTopic] = useState<string | null>(null);
   const [seed, setSeed] = useState(1);
-  const [idx, setIdx] = useState(0);
-  const [picked, setPicked] = useState<number | null>(null);
-  const [score, setScore] = useState({ right: 0, done: 0 });
+  const [round, setRound] = useState<Round>({ key: "", idx: 0, picked: null, right: 0, done: 0 });
 
-  const mode: Mode = modeOverride ?? urlInit.mode ?? "exam";
-  const exam: ExamBoard =
-    examOverride ?? urlInit.exam ?? (boards.includes("waec") ? "waec" : boards[0]);
-  const level: ClassLevel =
-    levelOverride ?? urlInit.level ?? progress.exactLevel ?? defaultLevelForBand(progress.classBand);
+  const mode: Mode = url.mode ?? (url.level ? "class" : "exam");
+  const exam: ExamBoard = examOverride ?? url.exam ?? (boards.includes("waec") ? "waec" : boards[0]);
   const defaultTrack: BankTrack =
     progress.classBand === "sss" && progress.secondaryFocus === "further" ? "further" : "core";
-  const track: BankTrack = trackOverride ?? urlInit.track ?? defaultTrack;
-  const term: Term | 0 = termOverride ?? urlInit.term ?? 0;
-  const topic: string = topicOverride ?? urlInit.topic ?? "";
-  const browsingChapters = mode === "class" && (browsingOverride ?? !urlInit.topic);
 
-  const showTrack = mode === "exam" ? hasFurtherTrack(exam) : hasClassFurther(level);
-  const activeTrack: BankTrack | undefined = showTrack ? track : undefined;
+  // ---- By class: where we are ----
+  const level = url.level;
+  const classHasFurther = level ? hasClassFurther(level) : false;
+  const classTrack: ClassTrack = classHasFurther ? (url.track ?? defaultTrack) : "core";
+  const term: Term | 0 = url.term ?? 0;
+  const classTopic = url.topic ?? "";
+  const step: ClassStep = !level
+    ? "class"
+    : url.topic !== null || url.mix
+      ? "questions"
+      : url.term === null
+        ? "term"
+        : "chapters";
 
-  const topics = useMemo(
-    () =>
-      mode === "exam"
-        ? getBankTopics(exam, activeTrack)
-        : getClassTopics(level, term || undefined, activeTrack),
-    [mode, exam, activeTrack, level, term],
+  // Only the chosen class's question makers are loaded.
+  const syllabus = useSyncExternalStore(
+    subscribeSyllabi,
+    () => (level ? getLoadedSyllabus(level, classTrack) : undefined),
+    () => undefined,
   );
+  const [loadFailed, setLoadFailed] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
+  const syllabusKey = level ? `${level}:${classTrack}` : "";
+  const classLoading = mode === "class" && !!level && !syllabus && loadFailed !== syllabusKey;
+  useEffect(() => {
+    if (mode !== "class" || !level || syllabus) return;
+    let alive = true;
+    loadSyllabus(level, classTrack).catch(() => {
+      if (alive) setLoadFailed(`${level}:${classTrack}`);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [mode, level, classTrack, syllabus, retry]);
+
+  // Warm the learner's own class while they look at the class list.
+  const ownLevel = progress.exactLevel as ClassLevel | undefined;
+  useEffect(() => {
+    if (mode !== "class" || step !== "class" || !ownLevel || !(CLASS_LEVELS as readonly string[]).includes(ownLevel)) return;
+    const own = ownLevel;
+    const run = () => {
+      void loadSyllabus(own, "core").catch(() => {});
+    };
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(run, { timeout: 2000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const t = window.setTimeout(run, 600);
+    return () => window.clearTimeout(t);
+  }, [mode, step, ownLevel]);
+
+  // ---- Exam style ----
+  const examShowTrack = hasFurtherTrack(exam);
+  const examTrack: BankTrack | undefined = examShowTrack ? (examTrackOverride ?? url.track ?? defaultTrack) : undefined;
+  const topic: string = mode === "exam" ? (examTopic ?? (url.mode === "exam" ? (url.topic ?? "") : "")) : classTopic;
+
+  const topics = useMemo(() => {
+    if (mode === "exam") return getBankTopics(exam, examTrack);
+    if (!level) return [];
+    if (!syllabus) return chapterTitlesFor(level, classTrack, term || undefined).map((c) => c.title);
+    return classTopicsFrom(syllabus, level, term || undefined, classTrack);
+  }, [mode, exam, examTrack, level, syllabus, term, classTrack]);
 
   const scopeItems: CardItem[] = useMemo(() => {
     if (mode === "exam") {
-      return getBankQuestions({ exam, track: activeTrack }).map((q) => ({
+      return getBankQuestions({ exam, track: examTrack }).map((q) => ({
         ...q,
         source: describeSource(q),
         examinerNote: q.examinerNote,
       }));
     }
-    return getClassQuestions({
+    if (!level || !syllabus) return [];
+    return classQuestionsFrom(syllabus, {
       level,
       term: term || undefined,
-      track: activeTrack,
+      track: classTrack,
       seed,
     }).map((q) => ({
       ...q,
       source: describeClassItem(q),
     }));
-  }, [mode, exam, activeTrack, level, term, seed]);
+  }, [mode, exam, examTrack, level, syllabus, term, classTrack, seed]);
 
   const hasFreshNumbers = mode === "class" && scopeItems.some((q) => q.section);
 
@@ -180,40 +261,52 @@ export function PastQuestionsView() {
     [scopeItems, topic],
   );
 
-  const q = questions[idx % Math.max(1, questions.length)];
+  // A new scope (class, term, chapter, exam…) starts a fresh round.
+  const roundKey = [mode, exam, examTrack, level, classTrack, term, topic, url.mix].join("|");
+  const r: Round = round.key === roundKey ? round : { key: roundKey, idx: 0, picked: null, right: 0, done: 0 };
+  const idx = r.idx;
+  const picked = r.picked;
+  const score = { right: r.right, done: r.done };
+
+  const showQuestions = mode === "exam" || step === "questions";
+  const q = showQuestions ? questions[idx % Math.max(1, questions.length)] : undefined;
   const answered = picked !== null;
   const correct = answered && picked === q?.answerIndex;
 
-  const resolvedClassTrack: BankTrack = activeTrack ?? "core";
-  const classSyllabus = useMemo(
-    () => SYLLABI.find((s) => s.level === level && s.track === resolvedClassTrack),
-    [level, resolvedClassTrack],
-  );
+  const chapterNumOf = (title: string): number | undefined => {
+    if (!level) return undefined;
+    const titles = SYLLABUS_CHAPTER_INDEX[`${level}:${classTrack}`] ?? {};
+    const hit = Object.entries(titles).find(([, t]) => t === title);
+    return hit ? Number(hit[0]) : undefined;
+  };
 
   const activeLessonHref = useMemo(() => {
-    if (mode !== "class" || !topic) return undefined;
-    const ch = classSyllabus?.chapters.find((c) => c.title === topic);
-    return ch ? findLesson(level, resolvedClassTrack, ch.n)?.href : undefined;
-  }, [classSyllabus, level, mode, resolvedClassTrack, topic]);
+    if (mode !== "class" || !topic || !level) return undefined;
+    const titles = SYLLABUS_CHAPTER_INDEX[`${level}:${classTrack}`] ?? {};
+    const hit = Object.entries(titles).find(([, t]) => t === topic);
+    return hit ? findLesson(level, classTrack, Number(hit[0]))?.href : undefined;
+  }, [classTrack, level, mode, topic]);
 
   const chapterCards = useMemo(() => {
-    if (mode !== "class") return [];
+    if (mode !== "class" || !level) return [];
     const band = CLASS_LEVEL_META[level].band;
+    const titles = SYLLABUS_CHAPTER_INDEX[`${level}:${classTrack}`] ?? {};
+    const numByTitle = new Map(Object.entries(titles).map(([n, t]) => [t, Number(n)]));
     const countMap = new Map<string, number>();
     for (const item of scopeItems) {
       countMap.set(item.topic, (countMap.get(item.topic) ?? 0) + 1);
     }
     return topics.map((title, order) => {
-      const ch = classSyllabus?.chapters.find((c) => c.title === title);
-      const clsTopicId = ch ? buildClassTopicId(level, resolvedClassTrack, ch.n) : "";
+      const n = numByTitle.get(title);
+      const clsTopicId = n ? buildClassTopicId(level, classTrack, n) : "";
       const entry = clsTopicId ? progress.topicMastery[masteryKey(band, clsTopicId)] : undefined;
       const due = entry ? isTopicReviewDue(entry, todayIso) : false;
       const badge = getMasteryBadge(entry);
       return {
         title,
-        lessonHref: ch ? findLesson(level, resolvedClassTrack, ch.n)?.href : undefined,
-        chapterNum: ch?.n ?? order + 1,
-        count: countMap.get(title) ?? 0,
+        lessonHref: n ? findLesson(level, classTrack, n)?.href : undefined,
+        chapterNum: n ?? order + 1,
+        count: syllabus ? (countMap.get(title) ?? 0) : null,
         clsTopicId,
         masteryPct: entry?.masteryPct ?? 0,
         attempts: entry?.attempts ?? 0,
@@ -221,36 +314,62 @@ export function PastQuestionsView() {
         badge,
       };
     });
-  }, [classSyllabus, level, mode, progress.topicMastery, resolvedClassTrack, scopeItems, todayIso, topics]);
+  }, [classTrack, level, mode, progress.topicMastery, scopeItems, syllabus, todayIso, topics]);
 
-  function resetRound(nextBrowsing?: boolean) {
-    setTopic("");
-    setIdx(0);
-    setPicked(null);
-    setScore({ right: 0, done: 0 });
-    if (nextBrowsing !== undefined) setBrowsingOverride(nextBrowsing);
+  // ---- Moving between steps ----
+  const classParams = (over: Partial<Record<"level" | "track" | "term" | "topic" | "view", string | undefined>> = {}) => ({
+    mode: "class",
+    level: level ?? undefined,
+    track: level ? trackParam(level, classTrack) : undefined,
+    term: url.term === null ? undefined : String(url.term),
+    ...over,
+  });
+
+  function pickClass(l: ClassLevel) {
+    setExactClassLevel(l);
+    navigate({ mode: "class", level: l, track: hasClassFurther(l) ? (url.track ?? defaultTrack) : undefined }, true);
   }
-
-  function startTopicRound(selectedTopic: string) {
-    setTopic(selectedTopic);
-    setIdx(0);
-    setPicked(null);
-    setScore({ right: 0, done: 0 });
-    setBrowsingOverride(false);
+  function pickTerm(t: Term | 0) {
+    navigate(classParams({ term: String(t), topic: undefined, view: undefined }), true);
+  }
+  function pickClassTrack(t: ClassTrack) {
+    navigate(classParams({ track: t }), false);
+  }
+  function startClassRound(selectedTopic: string) {
+    navigate(
+      classParams({ term: String(term), topic: selectedTopic || undefined, view: selectedTopic ? undefined : "mix" }),
+      true,
+    );
+  }
+  function backToClasses() {
+    navigateBack({ mode: "class" });
+  }
+  function backToTerms() {
+    navigateBack(classParams({ term: undefined, topic: undefined, view: undefined }));
+  }
+  function backToChapters() {
+    navigateBack(classParams({ term: String(term), topic: undefined, view: undefined }));
+  }
+  function setMode(m: Mode) {
+    if (m === mode) return;
+    setExamTopic(null);
+    navigate(m === "class" ? { mode: "class" } : { mode: "exam" }, false);
+  }
+  function startExamRound(selectedTopic: string) {
+    setExamTopic(selectedTopic);
   }
 
   function choose(i: number) {
     if (answered || !q) return;
-    setPicked(i);
     const ok = i === q.answerIndex;
-    setScore((s) => ({ right: s.right + (ok ? 1 : 0), done: s.done + 1 }));
+    setRound({ ...r, picked: i, right: r.right + (ok ? 1 : 0), done: r.done + 1 });
     if (audioOn) playFeedbackChime(ok ? "correct" : "wrong");
 
-    if (mode === "class") {
-      const ch = classSyllabus?.chapters.find((c) => c.title === q.topic);
-      const topicKey = ch
-        ? buildClassTopicId(level, resolvedClassTrack, ch.n)
-        : `cls-${level}-${resolvedClassTrack === "further" ? "fm" : "core"}-mix`;
+    if (mode === "class" && level) {
+      const n = chapterNumOf(q.topic);
+      const topicKey = n
+        ? buildClassTopicId(level, classTrack, n)
+        : `cls-${level}-${classTrack === "further" ? "fm" : "core"}-mix`;
       recordAttemptOutcome({
         worldId: q.worldId,
         band: CLASS_LEVEL_META[level].band,
@@ -264,7 +383,7 @@ export function PastQuestionsView() {
       recordAttemptOutcome({
         worldId: q.worldId,
         band,
-        topicId: `exam-${exam}-${activeTrack ?? "core"}`,
+        topicId: `exam-${exam}-${examTrack ?? "core"}`,
         solvedFirstTry: ok,
         solvedEventually: ok,
       });
@@ -273,13 +392,14 @@ export function PastQuestionsView() {
 
   const challengePodHref = useMemo(() => {
     if (!q) return "/pods";
-    if (mode === "class") {
+    if (mode === "class" && level) {
       const band = CLASS_LEVEL_META[level].band;
       const targetTopic = topic || q.topic;
-      const ch = classSyllabus?.chapters.find((c) => c.title === targetTopic);
-      const clsTopicId = ch ? buildClassTopicId(level, resolvedClassTrack, ch.n) : "";
+      const titles = SYLLABUS_CHAPTER_INDEX[`${level}:${classTrack}`] ?? {};
+      const hit = Object.entries(titles).find(([, t]) => t === targetTopic);
+      const clsTopicId = hit ? buildClassTopicId(level, classTrack, Number(hit[0])) : "";
       const levelShort = CLASS_LEVEL_META[level].short;
-      const fmTag = resolvedClassTrack === "further" ? " FM" : "";
+      const fmTag = classTrack === "further" ? " FM" : "";
       const title = `${levelShort}${fmTag}: ${targetTopic}`.slice(0, 60);
       const sp = new URLSearchParams({
         new: "1",
@@ -300,9 +420,9 @@ export function PastQuestionsView() {
       title,
     });
     return `/pods?${sp.toString()}`;
-  }, [classSyllabus, exam, level, mode, q, resolvedClassTrack, topic]);
+  }, [classTrack, exam, level, mode, q, topic]);
 
-  const trackChips = showTrack && (
+  const trackChipsFor = (current: BankTrack, onPick: (t: BankTrack) => void) => (
     <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Paper">
       {(
         [
@@ -313,14 +433,11 @@ export function PastQuestionsView() {
         <button
           key={t.id}
           type="button"
-          aria-pressed={track === t.id}
+          aria-pressed={current === t.id}
           data-testid={`pq-track-${t.id}`}
-          onClick={() => {
-            setTrack(t.id);
-            resetRound(mode === "class");
-          }}
+          onClick={() => onPick(t.id)}
           className={`min-h-[38px] rounded-xl border-2 px-3 py-1 font-display font-extrabold text-xs cursor-pointer ${
-            track === t.id
+            current === t.id
               ? "border-danfo-lip bg-danfo text-ink"
               : "border-line bg-surface-soft text-ink/75 hover:text-ink"
           }`}
@@ -330,6 +447,9 @@ export function PastQuestionsView() {
       ))}
     </div>
   );
+
+  const levelName = level ? `${CLASS_LEVEL_META[level].label}${classTrack === "further" ? " Further Maths" : ""}` : "";
+  const termName = term === 0 ? "Whole year" : TERM_LABELS[term];
 
   return (
     <AppShell active="exams">
@@ -361,10 +481,7 @@ export function PastQuestionsView() {
               type="button"
               aria-pressed={mode === m.id}
               data-testid={`pq-mode-${m.id}`}
-              onClick={() => {
-                setMode(m.id);
-                resetRound(m.id === "class");
-              }}
+              onClick={() => setMode(m.id)}
               className={`min-h-[44px] rounded-xl font-display font-extrabold text-sm cursor-pointer ${
                 mode === m.id ? "bg-adire text-chalk" : "text-ink/75 hover:bg-danfo/20"
               }`}
@@ -374,7 +491,7 @@ export function PastQuestionsView() {
           ))}
         </div>
 
-        {mode === "exam" ? (
+        {mode === "exam" && (
           <div className="flex flex-col gap-2.5">
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Exam">
               {boards.map((b) => (
@@ -385,7 +502,7 @@ export function PastQuestionsView() {
                   data-testid={`pq-exam-${b}`}
                   onClick={() => {
                     setExam(b);
-                    resetRound();
+                    setExamTopic("");
                   }}
                   className={chip(exam === b)}
                 >
@@ -393,12 +510,16 @@ export function PastQuestionsView() {
                 </button>
               ))}
             </div>
-            {trackChips}
+            {examShowTrack &&
+              trackChipsFor(examTrack ?? "core", (t) => {
+                setExamTrack(t);
+                setExamTopic("");
+              })}
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Exam topics">
               <button
                 type="button"
                 aria-pressed={topic === ""}
-                onClick={() => startTopicRound("")}
+                onClick={() => startExamRound("")}
                 className={`min-h-[36px] rounded-xl border px-3 py-1 font-display font-bold text-xs cursor-pointer ${
                   topic === ""
                     ? "border-adire-lip bg-adire text-chalk"
@@ -412,7 +533,7 @@ export function PastQuestionsView() {
                   key={t}
                   type="button"
                   aria-pressed={topic === t}
-                  onClick={() => startTopicRound(t)}
+                  onClick={() => startExamRound(t)}
                   className={`min-h-[36px] rounded-xl border px-3 py-1 font-display font-bold text-xs cursor-pointer ${
                     topic === t
                       ? "border-adire-lip bg-adire text-chalk"
@@ -424,89 +545,116 @@ export function PastQuestionsView() {
               ))}
             </div>
           </div>
-        ) : (
-          <div className="flex flex-col gap-3 rounded-2xl border-2 border-line bg-surface p-3.5 sm:p-4">
-            {/* Visual Class Pills */}
-            <div className="flex flex-col gap-2">
-              {LEVEL_GROUPS.map((grp) => (
-                <div key={grp.label} className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] font-display font-extrabold uppercase tracking-wide text-ink/55 w-28 shrink-0">
-                    {grp.label}
-                  </span>
-                  <div className="flex flex-wrap gap-1.5" role="group" aria-label={grp.label}>
-                    {grp.levels.map((l) => {
-                      const active = level === l;
-                      return (
-                        <button
-                          key={l}
-                          type="button"
-                          aria-pressed={active}
-                          data-testid={`pq-level-${l}`}
-                          onClick={() => {
-                            setLevel(l);
-                            setExactClassLevel(l);
-                            resetRound(true);
-                          }}
-                          className={`min-h-[38px] rounded-xl border-2 px-3 py-1 font-display font-extrabold text-xs cursor-pointer ${
-                            active
-                              ? "border-adire-lip bg-adire text-chalk"
-                              : "border-line bg-surface-soft text-ink/80 hover:bg-danfo/20 hover:text-ink"
-                          }`}
-                        >
-                          {CLASS_LEVEL_META[l].short}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
+        )}
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-line">
-              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Term">
-                {([0, 1, 2, 3] as const).map((t) => (
+        {/* By class, step 1: pick a class */}
+        {mode === "class" && step === "class" && (
+          <section data-testid="pq-step-class" className="flex flex-col gap-3">
+            <div>
+              <h2 className="font-display font-black text-lg text-ink">Pick a class</h2>
+              <p className="text-xs text-ink/65">Then pick a term and a chapter.</p>
+            </div>
+            {LEVEL_GROUPS.map((grp) => (
+              <div key={grp.label} className="flex flex-col gap-1.5">
+                <h3 className="text-[11px] font-display font-extrabold uppercase tracking-wide text-ink/55">{grp.label}</h3>
+                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2" role="group" aria-label={grp.label}>
+                  {grp.levels.map((l) => {
+                    const mine = ownLevel === l;
+                    return (
+                      <button
+                        key={l}
+                        type="button"
+                        data-testid={`pq-level-${l}`}
+                        onClick={() => pickClass(l)}
+                        className={`min-h-[64px] rounded-2xl border-2 border-b-4 px-2 py-2 flex flex-col items-center justify-center gap-0.5 cursor-pointer ${
+                          mine
+                            ? "border-adire-lip bg-adire text-chalk"
+                            : "border-line border-b-line-strong bg-surface text-ink hover:bg-danfo/20"
+                        }`}
+                      >
+                        <span className="font-display font-black text-base leading-none">{CLASS_LEVEL_META[l].short}</span>
+                        <span className={`text-[10px] font-bold ${mine ? "text-chalk/85" : "text-ink/55"}`}>
+                          {mine ? "Your class" : `${chapterCountFor(l, "core")} chapters`}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </section>
+        )}
+
+        {/* By class, step 2: pick a term */}
+        {mode === "class" && step === "term" && level && (
+          <section data-testid="pq-step-term" className="flex flex-col gap-3">
+            <button type="button" data-testid="pq-back-classes" onClick={backToClasses} className={backBtn}>
+              &larr; All classes
+            </button>
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h2 className="font-display font-black text-lg text-ink">{levelName}</h2>
+                <p className="text-xs text-ink/65">Pick a term.</p>
+              </div>
+              {classHasFurther && trackChipsFor(classTrack, pickClassTrack)}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {([1, 2, 3, 0] as const).map((t) => {
+                const chapters = chapterTitlesFor(level, classTrack, t || undefined);
+                return (
                   <button
                     key={t}
                     type="button"
-                    aria-pressed={term === t}
                     data-testid={`pq-term-${t}`}
-                    onClick={() => {
-                      setTerm(t);
-                      resetRound(true);
-                    }}
-                    className={chip(term === t)}
+                    onClick={() => pickTerm(t)}
+                    className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-3.5 text-left flex flex-col gap-1.5 cursor-pointer hover:border-adire-lip hover:bg-danfo/10"
                   >
-                    {t === 0 ? "All terms" : TERM_LABELS[t]}
+                    <span className="flex items-center justify-between gap-2 w-full">
+                      <span className="font-display font-black text-base text-ink">
+                        {t === 0 ? "Whole year" : TERM_LABELS[t]}
+                      </span>
+                      <span className="font-mono text-[11px] font-bold text-ink/55">{chapters.length} chapters</span>
+                    </span>
+                    <span className="text-xs text-ink/70 leading-snug">
+                      {t === 0
+                        ? "Every chapter from 1st to 3rd term."
+                        : chapters
+                            .slice(0, 3)
+                            .map((c) => c.title)
+                            .join(" · ") + (chapters.length > 3 ? " …" : "")}
+                    </span>
                   </button>
-                ))}
-              </div>
-              {trackChips}
+                );
+              })}
             </div>
-          </div>
+          </section>
         )}
 
-        {/* Visual Chapter Picker Grid in By class mode */}
-        {browsingChapters ? (
+        {/* By class, step 3: pick a chapter */}
+        {mode === "class" && step === "chapters" && level && (
           <section data-testid="pq-chapter-grid" className="flex flex-col gap-3">
+            <button type="button" data-testid="pq-back-terms" onClick={backToTerms} className={backBtn}>
+              &larr; Terms
+            </button>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="font-display font-black text-lg text-ink">
-                  {CLASS_LEVEL_META[level].label}
-                  {activeTrack === "further" ? " Further Maths" : ""} · {chapterCards.length} chapters
+                  {levelName} · {termName}
                 </h2>
                 <p className="text-xs text-ink/65">
-                  Tap any chapter to solve step by step, or mix everything below.
+                  {chapterCards.length} chapters. Tap one to solve step by step, or mix them all.
                 </p>
               </div>
               <button
                 type="button"
                 data-testid="pq-mix-all-btn"
-                onClick={() => startTopicRound("")}
+                onClick={() => startClassRound("")}
                 className="min-h-[42px] rounded-xl border-2 border-b-4 border-danfo-lip bg-danfo text-ink px-4 py-1.5 font-display font-extrabold text-xs cursor-pointer hover:bg-ankara"
               >
-                Mix all topics ({scopeItems.length} Qs)
+                {syllabus ? `Mix all topics (${scopeItems.length} Qs)` : "Mix all topics"}
               </button>
             </div>
+            {loadFailed === syllabusKey && <LoadFailed onRetry={() => { setLoadFailed(null); setRetry((n) => n + 1); }} />}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {chapterCards.map((card) => {
@@ -534,12 +682,12 @@ export function PastQuestionsView() {
                   <button
                     type="button"
                     data-testid={`pq-chapter-${card.chapterNum}`}
-                    onClick={() => startTopicRound(card.title)}
+                    onClick={() => startClassRound(card.title)}
                     className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-3.5 text-left flex flex-col justify-between gap-2 cursor-pointer hover:border-adire-lip hover:bg-danfo/10"
                   >
                     <div className="flex items-center justify-between gap-2 w-full">
                       <span className="font-mono text-[11px] font-bold text-ink/55">
-                        Ch {card.chapterNum} · {card.count} Qs
+                        Ch {card.chapterNum}{card.count !== null ? ` · ${card.count} Qs` : ""}
                       </span>
                       <span className={`rounded-full px-2 py-0.5 font-display font-extrabold text-[10px] ${statusClass}`}>
                         {statusLabel}
@@ -571,26 +719,33 @@ export function PastQuestionsView() {
               })}
             </div>
           </section>
-        ) : (
-          q && (
-            <>
-              {/* Active Chapter Bar + 1-Tap Challenge Friends Bridge */}
-              <div className="rounded-2xl border-2 border-line bg-surface-soft px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2 min-w-0">
-                  {mode === "class" && (
-                    <button
-                      type="button"
-                      data-testid="pq-change-chapter-btn"
-                      onClick={() => setBrowsingOverride(true)}
-                      className="min-h-[36px] rounded-xl border border-line-strong bg-surface px-3 py-1 font-display font-extrabold text-xs text-ink cursor-pointer hover:bg-danfo/20"
-                    >
-                      &larr; Change chapter
-                    </button>
-                  )}
-                  <span className="font-display font-extrabold text-xs sm:text-sm text-ink truncate">
-                    {topic || (mode === "class" ? "All topics mix" : `${EXAM_BOARD_LABELS[exam]} mix`)}
-                  </span>
-                </div>
+        )}
+
+        {/* By class, step 4 (and Exam style): questions */}
+        {mode === "class" && step === "questions" && level && (
+          <div className="flex flex-col gap-2">
+            <button type="button" data-testid="pq-change-chapter-btn" onClick={backToChapters} className={backBtn}>
+              &larr; Chapters
+            </button>
+            {classLoading && (
+              <div data-testid="pq-loading" className="rounded-2xl border-2 border-line bg-surface p-6 text-center text-sm font-bold text-ink/70">
+                Getting {levelName} questions ready…
+              </div>
+            )}
+            {loadFailed === syllabusKey && <LoadFailed onRetry={() => { setLoadFailed(null); setRetry((n) => n + 1); }} />}
+          </div>
+        )}
+
+        {showQuestions && q && (
+          <>
+            {/* Active Chapter Bar + 1-Tap Challenge Friends Bridge */}
+            <div className="rounded-2xl border-2 border-line bg-surface-soft px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+              <span className="font-display font-extrabold text-xs sm:text-sm text-ink min-w-0">
+                {mode === "class"
+                  ? `${CLASS_LEVEL_META[level ?? "p1"].short}${classTrack === "further" ? " FM" : ""} · ${termName} · ${topic || "All topics mix"}`
+                  : topic || `${EXAM_BOARD_LABELS[exam]} mix`}
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
                 {activeLessonHref && (
                   <Link
                     href={activeLessonHref}
@@ -600,7 +755,6 @@ export function PastQuestionsView() {
                     See it first
                   </Link>
                 )}
-
                 <Link
                   href={challengePodHref}
                   prefetch={false}
@@ -610,141 +764,157 @@ export function PastQuestionsView() {
                   Challenge friends &rarr;
                 </Link>
               </div>
+            </div>
 
-              <section
-                data-testid="pq-card"
-                className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 flex flex-col gap-3"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] font-bold text-ink/60">
-                  <span>
-                    {q.topic}
-                    {q.section ? ` · ${q.section}` : ""} · {q.source}
-                  </span>
-                  <span>
-                    Question {(idx % questions.length) + 1} of {questions.length} · Score {score.right}/{score.done}
-                  </span>
-                </div>
-                <h2 className="font-display font-extrabold text-base sm:text-lg text-ink">
-                  <MathText text={q.prompt} />
-                </h2>
-                {q.figure && <FigureView key={q.id} figure={q.figure} testId="pq-figure" />}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" role="group" aria-label="Answer options">
-                  {q.options.map((opt, i) => {
-                    const isAnswer = i === q.answerIndex;
-                    const state = !answered
-                      ? "border-line border-b-line-strong bg-surface-soft hover:bg-danfo/20"
-                      : isAnswer
-                        ? "border-leaf-lip bg-leaf text-chalk"
-                        : i === picked
-                          ? "border-laterite-lip bg-laterite text-chalk"
-                          : "border-line bg-surface-soft opacity-70";
-                    return (
-                      <button
-                        key={i}
-                        type="button"
-                        disabled={answered}
-                        data-testid={`pq-opt-${i}`}
-                        onClick={() => choose(i)}
-                        className={`min-h-[52px] rounded-2xl border-2 border-b-4 px-3 py-2 text-left font-bold text-sm flex items-center gap-3 cursor-pointer disabled:cursor-default ${state}`}
-                      >
-                        <span className="w-7 h-7 rounded-lg border-2 border-current flex items-center justify-center font-mono text-xs shrink-0">
-                          {LETTERS[i]}
-                        </span>
-                        <MathText text={opt} />
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {answered && (
-                  <div className="flex flex-col gap-2.5">
-                    <div
-                      className={`rounded-xl border-2 px-3 py-2 flex flex-wrap items-center justify-between gap-2 ${
-                        correct ? "border-leaf-lip bg-leaf/10" : "border-laterite-lip bg-laterite/10"
-                      }`}
-                    >
-                      <span className="font-display font-extrabold text-sm text-ink">
-                        {correct ? "Correct! See it on the board below." : `Not quite — the answer is ${LETTERS[q.answerIndex]}.`}
-                      </span>
-                      {!correct && (
-                        <Link
-                          href={WORLD_META_MAP[q.worldId].route}
-                          className="text-xs font-display font-extrabold text-adire underline"
-                        >
-                          Practise this in {WORLD_META_MAP[q.worldId].title.en}
-                        </Link>
-                      )}
-                    </div>
-
-                    <ChalkboardWorking
-                      testId="pq-steps"
-                      title="On the board · Worked steps"
-                      promptText={q.prompt}
-                      steps={q.steps}
-                      answer={q.options[q.answerIndex]}
-                      board={q.board}
-                      highlightLastStep
-                    />
-                  </div>
-                )}
-
-                {answered && q.tip && (
-                  <div
-                    data-testid="pq-tip"
-                    className="rounded-xl border-2 border-adire-lip bg-adire/10 p-3 flex flex-col gap-1"
-                  >
-                    <p className="font-display font-extrabold text-xs text-ink">Quick trick</p>
-                    <p className="text-sm text-ink/85">
-                      <MathText text={q.tip} />
-                    </p>
-                  </div>
-                )}
-
-                {answered && q.examinerNote && (
-                  <div
-                    data-testid="pq-examiner-note"
-                    className="rounded-xl border-2 border-danfo-lip bg-danfo/15 p-3 flex flex-col gap-1"
-                  >
-                    <p className="font-display font-extrabold text-xs text-ink">Examiner&apos;s warning</p>
-                    <p className="text-sm text-ink/85">
-                      <MathText text={q.examinerNote} />
-                    </p>
-                  </div>
-                )}
-
-                <div className="flex flex-wrap items-center justify-end gap-2">
-                  {hasFreshNumbers && (
+            <section
+              data-testid="pq-card"
+              className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 flex flex-col gap-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] font-bold text-ink/60">
+                <span>
+                  {q.topic}
+                  {q.section ? ` · ${q.section}` : ""} · {q.source}
+                </span>
+                <span>
+                  Question {(idx % questions.length) + 1} of {questions.length} · Score {score.right}/{score.done}
+                </span>
+              </div>
+              <h2 className="font-display font-extrabold text-base sm:text-lg text-ink">
+                <MathText text={q.prompt} />
+              </h2>
+              {q.figure && <FigureView key={q.id} figure={q.figure} testId="pq-figure" />}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" role="group" aria-label="Answer options">
+                {q.options.map((opt, i) => {
+                  const isAnswer = i === q.answerIndex;
+                  const state = !answered
+                    ? "border-line border-b-line-strong bg-surface-soft hover:bg-danfo/20"
+                    : isAnswer
+                      ? "border-leaf-lip bg-leaf text-chalk"
+                      : i === picked
+                        ? "border-laterite-lip bg-laterite text-chalk"
+                        : "border-line bg-surface-soft opacity-70";
+                  return (
                     <button
+                      key={i}
                       type="button"
-                      data-testid="pq-fresh"
-                      onClick={() => {
-                        setSeed((v) => v + 1);
-                        setIdx(0);
-                        setPicked(null);
-                      }}
-                      className="min-h-[48px] rounded-2xl border-2 border-b-4 border-line border-b-line-strong bg-surface-soft text-ink px-4 py-2 font-display font-extrabold text-sm cursor-pointer hover:bg-danfo/20"
+                      disabled={answered}
+                      data-testid={`pq-opt-${i}`}
+                      onClick={() => choose(i)}
+                      className={`min-h-[52px] rounded-2xl border-2 border-b-4 px-3 py-2 text-left font-bold text-sm flex items-center gap-3 cursor-pointer disabled:cursor-default ${state}`}
                     >
-                      New numbers
+                      <span className="w-7 h-7 rounded-lg border-2 border-current flex items-center justify-center font-mono text-xs shrink-0">
+                        {LETTERS[i]}
+                      </span>
+                      <MathText text={opt} />
                     </button>
-                  )}
+                  );
+                })}
+              </div>
+
+              {answered && (
+                <div className="flex flex-col gap-2.5">
+                  <div
+                    className={`rounded-xl border-2 px-3 py-2 flex flex-wrap items-center justify-between gap-2 ${
+                      correct ? "border-leaf-lip bg-leaf/10" : "border-laterite-lip bg-laterite/10"
+                    }`}
+                  >
+                    <span className="font-display font-extrabold text-sm text-ink">
+                      {correct ? "Correct! See it on the board below." : `Not quite — the answer is ${LETTERS[q.answerIndex]}.`}
+                    </span>
+                    {!correct && (
+                      <Link
+                        href={WORLD_META_MAP[q.worldId].route}
+                        className="text-xs font-display font-extrabold text-adire underline"
+                      >
+                        Practise this in {WORLD_META_MAP[q.worldId].title.en}
+                      </Link>
+                    )}
+                  </div>
+
+                  <ChalkboardWorking
+                    testId="pq-steps"
+                    title="On the board · Worked steps"
+                    promptText={q.prompt}
+                    steps={q.steps}
+                    answer={q.options[q.answerIndex]}
+                    board={q.board}
+                    highlightLastStep
+                  />
+                </div>
+              )}
+
+              {answered && q.tip && (
+                <div
+                  data-testid="pq-tip"
+                  className="rounded-xl border-2 border-adire-lip bg-adire/10 p-3 flex flex-col gap-1"
+                >
+                  <p className="font-display font-extrabold text-xs text-ink">Quick trick</p>
+                  <p className="text-sm text-ink/85">
+                    <MathText text={q.tip} />
+                  </p>
+                </div>
+              )}
+
+              {answered && q.examinerNote && (
+                <div
+                  data-testid="pq-examiner-note"
+                  className="rounded-xl border-2 border-danfo-lip bg-danfo/15 p-3 flex flex-col gap-1"
+                >
+                  <p className="font-display font-extrabold text-xs text-ink">Examiner&apos;s warning</p>
+                  <p className="text-sm text-ink/85">
+                    <MathText text={q.examinerNote} />
+                  </p>
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                {hasFreshNumbers && (
                   <button
                     type="button"
-                    data-testid="pq-next"
-                    disabled={!answered}
+                    data-testid="pq-fresh"
                     onClick={() => {
-                      setIdx((i) => i + 1);
-                      setPicked(null);
+                      setSeed((v) => v + 1);
+                      setRound({ ...r, idx: 0, picked: null });
                     }}
-                    className="min-h-[48px] rounded-2xl border-2 border-b-4 border-leaf-lip bg-leaf text-chalk px-5 py-2 font-display font-extrabold text-sm cursor-pointer disabled:border-line disabled:bg-surface-soft disabled:text-ink/45 disabled:cursor-not-allowed"
+                    className="min-h-[48px] rounded-2xl border-2 border-b-4 border-line border-b-line-strong bg-surface-soft text-ink px-4 py-2 font-display font-extrabold text-sm cursor-pointer hover:bg-danfo/20"
                   >
-                    Next question
+                    New numbers
                   </button>
-                </div>
-              </section>
-            </>
-          )
+                )}
+                <button
+                  type="button"
+                  data-testid="pq-next"
+                  disabled={!answered}
+                  onClick={() => {
+                    setRound({ ...r, idx: r.idx + 1, picked: null });
+                  }}
+                  className="min-h-[48px] rounded-2xl border-2 border-b-4 border-leaf-lip bg-leaf text-chalk px-5 py-2 font-display font-extrabold text-sm cursor-pointer disabled:border-line disabled:bg-surface-soft disabled:text-ink/45 disabled:cursor-not-allowed"
+                >
+                  Next question
+                </button>
+              </div>
+            </section>
+          </>
         )}
       </div>
     </AppShell>
+  );
+}
+
+function LoadFailed({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div
+      data-testid="pq-load-failed"
+      className="rounded-2xl border-2 border-laterite-lip bg-laterite/10 p-3.5 flex flex-wrap items-center justify-between gap-2"
+    >
+      <p className="text-sm font-bold text-ink">Couldn&apos;t load these questions. Check your connection.</p>
+      <button
+        type="button"
+        onClick={onRetry}
+        className="min-h-[40px] rounded-xl border-2 border-b-4 border-adire-lip bg-adire text-chalk px-3 py-1.5 font-display font-extrabold text-xs cursor-pointer"
+      >
+        Try again
+      </button>
+    </div>
   );
 }
