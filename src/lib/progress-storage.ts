@@ -202,6 +202,15 @@ export type WeakTopicEntry = {
   lastMissedAt: string;
 };
 
+/** The last topic practised in the Question Bank or a world, for Home's Continue button. */
+export type LastTopic = {
+  topicId: string;
+  worldId: WorldId;
+  band: ClassBand;
+  /** ISO date-time, so two devices can agree which was later. */
+  at: string;
+};
+
 export type ProgressState = {
   classBand: ClassBand;
   exactLevel?: ExactClassLevel;
@@ -219,6 +228,7 @@ export type ProgressState = {
   unlockedStamps: string[];
   /** Streak freezes banked (max 2). One is earned every 7 streak days; each covers one missed day. */
   streakFreezes?: number;
+  lastTopic?: LastTopic;
 };
 
 export const PROGRESS_STORAGE_KEY = "cast.progress.v1";
@@ -314,6 +324,31 @@ export function computeStreakWithFreezes(
     streak > prevStreak && streak % STREAK_FREEZE_EVERY_DAYS === 0;
   if (crossedMilestone) bank = Math.min(MAX_STREAK_FREEZES, bank + 1);
   return { streakDays: streak, streakFreezes: bank, usedFreezes };
+}
+
+/**
+ * The streak as it stands today. The saved number only changes when the
+ * learner practises, so after a gap it can be out of date: it still counts
+ * while the learner was active today or yesterday, or while banked freezes
+ * cover every missed day (the next answer spends them), and is 0 after that.
+ * This is the only streak in the app; every screen shows this number.
+ */
+export function getLiveStreakDays(
+  progress: Pick<ProgressState, "streakDays" | "lastActiveDate" | "streakFreezes">,
+  today: string,
+): number {
+  if (!progress.lastActiveDate || progress.streakDays <= 0) return 0;
+  if (!today) return progress.streakDays;
+  const diff = dayDiff(progress.lastActiveDate, today);
+  if (diff === null || diff <= 1) return progress.streakDays;
+  const missed = diff - 1;
+  const freezes = Math.max(0, Math.min(MAX_STREAK_FREEZES, Math.floor(progress.streakFreezes ?? 0)));
+  return missed <= freezes ? progress.streakDays : 0;
+}
+
+/** True once the learner has answered something today. */
+export function practisedToday(progress: Pick<ProgressState, "lastActiveDate">, today: string): boolean {
+  return Boolean(today) && progress.lastActiveDate === today;
 }
 
 function streakFields(
@@ -562,6 +597,20 @@ function sanitizeWeakTopics(raw: unknown): WeakTopicEntry[] {
   return clean;
 }
 
+const ISO_DATE_TIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
+
+function sanitizeLastTopic(raw: unknown): LastTopic | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const obj = raw as Record<string, unknown>;
+  const topicId = obj.topicId;
+  if (typeof topicId !== "string" || !SAFE_ID_RE.test(topicId) || FORBIDDEN_OBJECT_KEYS.has(topicId)) {
+    return undefined;
+  }
+  if (!isWorldId(obj.worldId) || !isClassBand(obj.band)) return undefined;
+  if (typeof obj.at !== "string" || !ISO_DATE_TIME_RE.test(obj.at)) return undefined;
+  return { topicId, worldId: obj.worldId, band: obj.band, at: obj.at };
+}
+
 export function sanitizeProgressState(raw: unknown): ProgressState {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     return DEFAULT_PROGRESS_STATE;
@@ -601,6 +650,7 @@ export function sanitizeProgressState(raw: unknown): ProgressState {
       ? Math.min(100_000, Math.floor(obj.totalSessions))
       : 0;
   const lastWorld = isWorldId(obj.lastWorld) ? obj.lastWorld : DEFAULT_PROGRESS_STATE.lastWorld;
+  const lastTopic = sanitizeLastTopic(obj.lastTopic);
   const unlockedStamps = Array.from(
     new Set(
       (Array.isArray(obj.unlockedStamps) ? obj.unlockedStamps : []).filter(
@@ -628,6 +678,7 @@ export function sanitizeProgressState(raw: unknown): ProgressState {
       typeof obj.streakFreezes === "number" && Number.isFinite(obj.streakFreezes)
         ? Math.max(0, Math.min(MAX_STREAK_FREEZES, Math.floor(obj.streakFreezes)))
         : 0,
+    ...(lastTopic ? { lastTopic } : {}),
   };
 }
 
@@ -812,6 +863,8 @@ export function recordAttemptOutcome(params: {
   solvedEventually: boolean;
   misconceptionCode?: string;
   date?: string;
+  /** Question Bank and world practice set this, so Home's Continue goes back there. The Daily, homework, mock exams, Pods and the level check leave it alone. */
+  resume?: boolean;
 }): ProgressState {
   const current = loadProgress();
   const today = params.date ?? getTodayIsoDate();
@@ -906,6 +959,16 @@ export function recordAttemptOutcome(params: {
     lastWorld: params.worldId,
     topicMastery: nextMastery,
     weakTopics: nextWeak,
+    ...(params.resume && SAFE_ID_RE.test(params.topicId)
+      ? {
+          lastTopic: {
+            topicId: params.topicId,
+            worldId: params.worldId,
+            band: params.band,
+            at: params.date ? `${params.date}T12:00:00.000Z` : new Date().toISOString(),
+          },
+        }
+      : {}),
   });
 }
 

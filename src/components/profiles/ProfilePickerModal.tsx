@@ -14,7 +14,7 @@ import { ModalShell } from "@/components/profiles/ModalShell";
 import { SetPinModal } from "@/components/profiles/SetPinModal";
 import { CloseIcon, LockIcon, PlusIcon } from "@/components/nav/settings-icons";
 import { MAX_PROFILES, switchLearnerProfile, useProfilesStore } from "@/lib/profiles-storage";
-import { CLASS_BAND_META, EXACT_CLASS_LABELS } from "@/lib/progress-storage";
+import { CLASS_BAND_META, EXACT_CLASS_LABELS, getLiveStreakDays, getTodayIsoDate } from "@/lib/progress-storage";
 import { buildPersonSpec } from "@/lib/pupil-storage";
 import {
   adultDisplayName,
@@ -121,7 +121,7 @@ export function ProfilePickerModal({ onClose }: { onClose: () => void }) {
             const active = !inAdultMode && profile.id === store.activeProfileId;
             const meta = CLASS_BAND_META[profile.progress.classBand];
             const person = buildPersonSpec(profile.pupil, meta.avatarSize);
-            const streak = profile.progress.streakDays;
+            const streak = getLiveStreakDays(profile.progress, getTodayIsoDate());
             return (
               <button
                 key={profile.id}

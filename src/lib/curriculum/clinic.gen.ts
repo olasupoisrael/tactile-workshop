@@ -998,7 +998,7 @@ export function generateClinicProblems(
         hostId,
         band,
         topicId: "cl-work-rate",
-        nerdcTag: "NERDC JSS / WAEC / GMAT / SAT — Combined Work Rate",
+        nerdcTag: "NERDC JSS / WAEC / SAT — Combined Work Rate",
         topicLabel: { en: "Combined work & pipe rates", pcm: "Work & tank rate" },
         prompt: {
           en: `Nurse A prepares a ward in ${c.a} hours alone, while Nurse B takes ${c.b} hours alone. Working together, how many hours will they take?`,
@@ -1045,7 +1045,7 @@ export function generateClinicProblems(
       hostId,
       band,
       topicId: "cl-work-rate",
-      nerdcTag: "NERDC JSS / WAEC / GMAT — Inlet & Drain Tank Rates",
+      nerdcTag: "NERDC JSS / WAEC — Inlet & Drain Tank Rates",
       topicLabel: { en: "Combined work & pipe rates", pcm: "Work & tank rate" },
       prompt: {
         en: `A tap fills a clinic tank in ${c.fill} hours, while an open drain empties it in ${c.drain} hours. With both open, how many hours to fill the tank?`,

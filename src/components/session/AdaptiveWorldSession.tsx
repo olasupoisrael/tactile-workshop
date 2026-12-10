@@ -57,6 +57,8 @@ import {
   markTopicTestedOut,
   getRecommendedNextWorld,
   getWeakTopicsForBand,
+  getLiveStreakDays,
+  getTodayIsoDate,
   getWorldMasteryPct,
   isPrimaryBand,
   masteryKey,
@@ -584,6 +586,7 @@ function WorldSessionRunner({
       solvedFirstTry: false,
       solvedEventually: false,
       misconceptionCode: misconceptionCode ?? lastDiagnosis?.code,
+      resume: true,
     });
     setQState("showing-working");
     setSheetOpen(true);
@@ -640,6 +643,7 @@ function WorldSessionRunner({
         topicId: currentProblem.topicId,
         solvedFirstTry,
         solvedEventually: true,
+        resume: true,
       });
       setLastDiagnosis(null);
       setQState("solved");
@@ -1511,7 +1515,7 @@ function WorldSessionRunner({
             >
               <div className="rounded-xl border border-line bg-surface px-3 py-2 flex items-center justify-between gap-2">
                 <span className="text-ink/60 font-bold text-xs">Streak</span>
-                <span className="font-display font-black text-sm">{progress.streakDays}d</span>
+                <span className="font-display font-black text-sm">{getLiveStreakDays(progress, getTodayIsoDate())}d</span>
               </div>
               <div className="rounded-xl border border-line bg-surface px-3 py-2 flex items-center justify-between gap-2">
                 <span className="text-ink/60 font-bold text-xs">Topic</span>

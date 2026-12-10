@@ -199,7 +199,7 @@ export const CURRICULUM_WORLDS: readonly WorldMeta[] = [
         { id: "sl-venn-sets", label: { en: "2-circle Venn sets", pcm: "Venn overlap" }, track: "core" },
         { id: "sl-matrix-det", label: { en: "2x2 determinant", pcm: "2x2 determinant" }, track: "core" },
         { id: "sl-prob-grid", label: { en: "Probability fraction", pcm: "Chance fraction (a/b)" }, track: "core" },
-        { id: "sl-data-suff", label: { en: "GMAT data sufficiency", pcm: "Data sufficiency logic" }, track: "core" },
+        { id: "sl-data-suff", label: { en: "Data sufficiency", pcm: "Data sufficiency logic" }, track: "core" },
         { id: "sl-perm-comb", label: { en: "Permutations & combinations", pcm: "Further: ⁿPᵣ & ⁿCᵣ" }, track: "further" },
         { id: "sl-matrix-inv", label: { en: "Matrix inverse AX = B", pcm: "Further: Matrix A⁻¹" }, track: "further" },
         { id: "sl-logic-truth", label: { en: "Logic & contrapositive", pcm: "Further: Logic truth" }, track: "further" },
@@ -289,7 +289,7 @@ export const CURRICULUM_WORLDS: readonly WorldMeta[] = [
     hostId: "mr-bello",
     title: { en: "Exam & Revision Hall", pcm: "Exam & Revision Hall" },
     tagline: {
-      en: "Common Entrance, BECE, WAEC, IGCSE, SAT & GMAT readiness",
+      en: "Common Entrance, BECE, WAEC, IGCSE & SAT readiness",
       pcm: "Timed CBT mock exams & weak-spot drill",
     },
     accentToken: "ink",

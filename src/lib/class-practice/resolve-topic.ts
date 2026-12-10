@@ -5,7 +5,7 @@
 import { WORLD_META_MAP } from "@/lib/curriculum/world-meta";
 import type { Language } from "@/lib/language-prefs";
 import type { ClassBand, WorldId } from "@/lib/progress-storage";
-import { SYLLABUS_CHAPTER_INDEX } from "./chapter-index";
+import { SYLLABUS_CHAPTER_INDEX, SYLLABUS_CHAPTER_TERMS } from "./chapter-index";
 import { CLASS_LEVEL_META, type ClassLevel, type ClassTrack, type Term } from "./types";
 
 const CLS_TOPIC_RE = /^cls-(p[1-6]|jss[1-3]|ss[1-3])-(core|fm)-c(\d+)$/;
@@ -115,10 +115,12 @@ export function resolveTopicLink(
   if (parsedCls) {
     const suffix = parsedCls.track === "further" ? " FM" : "";
     const fullSuffix = parsedCls.track === "further" ? " Further Maths" : "";
+    // With the term in the link, Back from the chapter lands on that term's chapter list.
+    const term = SYLLABUS_CHAPTER_TERMS[`${parsedCls.level}:${parsedCls.track}`]?.[parsedCls.chapterNum];
     return {
       label: `${parsedCls.chapterTitle} (${parsedCls.levelShort}${suffix})`,
       worldTitle: `${parsedCls.levelLabel}${fullSuffix}`,
-      href: `/past-questions?mode=class&level=${parsedCls.level}&track=${parsedCls.track}&topic=${encodeURIComponent(parsedCls.chapterTitle)}`,
+      href: `/past-questions?mode=class&level=${parsedCls.level}&track=${parsedCls.track}${term ? `&term=${term}` : ""}&topic=${encodeURIComponent(parsedCls.chapterTitle)}`,
     };
   }
 

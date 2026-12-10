@@ -17,7 +17,10 @@ import {
 import { adaptProblemToRegion, type RegionPackId } from "@/lib/region-packs";
 import {
   DAILY_STORAGE_KEY,
+  DAILY_TRACKS,
+  DAILY_TRACK_LABELS,
   EMPTY_DAILY_STATE,
+  dailyTrackForBand,
   dailyRecordKey,
   formatCountdownClock,
   formatDailyDate,
@@ -37,7 +40,10 @@ import {
 
 export {
   DAILY_STORAGE_KEY,
+  DAILY_TRACKS,
+  DAILY_TRACK_LABELS,
   EMPTY_DAILY_STATE,
+  dailyTrackForBand,
   dailyRecordKey,
   formatCountdownClock,
   formatDailyDate,
@@ -132,12 +138,11 @@ export function buildDailyShareText(params: {
   siteUrl?: string;
 }): string {
   const edition = getDailyEditionNumber(params.record.dateKey);
+  const base = DAILY_TRACK_LABELS[params.record.track]?.long ?? "SabiMaths";
   const trackLabel =
-    params.record.track === "primary"
-      ? "Primary (P1–6)"
-      : params.record.secondaryFocus
-        ? `Secondary · ${formatSecondaryFocusLabel(params.record.secondaryFocus)}`
-        : "Secondary (JSS–SSS)";
+    params.record.track === "secondary" && params.record.secondaryFocus
+      ? `${base} · ${formatSecondaryFocusLabel(params.record.secondaryFocus)}`
+      : base;
   const grid = params.record.results.map((ok) => (ok ? "[✓]" : "[×]")).join(" ");
   const worldNames = params.record.worlds
     .map((w) => WORLD_META_MAP[w].title.en)
@@ -148,7 +153,9 @@ export function buildDailyShareText(params: {
     `SabiMaths Daily Challenge No. ${edition} (${trackLabel})`,
     `Score: ${params.record.score}/${params.record.total}  ${grid}`,
     `Stops: ${worldNames}`,
-    `Streak: ${params.streakDays}d · ${params.pupilName || "Pupil"}`,
+    params.streakDays > 0
+      ? `Streak: ${params.streakDays}d · ${params.pupilName || "Pupil"}`
+      : params.pupilName || "Pupil",
     `Try today's 3-question maths challenge (free, no login): ${url}`,
   ].join("\n");
 }

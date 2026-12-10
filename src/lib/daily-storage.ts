@@ -4,7 +4,25 @@
 
 import type { ClassBand, SecondaryFocus, WorldId } from "@/lib/progress-storage";
 
-export type DailyTrack = "primary" | "secondary";
+/**
+ * One shared set of 3 questions per school stage band. "primary" (P4–6) and
+ * "secondary" (SSS) keep their first names, so records saved before P1–3 and
+ * JSS got their own sets still match and today's puzzles stay the same.
+ */
+export type DailyTrack = "lower-primary" | "primary" | "junior" | "secondary";
+
+export const DAILY_TRACKS: readonly DailyTrack[] = ["lower-primary", "primary", "junior", "secondary"];
+
+export const DAILY_TRACK_LABELS: Record<DailyTrack, { short: string; long: string }> = {
+  "lower-primary": { short: "P1–3", long: "Primary 1–3" },
+  primary: { short: "P4–6", long: "Primary 4–6" },
+  junior: { short: "JSS", long: "JSS 1–3" },
+  secondary: { short: "SSS", long: "SSS 1–3" },
+};
+
+export function dailyTrackForBand(band: ClassBand): DailyTrack {
+  return band === "p1_3" ? "lower-primary" : band === "p4_6" ? "primary" : band === "jss" ? "junior" : "secondary";
+}
 
 export const DAILY_STORAGE_KEY = "cast.daily.v1";
 const DAILY_CHANGE_EVENT = "cast:daily-change";
@@ -20,14 +38,13 @@ export type DailyCompletionRecord = {
   completedAtIso: string;
 };
 
+/** The streak lives in progress-storage (one streak for all practice, with freezes). */
 export type DailyStorageState = {
-  streakDays: number;
   lastCompletedDate: string | null;
   completedByKey: Record<string, DailyCompletionRecord>;
 };
 
 export const EMPTY_DAILY_STATE: DailyStorageState = {
-  streakDays: 0,
   lastCompletedDate: null,
   completedByKey: {},
 };
@@ -88,17 +105,7 @@ export function getDailyEditionNumber(dateKey: string): number {
 }
 
 export function getDailyBandForTrack(track: DailyTrack): ClassBand {
-  return track === "primary" ? "p4_6" : "sss";
-}
-
-function getPreviousDateKey(dateKey: string): string {
-  const [y, m, d] = dateKey.split("-").map(Number);
-  if (!y || !m || !d) return "";
-  const prev = new Date(Date.UTC(y, m - 1, d - 1));
-  const py = prev.getUTCFullYear();
-  const pm = String(prev.getUTCMonth() + 1).padStart(2, "0");
-  const pd = String(prev.getUTCDate()).padStart(2, "0");
-  return `${py}-${pm}-${pd}`;
+  return track === "lower-primary" ? "p1_3" : track === "primary" ? "p4_6" : track === "junior" ? "jss" : "sss";
 }
 
 export function dailyRecordKey(
@@ -117,10 +124,6 @@ export function parseDailyStorage(raw: string | null): DailyStorageState {
   try {
     const parsed = JSON.parse(raw) as Partial<DailyStorageState>;
     return {
-      streakDays:
-        typeof parsed.streakDays === "number" && Number.isFinite(parsed.streakDays)
-          ? Math.max(0, Math.trunc(parsed.streakDays))
-          : 0,
       lastCompletedDate:
         typeof parsed.lastCompletedDate === "string" ? parsed.lastCompletedDate : null,
       completedByKey:
@@ -138,13 +141,6 @@ export function recordDailyCompletion(
   record: DailyCompletionRecord,
 ): DailyStorageState {
   const key = dailyRecordKey(record.dateKey, record.track, record.secondaryFocus);
-  const alreadyCompletedToday = current.lastCompletedDate === record.dateKey;
-  const yesterday = getPreviousDateKey(record.dateKey);
-  const nextStreak = alreadyCompletedToday
-    ? Math.max(1, current.streakDays)
-    : current.lastCompletedDate === yesterday
-      ? current.streakDays + 1
-      : 1;
 
   const entries = Object.entries({
     ...current.completedByKey,
@@ -152,7 +148,6 @@ export function recordDailyCompletion(
   }).slice(-30);
 
   return {
-    streakDays: nextStreak,
     lastCompletedDate: record.dateKey,
     completedByKey: Object.fromEntries(entries),
   };

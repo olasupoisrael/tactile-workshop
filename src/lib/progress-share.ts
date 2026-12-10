@@ -16,6 +16,8 @@ import {
   type ClassBand,
   type ProgressState,
   type WorldId,
+  getLiveStreakDays,
+  getTodayIsoDate,
 } from "@/lib/progress-storage";
 import { sanitizePupilDraft, type PupilDraft } from "@/lib/pupil-storage";
 
@@ -138,7 +140,7 @@ export function buildProgressSummary(
     pupilName: cleanName,
     band,
     bandLabel: CLASS_BAND_META[band].label.en,
-    streakDays: progress.streakDays,
+    streakDays: getLiveStreakDays(progress, getTodayIsoDate()),
     totalSolved: progress.totalSolved,
     totalSessions: progress.totalSessions,
     stampsInBand,

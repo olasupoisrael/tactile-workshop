@@ -119,11 +119,11 @@ describe("Phase 1: Daily Sabi Challenge & Printable Worksheet Studio", () => {
       worlds: a.map((q) => q.worldId),
       completedAtIso: "2026-11-20T02:00:00.000Z",
     });
-    expect(updated.streakDays).toBe(1);
+    expect(updated.lastCompletedDate).toBe(dateKey);
 
     const share = buildDailyShareText({
       record: updated.completedByKey[`${dateKey}:primary`]!,
-      streakDays: updated.streakDays,
+      streakDays: 1,
       pupilName: "Tunde",
     });
     expect(share).toContain("Score: 2/3");
@@ -150,10 +150,11 @@ describe("Phase 1: Daily Sabi Challenge & Printable Worksheet Studio", () => {
     });
     const secShare = buildDailyShareText({
       record: secState.completedByKey[`${dateKey}:secondary:core`]!,
-      streakDays: secState.streakDays,
+      streakDays: 4,
       pupilName: "Kemi",
     });
-    expect(secShare).toContain("Secondary · Core Maths");
+    expect(secShare).toContain("SSS 1–3 · Core Maths");
+    expect(secShare).toContain("Streak: 4d");
   });
 
   it("generates deterministic printable worksheets for mixed revision and SSS Further Maths", () => {

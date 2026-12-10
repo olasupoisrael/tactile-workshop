@@ -49,7 +49,7 @@ import { setMotionPreference, useMotionEnabled, useMotionPreference } from "@/li
 import { useOnlineStatus } from "@/lib/online-status";
 import { openProfilePicker } from "@/lib/profile-picker-events";
 import { useProfilesStore } from "@/lib/profiles-storage";
-import { CLASS_BAND_META, EXACT_CLASS_LABELS, useProgress } from "@/lib/progress-storage";
+import { CLASS_BAND_META, EXACT_CLASS_LABELS, getLiveStreakDays, getTodayIsoDate, useProgress } from "@/lib/progress-storage";
 import { buildPersonSpec, usePupilPerson } from "@/lib/pupil-storage";
 import {
   adultDisplayName,
@@ -474,7 +474,7 @@ export function SettingsMenu({ tone, className = "" }: SettingsMenuProps): JSX.E
         </button>
         <div className="text-[11px] font-bold text-chalk/80 truncate">
           {classShort}
-          {progress.streakDays > 0 ? ` · ${progress.streakDays}-day streak` : ""}
+          {getLiveStreakDays(progress, getTodayIsoDate()) > 0 ? ` · ${getLiveStreakDays(progress, getTodayIsoDate())}-day streak` : ""}
         </div>
       </div>
       <button

@@ -1791,8 +1791,8 @@ export function generateSolarLabProblems(
         band,
         track: "core",
         topicId: "sl-data-suff",
-        nerdcTag: "WAEC / GMAT / SAT — Data Sufficiency Reasoning",
-        topicLabel: { en: "GMAT data sufficiency", pcm: "Data sufficiency logic" },
+        nerdcTag: "WAEC / SAT — Data Sufficiency Reasoning",
+        topicLabel: { en: "Data sufficiency", pcm: "Data sufficiency logic" },
         prompt: {
           en: `Data Sufficiency — What is the exact value of x? (1) 2x + 3 = ${2 * k + 3}. (2) x² = ${k * k}.`,
           pcm: `Data Sufficiency — Wetin be the exact value of x? (1) 2x + 3 = ${2 * k + 3}. (2) x² = ${k * k}.`,
@@ -1812,11 +1812,11 @@ export function generateSolarLabProblems(
           ],
         },
         rightReaction: {
-          en: `Spot-on GMAT logic! x² = ${k * k} hides ±${k}, whereas (1) pins down x = ${k}.`,
-          pcm: `GMAT logic sharp! (1) alone lock x = ${k} clean.`,
+          en: `Spot-on logic! x² = ${k * k} hides ±${k}, whereas (1) pins down x = ${k}.`,
+          pcm: `Logic sharp! (1) alone lock x = ${k} clean.`,
         },
         wrongReaction: {
-          en: `Watch the classic GMAT trap: x² = ${k * k} allows BOTH +${k} and −${k}, so (2) alone is insufficient.`,
+          en: `Watch the classic trap: x² = ${k * k} allows BOTH +${k} and −${k}, so (2) alone is insufficient.`,
           pcm: `Watch trap: x² = ${k * k} fit be +${k} or −${k}, so (2) alone no reach.`,
         },
         interaction: { kind: "choice", options: opts, correctId },
@@ -1839,8 +1839,8 @@ export function generateSolarLabProblems(
         band,
         track: "core",
         topicId: "sl-data-suff",
-        nerdcTag: "WAEC / GMAT / SAT — Data Sufficiency Linear Bundles",
-        topicLabel: { en: "GMAT data sufficiency", pcm: "Data sufficiency logic" },
+        nerdcTag: "WAEC / SAT — Data Sufficiency Linear Bundles",
+        topicLabel: { en: "Data sufficiency", pcm: "Data sufficiency logic" },
         prompt: {
           en: `Data Sufficiency — Find p + q. (1) 2p = ${2 * a}. (2) 3p + 3q = ${3 * (a + b)}.`,
           pcm: `Data Sufficiency — Find p + q. (1) 2p = ${2 * a}. (2) 3p + 3q = ${3 * (a + b)}.`,
@@ -1860,7 +1860,7 @@ export function generateSolarLabProblems(
           ],
         },
         rightReaction: {
-          en: `Clean GMAT deduction! Statement (2) alone yields p + q = ${a + b} by dividing by 3.`,
+          en: `Clean deduction! Statement (2) alone yields p + q = ${a + b} by dividing by 3.`,
           pcm: `Deduction sharp! (2) alone give p + q = ${a + b}.`,
         },
         wrongReaction: {
@@ -1887,8 +1887,8 @@ export function generateSolarLabProblems(
         band,
         track: "core",
         topicId: "sl-data-suff",
-        nerdcTag: "WAEC / GMAT / SAT — Data Sufficiency Simultaneous Systems",
-        topicLabel: { en: "GMAT data sufficiency", pcm: "Data sufficiency logic" },
+        nerdcTag: "WAEC / SAT — Data Sufficiency Simultaneous Systems",
+        topicLabel: { en: "Data sufficiency", pcm: "Data sufficiency logic" },
         prompt: {
           en: `Data Sufficiency — What is current x? (1) x + y = ${x + y}. (2) x − y = ${x - y}.`,
           pcm: `Data Sufficiency — Wetin be current x? (1) x + y = ${x + y}. (2) x − y = ${x - y}.`,
@@ -1933,8 +1933,8 @@ export function generateSolarLabProblems(
       band,
       track: "core",
       topicId: "sl-data-suff",
-      nerdcTag: "WAEC / GMAT / SAT — Data Sufficiency Dependent Equations",
-      topicLabel: { en: "GMAT data sufficiency", pcm: "Data sufficiency logic" },
+      nerdcTag: "WAEC / SAT — Data Sufficiency Dependent Equations",
+      topicLabel: { en: "Data sufficiency", pcm: "Data sufficiency logic" },
       prompt: {
         en: `Data Sufficiency — What is the value of x? (1) x + y = ${s}. (2) 2x + 2y = ${2 * s}.`,
         pcm: `Data Sufficiency — Wetin be x? (1) x + y = ${s}. (2) 2x + 2y = ${2 * s}.`,
