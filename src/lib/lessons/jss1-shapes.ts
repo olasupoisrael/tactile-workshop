@@ -469,7 +469,7 @@ export const JSS1_CONSTRUCTION_LESSON: Lesson = {
         q: "Three equal sides make a triangle whose angles are all:",
         options: ["60°", "90°", "45°", "30°"],
         answer: 0,
-        after: "Step through 60° below, then try 90°.",
+        after: "Step through 60° below, then try 90°, then 135° (90° + 45°).",
       },
       visuals: ["construct-angles"],
       why: [
@@ -477,7 +477,11 @@ export const JSS1_CONSTRUCTION_LESSON: Lesson = {
         "A perpendicular gives 90°.",
         "Bisect these to get 30° and 45°.",
       ],
-      formulas: ["60^\\circ \\div 2 = 30^\\circ", "90^\\circ \\div 2 = 45^\\circ"],
+      formulas: [
+        "60^\\circ \\div 2 = 30^\\circ",
+        "90^\\circ \\div 2 = 45^\\circ",
+        "135^\\circ = 90^\\circ + 45^\\circ",
+      ],
       watch: "Don't use a protractor for constructions. Ruler and compasses only.",
     },
   ],

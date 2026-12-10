@@ -396,7 +396,7 @@ export const JSS3_CONSTRUCTIONS_LESSON: Lesson = {
         q: "Which angle CANNOT be made with ruler and compasses alone by bisecting 60° and 90°?",
         options: ["50°", "30°", "45°", "75°"],
         answer: 0,
-        after: "Step through 60° and 90° below.",
+        after: "Step through 60°, 90° and 135° below.",
       },
       visuals: ["construct-angles", "bisect-line"],
       why: [
