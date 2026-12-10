@@ -16,6 +16,7 @@ import {
   type ClassBand,
   type ProgressState,
   type WorldId,
+  getChapterMasteryCount,
   getLiveStreakDays,
   getTodayIsoDate,
 } from "@/lib/progress-storage";
@@ -48,6 +49,8 @@ export type ProgressSummary = {
   band: ClassBand;
   bandLabel: string;
   streakDays: number;
+  chaptersMastered: number;
+  chaptersPractised: number;
   totalSolved: number;
   totalSessions: number;
   stampsInBand: number;
@@ -141,6 +144,8 @@ export function buildProgressSummary(
     band,
     bandLabel: CLASS_BAND_META[band].label.en,
     streakDays: getLiveStreakDays(progress, getTodayIsoDate()),
+    chaptersMastered: getChapterMasteryCount(progress, band).mastered,
+    chaptersPractised: getChapterMasteryCount(progress, band).practised,
     totalSolved: progress.totalSolved,
     totalSessions: progress.totalSessions,
     stampsInBand,
@@ -182,6 +187,9 @@ export function buildParentWeeklyText(summary: ProgressSummary, origin?: string)
     `Questions solved: ${summary.totalSolved} · Rounds: ${summary.totalSessions} · Streak: ${summary.streakDays} days`,
     `Exam readiness: ${summary.readinessGrade} (${summary.overallMasteryPct}% overall)`,
   ];
+  if (summary.chaptersPractised > 0) {
+    lines.push(`Class chapters: ${summary.chaptersMastered} mastered, ${summary.chaptersPractised} practised.`);
+  }
   if (summary.dueReviewCount > 0) {
     lines.push(`Reviews due: ${summary.dueReviewCount} topic${summary.dueReviewCount === 1 ? "" : "s"} to refresh.`);
   }
@@ -189,7 +197,7 @@ export function buildParentWeeklyText(summary: ProgressSummary, origin?: string)
     lines.push(`Work on this next: ${weak.topicLabel} (${weak.worldTitle}).`);
     lines.push(`Practise it: ${base}${weak.href}`);
   } else {
-    lines.push("No weak topics right now. Keep the streak going!");
+    lines.push("No weak topics right now. Well done!");
     if (base) lines.push(`Open SabiMaths: ${base}/`);
   }
   lines.push(`Ref ${summary.verificationTag}`);

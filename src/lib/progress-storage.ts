@@ -229,7 +229,19 @@ export type ProgressState = {
   /** Streak freezes banked (max 2). One is earned every 7 streak days; each covers one missed day. */
   streakFreezes?: number;
   lastTopic?: LastTopic;
+  /** Questions a day the learner chose to aim for (5, 10 or 20). */
+  dailyGoal?: DailyGoal;
+  /** Longest run of days in a row so far, so streak badges stay earned. */
+  bestStreak?: number;
 };
+
+export const DAILY_GOALS = [5, 10, 20] as const;
+export type DailyGoal = (typeof DAILY_GOALS)[number];
+export const DEFAULT_DAILY_GOAL: DailyGoal = 5;
+
+export function getDailyGoal(progress: Pick<ProgressState, "dailyGoal">): DailyGoal {
+  return (DAILY_GOALS as readonly number[]).includes(progress.dailyGoal ?? 0) ? progress.dailyGoal! : DEFAULT_DAILY_GOAL;
+}
 
 export const PROGRESS_STORAGE_KEY = "cast.progress.v1";
 const PROGRESS_CHANGE_EVENT = "cast:progress-change";
@@ -354,14 +366,18 @@ export function practisedToday(progress: Pick<ProgressState, "lastActiveDate">, 
 function streakFields(
   current: ProgressState,
   today: string,
-): Pick<ProgressState, "streakDays" | "streakFreezes"> {
+): Pick<ProgressState, "streakDays" | "streakFreezes" | "bestStreak"> {
   const next = computeStreakWithFreezes(
     current.streakDays,
     current.lastActiveDate,
     today,
     current.streakFreezes ?? 0,
   );
-  return { streakDays: next.streakDays, streakFreezes: next.streakFreezes };
+  return {
+    streakDays: next.streakDays,
+    streakFreezes: next.streakFreezes,
+    bestStreak: Math.max(current.bestStreak ?? 0, current.streakDays, next.streakDays),
+  };
 }
 
 const FORBIDDEN_OBJECT_KEYS = new Set(["__proto__", "constructor", "prototype"]);
@@ -679,6 +695,10 @@ export function sanitizeProgressState(raw: unknown): ProgressState {
         ? Math.max(0, Math.min(MAX_STREAK_FREEZES, Math.floor(obj.streakFreezes)))
         : 0,
     ...(lastTopic ? { lastTopic } : {}),
+    ...(typeof obj.bestStreak === "number" && Number.isFinite(obj.bestStreak) && obj.bestStreak > 0
+      ? { bestStreak: Math.min(36_500, Math.floor(obj.bestStreak)) }
+      : {}),
+    ...((DAILY_GOALS as readonly unknown[]).includes(obj.dailyGoal) ? { dailyGoal: obj.dailyGoal as DailyGoal } : {}),
   };
 }
 
@@ -812,6 +832,70 @@ export function setExactClassLevel(level: ExactClassLevel): ProgressState {
     classBand: exactLevelToBand(level),
     schoolPicked: true,
   });
+}
+
+export function setDailyGoal(goal: DailyGoal): ProgressState {
+  const current = loadProgress();
+  return saveProgress({ ...current, dailyGoal: goal });
+}
+
+/** Class chapters (cls-*) practised in a band, with how many are mastered. */
+export function getChapterMasteryCount(
+  progress: ProgressState,
+  band: ClassBand = progress.classBand,
+): { practised: number; mastered: number } {
+  let practised = 0;
+  let mastered = 0;
+  for (const entry of Object.values(progress.topicMastery)) {
+    if (entry.band !== band || !/^cls-.+-c\d+$/.test(entry.topicId) || entry.attempts === 0) continue;
+    practised++;
+    if (getMasteryBadge(entry) === "master") mastered++;
+  }
+  return { practised, mastered };
+}
+
+export type Milestone = { id: string; label: string; detail: string; earned: boolean };
+
+const SOLVED_MILESTONES = [10, 50, 100, 250, 500, 1000] as const;
+const CHAPTER_MILESTONES = [1, 5, 10, 20] as const;
+
+/**
+ * Milestone badges, worked out from progress (nothing extra is stored, so they
+ * sync and can't be lost). Questions solved, chapters mastered, and the best
+ * stretch of days in a row seen so far on this streak.
+ */
+export function getMilestones(progress: ProgressState): Milestone[] {
+  const solved = progress.totalSolved;
+  const chapters = Object.values(progress.topicMastery).filter(
+    (e) => /^cls-.+-c\d+$/.test(e.topicId) && getMasteryBadge(e) === "master",
+  ).length;
+  const streak = Math.max(progress.streakDays, progress.bestStreak ?? 0);
+  return [
+    ...SOLVED_MILESTONES.map((n) => ({
+      id: `solved-${n}`,
+      label: `${n} questions`,
+      detail: `Solve ${n} questions`,
+      earned: solved >= n,
+    })),
+    ...CHAPTER_MILESTONES.map((n) => ({
+      id: `chapters-${n}`,
+      label: n === 1 ? "First chapter mastered" : `${n} chapters mastered`,
+      detail: `Master ${n} chapter${n === 1 ? "" : "s"}`,
+      earned: chapters >= n,
+    })),
+    ...([3, 7, 30] as const).map((n) => ({
+      id: `streak-${n}`,
+      label: `${n} days in a row`,
+      detail: `Practise ${n} days in a row`,
+      earned: streak >= n,
+    })),
+  ];
+}
+
+/** Milestones earned in `after` that weren't in `before` (for the end-of-set card). */
+export function newMilestones(before: ProgressState, after: ProgressState): Milestone[] {
+  const had = new Set(getMilestones(before).filter((m) => m.earned).map((m) => m.id));
+  return getMilestones(after).filter((m) => m.earned && !had.has(m.id));
 }
 
 export function setSecondaryFocus(focus: SecondaryFocus): ProgressState {

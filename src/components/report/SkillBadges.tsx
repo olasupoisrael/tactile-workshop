@@ -55,7 +55,7 @@ export function SkillBadges({
       className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 sm:p-6 flex flex-col gap-4 print:hidden"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-display font-extrabold text-base sm:text-lg">Skills</h2>
+        <h2 className="font-display font-extrabold text-base sm:text-lg">Story world skills</h2>
         <div className="flex flex-wrap gap-1.5 text-[11px] font-extrabold">
           {(["master", "sabi", "started", "new"] as const).map((b) => (
             <span key={b} className={`rounded-full border px-2 py-0.5 ${BADGE_CLASS[b]}`}>
