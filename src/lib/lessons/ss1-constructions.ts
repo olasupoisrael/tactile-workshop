@@ -12,7 +12,7 @@ export const SS1_CONSTRUCTIONS_LESSON: Lesson = {
   intro:
     "Watch each construction one compass move at a time, then see why it works. Have your ruler, compasses and pencil ready.",
   blurb:
-    "Step through constructions with ruler and compasses: parallel and perpendicular lines, the perpendicular bisector, 60°, 30°, 90° and 45° angles, and triangles from three sides.",
+    "Step through constructions with ruler and compasses: parallel and perpendicular lines, the perpendicular bisector, 60°, 30°, 90°, 45° and 135° angles, and triangles from three sides.",
   level: "ss1",
   track: "core",
   chapter: 11,
@@ -107,18 +107,20 @@ export const SS1_CONSTRUCTIONS_LESSON: Lesson = {
         q: "An equilateral triangle has all sides equal. Each of its angles is:",
         options: ["60°", "90°", "45°", "30°"],
         answer: 0,
-        after: "Step through 60° then 30°, then 90° then 45°.",
+        after: "Step through 60° then 30°, then 90° then 45°, then 135° (90° + 45°).",
       },
       visuals: ["construct-angles"],
       why: [
         "Three equal arcs make an equilateral triangle, so the angle is 60°.",
         "A perpendicular gives 90°.",
         "Bisecting halves any angle, and adding two angles side by side gives their sum.",
+        "135°: make 90° with a perpendicular OY, then bisect the 90° on the other side of OY. From OA that is 90° + 45°.",
       ],
       formulas: [
         "60^\\circ \\to 30^\\circ \\to 15^\\circ",
         "90^\\circ \\to 45^\\circ \\to 22\\tfrac12^\\circ",
         "75^\\circ = 60^\\circ + 15^\\circ",
+        "135^\\circ = 90^\\circ + 45^\\circ",
       ],
       watch:
         "Angles like 50° or 70° cannot be made with ruler and compasses alone. Don't use a protractor in a construction.",

@@ -4,7 +4,7 @@
 import { commas, frac, gcd, lin, nonZero, num, signed, term } from "./helpers";
 import { facts, JSS1_AREA, JSS1_BASES, JSS1_BINARY_OPS, JSS1_EQUATIONS, JSS1_WHOLE, mk, pick } from "./jss1";
 import { J2C10, J2C11 } from "./jss2-part1";
-import { SS1_QUADS_LOCI } from "./ss1-logic-geometry";
+import { SS1_CONSTRUCTIONS, SS1_QUADS_LOCI } from "./ss1-logic-geometry";
 import { SS1_NUMBER_BASES, SS1_QUADRATICS, SS1_VARIATION } from "./ss1-number";
 import { SS1_PLANE_MENSURATION, SS1_STATISTICS_1, SS1_STATISTICS_2, SS1_TRIG_RATIOS } from "./ss1-trig-mensuration";
 import { SS2_QUADRATICS } from "./ss2-algebra";
@@ -991,7 +991,11 @@ const C17: SyllabusChapter = {
   term: 3,
   world: "workshop",
   sections: [
-    { title: "Construction of lines and angles (revision)", makers: pick(SS3_CONSTRUCTIONS, 0) },
+    {
+      title: "Construction of lines and angles (revision)",
+      // A line construction, then how to build an angle, then 135° = 90° + 45°.
+      makers: [SS3_CONSTRUCTIONS.sections[0].makers[0], ...SS1_CONSTRUCTIONS.sections[4].makers.slice(1)],
+    },
     { title: "Construction of quadrilaterals", makers: pick(SS1_QUADS_LOCI, 1) },
     { title: "Construction of polygons", makers: pick(SS3_CONSTRUCTIONS, 4) },
   ],

@@ -247,3 +247,143 @@ export function twoPointsFigure(ab: number, r: number, labels: { ab: string; r: 
     alt: `A and B are ${labels.ab} apart; points ${labels.r} from each are wanted.`,
   };
 }
+
+// ---------- 135° = 90° + 45°, built one compass move at a time ----------
+
+type Curve = NonNullable<PlaneFigure["curves"]>[number];
+
+/** One stage of a construction: what it adds to the drawing, and the words for it. */
+export type ConstructionStage = {
+  say: string;
+  pts?: Record<string, P2>;
+  named?: string[];
+  arcs?: Curve[];
+  segs?: Seg[];
+  angles?: Ang[];
+  /** Where to print point names that would sit on an arc or line. */
+  nameDir?: Record<string, number>;
+};
+
+const compassArc = (c: P2, r: number, from: number, to: number): Curve => ({
+  pts: arcPts(c, r, from, to),
+  tone: "adire",
+  width: 1.4,
+});
+const towards = (p: P2, c: P2) => (Math.atan2(p[1] - c[1], p[0] - c[0]) * 180) / Math.PI;
+
+/** First compass opening (OP = OQ = OR), and the crossing point Y of the perpendicular. */
+const R1 = 1.4;
+const Y135: P2 = [0, 2.5];
+const P135: P2 = [R1, 0];
+const Q135: P2 = [-R1, 0];
+const R135: P2 = [0, R1];
+/** Equal arcs of radius R1 from Q and R meet on the bisector of ∠YOB. */
+const Z135: P2 = [-R1, R1];
+const WIDE = Math.hypot(R1, Y135[1]);
+
+/**
+ * Constructing ∠AOZ = 135° at O on the straight line AOB, the way the textbook
+ * lays it out: a perpendicular OY (90°), then bisect the right angle YOB on the
+ * other side of OY (45°), so ∠AOZ = 90° + 45°.
+ */
+export const ANGLE_135_STAGES: readonly ConstructionStage[] = [
+  {
+    say: "Draw a straight line AB and mark the point O on it.",
+    pts: { O: [0, 0], A: [3, 0], B: [-3, 0] },
+    named: ["O", "A", "B"],
+    segs: [seg("B", "A")],
+  },
+  {
+    say: "With centre O, draw arcs to cut OA at P and OB at Q.",
+    pts: { P: P135, Q: Q135 },
+    named: ["P", "Q"],
+    arcs: [compassArc([0, 0], R1, -15, 15), compassArc([0, 0], R1, 165, 195)],
+  },
+  {
+    say: "Open the compasses wider. With centres P and Q, draw arcs to meet at Y above O.",
+    pts: { Y: Y135 },
+    named: ["Y"],
+    nameDir: { Y: 20 },
+    arcs: [
+      compassArc(P135, WIDE, towards(Y135, P135) - 12, towards(Y135, P135) + 12),
+      compassArc(Q135, WIDE, towards(Y135, Q135) - 12, towards(Y135, Q135) + 12),
+    ],
+  },
+  {
+    say: "Join OY. ∠AOY = 90°, so the angle on the other side, ∠YOB, is also 90°.",
+    pts: { Yt: [0, 3.2] },
+    segs: [seg("O", "Yt", undefined, { tone: "leaf" })],
+    angles: [{ at: "O", a: "A", b: "Y", right: true }],
+  },
+  {
+    say: "Now bisect ∠YOB. With centre O and the first opening, draw an arc from Q to cut OY at R.",
+    pts: { R: R135 },
+    named: ["R"],
+    nameDir: { R: 150 },
+    arcs: [compassArc([0, 0], R1, 82, 188)],
+  },
+  {
+    say: "With centres Q and R and the same opening, draw arcs to meet at Z.",
+    pts: { Z: Z135 },
+    named: ["Z"],
+    nameDir: { Z: 200 },
+    arcs: [
+      compassArc(Q135, R1, towards(Z135, Q135) - 14, towards(Z135, Q135) + 14),
+      compassArc(R135, R1, towards(Z135, R135) - 14, towards(Z135, R135) + 14),
+    ],
+  },
+  {
+    say: "Join OZ. ∠YOZ = 90° ÷ 2 = 45°, so ∠AOZ = 90° + 45° = 135°.",
+    pts: { Zt: onCircle(135, 3.1) },
+    segs: [seg("O", "Zt", undefined, { tone: "ankara" })],
+    angles: [
+      { at: "O", a: "Y", b: "Z", label: "45°", tone: "adire", radius: 30 },
+      { at: "O", a: "A", b: "Z", label: "135°", tone: "ankara", radius: 56 },
+    ],
+  },
+];
+
+/** Put stages 0..upto together into one drawing. */
+export function stagesFigure(
+  stages: readonly ConstructionStage[],
+  upto: number,
+  frame?: PlaneFigure["frame"],
+): PlaneFigure {
+  const points: Record<string, P2> = {};
+  const named: string[] = [];
+  const curves: Curve[] = [];
+  const segments: Seg[] = [];
+  const angles: Ang[] = [];
+  const nameDir: Record<string, number> = {};
+  for (const m of stages.slice(0, upto + 1)) {
+    Object.assign(points, m.pts);
+    Object.assign(nameDir, m.nameDir);
+    named.push(...(m.named ?? []));
+    curves.push(...(m.arcs ?? []));
+    segments.push(...(m.segs ?? []));
+    angles.push(...(m.angles ?? []));
+  }
+  return { kind: "plane", ...(frame ? { frame } : {}), points, named, dots: named, curves, segments, angles, nameDir };
+}
+
+/** Frame that fits every stage of the 135° construction. */
+export const ANGLE_135_FRAME: NonNullable<PlaneFigure["frame"]> = { min: [-3.2, -0.6], max: [3.2, 3.4] };
+
+/**
+ * The 135° construction drawn up to a stage, for questions. `ask` swaps the
+ * finished angle marks for one "?" (∠AOZ, ∠YOZ or ∠BOZ), with nothing else
+ * numbered, so the drawing never gives the answer away.
+ */
+export function angle135Figure(upto: number, ask?: "AOZ" | "YOZ" | "BOZ"): PlaneFigure {
+  const fig = stagesFigure(ANGLE_135_STAGES, upto, ANGLE_135_FRAME);
+  if (!ask) return { ...fig, alt: `Constructing 135° at O on the line AB: ${ANGLE_135_STAGES[upto].say}` };
+  const [a, b] = ask === "AOZ" ? ["A", "Z"] : ask === "YOZ" ? ["Y", "Z"] : ["B", "Z"];
+  return {
+    ...fig,
+    angles: [
+      { at: "O", a: "A", b: "Y", right: true },
+      { at: "O", a, b, label: "?", tone: "ankara", radius: ask === "AOZ" ? 56 : 30 },
+    ],
+    alt: `AOB is a straight line, OY is perpendicular to it and OZ bisects angle YOB. Angle ${ask} is asked for.`,
+  };
+}

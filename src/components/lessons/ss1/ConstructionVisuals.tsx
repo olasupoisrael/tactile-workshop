@@ -6,7 +6,7 @@
 
 import { useMemo, useState } from "react";
 import { PlaneCanvas } from "@/components/geometry/PlaneView";
-import { arcPts } from "@/lib/geometry/construction-figures";
+import { ANGLE_135_FRAME, ANGLE_135_STAGES, arcPts } from "@/lib/geometry/construction-figures";
 import { onCircle, type P2, type PlaneFigure } from "@/lib/geometry/plane";
 import { Choice, Note, Readout, Slider, Stage } from "../VisualKit";
 
@@ -22,6 +22,7 @@ type Move = {
   arcs?: Curve[];
   segs?: Seg[];
   angles?: Ang[];
+  nameDir?: Record<string, number>;
 };
 
 const arc = (c: P2, r: number, from: number, to: number): Curve => ({
@@ -38,14 +39,16 @@ function build(moves: readonly Move[], upto: number, frame: PlaneFigure["frame"]
   const curves: Curve[] = [];
   const segments: Seg[] = [];
   const angles: Ang[] = [];
+  const nameDir: Record<string, number> = {};
   for (const m of shown) {
     Object.assign(points, m.pts);
+    Object.assign(nameDir, m.nameDir);
     named.push(...(m.named ?? []));
     curves.push(...(m.arcs ?? []));
     segments.push(...(m.segs ?? []));
     angles.push(...(m.angles ?? []));
   }
-  return { kind: "plane", frame, points, named, dots: named, curves, segments, angles };
+  return { kind: "plane", frame, points, named, dots: named, curves, segments, angles, nameDir };
 }
 
 function Player({
@@ -302,7 +305,8 @@ export function ParallelVisual() {
 
 const AR = 2;
 const Y60 = onCircle(60, AR);
-const Z30 = onCircle(30, 2.6);
+// Equal arcs (radius 1.1) from X and Y meet on the bisector, this far from O.
+const Z30 = onCircle(30, AR * Math.cos(Math.PI / 12) + Math.sqrt(1.1 ** 2 - (AR * Math.sin(Math.PI / 12)) ** 2));
 const MOVES_60: Move[] = [
   { say: "Draw a line OA.", pts: { O: [0, 0], A: [3.2, 0] }, named: ["O", "A"], segs: [{ a: "O", b: "A" }] },
   {
@@ -328,20 +332,21 @@ const MOVES_60: Move[] = [
     pts: { Z: Z30 },
     named: ["Z"],
     arcs: [
-      arc([AR, 0], 1.4, deg(Z30, [AR, 0]) - 14, deg(Z30, [AR, 0]) + 14),
-      arc(Y60, 1.4, deg(Z30, Y60) - 14, deg(Z30, Y60) + 14),
+      arc([AR, 0], 1.1, deg(Z30, [AR, 0]) - 14, deg(Z30, [AR, 0]) + 14),
+      arc(Y60, 1.1, deg(Z30, Y60) - 14, deg(Z30, Y60) + 14),
     ],
   },
   {
     say: "Join OZ. It cuts 60° into two angles of 30°.",
-    pts: { Z2: onCircle(30, 3.2) },
+    pts: { Z2: onCircle(30, 3.4) },
     segs: [{ a: "O", b: "Z2", tone: "ankara" }],
     angles: [{ at: "O", a: "A", b: "Z", label: "30°", tone: "ankara", radius: 46 }],
   },
 ];
 
 const Y90: P2 = [0, AR];
-const Z45 = onCircle(45, 2.7);
+const R45: P2 = [0, 1.4];
+const Z45: P2 = [1.4, 1.4];
 const MOVES_90: Move[] = [
   {
     say: "Draw a straight line and mark O on it.",
@@ -370,12 +375,18 @@ const MOVES_90: Move[] = [
     angles: [{ at: "O", a: "A", b: "Y", right: true }],
   },
   {
-    say: "To get 45°, bisect the right angle: equal arcs from X′ and from Y cross at Z.",
+    say: "To get 45°, bisect the right angle. With centre O and the first opening, cut OY at R.",
+    pts: { R: R45 },
+    named: ["R"],
+    arcs: [arc([0, 0], 1.4, 75, 98)],
+  },
+  {
+    say: "With centres X′ and R and the same opening, draw arcs to meet at Z.",
     pts: { Z: Z45 },
     named: ["Z"],
     arcs: [
-      arc([1.4, 0], 2.2, deg(Z45, [1.4, 0]) - 12, deg(Z45, [1.4, 0]) + 12),
-      arc(Y90, 2.2, deg(Z45, Y90) - 12, deg(Z45, Y90) + 12),
+      arc([1.4, 0], 1.4, deg(Z45, [1.4, 0]) - 14, deg(Z45, [1.4, 0]) + 14),
+      arc(R45, 1.4, deg(Z45, R45) - 14, deg(Z45, R45) + 14),
     ],
   },
   {
@@ -387,7 +398,7 @@ const MOVES_90: Move[] = [
 ];
 
 export function ConstructAnglesVisual() {
-  const [which, setWhich] = useState<"60" | "90">("60");
+  const [which, setWhich] = useState<"60" | "90" | "135">("60");
   return (
     <Stage testId="vis-construct-angles">
       <Choice
@@ -398,9 +409,18 @@ export function ConstructAnglesVisual() {
         options={[
           { id: "60", text: "60° then 30°" },
           { id: "90", text: "90° then 45°" },
+          { id: "135", text: "135° = 90° + 45°" },
         ]}
       />
-      {which === "60" ? (
+      {which === "135" ? (
+        <Player
+          key="135"
+          moves={ANGLE_135_STAGES}
+          frame={ANGLE_135_FRAME}
+          testId="ca135"
+          label="Constructing 135 degrees from 90 and 45 degrees"
+        />
+      ) : which === "60" ? (
         <Player
           key="60"
           moves={MOVES_60}
@@ -418,7 +438,9 @@ export function ConstructAnglesVisual() {
         />
       )}
       <Note>
-        Every other angle comes from these: 15° = half of 30°, 75° = 60° + 15°, 105° = 90° + 15°, 135° = 90° + 45°.
+        {which === "135"
+          ? "135° is a right angle plus half a right angle: build 90°, then bisect the 90° on the other side of the perpendicular and count from OA."
+          : "Every other angle comes from these: 15° = half of 30°, 75° = 60° + 15°, 105° = 90° + 15°, 135° = 90° + 45°."}
       </Note>
     </Stage>
   );

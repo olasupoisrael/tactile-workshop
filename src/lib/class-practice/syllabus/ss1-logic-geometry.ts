@@ -18,6 +18,8 @@ import {
   triangleAnglesFigure,
 } from "@/lib/geometry/theorem-figures";
 import {
+  ANGLE_135_STAGES,
+  angle135Figure,
   bisectorPointFigure,
   perpendicularFigure,
   quadAnglesFigure,
@@ -31,6 +33,7 @@ import {
 import { circleRadiusFigure } from "@/lib/geometry/mensuration-figures";
 import { frac, num, options } from "./helpers";
 import { SS2_LOGIC } from "./ss2-reasoning";
+import type { BoardWorking } from "@/lib/past-questions/types";
 import type { MadeQuestion, SyllabusChapter } from "./types";
 
 const TF = (b: boolean) => (b ? "True" : "False");
@@ -437,6 +440,79 @@ export const SS1_LOGIC_2: SyllabusChapter = {
 const CONSTRUCTIBLE = [15, 22.5, 30, 45, 60, 67.5, 75, 90, 105, 120, 135, 150];
 const NOT_CONSTRUCTIBLE = [20, 25, 35, 40, 50, 55, 70, 80, 100, 110, 130, 140];
 
+/** The 135° construction in short, one line per compass move (same order as ANGLE_135_STAGES). */
+const STEPS_135 = [
+  "Draw the line AB and mark O on it.",
+  "With centre O, draw arcs to cut OA at P and OB at Q.",
+  "With centres P and Q, draw wider arcs to meet at Y.",
+  "Join OY, making ∠AOY = 90°.",
+  "With centre O, draw an arc from Q to cut OY at R.",
+  "With centres Q and R, draw equal arcs to meet at Z.",
+  "Join OZ, making ∠AOZ = 135°.",
+] as const;
+
+/** The 135° construction laid out the way it is written in the exercise book. */
+export const BOARD_135: BoardWorking = {
+  kind: "table",
+  headers: ["Construction", "Angle"],
+  rows: [
+    { c: ["1. Draw AB, mark O", ""] },
+    { c: ["2. Arc, centre O → P, Q", ""] },
+    { c: ["3. Arcs from P, Q → Y", ""] },
+    { c: ["4. Join OY", "∠AOY = 90°"] },
+    { c: ["5. Arc, centre O → R", "∠YOB = 90°"] },
+    { c: ["6. Arcs from Q, R → Z", ""] },
+    { c: ["7. Join OZ", "∠YOZ = 45°"] },
+    { c: ["∠AOZ = 90° + 45°", "135°"], line: true, answer: true },
+  ],
+  note: "Leave every arc showing. 135° = 90° + 45°: a right angle, plus half of the right angle on the other side of OY.",
+};
+
+/** "What is the next step?" while constructing 135° = 90° + 45°. */
+function next135Step(rng: Rng): MadeQuestion {
+  const done = rng.int(0, 5);
+  const answer = STEPS_135[done + 1];
+  const mistakes = [
+    "Bisect ∠AOY, the right angle on the side of A.",
+    "Construct 60° at O on OB and add it to 90°.",
+    "Measure 135° from OA with a protractor.",
+  ];
+  const others = rng.shuffle([...STEPS_135.filter((x, i) => i !== done + 1 && i !== done), ...mistakes]).slice(0, 3);
+  return {
+    prompt:
+      "An angle AOZ of 135° is being constructed at O on the straight line AB (135° = 90° + 45°). The figure shows the work so far. What is the next step?",
+    figure: angle135Figure(done),
+    options: [answer, others[0], others[1], others[2]],
+    steps: [
+      `Done so far: ${STEPS_135.slice(0, done + 1).join(" ")}`,
+      `Next: ${ANGLE_135_STAGES[done + 1].say}`,
+      "The order is: perpendicular OY first (90°), then bisect ∠YOB on the far side of OY (45°), then join OZ.",
+    ],
+    board: BOARD_135,
+    tip: "Bisect the right angle on the OTHER side of OY (∠YOB). Bisecting ∠AOY gives 45°, not 135°.",
+  };
+}
+
+/** Angles in the finished 135° construction. */
+function find135Angle(rng: Rng): MadeQuestion {
+  const ask = rng.pick(["AOZ", "YOZ", "BOZ"] as const);
+  const ans = ask === "AOZ" ? 135 : 45;
+  const wrongs = ask === "AOZ" ? ["45°", "90°", "120°"] : ["90°", "135°", "22.5°"];
+  return {
+    prompt: `AOB is a straight line. OY is constructed perpendicular to AB at O, and OZ bisects ∠YOB. Find ∠${ask}.`,
+    figure: angle135Figure(6, ask),
+    options: options(`${ans}°`, wrongs, (k) => `${ans + 15 * k}°`),
+    steps: [
+      "∠AOY = 90°, because OY ⊥ AB.",
+      "∠YOB = 180° − 90° = 90° (angles on a straight line).",
+      "OZ bisects ∠YOB, so ∠YOZ = ∠ZOB = 90° ÷ 2 = 45°.",
+      ask === "AOZ" ? "∠AOZ = ∠AOY + ∠YOZ = 90° + 45° = 135°." : `So ∠${ask} = 45°.`,
+    ],
+    board: BOARD_135,
+    tip: "This is how 135° is constructed with ruler and compasses: 90° + 45°.",
+  };
+}
+
 export const SS1_CONSTRUCTIONS: SyllabusChapter = {
   n: 11,
   title: "Basic geometrical constructions",
@@ -595,9 +671,12 @@ export const SS1_CONSTRUCTIONS: SyllabusChapter = {
             prompt: `How can an angle of ${target.a}° be constructed?`,
             figure: singleAngleFigure(target.a, `${target.a}°`),
             options: [target.how, ...rng.shuffle(others).slice(0, 3)] as [string, string, string, string],
-            steps: [target.how],
+            steps: target.a === 135 ? [target.how, ...ANGLE_135_STAGES.map((m) => m.say)] : [target.how],
+            ...(target.a === 135 ? { board: BOARD_135 } : {}),
           };
         },
+        // One maker for both 135° questions: a chapter set takes the first three makers of a section.
+        (rng) => (rng.int(0, 1) === 0 ? next135Step(rng) : find135Angle(rng)),
       ],
     },
     {
