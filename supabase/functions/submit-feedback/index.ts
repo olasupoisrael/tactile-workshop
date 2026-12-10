@@ -55,13 +55,20 @@ function reply(body: Record<string, unknown>, status: number, cors: Record<strin
   });
 }
 
+// The first X-Forwarded-For entry is whatever the caller typed, so it can't be
+// trusted for rate limits. Use the address the edge saw: cf-connecting-ip, else
+// the LAST X-Forwarded-For entry (added by our own proxy), else x-real-ip.
+// Keep in step with public.request_client_ip() in the classroom migration.
 function extractClientIp(req: Request): string {
+  const cf = req.headers.get("cf-connecting-ip")?.trim();
+  if (cf) return cf.slice(0, 80);
   const xff = req.headers.get("x-forwarded-for");
   if (xff) {
-    const first = xff.split(",")[0]?.trim();
-    if (first) return first.slice(0, 80);
+    const parts = xff.split(",").map((p) => p.trim()).filter(Boolean);
+    const last = parts[parts.length - 1];
+    if (last) return last.slice(0, 80);
   }
-  return (req.headers.get("cf-connecting-ip")?.trim() || req.headers.get("x-real-ip")?.trim() || "unknown").slice(0, 80);
+  return (req.headers.get("x-real-ip")?.trim() || "unknown").slice(0, 80);
 }
 
 // Keep in step with scrubPersonalInfo() in src/lib/feedback.ts.
