@@ -752,7 +752,7 @@ const TOPIC_PRIMERS: Record<string, ConceptPrimer> = {
       en: "Unless masses are equal, the mixture price is NOT the simple midpoint (p₁ + p₂)/2.",
       pcm: "When kg no equal, answer go shift closer to the heavier side.",
     },
-    examBadge: "WAEC · GMAT · Digital SAT",
+    examBadge: "WAEC · Digital SAT",
   },
   "fb-func-comp": {
     topicId: "fb-func-comp",
@@ -819,7 +819,7 @@ const TOPIC_PRIMERS: Record<string, ConceptPrimer> = {
   },
   "sl-data-suff": {
     topicId: "sl-data-suff",
-    title: { en: "GMAT Data Sufficiency Strategy", pcm: "Data Sufficiency Logic" },
+    title: { en: "Data Sufficiency Strategy", pcm: "Data Sufficiency Logic" },
     bigIdea: {
       en: "Test Statement (1) alone first, forgetting Statement (2). Then test Statement (2) alone, forgetting (1). Combine them ONLY if neither works alone!",
       pcm: "Check (1) alone first, then check (2) alone. Only join both together if neither one fit answer am alone!",
@@ -836,7 +836,7 @@ const TOPIC_PRIMERS: Record<string, ConceptPrimer> = {
       en: "Watch two famous traps: even powers (x² = 16 gives ±4) and scalar-multiple equations (2x + 2y = 20 repeats x + y = 10).",
       pcm: "Watch two traps: x² = 16 get +4 and −4, and doubled equation no add new info.",
     },
-    examBadge: "GMAT Quantitative · WAEC Logic",
+    examBadge: "WAEC · Logic",
   },
   "cl-work-rate": {
     topicId: "cl-work-rate",
@@ -857,7 +857,7 @@ const TOPIC_PRIMERS: Record<string, ConceptPrimer> = {
       en: "Two helpers working together ALWAYS finish in less time than the faster helper alone!",
       pcm: "Two people together must finish faster than the fastest person alone!",
     },
-    examBadge: "WAEC · GMAT · Digital SAT · IGCSE",
+    examBadge: "WAEC · Digital SAT · IGCSE",
   },
 };
 

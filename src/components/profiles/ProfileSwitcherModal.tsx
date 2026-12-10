@@ -17,7 +17,7 @@ import {
   switchLearnerProfile,
   useProfilesStore,
 } from "@/lib/profiles-storage";
-import { CLASS_BANDS, CLASS_BAND_META, type ClassBand } from "@/lib/progress-storage";
+import { CLASS_BANDS, CLASS_BAND_META, getLiveStreakDays, getTodayIsoDate, type ClassBand } from "@/lib/progress-storage";
 import { buildPersonSpec } from "@/lib/pupil-storage";
 
 const subscribeNoop = () => () => {};
@@ -179,7 +179,7 @@ export function ProfileSwitcherModal({
                             {bandMeta.track.en}
                           </div>
                           <div className="font-mono text-[11px] font-bold text-ink/60">
-                            {profile.progress.totalSolved} solved · {profile.progress.streakDays}d streak
+                            {profile.progress.totalSolved} solved · {getLiveStreakDays(profile.progress, getTodayIsoDate())}d streak
                           </div>
                         </div>
                       </button>

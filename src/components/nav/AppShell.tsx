@@ -14,7 +14,7 @@ import { BrandLogo } from "@/components/brand/BrandLogo";
 import { SettingsMenu } from "@/components/nav/SettingsMenu";
 import { APP_NAME } from "@/config/brand";
 import { useLanguage } from "@/lib/language-prefs";
-import { useProgress } from "@/lib/progress-storage";
+import { getLiveStreakDays, getTodayIsoDate, useProgress } from "@/lib/progress-storage";
 import { usePupilPerson } from "@/lib/pupil-storage";
 import { useRolePrefs, type UserRole } from "@/lib/role-prefs";
 import { openProfilePicker } from "@/lib/profile-picker-events";
@@ -390,7 +390,7 @@ export function AppShell({
                     {pupilPerson.name}
                   </div>
                   <div className="text-[11px] font-bold text-ink/65">
-                    {progress.streakDays}d streak · Avatar
+                    {getLiveStreakDays(progress, getTodayIsoDate())}d streak · Avatar
                   </div>
                 </div>
               </Link>
@@ -482,7 +482,7 @@ export function AppShell({
               )}
               {effectiveMode === "learner" && (
                 <span className="hidden sm:inline-flex rounded-full bg-danfo/25 px-2.5 py-1 font-display font-extrabold text-xs text-ink">
-                  {progress.streakDays}d
+                  {getLiveStreakDays(progress, getTodayIsoDate())}d
                 </span>
               )}
               <button

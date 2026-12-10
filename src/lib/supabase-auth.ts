@@ -22,6 +22,7 @@ import {
 } from "@/lib/profiles-storage";
 import {
   saveProgress,
+  type LastTopic,
   type ProgressState,
   type TopicMastery,
 } from "@/lib/progress-storage";
@@ -269,7 +270,15 @@ export function mergeProgressStates(a: ProgressState, b: ProgressState): Progres
     totalSessions: Math.max(a.totalSessions, b.totalSessions),
     unlockedStamps: Array.from(new Set([...a.unlockedStamps, ...b.unlockedStamps])),
     topicMastery: mergedMastery,
+    ...(laterLastTopic(a.lastTopic, b.lastTopic) ? { lastTopic: laterLastTopic(a.lastTopic, b.lastTopic) } : {}),
   };
+}
+
+/** Home's Continue follows whichever device practised last. */
+function laterLastTopic(a: LastTopic | undefined, b: LastTopic | undefined): LastTopic | undefined {
+  if (!a) return b;
+  if (!b) return a;
+  return b.at > a.at ? b : a;
 }
 
 export function mergeProfilesStores(
