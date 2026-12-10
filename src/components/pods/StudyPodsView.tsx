@@ -6,6 +6,7 @@
 // - Active Challenge view: delegates to <PodChallengeRunner />
 "use client";
 
+import { useStageScope } from "@/lib/stage-scope";
 import { useEffect, useId, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/nav/AppShell";
@@ -122,6 +123,8 @@ export function StudyPodsView() {
   const [chTitleOverride, setChTitle] = useState<string | null>(null);
   const [chSource, setChSource] = useState<"class" | "world">("class");
   const [chLevelOverride, setChLevelOverride] = useState<ClassLevel | null>(null);
+  // Learners pick only from their own school stage (lib/stage-scope).
+  const scope = useStageScope();
   const [chClassTrack, setChClassTrack] = useState<ClassTrack>("core");
   const [chTerm, setChTerm] = useState<Term>(1);
   const [chChapter, setChChapter] = useState("");
@@ -697,7 +700,7 @@ export function StudyPodsView() {
                             }}
                             className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 font-bold text-sm"
                           >
-                            {CLASS_LEVELS.map((lvl) => (
+                            {CLASS_LEVELS.filter((lvl) => lvl === chLevel || scope.inScope(lvl)).map((lvl) => (
                               <option key={lvl} value={lvl}>
                                 {CLASS_LEVEL_META[lvl].label}
                               </option>
@@ -803,7 +806,7 @@ export function StudyPodsView() {
                         }}
                         className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 font-bold text-sm"
                       >
-                        {CLASS_BANDS.map((b) => (
+                        {CLASS_BANDS.filter((b) => b === chBand || scope.bandInScope(b)).map((b) => (
                           <option key={b} value={b}>
                             {formatClassBandOption(b)}
                           </option>
@@ -1274,7 +1277,7 @@ export function StudyPodsView() {
                 onChange={(e) => setPodBandOverride(e.target.value as ClassBand)}
                 className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 font-bold text-sm"
               >
-                {CLASS_BANDS.map((b) => (
+                {CLASS_BANDS.filter((b) => b === podBand || scope.bandInScope(b)).map((b) => (
                   <option key={b} value={b}>
                     {formatClassBandOption(b)}
                   </option>

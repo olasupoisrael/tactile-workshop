@@ -42,6 +42,8 @@ import {
   type ClassBand,
 } from "@/lib/progress-storage";
 import { useRolePrefs } from "@/lib/role-prefs";
+import { useStageScope } from "@/lib/stage-scope";
+import { StageScopeSwitch } from "@/components/nav/StageScopeSwitch";
 import { playFeedbackChime, useAudioEnabled } from "@/lib/speech-prefs";
 
 const LETTERS = ["A", "B", "C", "D"] as const;
@@ -51,10 +53,10 @@ const TERM_LABELS: Record<Term, string> = {
   3: "3rd term",
 };
 
-const LEVEL_GROUPS: ReadonlyArray<{ label: string; short: string; bands: readonly ClassBand[]; levels: readonly ClassLevel[] }> = [
-  { label: "Primary", short: "Primary", bands: ["p1_3", "p4_6"], levels: ["p1", "p2", "p3", "p4", "p5", "p6"] },
-  { label: "Junior Secondary", short: "JSS", bands: ["jss"], levels: ["jss1", "jss2", "jss3"] },
-  { label: "Senior Secondary", short: "SSS", bands: ["sss"], levels: ["ss1", "ss2", "ss3"] },
+const LEVEL_GROUPS: ReadonlyArray<{ label: string; levels: readonly ClassLevel[] }> = [
+  { label: "Primary", levels: ["p1", "p2", "p3", "p4", "p5", "p6"] },
+  { label: "Junior Secondary", levels: ["jss1", "jss2", "jss3"] },
+  { label: "Senior Secondary", levels: ["ss1", "ss2", "ss3"] },
 ];
 
 type Mode = "exam" | "class";
@@ -132,7 +134,10 @@ function trackParam(level: ClassLevel, track: ClassTrack): string | undefined {
 type Round = { key: string; idx: number; picked: number | null; right: number; done: number };
 
 export function PastQuestionsView() {
-  const boards = getBankBoards();
+  const scope = useStageScope();
+  const allBoards = getBankBoards();
+  const scopedBoards = scope.exams ? allBoards.filter((b) => scope.exams!.includes(b)) : allBoards;
+  const boards = scopedBoards.length > 0 ? scopedBoards : allBoards;
   const progress = useProgress();
   const todayIso = useTodayIsoDate();
   const audioOn = useAudioEnabled();
@@ -210,17 +215,12 @@ export function PastQuestionsView() {
   // Warm the learner's own class while they look at the class list.
   const ownLevel = progress.exactLevel as ClassLevel | undefined;
 
-  // A learner who has set their class sees only their own school stage
-  // (Primary, JSS or SSS); the rest are one tap away. Parents, teachers and
-  // learners with no class set see every class.
+  // Learners see only their own school stage; parents their child's (with
+  // an "All classes" switch); teachers every class. See lib/stage-scope.
   const { role } = useRolePrefs();
-  const ownGroup =
-    role === "learner" && progress.schoolPicked
-      ? LEVEL_GROUPS.find((g) => (ownLevel ? g.levels.includes(ownLevel) : g.bands.includes(progress.classBand)))
-      : undefined;
-  const [showAllClasses, setShowAllClasses] = useState(false);
-  const visibleGroups = ownGroup && !showAllClasses ? [ownGroup] : LEVEL_GROUPS;
-  const otherGroups = ownGroup ? LEVEL_GROUPS.filter((g) => g !== ownGroup) : [];
+  const visibleGroups = LEVEL_GROUPS.map((g) => ({ ...g, levels: g.levels.filter((l) => scope.inScope(l)) })).filter(
+    (g) => g.levels.length > 0,
+  );
   useEffect(() => {
     if (mode !== "class" || step !== "class" || !ownLevel || !(CLASS_LEVELS as readonly string[]).includes(ownLevel)) return;
     const own = ownLevel;
@@ -341,7 +341,7 @@ export function PastQuestionsView() {
   function pickClass(l: ClassLevel) {
     // Only a learner's own pick sets their class; peeking at another stage
     // (or an adult browsing) leaves it alone.
-    if (role === "learner" && (!ownGroup || ownGroup.levels.includes(l))) setExactClassLevel(l);
+    if (role === "learner" && (!scope.own || scope.inScope(l))) setExactClassLevel(l);
     navigate({ mode: "class", level: l, track: hasClassFurther(l) ? (url.track ?? defaultTrack) : undefined }, true);
   }
   function pickTerm(t: Term | 0) {
@@ -508,8 +508,8 @@ export function PastQuestionsView() {
 
         {mode === "exam" && (
           <div className="flex flex-col gap-2.5">
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Exam">
-              {boards.map((b) => (
+            <div className="flex flex-wrap gap-1.5 min-h-[40px]" role="group" aria-label="Exam">
+              {scope.ready && boards.map((b) => (
                 <button
                   key={b}
                   type="button"
@@ -525,6 +525,7 @@ export function PastQuestionsView() {
                 </button>
               ))}
             </div>
+            <StageScopeSwitch scope={scope} />
             {examShowTrack &&
               trackChipsFor(examTrack ?? "core", (t) => {
                 setExamTrack(t);
@@ -589,7 +590,7 @@ export function PastQuestionsView() {
                       >
                         <span className="font-display font-black text-base leading-none">{CLASS_LEVEL_META[l].short}</span>
                         <span className={`text-[10px] font-bold ${mine ? "text-chalk/85" : "text-ink/55"}`}>
-                          {mine ? "Your class" : `${chapterCountFor(l, "core")} chapters`}
+                          {mine ? (role === "learner" ? "Your class" : "Child\u2019s class") : `${chapterCountFor(l, "core")} chapters`}
                         </span>
                       </button>
                     );
@@ -597,19 +598,7 @@ export function PastQuestionsView() {
                 </div>
               </div>
             ))}
-            {ownGroup && (
-              <button
-                type="button"
-                data-testid="pq-show-other-classes"
-                aria-expanded={showAllClasses}
-                onClick={() => setShowAllClasses((v) => !v)}
-                className="self-start min-h-[40px] px-1 font-display font-extrabold text-xs text-adire underline cursor-pointer"
-              >
-                {showAllClasses
-                  ? `Show only ${ownGroup.short} classes`
-                  : `Show other classes (${otherGroups.map((g) => g.short).join(", ")})`}
-              </button>
-            )}
+            <StageScopeSwitch scope={scope} />
           </section>
         )}
 

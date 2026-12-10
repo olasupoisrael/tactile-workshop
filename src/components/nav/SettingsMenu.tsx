@@ -10,6 +10,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
+import { OPEN_CLASS_SWITCHER_EVENT } from "@/lib/stage-scope";
 import { AnimatePresence, motion } from "motion/react";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
 import { AdultAvatar } from "@/components/profiles/AdultAvatar";
@@ -533,9 +534,30 @@ export function SettingsMenu({ tone, className = "" }: SettingsMenuProps): JSX.E
     />
   );
 
+  // Changing class (and school stage) is a deliberate step: it opens the
+  // class switcher on Home. Elsewhere the app shows only the learner's stage.
+  const myClassRow = (
+    <NavRow
+      icon={<UserIcon />}
+      tint="text-adire"
+      title="My class"
+      hint="Change class, e.g. moving up to a new class"
+      value={progress.schoolPicked ? classShort : "Not set"}
+      testId="settings-my-class-row"
+      href="/?class=change"
+      onClick={() =>
+        closeAnd(() => {
+          // Already on Home: the page stays mounted, so ask it to open the switcher.
+          if (window.location.pathname === "/") window.dispatchEvent(new Event(OPEN_CLASS_SWITCHER_EVENT));
+        })
+      }
+    />
+  );
+
   /* ---------- views ---------- */
   const learnerMain = (
     <div className="px-3.5 divide-y-2 divide-line">
+      {myClassRow}
       {languageRow}
       {soundRow}
       {dataSaverRow}
