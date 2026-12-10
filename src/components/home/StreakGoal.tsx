@@ -4,14 +4,16 @@
 // screens show it in the side rail. Gain-framed only: no "don't lose it".
 "use client";
 
+import { useState } from "react";
 import {
+  DAILY_GOALS,
+  getDailyGoal,
   getLiveStreakDays,
   getSolvedTodayCount,
   practisedToday,
+  setDailyGoal,
   type ProgressState,
 } from "@/lib/progress-storage";
-
-export const DAILY_GOAL_TARGET = 5;
 
 function FlameIcon({ className = "w-5 h-5" }: { className?: string }) {
   return (
@@ -24,43 +26,93 @@ function FlameIcon({ className = "w-5 h-5" }: { className?: string }) {
 export function streakGoalOf(progress: ProgressState, today: string) {
   const streak = getLiveStreakDays(progress, today);
   const solved = getSolvedTodayCount(progress, today);
-  const done = Math.min(solved, DAILY_GOAL_TARGET);
+  const goal = getDailyGoal(progress);
+  const done = Math.min(solved, goal);
   return {
     streak,
     today: practisedToday(progress, today),
     solved,
+    goal,
     done,
-    goalMet: solved >= DAILY_GOAL_TARGET,
-    pct: Math.round((done / DAILY_GOAL_TARGET) * 100),
+    goalMet: solved >= goal,
+    pct: Math.round((done / goal) * 100),
   };
+}
+
+/** "Today's goal 3/10 · Change": the learner picks 5, 10 or 20 questions a day. */
+function GoalLabel({ progress, today, className = "" }: { progress: ProgressState; today: string; className?: string }) {
+  const s = streakGoalOf(progress, today);
+  const [open, setOpen] = useState(false);
+  if (open) {
+    return (
+      <span role="group" aria-label="Questions a day" className={`inline-flex items-center gap-1 ${className}`}>
+        <span className="pr-0.5">A day:</span>
+        {DAILY_GOALS.map((g) => (
+          <button
+            key={g}
+            type="button"
+            data-testid={`goal-${g}`}
+            aria-pressed={s.goal === g}
+            onClick={() => {
+              setDailyGoal(g);
+              setOpen(false);
+            }}
+            className={`min-h-[36px] min-w-[40px] rounded-lg border-2 px-2 font-display font-extrabold text-xs cursor-pointer ${
+              s.goal === g ? "border-leaf-lip bg-leaf text-chalk" : "border-line bg-surface-soft text-ink hover:bg-danfo/20"
+            }`}
+          >
+            {g}
+          </button>
+        ))}
+      </span>
+    );
+  }
+  return (
+    <span className={`inline-flex items-center gap-1.5 ${className}`}>
+      <span>
+        {s.goalMet ? "Goal done" : "Today's goal"} {s.done}/{s.goal}
+      </span>
+      <button
+        type="button"
+        data-testid="goal-change"
+        onClick={() => setOpen(true)}
+        aria-label="Change today's goal"
+        className="min-h-[32px] px-1 font-extrabold text-adire underline cursor-pointer"
+      >
+        Change
+      </button>
+    </span>
+  );
 }
 
 /** Compact row for the phone Today card. */
 export function StreakGoalRow({ progress, today }: { progress: ProgressState; today: string }) {
   const s = streakGoalOf(progress, today);
-  const streakLine =
+  const title = s.streak === 0 ? "Start a streak" : `${s.streak}-day streak`;
+  const sub =
     s.streak === 0
-      ? "Answer one question to start a streak"
+      ? "Answer one question today"
       : s.today
-        ? `${s.streak}-day streak`
-        : `${s.streak}-day streak · one question today makes it ${s.streak + 1}`;
+        ? "Practised today"
+        : `One question today makes it ${s.streak + 1}`;
   return (
     <div data-testid="home-streak-goal" className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
-        <span className="min-w-0 inline-flex items-center gap-1.5 font-display font-extrabold text-sm text-ink">
-          <FlameIcon className={`w-5 h-5 shrink-0 ${s.streak > 0 ? "text-laterite" : "text-ink/35"}`} />
-          <span className="leading-snug">{streakLine}</span>
+        <span className="min-w-0 inline-flex items-center gap-2">
+          <FlameIcon className={`w-6 h-6 shrink-0 ${s.streak > 0 ? "text-laterite" : "text-ink/35"}`} />
+          <span className="min-w-0">
+            <span className="block font-display font-extrabold text-sm text-ink leading-tight">{title}</span>
+            <span className="block text-xs text-ink/65 leading-tight">{sub}</span>
+          </span>
         </span>
-        <span className="shrink-0 text-xs font-bold text-ink/70">
-          {s.goalMet ? "Goal done" : "Today's goal"} {s.done}/{DAILY_GOAL_TARGET}
-        </span>
+        <GoalLabel progress={progress} today={today} className="shrink-0 text-xs font-bold text-ink/70" />
       </div>
       <div
         className="h-2.5 w-full rounded-full bg-surface-soft overflow-hidden"
         role="progressbar"
         aria-label="Today's goal"
         aria-valuemin={0}
-        aria-valuemax={DAILY_GOAL_TARGET}
+        aria-valuemax={s.goal}
         aria-valuenow={s.done}
       >
         <div className="h-full rounded-full bg-leaf" style={{ width: `${s.pct}%` }} />
@@ -99,9 +151,7 @@ export function StreakGoalCard({
 
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between text-xs font-bold text-ink/70">
-          <span>
-            {s.goalMet ? "Goal done" : "Today's goal"} ({s.done}/{DAILY_GOAL_TARGET})
-          </span>
+          <GoalLabel progress={progress} today={today} />
           <span>{progress.totalSolved} total</span>
         </div>
         <div className="h-3 w-full rounded-full bg-surface-soft overflow-hidden">

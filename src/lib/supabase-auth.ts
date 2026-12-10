@@ -262,6 +262,7 @@ export function mergeProgressStates(a: ProgressState, b: ProgressState): Progres
     ...base,
     schoolPicked: a.schoolPicked || b.schoolPicked,
     streakDays: Math.max(a.streakDays, b.streakDays),
+    ...(a.bestStreak || b.bestStreak ? { bestStreak: Math.max(a.bestStreak ?? 0, b.bestStreak ?? 0) } : {}),
     lastActiveDate:
       (b.lastActiveDate ?? "") > (a.lastActiveDate ?? "")
         ? b.lastActiveDate
@@ -271,6 +272,7 @@ export function mergeProgressStates(a: ProgressState, b: ProgressState): Progres
     unlockedStamps: Array.from(new Set([...a.unlockedStamps, ...b.unlockedStamps])),
     topicMastery: mergedMastery,
     ...(laterLastTopic(a.lastTopic, b.lastTopic) ? { lastTopic: laterLastTopic(a.lastTopic, b.lastTopic) } : {}),
+    ...(b.dailyGoal ?? a.dailyGoal ? { dailyGoal: base.dailyGoal ?? b.dailyGoal ?? a.dailyGoal } : {}),
   };
 }
 

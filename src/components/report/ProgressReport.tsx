@@ -11,6 +11,7 @@ import { BrandLogo } from "@/components/brand/BrandLogo";
 import { AppShell } from "@/components/nav/AppShell";
 import { MeHubTabs, ParentHubTabs } from "@/components/nav/HubTabs";
 import { SkillBadges } from "./SkillBadges";
+import { ChapterMap } from "./ChapterMap";
 import { useLanguage } from "@/lib/language-prefs";
 import { useRolePrefs } from "@/lib/role-prefs";
 import { APP_NAME } from "@/config/brand";
@@ -274,6 +275,7 @@ export function ProgressReport() {
         </section>
 
         {/* Clean Cross-Device Account Card (Replaces redundant manual Sync Codes & Offline Backup strings) */}
+        <ChapterMap progress={progress} band={band} />
         <SkillBadges progress={progress} band={band} lang={reportLang} />
 
         <section
