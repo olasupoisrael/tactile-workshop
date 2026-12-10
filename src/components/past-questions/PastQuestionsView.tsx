@@ -41,11 +41,14 @@ import {
   useProgress,
   useTodayIsoDate,
   type ClassBand,
+  type ProgressState,
 } from "@/lib/progress-storage";
 import { useRolePrefs } from "@/lib/role-prefs";
 import { useStageScope } from "@/lib/stage-scope";
 import { StageScopeSwitch } from "@/components/nav/StageScopeSwitch";
 import { playFeedbackChime, useAudioEnabled } from "@/lib/speech-prefs";
+import { useMotionEnabled } from "@/lib/motion-prefs";
+import { SetEndCard } from "@/components/past-questions/SetEndCard";
 
 const LETTERS = ["A", "B", "C", "D"] as const;
 const TERM_LABELS: Record<Term, string> = {
@@ -133,7 +136,35 @@ function trackParam(level: ClassLevel, track: ClassTrack): string | undefined {
 }
 
 /** recent: right (true) / wrong (false) for the last few answers, newest last. */
-type Round = { key: string; idx: number; picked: number | null; right: number; done: number; recent: boolean[] };
+/** Questions in one set. After a set comes the end card: score, misses to fix, next set. */
+const SET_SIZE = 10;
+/** Minutes of practice after which the end card suggests a short break. */
+const BREAK_AFTER_MIN = 20;
+
+type Round = {
+  key: string;
+  idx: number;
+  picked: number | null;
+  right: number;
+  done: number;
+  recent: boolean[];
+  /** Answers and right answers when this set began. */
+  setDone: number;
+  setRight: number;
+  /** Questions missed in this set (ids). */
+  missed: string[];
+  /** Redoing a set's misses: the ids, and which one we're on. */
+  fix: { ids: string[]; i: number } | null;
+  finished: boolean;
+  /** Minutes since the page opened, when the set finished (for the break nudge). */
+  minutes: number;
+  /** Progress when the set began, for new milestone badges on the end card. */
+  startProgress: ProgressState | null;
+};
+
+function freshRound(key: string): Round {
+  return { key, idx: 0, picked: null, right: 0, done: 0, recent: [], setDone: 0, setRight: 0, missed: [], fix: null, finished: false, minutes: 0, startProgress: null };
+}
 
 export function PastQuestionsView() {
   const scope = useStageScope();
@@ -173,7 +204,9 @@ export function PastQuestionsView() {
   const [examTrackOverride, setExamTrack] = useState<BankTrack | null>(null);
   const [examTopic, setExamTopic] = useState<string | null>(null);
   const [seed, setSeed] = useState(1);
-  const [round, setRound] = useState<Round>({ key: "", idx: 0, picked: null, right: 0, done: 0, recent: [] });
+  const [round, setRound] = useState<Round>(() => freshRound(""));
+  const [startedAt] = useState(() => Date.now());
+  const motionOn = useMotionEnabled();
 
   const mode: Mode = url.mode ?? (url.level ? "class" : "exam");
   const exam: ExamBoard = examOverride ?? url.exam ?? (boards.includes("waec") ? "waec" : boards[0]);
@@ -279,13 +312,16 @@ export function PastQuestionsView() {
 
   // A new scope (class, term, chapter, exam…) starts a fresh round.
   const roundKey = [mode, exam, examTrack, level, classTrack, term, topic, url.mix].join("|");
-  const r: Round = round.key === roundKey ? round : { key: roundKey, idx: 0, picked: null, right: 0, done: 0, recent: [] };
+  const r: Round = round.key === roundKey ? round : freshRound(roundKey);
   const idx = r.idx;
   const picked = r.picked;
-  const score = { right: r.right, done: r.done };
 
   const showQuestions = mode === "exam" || step === "questions";
-  const q = showQuestions ? questions[idx % Math.max(1, questions.length)] : undefined;
+  const fixQuestion = r.fix ? questions.find((x) => x.id === r.fix!.ids[r.fix!.i]) : undefined;
+  const q = showQuestions && !r.finished ? (fixQuestion ?? questions[idx % Math.max(1, questions.length)]) : undefined;
+  const setSize = r.fix ? r.fix.ids.length : Math.min(SET_SIZE, questions.length);
+  const setAnswered = r.done - r.setDone;
+  const setScore = r.right - r.setRight;
   const answered = picked !== null;
   const correct = answered && picked === q?.answerIndex;
 
@@ -396,7 +432,15 @@ export function PastQuestionsView() {
   function choose(i: number) {
     if (answered || !q) return;
     const ok = i === q.answerIndex;
-    setRound({ ...r, picked: i, right: r.right + (ok ? 1 : 0), done: r.done + 1, recent: [...r.recent, ok].slice(-4) });
+    setRound({
+      ...r,
+      picked: i,
+      right: r.right + (ok ? 1 : 0),
+      done: r.done + 1,
+      recent: [...r.recent, ok].slice(-4),
+      missed: ok || r.missed.includes(q.id) ? r.missed : [...r.missed, q.id],
+      startProgress: r.startProgress ?? progress,
+    });
     if (audioOn) playFeedbackChime(ok ? "correct" : "wrong");
 
     if (mode === "class" && level) {
@@ -793,7 +837,7 @@ export function PastQuestionsView() {
                   {q.section ? ` · ${q.section}` : ""} · {q.source}
                 </span>
                 <span>
-                  Question {(idx % questions.length) + 1} of {questions.length} · Score {score.right}/{score.done}
+                  {r.fix ? "Fixing misses · " : ""}Question {Math.min(setSize, setAnswered + (answered ? 0 : 1))} of {setSize} · Score {setScore}/{setAnswered}
                 </span>
               </div>
               <h2 className="font-display font-extrabold text-base sm:text-lg text-ink">
@@ -917,13 +961,13 @@ export function PastQuestionsView() {
                 >
                   Challenge friends &rarr;
                 </Link>
-                {hasFreshNumbers && (
+                {hasFreshNumbers && !r.fix && (
                   <button
                     type="button"
                     data-testid="pq-fresh"
                     onClick={() => {
                       setSeed((v) => v + 1);
-                      setRound({ ...r, idx: 0, picked: null });
+                      setRound({ ...r, idx: 0, picked: null, fix: null });
                     }}
                     className="min-h-[48px] rounded-2xl border-2 border-b-4 border-line border-b-line-strong bg-surface-soft text-ink px-4 py-2 font-display font-extrabold text-sm cursor-pointer hover:bg-danfo/20"
                   >
@@ -935,15 +979,46 @@ export function PastQuestionsView() {
                   data-testid="pq-next"
                   disabled={!answered}
                   onClick={() => {
-                    setRound({ ...r, idx: r.idx + 1, picked: null });
+                    if (setAnswered >= setSize)
+                      setRound({ ...r, picked: null, finished: true, minutes: Math.floor((Date.now() - startedAt) / 60000) });
+                    else if (r.fix) setRound({ ...r, picked: null, fix: { ...r.fix, i: r.fix.i + 1 } });
+                    else setRound({ ...r, idx: r.idx + 1, picked: null });
                   }}
                   className="min-h-[48px] rounded-2xl border-2 border-b-4 border-leaf-lip bg-leaf text-chalk px-5 py-2 font-display font-extrabold text-sm cursor-pointer disabled:border-line disabled:bg-surface-soft disabled:text-ink/45 disabled:cursor-not-allowed"
                 >
-                  Next question
+                  {setAnswered >= setSize ? "See my score" : "Next question"}
                 </button>
               </div>
             </section>
           </>
+        )}
+        {showQuestions && r.finished && (
+          <SetEndCard
+            score={setScore}
+            total={setAnswered}
+            wasFix={Boolean(r.fix)}
+            missedCount={r.missed.filter((id) => questions.some((x) => x.id === id)).length}
+            chapterPct={
+              mode === "class" && level && topic && chapterNumOf(topic)
+                ? (progress.topicMastery[masteryKey(CLASS_LEVEL_META[level].band, buildClassTopicId(level, classTrack, chapterNumOf(topic)!))]?.masteryPct ?? 0)
+                : null
+            }
+            chapterTitle={mode === "class" ? topic || null : null}
+            before={r.startProgress}
+            after={progress}
+            minutes={r.minutes}
+            breakAfter={BREAK_AFTER_MIN}
+            motion={motionOn}
+            onFix={() => {
+              const ids = r.missed.filter((id) => questions.some((x) => x.id === id));
+              setRound({ ...r, fix: { ids, i: 0 }, finished: false, picked: null, setDone: r.done, setRight: r.right, missed: [], startProgress: progress });
+            }}
+            onNext={() =>
+              setRound({ ...r, idx: r.idx + 1, fix: null, finished: false, picked: null, setDone: r.done, setRight: r.right, missed: [], startProgress: progress })
+            }
+            backLabel={mode === "class" ? (url.from ? `Back to ${url.from}` : "Pick another chapter") : null}
+            onBack={mode === "class" ? backToChapters : undefined}
+          />
         )}
       </div>
     </AppShell>
