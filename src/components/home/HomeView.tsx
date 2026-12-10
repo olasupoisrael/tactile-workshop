@@ -9,6 +9,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { OPEN_CLASS_SWITCHER_EVENT, useStageScope } from "@/lib/stage-scope";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
@@ -228,6 +229,9 @@ export function HomeView() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authDefaultTab, setAuthDefaultTab] = useState<"signup" | "signin">("signup");
   const [mobileClassModalOpen, setMobileClassModalOpen] = useState(false);
+  // Only the learner's own school stage; moving stage goes through the class switcher.
+  const scope = useStageScope();
+  const homeBands = scope.bandInScope(band) ? scope.bands : CLASS_BANDS;
   const [onboardStep, setOnboardStep] = useState<0 | 2 | 3>(0);
   const [adultSetupOpen, setAdultSetupOpen] = useState(false);
   const [onboardRole, setOnboardRole] = useState<UserRole>(rolePrefs.role);
@@ -266,6 +270,30 @@ export function HomeView() {
     return () => {
       stopSpeech();
     };
+  }, []);
+
+  // Settings → "My class" lands here with ?class=change to open the class switcher.
+  useEffect(() => {
+    const sp = new URLSearchParams(window.location.search);
+    if (sp.get("class") !== "change") return undefined;
+    sp.delete("class");
+    const rest = sp.toString();
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${rest ? `?${rest}` : ""}`);
+    const t = window.setTimeout(() => setMobileClassModalOpen(true), 0);
+    return () => window.clearTimeout(t);
+  }, []);
+  useEffect(() => {
+    const open = () => {
+      setMobileClassModalOpen(true);
+      // Drop ?class=change once the link has landed, so a reload doesn't reopen it.
+      window.setTimeout(() => {
+        if (new URLSearchParams(window.location.search).get("class") === "change") {
+          window.history.replaceState(window.history.state, "", window.location.pathname);
+        }
+      }, 300);
+    };
+    window.addEventListener(OPEN_CLASS_SWITCHER_EVENT, open);
+    return () => window.removeEventListener(OPEN_CLASS_SWITCHER_EVENT, open);
   }, []);
 
   function handleAdultSetupDone(roles: AdultRole[], childName: string) {
@@ -464,33 +492,41 @@ export function HomeView() {
           aria-label="Class level selector"
           className="hidden lg:flex rounded-2xl border-2 border-line bg-surface p-1.5 flex-col gap-1.5"
         >
-          <div role="group" aria-label="Choose class level" className="grid grid-cols-4 gap-1">
-            {CLASS_BANDS.map((b) => {
-              const active = b === band;
-              return (
-                <button
-                  key={b}
-                  type="button"
-                  aria-pressed={active}
-                  data-testid={`home-band-${b}`}
-                  onClick={() => selectClassBand(b)}
-                  className={`min-h-[44px] rounded-xl px-2 py-1.5 font-display font-extrabold text-xs sm:text-sm cursor-pointer ${
-                    active
-                      ? "bg-adire text-chalk border-b-4 border-b-adire-lip"
-                      : "bg-surface text-ink/75 hover:bg-surface-soft hover:text-ink"
-                  }`}
-                >
-                  {CLASS_BAND_META[b].short}
-                </button>
-              );
-            })}
-          </div>
+          {scope.ready && homeBands.length > 1 && (
+            <div
+              role="group"
+              aria-label="Choose class level"
+              className={`grid gap-1 ${homeBands.length === 4 ? "grid-cols-4" : homeBands.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}
+            >
+              {homeBands.map((b) => {
+                const active = b === band;
+                return (
+                  <button
+                    key={b}
+                    type="button"
+                    aria-pressed={active}
+                    data-testid={`home-band-${b}`}
+                    onClick={() => selectClassBand(b)}
+                    className={`min-h-[44px] rounded-xl px-2 py-1.5 font-display font-extrabold text-xs sm:text-sm cursor-pointer ${
+                      active
+                        ? "bg-adire text-chalk border-b-4 border-b-adire-lip"
+                        : "bg-surface text-ink/75 hover:bg-surface-soft hover:text-ink"
+                    }`}
+                  >
+                    {CLASS_BAND_META[b].short}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {/* Exact Class Pills within Selected Band */}
           <div
             role="group"
             aria-label="Exact class"
-            className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-1.5 px-1"
+            className={`flex flex-wrap items-center justify-between gap-2 px-1 ${
+              scope.ready && homeBands.length > 1 ? "border-t border-line pt-1.5" : "py-0.5"
+            }`}
           >
             <div className="flex flex-wrap items-center gap-1">
               <span className="text-xs font-bold text-ink/65 pl-1 pr-1">Class:</span>
@@ -516,6 +552,16 @@ export function HomeView() {
                   </button>
                 );
               })}
+              {scope.ready && homeBands.length < CLASS_BANDS.length && (
+                <button
+                  type="button"
+                  data-testid="home-change-stage"
+                  onClick={() => setMobileClassModalOpen(true)}
+                  className="min-h-[34px] px-1.5 font-display font-extrabold text-xs text-adire underline cursor-pointer"
+                >
+                  Change class
+                </button>
+              )}
             </div>
 
             {band === "sss" && (

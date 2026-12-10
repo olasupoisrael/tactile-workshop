@@ -25,7 +25,6 @@ import { resolveTopicLink } from "@/lib/class-practice/resolve-topic";
 import { diagnoseMisconception } from "@/lib/curriculum/misconceptions";
 import type { Language, UiLanguage } from "@/lib/language-prefs";
 import {
-  CLASS_BANDS,
   CLASS_BAND_META,
   completeSession,
   getWeakTopicsForBand,
@@ -37,6 +36,8 @@ import {
   type SecondaryFocus,
 } from "@/lib/progress-storage";
 import { UI_COPY } from "@/lib/ui-copy";
+import { useStageScope } from "@/lib/stage-scope";
+import { StageScopeSwitch } from "@/components/nav/StageScopeSwitch";
 import { getExamPaperFormats, resolveExamPaper, type ExamPaperId } from "@/lib/exam-formats";
 import { adaptProblemToRegion, useRegionPackId } from "@/lib/region-packs";
 
@@ -111,6 +112,9 @@ export function ExamCbtRunner({
   const copy = UI_COPY[uiLang];
   const regionId = useRegionPackId();
   const [paperId, setPaperId] = useState<ExamPaperId>("quick");
+  // Learners only see their own stage's papers (lib/stage-scope).
+  const scope = useStageScope();
+  const lobbyBands = scope.bandInScope(band) ? scope.bands : [band, ...scope.bands];
   const activeFocus = band === "sss" ? secondaryFocus : undefined;
   const paperFormats = getExamPaperFormats(band, activeFocus);
   const spec = resolveExamPaper(band, paperId, activeFocus);
@@ -450,7 +454,9 @@ export function ExamCbtRunner({
                 {spec.title}
               </h1>
               <p className="text-xs sm:text-sm text-ink/70 mt-0.5">
-                Choose your exam paper level, review the rules below, and press Start Timed Exam when you are ready.
+                {lobbyBands.length > 1
+                  ? "Choose your exam paper level, review the rules below, and press Start Timed Exam when you are ready."
+                  : "Choose your paper, review the rules below, and press Start Timed Exam when you are ready."}
               </p>
             </div>
             <div className="rounded-2xl border-2 border-danfo-lip bg-danfo/20 px-4 py-2.5 text-center shrink-0">
@@ -464,29 +470,32 @@ export function ExamCbtRunner({
           {/* Paper Level Picker */}
           <div className="flex flex-col gap-2 border-t border-line pt-4">
             <span className="font-display font-extrabold text-xs text-ink/75">
-              Select Exam Paper Level
+              {lobbyBands.length > 1 ? "Select Exam Paper Level" : `Exam paper level: ${CLASS_BAND_META[band].short}`}
             </span>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="group" aria-label="Exam paper level">
-              {CLASS_BANDS.map((b) => {
-                const active = band === b;
-                return (
-                  <button
-                    key={b}
-                    type="button"
-                    aria-pressed={active}
-                    data-testid={`cbt-lobby-band-${b}`}
-                    onClick={() => setClassBand(b)}
-                    className={`min-h-[46px] rounded-xl border-2 border-b-4 px-3 py-2 font-display font-extrabold text-xs cursor-pointer ${
-                      active
-                        ? "border-adire-lip bg-adire text-chalk"
-                        : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-danfo/20"
-                    }`}
-                  >
-                    {CLASS_BAND_META[b].short}
-                  </button>
-                );
-              })}
-            </div>
+            <StageScopeSwitch scope={scope} />
+            {scope.ready && lobbyBands.length > 1 && (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="group" aria-label="Exam paper level">
+                {lobbyBands.map((b) => {
+                  const active = band === b;
+                  return (
+                    <button
+                      key={b}
+                      type="button"
+                      aria-pressed={active}
+                      data-testid={`cbt-lobby-band-${b}`}
+                      onClick={() => setClassBand(b)}
+                      className={`min-h-[46px] rounded-xl border-2 border-b-4 px-3 py-2 font-display font-extrabold text-xs cursor-pointer ${
+                        active
+                          ? "border-adire-lip bg-adire text-chalk"
+                          : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-danfo/20"
+                      }`}
+                    >
+                      {CLASS_BAND_META[b].short}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             {band === "sss" && (
               <div className="flex flex-wrap items-center gap-2 pt-1">
