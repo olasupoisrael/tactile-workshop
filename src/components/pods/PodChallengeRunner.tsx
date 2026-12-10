@@ -8,7 +8,7 @@
 "use client";
 
 import { ReportQuestionButton } from "@/components/feedback/ReportQuestionButton";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { AccountAuthModal } from "@/components/auth/AccountAuthModal";
 import { BalanceScaleInput } from "@/components/manipulatives/BalanceScaleInput";
@@ -22,6 +22,7 @@ import { ChalkboardWorking } from "@/components/past-questions/BoardWorkingView"
 import { ScratchpadDrawer } from "@/components/session/ScratchpadDrawer";
 import { checkProblemAnswer } from "@/lib/curriculum";
 import { resolveTopicLink } from "@/lib/class-practice/resolve-topic";
+import { getLoadedSyllabus, subscribeSyllabi } from "@/lib/class-practice/syllabus/load";
 import { useLanguage } from "@/lib/language-prefs";
 import { useMotionEnabled } from "@/lib/motion-prefs";
 import { buildWhatsAppUrl } from "@/lib/progress-share";
@@ -37,6 +38,8 @@ import {
   computeQuestionBreakdown,
   fetchPodChallengeResults,
   generatePodQuestions,
+  loadPodChallengeSyllabus,
+  podChallengeSyllabus,
   generatePodUnlockToken,
   loadLocalPodAttempt,
   describePodScope,
@@ -76,9 +79,30 @@ export function PodChallengeRunner({
   const authSession = useAuthSession();
   const aliasInputId = useId();
 
+  // A class challenge needs that one class's syllabus, downloaded on demand.
+  const needSyllabus = podChallengeSyllabus(challenge);
+  const syllabus = useSyncExternalStore(
+    subscribeSyllabi,
+    () => (needSyllabus ? getLoadedSyllabus(needSyllabus.level, needSyllabus.track) : null),
+    () => undefined,
+  );
+  const [syllabusFailed, setSyllabusFailed] = useState(false);
+  const [syllabusTry, setSyllabusTry] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    loadPodChallengeSyllabus(challenge).catch(() => {
+      if (!cancelled) setSyllabusFailed(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [challenge, syllabusTry]);
+  const questionsReady = syllabus !== undefined;
+
   const questions = useMemo(
-    () => generatePodQuestions(challenge, region.id),
-    [challenge, region.id],
+    () => (questionsReady ? generatePodQuestions(challenge, region.id) : []),
+    // questionsReady flips once the class download arrives; then the questions are made.
+    [challenge, region.id, questionsReady],
   );
 
   const [alias, setAlias] = useState(() => {
@@ -753,9 +777,31 @@ export function PodChallengeRunner({
             )}
           </div>
 
+          {!questionsReady && (
+            <p className="text-xs font-bold text-ink/65" data-testid="pod-questions-loading" role="status">
+              {syllabusFailed ? (
+                <>
+                  Couldn&apos;t get the questions. Check your data, then{" "}
+                  <button
+                    type="button"
+                    className="underline font-extrabold cursor-pointer"
+                    onClick={() => {
+                      setSyllabusFailed(false);
+                      setSyllabusTry((n) => n + 1);
+                    }}
+                  >
+                    try again
+                  </button>
+                  .
+                </>
+              ) : (
+                "Getting the questions ready…"
+              )}
+            </p>
+          )}
           <button
             type="button"
-            disabled={trimmedAlias.length < 2}
+            disabled={trimmedAlias.length < 2 || !questionsReady}
             data-testid="pod-start-challenge-btn"
             onClick={() => {
               const cleaned = sanitizePodAlias(alias);

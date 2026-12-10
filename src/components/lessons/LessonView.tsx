@@ -5,12 +5,13 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { FigureView } from "@/components/geometry/FigureView";
 import { MathFormula, MathText } from "@/components/math/MathText";
 import { AppShell } from "@/components/nav/AppShell";
 import { ChalkboardWorking } from "@/components/past-questions/BoardWorkingView";
-import { SYLLABI } from "@/lib/class-practice/syllabus";
+import { getLoadedSyllabus, loadSyllabus, subscribeSyllabi } from "@/lib/class-practice/syllabus/load";
+import type { ClassLevel, ClassTrack } from "@/lib/class-practice/types";
 import { createRng } from "@/lib/curriculum/types";
 import { hashString } from "@/lib/past-questions/shuffle";
 import type { Lesson, LessonStep } from "@/lib/lessons";
@@ -74,10 +75,26 @@ function ThinkFirst({ step }: { step: LessonStep }) {
 }
 
 function TryOne({ step, level, track, chapter }: { step: LessonStep; level: string; track: string; chapter: number }) {
-  const makers = useMemo(() => {
-    const syl = SYLLABI.find((s) => s.level === level && s.track === track);
-    return syl?.chapters.find((c) => c.n === chapter)?.sections.find((s) => s.title === step.section)?.makers ?? [];
-  }, [chapter, level, step.section, track]);
+  // Only this lesson's class is downloaded, not every class's question makers.
+  const syl = useSyncExternalStore(
+    subscribeSyllabi,
+    () => getLoadedSyllabus(level as ClassLevel, track as ClassTrack),
+    () => undefined,
+  );
+  const [loadFailed, setLoadFailed] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    loadSyllabus(level as ClassLevel, track as ClassTrack).catch(() => {
+      if (!cancelled) setLoadFailed(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [level, track]);
+  const makers = useMemo(
+    () => syl?.chapters.find((c) => c.n === chapter)?.sections.find((s) => s.title === step.section)?.makers ?? [],
+    [chapter, step.section, syl],
+  );
   const [seed, setSeed] = useState(1);
   const [picked, setPicked] = useState<number | null>(null);
   const [hints, setHints] = useState(0);
@@ -87,7 +104,16 @@ function TryOne({ step, level, track, chapter }: { step: LessonStep; level: stri
     const order = [0, 1, 2, 3].sort((a, b) => hashString(`${made.prompt}:${a}`) - hashString(`${made.prompt}:${b}`));
     return { ...made, order, answer: order.indexOf(0) };
   }, [makers, seed, step.section]);
-  if (!q) return null;
+  if (!q) {
+    if (syl || loadFailed) return null;
+    return (
+      <Card title="Try one" testId="lesson-try">
+        <p className="text-sm font-bold text-ink/65" role="status" data-testid="lesson-try-loading">
+          Getting a question ready…
+        </p>
+      </Card>
+    );
+  }
   const answered = picked !== null;
   // Hints: every working line but the last.
   const hintLines = q.steps.slice(0, Math.max(1, q.steps.length - 1));
