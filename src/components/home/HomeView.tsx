@@ -18,7 +18,9 @@ import { Avatar } from "@/components/avatar/Avatar";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
 import { PEOPLE } from "@/components/avatar/people";
 import { AppShell } from "@/components/nav/AppShell";
-import { HomeTodayStrip, buildDueReviewLinks } from "./HomeTodayStrip";
+import { HomeTodayStrip } from "./HomeTodayStrip";
+import { StreakGoalCard } from "./StreakGoal";
+import { getResumeTarget } from "@/lib/home-resume";
 import { SPRINGS } from "@/config/motion";
 import { v, type Token } from "@/config/palette";
 import { getCastLine } from "@/lib/cast-voice";
@@ -35,7 +37,6 @@ import {
   CLASS_BAND_META,
   EXACT_CLASS_LABELS,
   getRecommendedNextWorld,
-  getSolvedTodayCount,
   getWorldMasteryPct,
   isPrimaryBand,
   setExactClassLevel,
@@ -366,42 +367,20 @@ export function HomeView() {
   const stampsInBand = CURRICULUM_WORLDS.filter((w) =>
     progress.unlockedStamps.includes(`stamp:${w.id}:${band}`),
   ).length;
-  const dailyGoalTarget = 5;
-  const solvedToday = getSolvedTodayCount(progress, todayIso);
-  const dailyGoalPct = Math.min(100, Math.round((solvedToday / dailyGoalTarget) * 100));
   const latestPod = savedPods[0];
-  const dueSummary = buildDueReviewLinks(progress, lang, todayIso, 1);
-  const topDue = dueSummary.links[0];
+  // Continue goes back to the chapter (or exam paper) practised last, when there is one.
+  const resume = getResumeTarget(progress);
+  const heroWorld: WorldMeta = resume ? WORLD_META_MAP[resume.worldId] : activeWorld;
 
   const rightRail = (
     <>
-      {/* Daily Streak & Real Today Goal Card */}
-      <section className="rounded-2xl border-2 border-line bg-surface p-4 flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <p className="text-xs font-bold text-ink/60">Daily Streak</p>
-            <p className="font-display font-black text-2xl text-ink">
-              {progress.streakDays} {progress.streakDays === 1 ? "day" : "days"}
-            </p>
-          </div>
-          <span className="rounded-2xl bg-danfo/25 px-3 py-1.5 font-display font-extrabold text-sm text-ink">
-            {stampsInBand}/{CURRICULUM_WORLDS.length} Stamps
-          </span>
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-center justify-between text-xs font-bold text-ink/70">
-            <span>Today&apos;s goal ({Math.min(solvedToday, dailyGoalTarget)}/{dailyGoalTarget})</span>
-            <span>{progress.totalSolved} total</span>
-          </div>
-          <div className="h-3 w-full rounded-full bg-surface-soft overflow-hidden">
-            <div
-              className="h-full rounded-full bg-leaf"
-              style={{ width: `${Math.max(8, dailyGoalPct)}%` }}
-            />
-          </div>
-        </div>
-      </section>
+      {/* The one streak and today's goal (phones show these in the Today card) */}
+      <StreakGoalCard
+        progress={progress}
+        today={todayIso}
+        stamps={stampsInBand}
+        stampsTotal={CURRICULUM_WORLDS.length}
+      />
 
       {/* Active Study Pod / Next Review & Diagnostic Shortcut */}
       <section
@@ -409,16 +388,6 @@ export function HomeView() {
         className="rounded-2xl border-2 border-line bg-surface p-4 flex flex-col gap-2"
       >
         <p className="font-display font-extrabold text-sm text-ink">Next Step</p>
-        {topDue && (
-          <Link
-            href={topDue.href}
-            prefetch={false}
-            className="min-h-[44px] rounded-xl border border-laterite-lip/45 bg-laterite/10 px-3 py-2 font-display font-extrabold text-xs text-ink flex items-center justify-between gap-2 hover:bg-laterite/20"
-          >
-            <span className="truncate">Review due: {topDue.label}</span>
-            <ArrowRightIcon className="w-3.5 h-3.5 shrink-0 text-laterite" />
-          </Link>
-        )}
         <Link
           href={latestPod ? `/pods?code=${encodeURIComponent(latestPod.podCode)}` : "/pods"}
           prefetch={false}
@@ -600,13 +569,30 @@ export function HomeView() {
         >
           <div className="min-w-0 flex items-start gap-3">
             <AvatarBadge
-              who={activeWorld.hostId}
+              who={heroWorld.hostId}
               size={52}
               ring="chalk"
-              bg={NODE_STYLE[activeWorld.id].badgeToken}
+              bg={NODE_STYLE[heroWorld.id].badgeToken}
               mood="happy"
               still
             />
+            {resume ? (
+              <div className="min-w-0" data-testid="hero-resume">
+                <span className="font-display font-extrabold text-xs uppercase tracking-wide text-danfo">
+                  {resume.kicker}
+                </span>
+                <h1 className="font-display font-black text-xl sm:text-2xl leading-tight mt-0.5">
+                  {resume.title}
+                </h1>
+                <p className="text-xs sm:text-sm text-chalk/85 leading-snug mt-0.5">
+                  {resume.kind === "next-chapter"
+                    ? "You mastered the last chapter. On to the next one."
+                    : resume.masteryPct > 0
+                      ? `Pick up where you stopped · ${resume.masteryPct}% mastered`
+                      : "Pick up where you stopped."}
+                </p>
+              </div>
+            ) : (
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-display font-extrabold text-xs uppercase tracking-wide text-danfo">
@@ -630,14 +616,15 @@ export function HomeView() {
                 {getCastLine(activeWorld.hostId, "greeting", uiLang)}
               </p>
             </div>
+            )}
           </div>
 
           <Link
-            href={activeWorld.route}
+            href={resume ? resume.href : activeWorld.route}
             data-testid="hero-continue-cta"
             className="shrink-0 min-h-[48px] rounded-2xl border-b-4 border-b-danfo-lip bg-danfo text-ink px-5 py-2.5 font-display font-black text-sm sm:text-base inline-flex items-center justify-center gap-2 hover:bg-danfo/95"
           >
-            <span>{isPcm ? "Start Now" : "Continue"}</span>
+            <span>{resume ? "Continue" : isPcm ? "Start Now" : "Continue"}</span>
             <ArrowRightIcon className="w-4 h-4" />
           </Link>
         </section>
@@ -1036,7 +1023,7 @@ export function HomeView() {
                         {
                           band: "sss" as ClassBand,
                           title: "SSS 1–3 (Senior Secondary)",
-                          sub: "WAEC, IGCSE, SAT & GMAT maths, calculus & vectors (Ages 15–18)",
+                          sub: "WAEC, IGCSE & SAT maths, calculus & vectors (Ages 15–18)",
                         },
                       ] as const
                     ).map((opt) => (

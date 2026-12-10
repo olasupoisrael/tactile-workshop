@@ -18,6 +18,8 @@ import type { Language } from "@/lib/language-prefs";
 import {
   EXACT_CLASS_LABELS,
   getDueReviewTopics,
+  getLiveStreakDays,
+  useTodayIsoDate,
   type ClassBand,
   type ExactClassLevel,
   type ProgressState,
@@ -25,6 +27,7 @@ import {
   type TopicMastery,
 } from "@/lib/progress-storage";
 import { useSavedStudyPods } from "@/lib/study-pods-storage";
+import { StreakGoalRow } from "./StreakGoal";
 
 const ClassLeagueCard = dynamic(
   () => import("@/components/league/ClassLeagueCard").then((m) => m.ClassLeagueCard),
@@ -149,11 +152,13 @@ export function HomeTodayStrip({
     progress.exactLevel,
   );
   const latestPod = savedPods[0];
+  const todayIso = useTodayIsoDate();
+  const streak = getLiveStreakDays(progress, todayIso);
 
   const dailySubtitle = dailyDone
-    ? `${daily.streakDays}-day streak. Come back tomorrow.`
-    : daily.streakDays > 0
-      ? `3 questions · keep your ${daily.streakDays}-day streak`
+    ? "New questions tomorrow."
+    : streak > 0
+      ? `3 questions · counts for your ${streak}-day streak`
       : "3 fresh questions · share on WhatsApp";
   const moreCount = total - links.length;
 
@@ -165,6 +170,11 @@ export function HomeTodayStrip({
     >
       <div className="rounded-2xl border-2 border-line border-b-4 bg-surface p-3.5 sm:p-4 flex flex-col gap-3">
         <h2 className="font-display font-extrabold text-base text-ink">Today</h2>
+
+        {/* Wide screens show this in the side rail instead. */}
+        <div className="xl:hidden">
+          <StreakGoalRow progress={progress} today={todayIso} />
+        </div>
 
         <Link
           href="/daily"

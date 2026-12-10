@@ -1562,7 +1562,7 @@ export function generateMarketProblems(
         band,
         track: "core",
         topicId: "mk-mixture-avg",
-        nerdcTag: "WAEC / GMAT / SAT — Mixtures & Weighted Averages",
+        nerdcTag: "WAEC / SAT — Mixtures & Weighted Averages",
         topicLabel: { en: "Mixtures & weighted mean", pcm: "Mixture & average price" },
         prompt: {
           en: `Mama blends ${m1} kg of rice at ₦${p1}/kg with ${m2} kg of Ofada rice at ₦${p2}/kg. What is the mixture price per kg?`,
@@ -1620,7 +1620,7 @@ export function generateMarketProblems(
       band,
       track: "core",
       topicId: "mk-mixture-avg",
-      nerdcTag: "WAEC / GMAT / SAT — Mixture Ratio Equations",
+      nerdcTag: "WAEC / SAT — Mixture Ratio Equations",
       topicLabel: { en: "Mixtures & weighted mean", pcm: "Mixture & average price" },
       prompt: {
         en: `How many kg of ₦${c.p2}/kg garri must be mixed with ${c.m1} kg of ₦${c.p1}/kg garri to get a blend worth ₦${c.target}/kg?`,
@@ -1641,7 +1641,7 @@ export function generateMarketProblems(
         ],
       },
       rightReaction: {
-        en: `${c.ans} kg exact! Classic WAEC, SAT & GMAT mixture equation solved.`,
+        en: `${c.ans} kg exact! Classic WAEC mixture equation solved.`,
         pcm: `${c.ans} kg sharp! Mixture algebra lock.`,
       },
       wrongReaction: {

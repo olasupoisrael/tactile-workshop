@@ -410,6 +410,7 @@ export function PastQuestionsView() {
         topicId: topicKey,
         solvedFirstTry: ok,
         solvedEventually: ok,
+        resume: true,
       });
     } else {
       const band: ClassBand =
@@ -420,6 +421,7 @@ export function PastQuestionsView() {
         topicId: `exam-${exam}-${examTrack ?? "core"}`,
         solvedFirstTry: ok,
         solvedEventually: ok,
+        resume: true,
       });
     }
   }
@@ -460,8 +462,8 @@ export function PastQuestionsView() {
     <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Paper">
       {(
         [
-          { id: "core", label: "Core (General) Maths" },
-          { id: "further", label: "Further Maths" },
+          { id: "core", label: "Core (General) Maths", short: "Core Maths" },
+          { id: "further", label: "Further Maths", short: "Further Maths" },
         ] as const
       ).map((t) => (
         <button
@@ -476,11 +478,17 @@ export function PastQuestionsView() {
               : "border-line bg-surface-soft text-ink/75 hover:text-ink"
           }`}
         >
-          {t.label}
+          <span className="sm:hidden">{t.short}</span>
+          <span className="hidden sm:inline">{t.label}</span>
         </button>
       ))}
     </div>
   );
+
+  // On phones, keep the question and all its options on the first screen:
+  // the intro line and the mode switch step aside while a chapter is open.
+  const inClassQuestions = mode === "class" && step === "questions";
+  const showIntroOnPhone = mode === "class" && step === "class";
 
   const levelName = level ? `${CLASS_LEVEL_META[level].label}${classTrack === "further" ? " Further Maths" : ""}` : "";
   const termName = term === 0 ? "Whole year" : TERM_LABELS[term];
@@ -489,8 +497,8 @@ export function PastQuestionsView() {
     <AppShell active="exams">
       <div className="mx-auto w-full max-w-3xl px-3 sm:px-6 py-4 sm:py-6 flex flex-col gap-4">
         <header className="flex flex-col gap-1">
-          <h1 className="font-display font-black text-2xl text-ink">Question Bank</h1>
-          <p className="text-sm text-ink/70">
+          <h1 className="font-display font-black text-xl sm:text-2xl text-ink">Question Bank</h1>
+          <p className={`text-sm text-ink/70 ${showIntroOnPhone ? "" : "hidden sm:block"}`}>
             Practise by exam style or class by class from Primary 1 to SSS 3, with chalkboard steps on every question. For a timed paper, use{" "}
             <Link href="/exam-hall" className="font-bold text-adire underline">
               Mock Exams
@@ -500,7 +508,7 @@ export function PastQuestionsView() {
         </header>
 
         <div
-          className="grid grid-cols-2 gap-1.5 rounded-2xl border-2 border-line bg-surface-soft p-1"
+          className={`${inClassQuestions ? "hidden sm:grid" : "grid"} grid-cols-2 gap-1.5 rounded-2xl border-2 border-line bg-surface-soft p-1`}
           role="group"
           aria-label="Practice by"
         >
@@ -516,7 +524,7 @@ export function PastQuestionsView() {
               aria-pressed={mode === m.id}
               data-testid={`pq-mode-${m.id}`}
               onClick={() => setMode(m.id)}
-              className={`min-h-[44px] rounded-xl font-display font-extrabold text-sm cursor-pointer ${
+              className={`min-h-[40px] sm:min-h-[44px] rounded-xl font-display font-extrabold text-sm cursor-pointer ${
                 mode === m.id ? "bg-adire text-chalk" : "text-ink/75 hover:bg-danfo/20"
               }`}
             >
@@ -526,7 +534,7 @@ export function PastQuestionsView() {
         </div>
 
         {mode === "exam" && (
-          <div className="flex flex-col gap-2.5">
+          <div className="flex flex-col gap-2">
             <div className="flex flex-wrap gap-1.5 min-h-[40px]" role="group" aria-label="Exam">
               {scope.ready && boards.map((b) => (
                 <button
@@ -550,35 +558,25 @@ export function PastQuestionsView() {
                 setExamTrack(t);
                 setExamTopic("");
               })}
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Exam topics">
-              <button
-                type="button"
-                aria-pressed={topic === ""}
-                onClick={() => startExamRound("")}
-                className={`min-h-[36px] rounded-xl border px-3 py-1 font-display font-bold text-xs cursor-pointer ${
-                  topic === ""
-                    ? "border-adire-lip bg-adire text-chalk"
-                    : "border-line bg-surface text-ink/80 hover:bg-danfo/15"
-                }`}
+            <label className="flex items-center gap-2">
+              <span className="shrink-0 text-xs font-display font-extrabold text-ink/70">Topic</span>
+              <select
+                id="pq-exam-topic"
+                name="exam-topic"
+                data-testid="pq-exam-topic"
+                aria-label="Exam topics"
+                value={topic}
+                onChange={(e) => startExamRound(e.target.value)}
+                className="min-h-[44px] w-full min-w-0 rounded-xl border-2 border-b-4 border-line border-b-line-strong bg-surface px-3 py-1.5 font-display font-extrabold text-sm text-ink cursor-pointer"
               >
-                All topics ({scopeItems.length})
-              </button>
-              {topics.map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  aria-pressed={topic === t}
-                  onClick={() => startExamRound(t)}
-                  className={`min-h-[36px] rounded-xl border px-3 py-1 font-display font-bold text-xs cursor-pointer ${
-                    topic === t
-                      ? "border-adire-lip bg-adire text-chalk"
-                      : "border-line bg-surface text-ink/80 hover:bg-danfo/15"
-                  }`}
-                >
-                  {t}
-                </button>
-              ))}
-            </div>
+                <option value="">All topics ({scopeItems.length} questions)</option>
+                {topics.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
         )}
 
@@ -760,9 +758,20 @@ export function PastQuestionsView() {
         {/* By class, step 4 (and Exam style): questions */}
         {mode === "class" && step === "questions" && level && (
           <div className="flex flex-col gap-2">
-            <button type="button" data-testid="pq-change-chapter-btn" onClick={backToChapters} className={backBtn}>
-              &larr; {url.from ? `Back to ${url.from}` : "Chapters"}
-            </button>
+            <div className="flex items-center justify-between gap-2">
+              <button type="button" data-testid="pq-change-chapter-btn" onClick={backToChapters} className={`${backBtn} min-w-0`}>
+                <span className="truncate">&larr; {url.from ? `Back to ${url.from}` : `${levelName} · ${termName}`}</span>
+              </button>
+              {activeLessonHref && (
+                <Link
+                  href={activeLessonHref}
+                  data-testid="pq-lesson-link"
+                  className="shrink-0 min-h-[40px] rounded-xl border-2 border-b-4 border-adire-lip bg-adire text-chalk px-3 py-1 font-display font-extrabold text-xs inline-flex items-center hover:bg-ink"
+                >
+                  See it first
+                </Link>
+              )}
+            </div>
             {classLoading && (
               <div data-testid="pq-loading" className="rounded-2xl border-2 border-line bg-surface p-6 text-center text-sm font-bold text-ink/70">
                 Getting {levelName} questions ready…
@@ -774,37 +783,9 @@ export function PastQuestionsView() {
 
         {showQuestions && q && (
           <>
-            {/* Active Chapter Bar + 1-Tap Challenge Friends Bridge */}
-            <div className="rounded-2xl border-2 border-line bg-surface-soft px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
-              <span className="font-display font-extrabold text-xs sm:text-sm text-ink min-w-0">
-                {mode === "class"
-                  ? `${CLASS_LEVEL_META[level ?? "p1"].short}${classTrack === "further" ? " FM" : ""} · ${termName} · ${topic || "All topics mix"}`
-                  : topic || `${EXAM_BOARD_LABELS[exam]} mix`}
-              </span>
-              <div className="flex flex-wrap items-center gap-2">
-                {activeLessonHref && (
-                  <Link
-                    href={activeLessonHref}
-                    data-testid="pq-lesson-link"
-                    className="min-h-[36px] rounded-xl border-2 border-adire-lip bg-adire text-chalk px-3 py-1 font-display font-extrabold text-xs inline-flex items-center hover:bg-ink"
-                  >
-                    See it first
-                  </Link>
-                )}
-                <Link
-                  href={challengePodHref}
-                  prefetch={false}
-                  data-testid="pq-challenge-friends-link"
-                  className="min-h-[36px] rounded-xl border-2 border-leaf-lip bg-leaf/15 text-ink px-3 py-1 font-display font-extrabold text-xs inline-flex items-center hover:bg-leaf hover:text-chalk"
-                >
-                  Challenge friends &rarr;
-                </Link>
-              </div>
-            </div>
-
             <section
               data-testid="pq-card"
-              className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 flex flex-col gap-3"
+              className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-3 sm:p-4 flex flex-col gap-3"
             >
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] font-bold text-ink/60">
                 <span>
@@ -928,6 +909,14 @@ export function PastQuestionsView() {
               )}
 
               <div className="flex flex-wrap items-center justify-end gap-2">
+                <Link
+                  href={challengePodHref}
+                  prefetch={false}
+                  data-testid="pq-challenge-friends-link"
+                  className="mr-auto min-h-[44px] px-1 font-display font-extrabold text-xs text-leaf-lip underline inline-flex items-center hover:text-ink"
+                >
+                  Challenge friends &rarr;
+                </Link>
                 {hasFreshNumbers && (
                   <button
                     type="button"
