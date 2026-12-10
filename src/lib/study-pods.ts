@@ -3,7 +3,10 @@
 // server-enforced anti-peeking, "Who Cracked What" question breakdowns, and
 // 1-tap pre-filled WhatsApp discussion prompts for paper-and-pen explanation.
 
-import { getClassQuestions, getClassTopics, type ClassLevel, type ClassTrack, type Term } from "@/lib/class-practice";
+import { SYLLABUS_CHAPTER_INDEX, SYLLABUS_CHAPTER_TERMS } from "@/lib/class-practice/chapter-index";
+import { classQuestionsFrom } from "@/lib/class-practice/query";
+import { getLoadedSyllabus, loadSyllabus } from "@/lib/class-practice/syllabus/load";
+import type { ClassLevel, ClassQuestion, ClassTrack, Term } from "@/lib/class-practice/types";
 import {
   buildClassTopicId,
   findClassChapterNumber,
@@ -18,7 +21,7 @@ import {
   type HomeworkCount,
   type HomeworkTimerMinutes,
 } from "@/lib/homework-drill";
-import { classQuestionToProblem } from "@/lib/past-questions";
+import { classQuestionToProblem } from "@/lib/past-questions/to-problem";
 import {
   CLASS_BAND_META,
   formatSecondaryFocusLabel,
@@ -229,6 +232,38 @@ export function podChallengeToHomeworkConfig(ch: PodChallengeSummary): HomeworkC
 }
 
 /**
+ * Class practice questions for one class, from its syllabus if it has been
+ * loaded (see loadPodChallengeSyllabus) plus the hand-written ones. Each class
+ * is its own download, so the Pods page never bundles every class.
+ */
+function podClassQuestions(filter: {
+  level: ClassLevel;
+  track: ClassTrack;
+  term?: Term;
+  topic?: string;
+  seed?: number;
+}): ClassQuestion[] {
+  return classQuestionsFrom(getLoadedSyllabus(filter.level, filter.track), filter);
+}
+
+/** The class syllabus a challenge's questions come from, or null for a World challenge. */
+export function podChallengeSyllabus(
+  challenge: Pick<PodChallengeSummary, "topic_id">,
+): { level: ClassLevel; track: ClassTrack } | null {
+  const raw = challenge.topic_id ?? "";
+  const parsed = raw ? (parseClassTermTopicId(raw) ?? parseClassTopicId(raw)) : null;
+  return parsed ? { level: parsed.level, track: parsed.track } : null;
+}
+
+/** Loads the class syllabus a challenge needs (if any) before its questions are made. */
+export async function loadPodChallengeSyllabus(
+  challenge: Pick<PodChallengeSummary, "topic_id">,
+): Promise<void> {
+  const need = podChallengeSyllabus(challenge);
+  if (need) await loadSyllabus(need.level, need.track);
+}
+
+/**
  * Generates deterministic Pod challenge questions for either a World challenge
  * or a Class/Further-Maths chapter challenge (`cls-<level>-<core|fm>-c<n>`).
  */
@@ -248,7 +283,7 @@ export function generatePodQuestions(
     const seenPrompt = new Set<string>();
     let offset = 0;
     while (picked.length < count && offset < 20) {
-      const pool = getClassQuestions({
+      const pool = podClassQuestions({
         level: parsedCls.level,
         track: parsedCls.track,
         topic: parsedCls.chapterTitle,
@@ -281,27 +316,30 @@ export function generatePodQuestions(
   return generateHomeworkQuestions(podChallengeToHomeworkConfig(challenge), regionId);
 }
 
-/** Chapters taught in one class and term, in book order. */
+/** Chapters taught in one class and term, in book order (no syllabus download needed). */
 export function getClassTermChapters(
   level: ClassLevel,
   track: ClassTrack,
   term: Term,
 ): { n: number; title: string; topicId: string }[] {
-  const out: { n: number; title: string; topicId: string }[] = [];
-  for (const title of getClassTopics(level, term, track)) {
-    const n = findClassChapterNumber(level, track, title);
-    if (n !== undefined) out.push({ n, title, topicId: buildClassTopicId(level, track, n) });
-  }
-  return out.sort((a, b) => a.n - b.n);
+  const key = `${level}:${track}`;
+  const titles = SYLLABUS_CHAPTER_INDEX[key] ?? {};
+  const terms = SYLLABUS_CHAPTER_TERMS[key] ?? {};
+  return Object.entries(titles)
+    .map(([n, title]) => ({ n: Number(n), title }))
+    .filter((c) => terms[c.n] === term)
+    .map((c) => ({ ...c, topicId: buildClassTopicId(level, track, c.n) }))
+    .sort((a, b) => a.n - b.n);
 }
 
-/** Which term a chapter is taught in, for one class. */
+/** Which term a chapter is taught in, for one class (no syllabus download needed). */
 export function findClassChapterTerm(
   level: ClassLevel,
   track: ClassTrack,
   chapterTitle: string,
 ): Term | undefined {
-  return getClassQuestions({ level, track, topic: chapterTitle })[0]?.term;
+  const n = findClassChapterNumber(level, track, chapterTitle);
+  return n === undefined ? undefined : SYLLABUS_CHAPTER_TERMS[`${level}:${track}`]?.[n];
 }
 
 /**
@@ -315,7 +353,7 @@ function generateClassTermQuestions(
   count: number,
   regionId: RegionPackId,
 ): GeneratedProblem[] {
-  const pool = getClassQuestions({
+  const pool = podClassQuestions({
     level: parsed.level,
     track: parsed.track,
     term: parsed.term,

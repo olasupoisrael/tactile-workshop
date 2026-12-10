@@ -4,15 +4,10 @@
 import type { GeneratedProblem } from "@/lib/curriculum/types";
 import type { ClassBand, SecondaryFocus } from "@/lib/progress-storage";
 import type { ExamPaperId } from "@/lib/exam-formats";
-import {
-  CLASS_LEVEL_META,
-  describeClassItem,
-  getClassQuestions,
-  type ClassQuestion,
-} from "@/lib/class-practice";
+import { getClassQuestions } from "@/lib/class-practice";
 import { PAST_QUESTION_BANK } from "./bank";
 import { hashString } from "./shuffle";
-import { EXAM_BOARD_LABELS, type BankItem, type ExamBoard, type PastQuestion } from "./types";
+import { EXAM_BOARD_LABELS, type ExamBoard, type PastQuestion } from "./types";
 
 export { PAST_QUESTION_BANK, EXAM_BOARD_LABELS };
 export type { ExamBoard, PastQuestion };
@@ -27,61 +22,10 @@ export {
   trackOf,
   type BankTrack,
 } from "./bank-query";
-import { EXAM_BOARD_BAND, describeSource, trackOf, type BankTrack } from "./bank-query";
+import { trackOf, type BankTrack } from "./bank-query";
 
-const OPTION_IDS = ["a", "b", "c", "d"] as const;
-
-function itemToProblem(
-  q: BankItem,
-  meta: { band: ClassBand; track?: BankTrack; topicId: string; tag: string },
-): GeneratedProblem {
-  const both = (text: string) => ({ en: text, pcm: text });
-  return {
-    instanceId: `bank-${q.id}`,
-    worldId: "exam-hall",
-    hostId: "mr-bello",
-    band: meta.band,
-    track: meta.band === "sss" ? (meta.track ?? "core") : undefined,
-    topicId: meta.topicId,
-    nerdcTag: meta.tag,
-    topicLabel: both(q.topic),
-    prompt: both(q.prompt),
-    hint: both(q.steps[0] ?? ""),
-    workingSteps: {
-      en: q.tip ? [...q.steps, `Quick trick: ${q.tip}`] : q.steps,
-      pcm: q.tip ? [...q.steps, `Quick trick: ${q.tip}`] : q.steps,
-    },
-    rightReaction: both("Correct!"),
-    wrongReaction: both("Not quite. Check the worked steps."),
-    ...(q.board ? { board: q.board } : {}),
-    interaction: {
-      kind: "choice",
-      options: q.options.map((text, i) => ({ id: OPTION_IDS[i], text: both(text) })),
-      correctId: OPTION_IDS[q.answerIndex],
-    },
-    displayAnswer: q.options[q.answerIndex],
-  };
-}
-
-/** Wraps a bank item as a multiple-choice GeneratedProblem for the CBT runner. */
-export function bankQuestionToProblem(q: PastQuestion): GeneratedProblem {
-  return itemToProblem(q, {
-    band: EXAM_BOARD_BAND[q.exam],
-    track: trackOf(q),
-    topicId: `bank-${q.exam}${q.track === "further" ? "-further" : ""}`,
-    tag: describeSource(q),
-  });
-}
-
-/** Wraps a class-practice item for the CBT runner. */
-export function classQuestionToProblem(q: ClassQuestion): GeneratedProblem {
-  return itemToProblem(q, {
-    band: CLASS_LEVEL_META[q.level].band,
-    track: q.track,
-    topicId: `class-${q.level}${q.track === "further" ? "-further" : ""}`,
-    tag: describeClassItem(q),
-  });
-}
+export { bankQuestionToProblem, classQuestionToProblem } from "./to-problem";
+import { bankQuestionToProblem, classQuestionToProblem } from "./to-problem";
 
 function paperPool(paper: ExamPaperId, opts: { band?: ClassBand; focus?: SecondaryFocus }): GeneratedProblem[] {
   const bank = (boards: readonly ExamBoard[], track: BankTrack) =>
