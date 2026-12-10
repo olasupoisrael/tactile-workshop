@@ -21,6 +21,7 @@ import { SYLLABUS_CHAPTER_INDEX, SYLLABUS_CHAPTER_TERMS } from "@/lib/class-prac
 import { classQuestionsFrom, classTopicsFrom, describeClassItem, hasClassFurther } from "@/lib/class-practice/query";
 import { getLoadedSyllabus, loadSyllabus, subscribeSyllabi } from "@/lib/class-practice/syllabus/load";
 import { buildClassTopicId } from "@/lib/class-practice/resolve-topic";
+import { prerequisitesOf, type ChapterRef } from "@/lib/class-practice/prerequisites";
 import { CLASS_LEVELS, CLASS_LEVEL_META, type ClassLevel, type ClassTrack, type Term } from "@/lib/class-practice/types";
 import {
   describeSource,
@@ -131,7 +132,8 @@ function trackParam(level: ClassLevel, track: ClassTrack): string | undefined {
   return hasClassFurther(level) ? track : undefined;
 }
 
-type Round = { key: string; idx: number; picked: number | null; right: number; done: number };
+/** recent: right (true) / wrong (false) for the last few answers, newest last. */
+type Round = { key: string; idx: number; picked: number | null; right: number; done: number; recent: boolean[] };
 
 export function PastQuestionsView() {
   const scope = useStageScope();
@@ -163,6 +165,7 @@ export function PastQuestionsView() {
       term: tmRaw !== null && (tm === 0 || tm === 1 || tm === 2 || tm === 3) ? (tm as Term | 0) : null,
       topic: sp.get("topic"),
       mix: sp.get("view") === "mix",
+      from: sp.get("from"),
     };
   }, [boards, search]);
 
@@ -170,7 +173,7 @@ export function PastQuestionsView() {
   const [examTrackOverride, setExamTrack] = useState<BankTrack | null>(null);
   const [examTopic, setExamTopic] = useState<string | null>(null);
   const [seed, setSeed] = useState(1);
-  const [round, setRound] = useState<Round>({ key: "", idx: 0, picked: null, right: 0, done: 0 });
+  const [round, setRound] = useState<Round>({ key: "", idx: 0, picked: null, right: 0, done: 0, recent: [] });
 
   const mode: Mode = url.mode ?? (url.level ? "class" : "exam");
   const exam: ExamBoard = examOverride ?? url.exam ?? (boards.includes("waec") ? "waec" : boards[0]);
@@ -276,7 +279,7 @@ export function PastQuestionsView() {
 
   // A new scope (class, term, chapter, exam…) starts a fresh round.
   const roundKey = [mode, exam, examTrack, level, classTrack, term, topic, url.mix].join("|");
-  const r: Round = round.key === roundKey ? round : { key: roundKey, idx: 0, picked: null, right: 0, done: 0 };
+  const r: Round = round.key === roundKey ? round : { key: roundKey, idx: 0, picked: null, right: 0, done: 0, recent: [] };
   const idx = r.idx;
   const picked = r.picked;
   const score = { right: r.right, done: r.done };
@@ -299,6 +302,22 @@ export function PastQuestionsView() {
     const hit = Object.entries(titles).find(([, t]) => t === topic);
     return hit ? findLesson(level, classTrack, Number(hit[0]))?.href : undefined;
   }, [classTrack, level, mode, topic]);
+
+  // "Revise the basics": after 2 or more wrong in the last 4 answers on a
+  // chapter, point to the earlier chapters it builds on (class-practice/prerequisites).
+  const struggling = mode === "class" && r.recent.filter((ok) => !ok).length >= 2 && r.recent.length >= 3;
+  const reviseFirst: ChapterRef[] = (() => {
+    if (!struggling || !q || !level) return [];
+    const n = chapterNumOf(q.topic);
+    return n ? prerequisitesOf(level, classTrack, n) : [];
+  })();
+  function openRevision(c: ChapterRef) {
+    const from = `${CLASS_LEVEL_META[level ?? c.level].short}${classTrack === "further" ? " FM" : ""} ${q?.topic ?? ""}`.trim();
+    navigate(
+      { mode: "class", level: c.level, track: hasClassFurther(c.level) ? c.track : undefined, term: String(c.term), topic: c.title, from },
+      true,
+    );
+  }
 
   const chapterCards = useMemo(() => {
     if (mode !== "class" || !level) return [];
@@ -377,7 +396,7 @@ export function PastQuestionsView() {
   function choose(i: number) {
     if (answered || !q) return;
     const ok = i === q.answerIndex;
-    setRound({ ...r, picked: i, right: r.right + (ok ? 1 : 0), done: r.done + 1 });
+    setRound({ ...r, picked: i, right: r.right + (ok ? 1 : 0), done: r.done + 1, recent: [...r.recent, ok].slice(-4) });
     if (audioOn) playFeedbackChime(ok ? "correct" : "wrong");
 
     if (mode === "class" && level) {
@@ -742,7 +761,7 @@ export function PastQuestionsView() {
         {mode === "class" && step === "questions" && level && (
           <div className="flex flex-col gap-2">
             <button type="button" data-testid="pq-change-chapter-btn" onClick={backToChapters} className={backBtn}>
-              &larr; Chapters
+              &larr; {url.from ? `Back to ${url.from}` : "Chapters"}
             </button>
             {classLoading && (
               <div data-testid="pq-loading" className="rounded-2xl border-2 border-line bg-surface p-6 text-center text-sm font-bold text-ink/70">
@@ -881,6 +900,30 @@ export function PastQuestionsView() {
                   <p className="text-sm text-ink/85">
                     <MathText text={q.examinerNote} />
                   </p>
+                </div>
+              )}
+
+              {answered && reviseFirst.length > 0 && (
+                <div
+                  data-testid="pq-revise-basics"
+                  className="rounded-xl border-2 border-adire-lip bg-adire/10 p-3 flex flex-col gap-2"
+                >
+                  <p className="font-display font-extrabold text-sm text-ink">Finding this chapter hard? Revise the basics first.</p>
+                  <p className="text-xs text-ink/70">This chapter builds on:</p>
+                  <div className="flex flex-col gap-1.5">
+                    {reviseFirst.map((c) => (
+                      <button
+                        key={`${c.level}-${c.track}-${c.n}`}
+                        type="button"
+                        data-testid={`pq-revise-${c.level}-${c.n}`}
+                        onClick={() => openRevision(c)}
+                        className="min-h-[44px] rounded-xl border-2 border-b-4 border-line border-b-line-strong bg-surface px-3 py-2 text-left font-display font-extrabold text-xs text-ink cursor-pointer hover:bg-danfo/20 flex items-center justify-between gap-2"
+                      >
+                        <span>{c.label}</span>
+                        <span aria-hidden="true">&rarr;</span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
 
