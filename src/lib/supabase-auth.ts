@@ -458,7 +458,39 @@ function readLocalSettingsPayload(): AccountSettingsPayload {
   }
 }
 
-export async function pullAndMergeCloudAccount(): Promise<{ ok: boolean; error?: string }> {
+/**
+ * The cloud row's updated_at as this phone last saw it, per account. A save
+ * only goes through if the row still has that value; otherwise another phone
+ * saved in between, so this phone merges the cloud copy in first instead of
+ * overwriting it.
+ */
+export const SYNC_VERSION_STORAGE_KEY = "cast.sync.version.v1";
+const MAX_SYNC_RETRIES = 2;
+
+/** undefined: this phone has not synced this account yet; null: the account has no cloud row yet. */
+function readSyncedVersion(userId: string): string | null | undefined {
+  if (typeof window === "undefined") return undefined;
+  try {
+    const raw = window.localStorage.getItem(SYNC_VERSION_STORAGE_KEY);
+    if (!raw) return undefined;
+    const parsed = JSON.parse(raw) as { userId?: unknown; updatedAt?: unknown };
+    if (parsed.userId !== userId) return undefined;
+    return typeof parsed.updatedAt === "string" ? parsed.updatedAt : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function writeSyncedVersion(userId: string, updatedAt: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(SYNC_VERSION_STORAGE_KEY, JSON.stringify({ userId, updatedAt }));
+  } catch {
+    // Ignore storage quota errors; the next save will merge first.
+  }
+}
+
+export async function pullAndMergeCloudAccount(attempt = 0): Promise<{ ok: boolean; error?: string }> {
   const cfg = getSupabaseConfig();
   const session = await ensureFreshSession();
   if (!cfg || !session) return { ok: false, error: "Not signed in." };
@@ -496,48 +528,99 @@ export async function pullAndMergeCloudAccount(): Promise<{ ok: boolean; error?:
         : null;
 
     applyMergedStoreLocally(merged, remoteRole, remoteSettings);
-    return await pushCloudAccountNow(merged);
+    return await pushCloudAccountNow(merged, {
+      expectedUpdatedAt: row && typeof row.updated_at === "string" ? row.updated_at : null,
+      attempt,
+    });
   } catch {
     setSyncState({ status: "offline", error: null });
     return { ok: false, error: "Offline — local progress is safe and will sync automatically." };
   }
 }
 
+type PushOptions = {
+  /** The cloud row's updated_at this save expects (null: no row yet). Defaults to the last one seen. */
+  expectedUpdatedAt?: string | null;
+  attempt?: number;
+};
+
+/**
+ * Saves this phone's learners, role and settings to the cloud account.
+ * The save only replaces the cloud copy if nobody else saved since this phone
+ * last synced. If another phone did, its progress is merged in first, so a
+ * phone that was offline for days can never wipe out progress made elsewhere.
+ */
 export async function pushCloudAccountNow(
   explicitStore?: ProfilesStore,
+  options: PushOptions = {},
 ): Promise<{ ok: boolean; error?: string }> {
   const cfg = getSupabaseConfig();
   const session = await ensureFreshSession();
   if (!cfg || !session) return { ok: false, error: "Not signed in." };
 
+  const attempt = options.attempt ?? 0;
+  const expected =
+    options.expectedUpdatedAt !== undefined
+      ? options.expectedUpdatedAt
+      : readSyncedVersion(session.userId);
+  // Never synced this account from this phone: merge with the cloud copy first.
+  if (expected === undefined) return pullAndMergeCloudAccount(attempt);
+
   const store = explicitStore ?? loadProfilesStore();
   const totalSolved = store.profiles.reduce((sum, p) => sum + p.progress.totalSolved, 0);
   const nowIso = new Date().toISOString();
+  const payload = {
+    email: session.email,
+    profiles_json: store,
+    role_prefs_json: loadRolePrefs(),
+    settings_json: readLocalSettingsPayload(),
+    total_solved: totalSolved,
+    updated_at: nowIso,
+  };
+  const headers = {
+    "Content-Type": "application/json",
+    apikey: cfg.key,
+    Authorization: `Bearer ${session.accessToken}`,
+  };
 
   setSyncState({ status: "syncing", error: null });
   try {
-    const res = await fetch(`${cfg.url}/rest/v1/user_accounts?on_conflict=user_id`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        apikey: cfg.key,
-        Authorization: `Bearer ${session.accessToken}`,
-        Prefer: "resolution=merge-duplicates,return=minimal",
-      },
-      body: JSON.stringify({
-        user_id: session.userId,
-        email: session.email,
-        profiles_json: store,
-        role_prefs_json: loadRolePrefs(),
-        settings_json: readLocalSettingsPayload(),
-        total_solved: totalSolved,
-        updated_at: nowIso,
-      }),
-    });
+    const res =
+      expected === null
+        ? // No cloud row yet: create it.
+          await fetch(`${cfg.url}/rest/v1/user_accounts?on_conflict=user_id&select=updated_at`, {
+            method: "POST",
+            headers: { ...headers, Prefer: "resolution=merge-duplicates,return=representation" },
+            body: JSON.stringify({ user_id: session.userId, ...payload }),
+          })
+        : // Only replace the cloud copy this phone last saw.
+          await fetch(
+            `${cfg.url}/rest/v1/user_accounts?user_id=eq.${encodeURIComponent(session.userId)}` +
+              `&updated_at=eq.${encodeURIComponent(expected)}&select=updated_at`,
+            {
+              method: "PATCH",
+              headers: { ...headers, Prefer: "return=representation" },
+              body: JSON.stringify(payload),
+            },
+          );
     if (!res.ok) {
       setSyncState({ status: "error", error: `Save HTTP ${res.status}` });
       return { ok: false, error: `Cloud save failed (HTTP ${res.status}).` };
     }
+    const rows = (await res.json().catch(() => [])) as Array<{ updated_at?: unknown }>;
+    const saved = Array.isArray(rows) ? rows[0] : undefined;
+    if (!saved) {
+      // Another phone saved since this one last synced: merge its progress in, then save.
+      if (attempt >= MAX_SYNC_RETRIES) {
+        setSyncState({ status: "error", error: "Sync conflict" });
+        return { ok: false, error: "Another device is saving right now. Your progress is safe here; try again soon." };
+      }
+      return pullAndMergeCloudAccount(attempt + 1);
+    }
+    writeSyncedVersion(
+      session.userId,
+      typeof saved.updated_at === "string" ? saved.updated_at : nowIso,
+    );
     setSyncState({ status: "synced", lastSyncedAt: nowIso, error: null });
     return { ok: true };
   } catch {

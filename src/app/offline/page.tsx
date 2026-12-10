@@ -1,7 +1,9 @@
 // src/app/offline/page.tsx
+// Shown when a page that was never opened before is opened with no data.
+// public/sw.js redirects here as /offline?from=<page>.
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand/BrandLogo";
-import { APP_NAME } from "@/config/brand";
+import { OfflineRetryLink } from "@/components/pwa/OfflineRetryLink";
 
 export default function OfflinePage() {
   return (
@@ -14,29 +16,27 @@ export default function OfflinePage() {
         <div className="flex items-center gap-3">
           <BrandLogo size={40} variant="dark" className="shrink-0" />
           <span className="w-fit rounded-full border-2 border-ink bg-danfo text-ink px-3 py-1 font-mono text-xs font-bold uppercase">
-            Offline Mode
+            No internet
           </span>
         </div>
         <h1 className="font-display text-2xl sm:text-3xl leading-tight">
-          {APP_NAME} saves everything on your device
+          This page isn&apos;t saved on this phone yet
         </h1>
         <p className="text-sm text-ink/85 leading-relaxed">
-          You are offline right now and this stop has not been cached yet. Return to
-          your Home Map or any stop you visited before to keep practising with zero data.
+          Pages you have opened before still work without data. Open this one once when
+          you have data, and it will work offline after that.
+        </p>
+        <p className="text-xs text-ink/70 leading-relaxed">
+          To save the main pages in one go, open Settings, then More settings, then Save for offline.
         </p>
         <div className="flex flex-wrap gap-2 pt-1">
           <Link
             href="/"
             className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-danfo text-ink px-4 py-2.5 font-display text-sm uppercase inline-flex items-center justify-center hover:bg-ankara"
           >
-            Back to Map
+            Go to Home
           </Link>
-          <Link
-            href="/pupil"
-            className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink px-4 py-2.5 font-mono text-xs font-bold uppercase inline-flex items-center justify-center hover:bg-danfo"
-          >
-            Open Pupil Studio
-          </Link>
+          <OfflineRetryLink className="min-h-[44px] rounded-xl border-2 border-ink border-b-4 bg-chalk text-ink px-4 py-2.5 font-display text-sm uppercase inline-flex items-center justify-center hover:bg-danfo" />
         </div>
       </section>
     </main>

@@ -12,6 +12,7 @@ import {
   forgetDeletedPod,
   generatePodQuestions,
   getClassTermChapters,
+  loadPodChallengeSyllabus,
   getPodOwnerKey,
   getSavedStudyPods,
   resolvePodChallengeFocus,
@@ -63,7 +64,9 @@ describe("Study Pods by class and term", () => {
     }
   });
 
-  it("builds a whole-term round that mixes chapters and tags each question with its chapter", () => {
+  it("builds a whole-term round that mixes chapters and tags each question with its chapter", async () => {
+    // The runner downloads the class syllabus first; so does this test.
+    await loadPodChallengeSyllabus(challenge("clsterm-ss1-core-t2"));
     const qs = generatePodQuestions(challenge("clsterm-ss1-core-t2"));
     expect(qs).toHaveLength(10);
     const chapters = new Set(qs.map((q) => q.topicId));
@@ -77,9 +80,13 @@ describe("Study Pods by class and term", () => {
     );
   });
 
-  it("works for primary, JSS and Further Maths terms too", () => {
+  it("works for primary, JSS and Further Maths terms too", async () => {
     for (const id of ["clsterm-p1-core-t1", "clsterm-jss3-core-t3", "clsterm-ss3-fm-t1"]) {
-      expect(generatePodQuestions(challenge(id, 5))).toHaveLength(5);
+      await loadPodChallengeSyllabus(challenge(id, 5));
+      const qs = generatePodQuestions(challenge(id, 5));
+      expect(qs).toHaveLength(5);
+      // Class questions, tagged with their chapter, not the World fallback.
+      for (const q of qs) expect(q.topicId).toMatch(/^cls-/);
     }
   });
 
