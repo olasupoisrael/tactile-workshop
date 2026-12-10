@@ -6,50 +6,24 @@
 
 import { useMemo, useState } from "react";
 import { PlaneCanvas } from "@/components/geometry/PlaneView";
-import { ANGLE_135_FRAME, ANGLE_135_STAGES, arcPts } from "@/lib/geometry/construction-figures";
+import {
+  ANGLE_135_FRAME,
+  ANGLE_135_STAGES,
+  arcPts,
+  compassArc,
+  stagesFigure,
+  towards,
+  type ConstructionStage,
+} from "@/lib/geometry/construction-figures";
 import { onCircle, type P2, type PlaneFigure } from "@/lib/geometry/plane";
 import { Choice, Note, Readout, Slider, Stage } from "../VisualKit";
 
 type Curve = NonNullable<PlaneFigure["curves"]>[number];
 type Seg = NonNullable<PlaneFigure["segments"]>[number];
-type Ang = NonNullable<PlaneFigure["angles"]>[number];
+type Move = ConstructionStage;
 
-/** One stage of a construction: what it adds, and the words for it. */
-type Move = {
-  say: string;
-  pts?: Record<string, P2>;
-  named?: string[];
-  arcs?: Curve[];
-  segs?: Seg[];
-  angles?: Ang[];
-  nameDir?: Record<string, number>;
-};
-
-const arc = (c: P2, r: number, from: number, to: number): Curve => ({
-  pts: arcPts(c, r, from, to),
-  tone: "adire",
-  width: 1.4,
-});
-const deg = (p: P2, c: P2) => (Math.atan2(p[1] - c[1], p[0] - c[0]) * 180) / Math.PI;
-
-function build(moves: readonly Move[], upto: number, frame: PlaneFigure["frame"]): PlaneFigure {
-  const shown = moves.slice(0, upto + 1);
-  const points: Record<string, P2> = {};
-  const named: string[] = [];
-  const curves: Curve[] = [];
-  const segments: Seg[] = [];
-  const angles: Ang[] = [];
-  const nameDir: Record<string, number> = {};
-  for (const m of shown) {
-    Object.assign(points, m.pts);
-    Object.assign(nameDir, m.nameDir);
-    named.push(...(m.named ?? []));
-    curves.push(...(m.arcs ?? []));
-    segments.push(...(m.segs ?? []));
-    angles.push(...(m.angles ?? []));
-  }
-  return { kind: "plane", frame, points, named, dots: named, curves, segments, angles, nameDir };
-}
+const arc = compassArc;
+const deg = towards;
 
 function Player({
   moves,
@@ -64,7 +38,7 @@ function Player({
 }) {
   const [k, setK] = useState(0);
   const step = Math.min(k, moves.length - 1);
-  const fig = useMemo(() => build(moves, step, frame), [moves, step, frame]);
+  const fig = useMemo(() => stagesFigure(moves, step, frame), [moves, step, frame]);
   const btn =
     "min-h-[44px] rounded-xl border-2 border-b-4 px-4 font-display font-extrabold text-sm cursor-pointer disabled:opacity-50 disabled:cursor-default";
   return (
@@ -438,9 +412,7 @@ export function ConstructAnglesVisual() {
         />
       )}
       <Note>
-        {which === "135"
-          ? "135° is a right angle plus half a right angle: build 90°, then bisect the 90° on the other side of the perpendicular and count from OA."
-          : "Every other angle comes from these: 15° = half of 30°, 75° = 60° + 15°, 105° = 90° + 15°, 135° = 90° + 45°."}
+        Every other angle comes from these: 15° = half of 30°, 75° = 60° + 15°, 105° = 90° + 15°, 135° = 90° + 45°.
       </Note>
     </Stage>
   );

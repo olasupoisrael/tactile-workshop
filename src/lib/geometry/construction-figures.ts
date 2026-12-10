@@ -255,6 +255,8 @@ type Curve = NonNullable<PlaneFigure["curves"]>[number];
 /** One stage of a construction: what it adds to the drawing, and the words for it. */
 export type ConstructionStage = {
   say: string;
+  /** The same move in a few words (used as an answer option). */
+  short?: string;
   pts?: Record<string, P2>;
   named?: string[];
   arcs?: Curve[];
@@ -264,12 +266,13 @@ export type ConstructionStage = {
   nameDir?: Record<string, number>;
 };
 
-const compassArc = (c: P2, r: number, from: number, to: number): Curve => ({
+export const compassArc = (c: P2, r: number, from: number, to: number): Curve => ({
   pts: arcPts(c, r, from, to),
   tone: "adire",
   width: 1.4,
 });
-const towards = (p: P2, c: P2) => (Math.atan2(p[1] - c[1], p[0] - c[0]) * 180) / Math.PI;
+/** Direction from c to p, in degrees. */
+export const towards = (p: P2, c: P2) => (Math.atan2(p[1] - c[1], p[0] - c[0]) * 180) / Math.PI;
 
 /** First compass opening (OP = OQ = OR), and the crossing point Y of the perpendicular. */
 const R1 = 1.4;
@@ -289,18 +292,21 @@ const WIDE = Math.hypot(R1, Y135[1]);
 export const ANGLE_135_STAGES: readonly ConstructionStage[] = [
   {
     say: "Draw a straight line AB and mark the point O on it.",
+    short: "Draw the line AB and mark O on it.",
     pts: { O: [0, 0], A: [3, 0], B: [-3, 0] },
     named: ["O", "A", "B"],
     segs: [seg("B", "A")],
   },
   {
     say: "With centre O, draw arcs to cut OA at P and OB at Q.",
+    short: "With centre O, draw arcs to cut OA at P and OB at Q.",
     pts: { P: P135, Q: Q135 },
     named: ["P", "Q"],
     arcs: [compassArc([0, 0], R1, -15, 15), compassArc([0, 0], R1, 165, 195)],
   },
   {
     say: "Open the compasses wider. With centres P and Q, draw arcs to meet at Y above O.",
+    short: "With centres P and Q, draw wider arcs to meet at Y.",
     pts: { Y: Y135 },
     named: ["Y"],
     nameDir: { Y: 20 },
@@ -311,12 +317,14 @@ export const ANGLE_135_STAGES: readonly ConstructionStage[] = [
   },
   {
     say: "Join OY. ∠AOY = 90°, so the angle on the other side, ∠YOB, is also 90°.",
+    short: "Join OY, making ∠AOY = 90°.",
     pts: { Yt: [0, 3.2] },
     segs: [seg("O", "Yt", undefined, { tone: "leaf" })],
     angles: [{ at: "O", a: "A", b: "Y", right: true }],
   },
   {
     say: "Now bisect ∠YOB. With centre O and the first opening, draw an arc from Q to cut OY at R.",
+    short: "With centre O, draw an arc from Q to cut OY at R.",
     pts: { R: R135 },
     named: ["R"],
     nameDir: { R: 150 },
@@ -324,6 +332,7 @@ export const ANGLE_135_STAGES: readonly ConstructionStage[] = [
   },
   {
     say: "With centres Q and R and the same opening, draw arcs to meet at Z.",
+    short: "With centres Q and R, draw equal arcs to meet at Z.",
     pts: { Z: Z135 },
     named: ["Z"],
     nameDir: { Z: 200 },
@@ -334,6 +343,7 @@ export const ANGLE_135_STAGES: readonly ConstructionStage[] = [
   },
   {
     say: "Join OZ. ∠YOZ = 90° ÷ 2 = 45°, so ∠AOZ = 90° + 45° = 135°.",
+    short: "Join OZ, making ∠AOZ = 135°.",
     pts: { Zt: onCircle(135, 3.1) },
     segs: [seg("O", "Zt", undefined, { tone: "ankara" })],
     angles: [

@@ -114,7 +114,6 @@ export const SS1_CONSTRUCTIONS_LESSON: Lesson = {
         "Three equal arcs make an equilateral triangle, so the angle is 60°.",
         "A perpendicular gives 90°.",
         "Bisecting halves any angle, and adding two angles side by side gives their sum.",
-        "135°: make 90° with a perpendicular OY, then bisect the 90° on the other side of OY. From OA that is 90° + 45°.",
       ],
       formulas: [
         "60^\\circ \\to 30^\\circ \\to 15^\\circ",

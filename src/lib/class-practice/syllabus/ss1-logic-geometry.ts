@@ -440,16 +440,7 @@ export const SS1_LOGIC_2: SyllabusChapter = {
 const CONSTRUCTIBLE = [15, 22.5, 30, 45, 60, 67.5, 75, 90, 105, 120, 135, 150];
 const NOT_CONSTRUCTIBLE = [20, 25, 35, 40, 50, 55, 70, 80, 100, 110, 130, 140];
 
-/** The 135° construction in short, one line per compass move (same order as ANGLE_135_STAGES). */
-const STEPS_135 = [
-  "Draw the line AB and mark O on it.",
-  "With centre O, draw arcs to cut OA at P and OB at Q.",
-  "With centres P and Q, draw wider arcs to meet at Y.",
-  "Join OY, making ∠AOY = 90°.",
-  "With centre O, draw an arc from Q to cut OY at R.",
-  "With centres Q and R, draw equal arcs to meet at Z.",
-  "Join OZ, making ∠AOZ = 135°.",
-] as const;
+const STEPS_135 = ANGLE_135_STAGES.map((m) => m.short ?? m.say);
 
 /** The 135° construction laid out the way it is written in the exercise book. */
 export const BOARD_135: BoardWorking = {
@@ -465,7 +456,7 @@ export const BOARD_135: BoardWorking = {
     { c: ["7. Join OZ", "∠YOZ = 45°"] },
     { c: ["∠AOZ = 90° + 45°", "135°"], line: true, answer: true },
   ],
-  note: "Leave every arc showing. 135° = 90° + 45°: a right angle, plus half of the right angle on the other side of OY.",
+  note: "Leave every arc showing.",
 };
 
 /** "What is the next step?" while constructing 135° = 90° + 45°. */
@@ -483,11 +474,7 @@ function next135Step(rng: Rng): MadeQuestion {
       "An angle AOZ of 135° is being constructed at O on the straight line AB (135° = 90° + 45°). The figure shows the work so far. What is the next step?",
     figure: angle135Figure(done),
     options: [answer, others[0], others[1], others[2]],
-    steps: [
-      `Done so far: ${STEPS_135.slice(0, done + 1).join(" ")}`,
-      `Next: ${ANGLE_135_STAGES[done + 1].say}`,
-      "The order is: perpendicular OY first (90°), then bisect ∠YOB on the far side of OY (45°), then join OZ.",
-    ],
+    steps: [`Next: ${ANGLE_135_STAGES[done + 1].say}`],
     board: BOARD_135,
     tip: "Bisect the right angle on the OTHER side of OY (∠YOB). Bisecting ∠AOY gives 45°, not 135°.",
   };
@@ -671,7 +658,7 @@ export const SS1_CONSTRUCTIONS: SyllabusChapter = {
             prompt: `How can an angle of ${target.a}° be constructed?`,
             figure: singleAngleFigure(target.a, `${target.a}°`),
             options: [target.how, ...rng.shuffle(others).slice(0, 3)] as [string, string, string, string],
-            steps: target.a === 135 ? [target.how, ...ANGLE_135_STAGES.map((m) => m.say)] : [target.how],
+            steps: [target.how],
             ...(target.a === 135 ? { board: BOARD_135 } : {}),
           };
         },

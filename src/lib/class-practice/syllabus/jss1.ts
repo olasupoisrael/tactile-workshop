@@ -4,7 +4,6 @@
 import type { Rng } from "@/lib/curriculum/types";
 import { commas, frac, gcd, lead, lin, nonZero, num, options, signed, term } from "./helpers";
 import { BOARD_135, SS1_CONSTRUCTIONS, SS1_TRIANGLES_POLYGONS } from "./ss1-logic-geometry";
-import { ANGLE_135_STAGES } from "@/lib/geometry/construction-figures";
 import { SS1_NUMBER_BASES } from "./ss1-number";
 import { SS1_PLANE_MENSURATION, SS1_SOLIDS, SS1_STATISTICS_1 } from "./ss1-trig-mensuration";
 import { SS2_APPROXIMATION } from "./ss2-algebra";
@@ -2261,7 +2260,7 @@ const C19: SyllabusChapter = {
           return {
             prompt: `How do you construct an angle of ${a}° with a ruler and compasses?`,
             options: [how[a], others[0], others[1], others[2]],
-            steps: a === 135 ? [how[a], ...ANGLE_135_STAGES.map((m) => m.say)] : [how[a]],
+            steps: [how[a]],
             ...(a === 135 ? { board: BOARD_135 } : {}),
           };
         },

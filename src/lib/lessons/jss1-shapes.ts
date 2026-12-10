@@ -476,7 +476,6 @@ export const JSS1_CONSTRUCTION_LESSON: Lesson = {
         "Keeping the same radius makes an equilateral triangle, so 60°.",
         "A perpendicular gives 90°.",
         "Bisect these to get 30° and 45°.",
-        "135° = 90° + 45°: bisect the right angle on the other side of the perpendicular.",
       ],
       formulas: [
         "60^\\circ \\div 2 = 30^\\circ",
