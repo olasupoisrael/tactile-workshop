@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { getClassQuestions, getClassTopics, SYLLABI } from "./class-practice";
-import { SYLLABUS_CHAPTER_INDEX } from "./class-practice/chapter-index";
+import { SYLLABUS_CHAPTER_INDEX, SYLLABUS_CHAPTER_TERMS } from "./class-practice/chapter-index";
+import { classQuestionsFrom, classTopicsFrom } from "./class-practice/query";
+import { SYLLABUS_KEYS, loadSyllabus } from "./class-practice/syllabus/load";
 import { generateSyllabus } from "./class-practice/syllabus";
 import { CURRICULUM_OUTLINES } from "./class-practice/syllabus/outlines";
 import { checkProblemAnswer } from "./curriculum/types";
@@ -184,6 +186,35 @@ describe("section-by-section syllabi", () => {
         expected[ch.n] = ch.title;
       }
       expect(entry).toEqual(expected);
+    }
+  });
+
+  it("keeps SYLLABUS_CHAPTER_TERMS in 1-to-1 sync with SYLLABI", () => {
+    expect(Object.keys(SYLLABUS_CHAPTER_TERMS).sort()).toEqual(Object.keys(SYLLABUS_CHAPTER_INDEX).sort());
+    for (const s of SYLLABI) {
+      const expected: Record<number, number> = {};
+      for (const ch of s.chapters) expected[ch.n] = ch.term;
+      expect(SYLLABUS_CHAPTER_TERMS[`${s.level}:${s.track}`]).toEqual(expected);
+    }
+  });
+
+  it("loads each class syllabus on its own, the same as SYLLABI", async () => {
+    expect([...SYLLABUS_KEYS].sort()).toEqual(SYLLABI.map((s) => `${s.level}:${s.track}`).sort());
+    for (const s of SYLLABI) {
+      expect(await loadSyllabus(s.level, s.track)).toBe(s);
+    }
+    expect(await loadSyllabus("p1", "further")).toBeUndefined();
+  });
+
+  it("gives the same class questions from one loaded syllabus as getClassQuestions", () => {
+    for (const s of SYLLABI) {
+      for (const seed of [1, 3]) {
+        const fromOne = classQuestionsFrom(s, { level: s.level, track: s.track, term: 2, seed });
+        const fromAll = getClassQuestions({ level: s.level, track: s.track, term: 2, seed });
+        expect(fromOne.map((q) => q.id)).toEqual(fromAll.map((q) => q.id));
+        expect(fromOne.map((q) => q.options)).toEqual(fromAll.map((q) => q.options));
+      }
+      expect(classTopicsFrom(s, s.level, undefined, s.track)).toEqual(getClassTopics(s.level, undefined, s.track));
     }
   });
 });
