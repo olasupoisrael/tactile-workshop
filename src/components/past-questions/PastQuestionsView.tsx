@@ -41,6 +41,7 @@ import {
   useTodayIsoDate,
   type ClassBand,
 } from "@/lib/progress-storage";
+import { useRolePrefs } from "@/lib/role-prefs";
 import { playFeedbackChime, useAudioEnabled } from "@/lib/speech-prefs";
 
 const LETTERS = ["A", "B", "C", "D"] as const;
@@ -50,10 +51,10 @@ const TERM_LABELS: Record<Term, string> = {
   3: "3rd term",
 };
 
-const LEVEL_GROUPS: ReadonlyArray<{ label: string; levels: readonly ClassLevel[] }> = [
-  { label: "Primary", levels: ["p1", "p2", "p3", "p4", "p5", "p6"] },
-  { label: "Junior Secondary", levels: ["jss1", "jss2", "jss3"] },
-  { label: "Senior Secondary", levels: ["ss1", "ss2", "ss3"] },
+const LEVEL_GROUPS: ReadonlyArray<{ label: string; short: string; bands: readonly ClassBand[]; levels: readonly ClassLevel[] }> = [
+  { label: "Primary", short: "Primary", bands: ["p1_3", "p4_6"], levels: ["p1", "p2", "p3", "p4", "p5", "p6"] },
+  { label: "Junior Secondary", short: "JSS", bands: ["jss"], levels: ["jss1", "jss2", "jss3"] },
+  { label: "Senior Secondary", short: "SSS", bands: ["sss"], levels: ["ss1", "ss2", "ss3"] },
 ];
 
 type Mode = "exam" | "class";
@@ -208,6 +209,18 @@ export function PastQuestionsView() {
 
   // Warm the learner's own class while they look at the class list.
   const ownLevel = progress.exactLevel as ClassLevel | undefined;
+
+  // A learner who has set their class sees only their own school stage
+  // (Primary, JSS or SSS); the rest are one tap away. Parents, teachers and
+  // learners with no class set see every class.
+  const { role } = useRolePrefs();
+  const ownGroup =
+    role === "learner" && progress.schoolPicked
+      ? LEVEL_GROUPS.find((g) => (ownLevel ? g.levels.includes(ownLevel) : g.bands.includes(progress.classBand)))
+      : undefined;
+  const [showAllClasses, setShowAllClasses] = useState(false);
+  const visibleGroups = ownGroup && !showAllClasses ? [ownGroup] : LEVEL_GROUPS;
+  const otherGroups = ownGroup ? LEVEL_GROUPS.filter((g) => g !== ownGroup) : [];
   useEffect(() => {
     if (mode !== "class" || step !== "class" || !ownLevel || !(CLASS_LEVELS as readonly string[]).includes(ownLevel)) return;
     const own = ownLevel;
@@ -326,7 +339,9 @@ export function PastQuestionsView() {
   });
 
   function pickClass(l: ClassLevel) {
-    setExactClassLevel(l);
+    // Only a learner's own pick sets their class; peeking at another stage
+    // (or an adult browsing) leaves it alone.
+    if (role === "learner" && (!ownGroup || ownGroup.levels.includes(l))) setExactClassLevel(l);
     navigate({ mode: "class", level: l, track: hasClassFurther(l) ? (url.track ?? defaultTrack) : undefined }, true);
   }
   function pickTerm(t: Term | 0) {
@@ -554,7 +569,7 @@ export function PastQuestionsView() {
               <h2 className="font-display font-black text-lg text-ink">Pick a class</h2>
               <p className="text-xs text-ink/65">Then pick a term and a chapter.</p>
             </div>
-            {LEVEL_GROUPS.map((grp) => (
+            {visibleGroups.map((grp) => (
               <div key={grp.label} className="flex flex-col gap-1.5">
                 <h3 className="text-[11px] font-display font-extrabold uppercase tracking-wide text-ink/55">{grp.label}</h3>
                 <div className="grid grid-cols-3 sm:grid-cols-6 gap-2" role="group" aria-label={grp.label}>
@@ -582,6 +597,19 @@ export function PastQuestionsView() {
                 </div>
               </div>
             ))}
+            {ownGroup && (
+              <button
+                type="button"
+                data-testid="pq-show-other-classes"
+                aria-expanded={showAllClasses}
+                onClick={() => setShowAllClasses((v) => !v)}
+                className="self-start min-h-[40px] px-1 font-display font-extrabold text-xs text-adire underline cursor-pointer"
+              >
+                {showAllClasses
+                  ? `Show only ${ownGroup.short} classes`
+                  : `Show other classes (${otherGroups.map((g) => g.short).join(", ")})`}
+              </button>
+            )}
           </section>
         )}
 
