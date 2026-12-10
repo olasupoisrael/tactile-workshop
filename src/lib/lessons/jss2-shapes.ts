@@ -603,7 +603,7 @@ export const JSS2_CONSTRUCTIONS_LESSON: Lesson = {
         q: "Bisecting a 60° angle gives:",
         options: ["30°", "120°", "45°", "15°"],
         answer: 0,
-        after: "Step through the construction below.",
+        after: "Step through the constructions below, including 135° (90° + 45°).",
       },
       visuals: ["construct-angles"],
       why: [
@@ -611,7 +611,7 @@ export const JSS2_CONSTRUCTIONS_LESSON: Lesson = {
         "Equal arcs from those two points cross inside the angle.",
         "Join the vertex to the crossing: it splits the angle in half.",
       ],
-      formulas: ["60^\\circ \\to 30^\\circ", "90^\\circ \\to 45^\\circ"],
+      formulas: ["60^\\circ \\to 30^\\circ", "90^\\circ \\to 45^\\circ", "135^\\circ = 90^\\circ + 45^\\circ"],
       watch: "Keep the compass width the same for the two crossing arcs.",
     },
     {

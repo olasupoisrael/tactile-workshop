@@ -3,7 +3,7 @@
 // Concept Mathematics JSS 1 teacher's guide (23 chapters, split 8 / 8 / 7).
 import type { Rng } from "@/lib/curriculum/types";
 import { commas, frac, gcd, lead, lin, nonZero, num, options, signed, term } from "./helpers";
-import { SS1_CONSTRUCTIONS, SS1_TRIANGLES_POLYGONS } from "./ss1-logic-geometry";
+import { BOARD_135, SS1_CONSTRUCTIONS, SS1_TRIANGLES_POLYGONS } from "./ss1-logic-geometry";
 import { SS1_NUMBER_BASES } from "./ss1-number";
 import { SS1_PLANE_MENSURATION, SS1_SOLIDS, SS1_STATISTICS_1 } from "./ss1-trig-mensuration";
 import { SS2_APPROXIMATION } from "./ss2-algebra";
@@ -2244,20 +2244,24 @@ const C19: SyllabusChapter = {
       title: "Construction of angles 90° and 60°",
       makers: [
         (rng) => {
-          const a = rng.pick([60, 90, 30, 45]);
+          const a = rng.pick([60, 90, 30, 45, 135]);
           const how: Record<number, string> = {
+            135: "Construct 90° on the line, then bisect the 90° on the other side of the perpendicular (90° + 45°).",
             60: "Draw an arc from the vertex, then an arc of the same radius from where it cuts the line (equilateral triangle).",
             90: "Construct a perpendicular at the point on the line.",
             30: "Construct 60°, then bisect it.",
             45: "Construct 90°, then bisect it.",
           };
-          const others = Object.entries(how)
-            .filter(([k]) => Number(k) !== a)
-            .map(([, v]) => v);
+          const others = rng.shuffle(
+            Object.entries(how)
+              .filter(([k]) => Number(k) !== a)
+              .map(([, v]) => v),
+          );
           return {
             prompt: `How do you construct an angle of ${a}° with a ruler and compasses?`,
             options: [how[a], others[0], others[1], others[2]],
             steps: [how[a]],
+            ...(a === 135 ? { board: BOARD_135 } : {}),
           };
         },
       ],
