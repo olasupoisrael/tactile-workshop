@@ -3,7 +3,9 @@
 // and offers a clean non-intrusive refresh banner when an app update is waiting.
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { readDataSaverActive, useDataSaverActive } from "@/lib/data-saver";
 import { flushFeedbackQueue } from "@/lib/feedback";
 import { initInstallPromptCapture } from "@/lib/install-prompt";
 import { useUiLanguage, type UiLanguage } from "@/lib/language-prefs";
@@ -19,6 +21,28 @@ const HTML_LANG_MAP: Record<UiLanguage, string> = {
 export function ServiceWorkerRegister() {
   const uiLang = useUiLanguage();
   const [waitingWorker, setWaitingWorker] = useState<ServiceWorker | null>(null);
+  const refreshAsked = useRef(false);
+  const pathname = usePathname();
+  const dataSaver = useDataSaverActive();
+
+  useEffect(() => {
+    // Tell the service worker which page is open so it saves it, with the code
+    // files it needs, for offline use. Pages opened by tapping links inside the
+    // app never reach the service worker as a page load, so this is how they
+    // get saved. With Data Saver on, code the page loads later (diagrams,
+    // other classes' questions) is only saved once it is actually used.
+    if (process.env.NODE_ENV !== "production") return;
+    if (typeof window === "undefined" || !("serviceWorker" in navigator) || !pathname) return;
+    let cancelled = false;
+    navigator.serviceWorker.ready
+      .then((reg) => {
+        if (!cancelled) reg.active?.postMessage({ type: "PAGE_VISITED", path: pathname, withLazy: !dataSaver });
+      })
+      .catch(() => null);
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname, dataSaver]);
 
   useEffect(() => {
     if (typeof document !== "undefined") {
@@ -53,7 +77,15 @@ export function ServiceWorkerRegister() {
     let refreshing = false;
     const hadController = Boolean(navigator.serviceWorker.controller);
     const onControllerChange = () => {
-      if (!hadController || refreshing) return;
+      // A new service worker took over: tell it about this page so it saves it.
+      navigator.serviceWorker.controller?.postMessage({
+        type: "PAGE_VISITED",
+        path: window.location.pathname,
+        withLazy: !readDataSaverActive(),
+      });
+      // Only reload when the learner tapped Refresh. A silent background update
+      // must never reload the page mid-question or mid-exam.
+      if (!hadController || refreshing || !refreshAsked.current) return;
       refreshing = true;
       window.location.reload();
     };
@@ -98,7 +130,10 @@ export function ServiceWorkerRegister() {
       <span className="font-mono text-xs font-bold">New SabiMaths update ready</span>
       <button
         type="button"
-        onClick={() => waitingWorker.postMessage({ type: "SKIP_WAITING" })}
+        onClick={() => {
+          refreshAsked.current = true;
+          waitingWorker.postMessage({ type: "SKIP_WAITING" });
+        }}
         className="min-h-[40px] rounded-xl border-2 border-ink bg-ink text-danfo px-3 py-1 font-mono text-xs font-bold uppercase cursor-pointer"
       >
         Refresh
