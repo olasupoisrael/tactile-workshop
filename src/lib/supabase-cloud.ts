@@ -7,6 +7,7 @@
 import type { ClassBand, WorldId } from "@/lib/progress-storage";
 import type { RegionPackId } from "@/lib/region-packs";
 import { sha256SyncHex } from "@/lib/sha256";
+import { getFreshAccessToken } from "@/lib/supabase-auth";
 
 export const CLASSROOM_CODE_KEY = "cast.classroom.last.v1";
 
@@ -84,21 +85,29 @@ export async function hashSecretPin(scope: string, pin: string): Promise<string>
 export async function callSupabaseRpc<T>(
   fnName: string,
   payload: Record<string, unknown>,
+  options: { asUser?: boolean } = {},
 ): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
   const cfg = getSupabaseConfig();
   if (!cfg) {
     return { ok: false, error: "Cloud sync is not configured in this build." };
   }
   try {
-    const res = await fetch(`${cfg.url}/rest/v1/rpc/${fnName}`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        apikey: cfg.key,
-        Authorization: `Bearer ${cfg.key}`,
-      },
-      body: JSON.stringify(payload),
-    });
+    // Signed in: send the account's token, so the database knows who is asking
+    // (classrooms belong to their teacher; league names to their learner).
+    const userToken = options.asUser ? await getFreshAccessToken().catch(() => null) : null;
+    const send = (bearer: string) =>
+      fetch(`${cfg.url}/rest/v1/rpc/${fnName}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: cfg.key,
+          Authorization: `Bearer ${bearer}`,
+        },
+        body: JSON.stringify(payload),
+      });
+    let res = await send(userToken ?? cfg.key);
+    // A stale sign-in shouldn't block a class: try once more as a guest.
+    if (userToken && res.status === 401) res = await send(cfg.key);
     if (!res.ok) {
       return { ok: false, error: `Cloud service returned HTTP ${res.status}.` };
     }
@@ -196,7 +205,7 @@ export async function createClassroom(params: {
     p_class_name: cls,
     p_class_band: params.band,
     p_region_pack: params.regionPack,
-  });
+  }, { asUser: true });
 
   if (!res.ok) return res;
   if (!res.data.ok || !res.data.class_code) {
@@ -251,7 +260,7 @@ export async function submitDrillResultToClassroom(params: {
     p_accuracy_pct: params.accuracyPct,
     p_duration_sec: params.durationSec,
     p_weak_topics: Array.from(new Set(params.weakTopics)).slice(0, 8),
-  });
+  }, { asUser: true });
   if (!res.ok) return res;
   if (!res.data.ok) {
     return { ok: false, error: res.data.error ?? "Submission failed." };
@@ -277,7 +286,7 @@ export async function fetchClassroomDashboard(params: {
   }>("get_classroom_dashboard", {
     p_class_code: code,
     p_teacher_pin_hash: pinHash,
-  });
+  }, { asUser: true });
   if (!res.ok) return res;
   if (!res.data.ok || !res.data.classroom || !res.data.summary) {
     return { ok: false, error: res.data.error ?? "Unable to open classroom." };

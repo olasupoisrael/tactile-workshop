@@ -408,6 +408,12 @@ function applyMergedStoreLocally(
   }
 }
 
+/** The signed-in account's access token (refreshed if needed), or null for guests. */
+export async function getFreshAccessToken(): Promise<string | null> {
+  const session = await ensureFreshSession();
+  return session?.accessToken || null;
+}
+
 async function ensureFreshSession(): Promise<AuthSession | null> {
   const session = readAuthSession();
   if (!session) return null;

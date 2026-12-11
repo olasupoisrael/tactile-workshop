@@ -22,6 +22,7 @@ import {
   isCloudSyncConfigured,
   type ClassroomDashboardData,
 } from "@/lib/supabase-cloud";
+import { useAuthSession } from "@/lib/supabase-auth";
 
 const noopSubscribe = () => () => {};
 function useSavedClassroomCode(): string {
@@ -47,6 +48,7 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
   const [openPin, setOpenPin] = useState("");
   const [loadingDash, setLoadingDash] = useState(false);
   const [openErr, setOpenErr] = useState<string | null>(null);
+  const signedIn = useAuthSession() !== null;
   const [dashboard, setDashboard] = useState<ClassroomDashboardData | null>(null);
 
   const schoolId = useId();
@@ -124,6 +126,11 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
             </h1>
             <p className="text-xs text-ink/75 mt-0.5">
               Students join by nickname only when opening your drill link — no emails or passwords.
+            </p>
+            <p className="text-xs font-bold text-ink/80 mt-1">
+              {signedIn
+                ? "Only your account can open classes you make here."
+                : "Sign in first, so only you can open this class."}
             </p>
           </div>
 
