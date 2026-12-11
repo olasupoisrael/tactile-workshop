@@ -53,7 +53,17 @@ describe("offline page saving", () => {
     expect(SW_SOURCE).toContain('data.type === "PAGE_VISITED"');
     expect(SW_SOURCE).toContain("/offline?from=");
     // Content-hashed build files are never re-downloaded once saved.
-    expect(SW_SOURCE).toMatch(/startsWith\("\/_next\/static\/"\)\) \{\s*event\.respondWith\(\s*caches\.match\(request\)\.then\(\s*\(cached\) =>\s*cached \|\|/);
+    expect(SW_SOURCE).toMatch(/startsWith\("\/_next\/static\/"\)\) \{\s*event\.respondWith\(serveStaticFile\(event, request\)\)/);
+    expect(SW_SOURCE).toMatch(/cached = await Promise\.race\(\[\s*matchStatic\(request\)/);
+  });
+
+  it("background saving never competes with a page the learner just tapped", () => {
+    // Every request the app makes marks it busy; saving waits for a quiet spell.
+    expect(SW_SOURCE).toMatch(/if \(url\.pathname\.startsWith\("\/dev\/"\)\) return;\s*markForeground\(\);/);
+    expect(SW_SOURCE).toMatch(/await waitForQuiet\(\);\s*await savePageForOffline\(pathname, withLazy\)/);
+    expect(SW_SOURCE).toMatch(/inBackground\(\(\) => ensureAssets\(html, false\)\)/);
+    // Listing every saved file is slow on phones: at most once a minute.
+    expect(SW_SOURCE).toMatch(/if \(now - \(lastTrim\.get\(cacheName\) \|\| 0\) < TRIM_GAP_MS\) return;/);
   });
 
   it("offline pack covers the main tabs, Question Bank and Study Pods", () => {
