@@ -92,10 +92,23 @@ export function AccountAuthModal({
     0,
   );
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setStatusMsg(null);
-    if (tab === "signup" && password !== confirmPassword) {
+    // Read what is really in the boxes. A phone's saved-password autofill
+    // (iPhone home-screen app especially) can fill a box without telling
+    // React, so the typed-state copy may be empty or out of date.
+    const form = new FormData(e.currentTarget);
+    const boxValue = (name: string, fallback: string) => {
+      const v = form.get(name);
+      return typeof v === "string" && v !== "" ? v : fallback;
+    };
+    const formEmail = boxValue("auth-email", email);
+    const formPassword = boxValue("auth-password", password);
+    const formConfirm = boxValue("auth-confirm-password", confirmPassword);
+    if (formEmail !== email) setEmail(formEmail);
+    if (formPassword !== password) setPassword(formPassword);
+    if (tab === "signup" && formPassword !== formConfirm) {
       setStatusMsg({ kind: "err", text: "Passwords do not match." });
       return;
     }
@@ -108,8 +121,8 @@ export function AccountAuthModal({
     setBusy(true);
     const res =
       tab === "signup"
-        ? await signUpWithEmailCode(email, password)
-        : await signInWithEmailPassword(email, password);
+        ? await signUpWithEmailCode(formEmail, formPassword)
+        : await signInWithEmailPassword(formEmail, formPassword);
     setBusy(false);
 
     if (!res.ok) {
@@ -615,7 +628,10 @@ export function AccountAuthModal({
                   data-testid="account-email-input"
                   type="email"
                   required
-                  autoComplete="email"
+                  autoComplete={tab === "signin" ? "username" : "email"}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   placeholder="you@example.com"
                   value={email}
                   onChange={(e) => {
