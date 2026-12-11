@@ -414,6 +414,13 @@ export async function getFreshAccessToken(): Promise<string | null> {
   return session?.accessToken || null;
 }
 
+// One refresh at a time. Each refresh token works once: two refreshes racing
+// with the same token (sync, feedback and the page all asking together, or two
+// open windows) made the second one fail, and that failure used to sign the
+// phone out, so the installed app kept asking to sign in again.
+let refreshInFlight: Promise<AuthSession | null> | null = null;
+const REFRESH_LOCK_NAME = "sabimaths-auth-refresh";
+
 async function ensureFreshSession(): Promise<AuthSession | null> {
   const session = readAuthSession();
   if (!session) return null;
@@ -421,6 +428,41 @@ async function ensureFreshSession(): Promise<AuthSession | null> {
   if (session.expiresAt > nowSec + 60) {
     return session;
   }
+  if (!refreshInFlight) {
+    refreshInFlight = refreshSessionOnce().finally(() => {
+      refreshInFlight = null;
+    });
+  }
+  return refreshInFlight;
+}
+
+/** Runs the refresh while holding a lock shared by every open window of the app. */
+function refreshSessionOnce(): Promise<AuthSession | null> {
+  const locks = typeof navigator !== "undefined" ? (navigator as Navigator & { locks?: LockManager }).locks : undefined;
+  if (locks?.request) {
+    const viaLock = locks.request(REFRESH_LOCK_NAME, () => refreshStoredSession()) as unknown as Promise<AuthSession | null>;
+    return viaLock.catch(() => refreshStoredSession());
+  }
+  return refreshStoredSession();
+}
+
+/** Error codes that mean this refresh token can never work again. */
+const DEAD_REFRESH_CODES = new Set([
+  "refresh_token_not_found",
+  "refresh_token_already_used",
+  "session_not_found",
+  "session_expired",
+  "user_not_found",
+  "user_banned",
+  "invalid_grant",
+]);
+
+async function refreshStoredSession(): Promise<AuthSession | null> {
+  // Re-read: another window may have refreshed while this one waited for the lock.
+  const session = readAuthSession();
+  if (!session) return null;
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (session.expiresAt > nowSec + 60) return session;
   const cfg = getSupabaseConfig();
   if (!cfg) return session;
   try {
@@ -433,9 +475,18 @@ async function ensureFreshSession(): Promise<AuthSession | null> {
       body: JSON.stringify({ refresh_token: session.refreshToken }),
     });
     if (!res.ok) {
-      if (res.status === 400 || res.status === 401) {
-        writeAuthSession(null);
+      const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+      const latest = readAuthSession();
+      if (latest && latest.refreshToken !== session.refreshToken) {
+        // Someone else refreshed in the meantime: use their session.
+        return latest;
       }
+      const code = readErrorCode(json);
+      if ((res.status === 400 || res.status === 401) && (DEAD_REFRESH_CODES.has(code) || code === "")) {
+        writeAuthSession(null);
+        return null;
+      }
+      // Server busy, rate limited or a network hiccup: stay signed in and retry later.
       return null;
     }
     const json = (await res.json()) as Record<string, unknown>;
@@ -882,13 +933,18 @@ export function takeReturnPath(currentPath: string, now = Date.now()): string | 
   return path && path !== currentPath ? path : null;
 }
 
+/** Lower case, with no spaces or invisible characters that phone autofill sometimes adds. */
+export function cleanEmail(raw: string): string {
+  return raw.replace(/[\s\u200B-\u200D\uFEFF]/g, "").toLowerCase();
+}
+
 export async function signInWithEmailPassword(
   emailRaw: string,
   password: string,
 ): Promise<AuthResult> {
   const cfg = getSupabaseConfig();
   if (!cfg) return { ok: false, error: "Cloud accounts are not configured." };
-  const email = emailRaw.trim().toLowerCase();
+  const email = cleanEmail(emailRaw);
   if (!email.includes("@")) {
     return { ok: false, error: "Enter a valid email address." };
   }
@@ -912,7 +968,18 @@ export async function signInWithEmailPassword(
       }
       const rate = friendlyRateLimitError(res.status, json);
       if (rate) return { ok: false, error: rate };
-      return { ok: false, error: "Incorrect email or password." };
+      const code = readErrorCode(json);
+      if (res.status === 400 && (code === "invalid_credentials" || code === "invalid_grant" || code === "")) {
+        return {
+          ok: false,
+          error:
+            "That email and password don't match. If you made this account with Google, tap Continue with Google, or tap Forgot password? to set a new one.",
+        };
+      }
+      return {
+        ok: false,
+        error: `Couldn't sign in right now (error ${res.status}${code ? `, ${code}` : ""}). Please try again in a minute.`,
+      };
     }
     const session = parseGoTrueSession(json, email);
     if (!session) {
