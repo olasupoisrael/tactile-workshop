@@ -1,6 +1,6 @@
 {
   "packageId": "ng.sabimaths.app",
-  "host": "sabimaths.vercel.app",
+  "host": "sabimaths.app",
   "name": "SabiMaths: Nigerian Maths Practice",
   "launcherName": "SabiMaths",
   "display": "standalone",
@@ -10,8 +10,8 @@
   "backgroundColor": "#FFF6E0",
   "enableNotifications": false,
   "startUrl": "/",
-  "iconUrl": "https://sabimaths.vercel.app/icons/icon-512.png",
-  "maskableIconUrl": "https://sabimaths.vercel.app/icons/icon-maskable-512.png",
+  "iconUrl": "https://sabimaths.app/icons/icon-512.png",
+  "maskableIconUrl": "https://sabimaths.app/icons/icon-maskable-512.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
     "path": "./android.keystore",
@@ -20,12 +20,12 @@
   "appVersionName": "1.0.0",
   "appVersionCode": 1,
   "shortcuts": [
-    { "name": "Daily Challenge", "shortName": "Daily", "url": "/daily", "chosenIconUrl": "https://sabimaths.vercel.app/icons/icon-192.png" },
-    { "name": "Mock Exams", "shortName": "Exams", "url": "/exam-hall", "chosenIconUrl": "https://sabimaths.vercel.app/icons/icon-192.png" },
-    { "name": "Homework Helper", "shortName": "Help", "url": "/help", "chosenIconUrl": "https://sabimaths.vercel.app/icons/icon-192.png" }
+    { "name": "Daily Challenge", "shortName": "Daily", "url": "/daily", "chosenIconUrl": "https://sabimaths.app/icons/icon-192.png" },
+    { "name": "Mock Exams", "shortName": "Exams", "url": "/exam-hall", "chosenIconUrl": "https://sabimaths.app/icons/icon-192.png" },
+    { "name": "Homework Helper", "shortName": "Help", "url": "/help", "chosenIconUrl": "https://sabimaths.app/icons/icon-192.png" }
   ],
   "generatorApp": "bubblewrap-cli",
-  "webManifestUrl": "https://sabimaths.vercel.app/manifest.webmanifest",
+  "webManifestUrl": "https://sabimaths.app/manifest.webmanifest",
   "fallbackType": "customtabs",
   "features": {},
   "alphaDependencies": { "enabled": false },

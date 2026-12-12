@@ -119,13 +119,13 @@ emails a day).
    Expiration** to `3600`. Save.
 5. **Rate limit.** Authentication → Rate Limits: set emails per hour to `100`.
 6. **URLs.** Authentication → URL Configuration: Site URL =
-   `https://sabimaths.vercel.app`. Under Redirect URLs, add
-   `https://sabimaths.vercel.app/**` (this sends Google users back to the page
+   `https://sabimaths.app`. Under Redirect URLs, add
+   `https://sabimaths.app/**` (this sends Google users back to the page
    they were on, not to a blank page).
 7. **Google.** At console.cloud.google.com, create a project (any name). Open
    Google Auth Platform → Get started: app name `SabiMaths`, your email,
    Audience **External**. Then Clients → Create client → Web application.
-   Authorised JavaScript origins: `https://sabimaths.vercel.app`. Authorised
+   Authorised JavaScript origins: `https://sabimaths.app`. Authorised
    redirect URI: `https://<project-ref>.supabase.co/auth/v1/callback` (Supabase
    shows this exact URL on its Google provider page). Copy the Client ID and
    Client secret. In Audience, press **Publish app** so anyone can sign in.

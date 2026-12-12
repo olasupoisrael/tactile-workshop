@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Opening SabiMaths</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #f7f5ef; color: #1f2a24; text-align: center; padding: 24px; box-sizing: border-box; }
+  a { color: #1f7a4d; font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <p>Bringing your progress across&hellip;</p>
+  <p><a id="go" href="/">Open SabiMaths</a></p>
+</main>
+<script>
+// Receives the data that public/move-out.html packed on sabimaths.vercel.app,
+// saves it on this address once, then opens the page the learner asked for.
+// Data is only accepted when the visit really came from the old address, so a
+// crafted link cannot plant someone else's data or sign-in on this phone.
+(function () {
+  var OLD_ORIGIN = "https://sabimaths.vercel.app";
+  var MOVED_IN_KEY = "cast.moved-in.v1";
+  var MAX_ITEMS = 200;
+  var MAX_VALUE_CHARS = 2000000;
+
+  var to = new URLSearchParams(location.search).get("to") || "/";
+  if (to.charAt(0) !== "/" || to.charAt(1) === "/" || to.charAt(1) === "\\") to = "/";
+  if (/^\/move-(in|out)\.html/.test(to)) to = "/";
+  document.getElementById("go").href = to;
+
+  var packed = location.hash.slice(1);
+  // Take the data out of the address bar and history straight away.
+  try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+
+  function done() { location.replace(to); }
+
+  var fromOld = (document.referrer || "").indexOf(OLD_ORIGIN + "/") === 0;
+  var alreadyMoved = false;
+  try { alreadyMoved = Boolean(localStorage.getItem(MOVED_IN_KEY)); } catch (e) {}
+  if (!packed || !fromOld || alreadyMoved) { done(); return; }
+
+  function fromBase64Url(text) {
+    var bin = atob(text.replace(/-/g, "+").replace(/_/g, "/"));
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+
+  function unpack(text) {
+    var kind = text.slice(0, 2);
+    var bytes = fromBase64Url(text.slice(2));
+    if (kind === "j.") return Promise.resolve(new TextDecoder().decode(bytes));
+    if (kind !== "g." || typeof DecompressionStream === "undefined") return Promise.reject(new Error("format"));
+    var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+    return new Response(stream).text();
+  }
+
+  function save(json) {
+    var data = JSON.parse(json);
+    if (!data || data.v !== 1 || !data.items || typeof data.items !== "object") return;
+    var keys = Object.keys(data.items).slice(0, MAX_ITEMS);
+    for (var i = 0; i < keys.length; i++) {
+      var key = keys[i];
+      var value = data.items[key];
+      if (key.indexOf("cast.") !== 0 && key.indexOf("sabimaths") !== 0) continue;
+      if (key === MOVED_IN_KEY || key === "cast.moved-out.v1" || key === "cast.datasaver.v1.pack") continue;
+      if (typeof value !== "string" || value.length > MAX_VALUE_CHARS) continue;
+      try { localStorage.setItem(key, value); } catch (e) {}
+    }
+    try { localStorage.setItem(MOVED_IN_KEY, new Date().toISOString()); } catch (e) {}
+  }
+
+  var fallback = setTimeout(done, 6000);
+  try {
+    unpack(packed).then(save).catch(function () {}).then(function () {
+      clearTimeout(fallback);
+      done();
+    });
+  } catch (e) {
+    clearTimeout(fallback);
+    done();
+  }
+})();
+</script>
+</body>
+</html>

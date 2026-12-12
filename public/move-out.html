@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>SabiMaths has moved to sabimaths.app</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #f7f5ef; color: #1f2a24; text-align: center; padding: 24px; box-sizing: border-box; }
+  h1 { font-size: 1.25rem; margin: 0 0 8px; }
+  p { margin: 0 0 16px; color: #4a564f; }
+  a { display: inline-block; padding: 12px 20px; border-radius: 12px; background: #1f7a4d; color: #fff; text-decoration: none; font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>SabiMaths has moved</h1>
+  <p>Taking you to <strong>sabimaths.app</strong> with your progress&hellip;</p>
+  <a id="go" href="https://sabimaths.app/">Open sabimaths.app</a>
+</main>
+<script>
+// Shown on sabimaths.vercel.app only (src/config/domain-move.ts). Packs this
+// phone's SabiMaths data (progress, profiles, settings, sign-in) into the
+// part of the link after "#", which is never sent to any server, and opens
+// sabimaths.app/move-in.html, which saves it there.
+(function () {
+  var NEW_ORIGIN = "https://sabimaths.app";
+  var OLD_HOST = "sabimaths.vercel.app";
+  var MOVED_OUT_KEY = "cast.moved-out.v1";
+  // Saved-for-offline date belongs to this address's offline copies only.
+  var SKIP_KEYS = { "cast.datasaver.v1.pack": true, "cast.moved-out.v1": true, "cast.moved-in.v1": true };
+  var MAX_LINK_CHARS = 1500000;
+
+  var path = location.pathname + location.search;
+  if (location.pathname === "/move-out.html") path = "/";
+  var plainTarget = NEW_ORIGIN + path;
+  document.getElementById("go").href = plainTarget;
+
+  if (location.hostname !== OLD_HOST) {
+    location.replace("/");
+    return;
+  }
+
+  function go(url) { location.replace(url); }
+
+  function retireWorkers() {
+    if (!("serviceWorker" in navigator)) return Promise.resolve();
+    return navigator.serviceWorker.getRegistrations().then(function (regs) {
+      return Promise.all(regs.map(function (r) { return r.unregister(); }));
+    }).catch(function () {});
+  }
+
+  function readData() {
+    var items = {};
+    var count = 0;
+    try {
+      if (localStorage.getItem(MOVED_OUT_KEY)) return null;
+      for (var i = 0; i < localStorage.length; i++) {
+        var key = localStorage.key(i);
+        if (!key || SKIP_KEYS[key]) continue;
+        if (key.indexOf("cast.") !== 0 && key.indexOf("sabimaths") !== 0) continue;
+        items[key] = localStorage.getItem(key);
+        count++;
+      }
+    } catch (e) {
+      return null;
+    }
+    return count ? items : null;
+  }
+
+  function toBase64Url(bytes) {
+    var bin = "";
+    for (var i = 0; i < bytes.length; i += 0x8000) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    }
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function pack(items) {
+    var json = JSON.stringify({ v: 1, items: items });
+    var raw = new TextEncoder().encode(json);
+    if (typeof CompressionStream === "undefined") return Promise.resolve("j." + toBase64Url(raw));
+    var stream = new Blob([raw]).stream().pipeThrough(new CompressionStream("gzip"));
+    return new Response(stream).arrayBuffer().then(function (buf) {
+      return "g." + toBase64Url(new Uint8Array(buf));
+    }, function () {
+      return "j." + toBase64Url(raw);
+    });
+  }
+
+  // Never leave a learner stuck here.
+  var fallback = setTimeout(function () { go(plainTarget); }, 6000);
+
+  var items = readData();
+  retireWorkers().then(function () {
+    if (!items) return null;
+    return pack(items);
+  }).then(function (packed) {
+    clearTimeout(fallback);
+    if (!packed || packed.length > MAX_LINK_CHARS) {
+      go(plainTarget);
+      return;
+    }
+    try { localStorage.setItem(MOVED_OUT_KEY, new Date().toISOString()); } catch (e) {}
+    go(NEW_ORIGIN + "/move-in.html?to=" + encodeURIComponent(path) + "#" + packed);
+  }).catch(function () {
+    clearTimeout(fallback);
+    go(plainTarget);
+  });
+})();
+</script>
+</body>
+</html>

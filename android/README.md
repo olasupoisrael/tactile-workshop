@@ -11,7 +11,7 @@ Google's [Bubblewrap](https://github.com/GoogleChromeLabs/bubblewrap) CLI from
    https://play.google.com/console.
 2. Install Node 18+, then `npm i -g @bubblewrap/cli`. Bubblewrap downloads the
    Android SDK and JDK it needs on first run.
-3. In this folder run `bubblewrap init --manifest https://sabimaths.vercel.app/manifest.webmanifest`
+3. In this folder run `bubblewrap init --manifest https://sabimaths.app/manifest.webmanifest`
    and accept the values from `twa-manifest.json` (package `ng.sabimaths.app`).
    It creates `android.keystore`. **Back it up and never commit it.**
 4. `bubblewrap build` produces `app-release-bundle.aab`.
@@ -23,7 +23,7 @@ Google's [Bubblewrap](https://github.com/GoogleChromeLabs/bubblewrap) CLI from
    - `ANDROID_PACKAGE_NAME` = `ng.sabimaths.app`
    - `ANDROID_SHA256_FINGERPRINTS` = the fingerprint (add the upload key's too,
      comma-separated, if you test a locally signed build)
-   Redeploy. Check https://sabimaths.vercel.app/.well-known/assetlinks.json
+   Redeploy. Check https://sabimaths.app/.well-known/assetlinks.json
    shows the fingerprint. Without it the app opens with a browser URL bar.
 8. Fill in the store listing (Education category, content rating, Families
    policy if you target under-13s), then promote to production.

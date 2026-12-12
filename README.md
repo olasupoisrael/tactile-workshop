@@ -2,7 +2,7 @@
 
 **A Nigerian maths learning app where the people you meet look and sound like home — from Primary 1 counting to WAEC Core & Further Maths.**
 
-- **Live App:** [sabimaths.vercel.app](https://sabimaths.vercel.app)
+- **Live App:** [sabimaths.app](https://sabimaths.app)
 - **Design Board (Figma):** [SabiMaths — Design System & Cast Studio](https://www.figma.com/design/t9clFYPcHCsiivLHhLZJdz)
 - **No sign-up required:** Open the link and start practising immediately. Progress saves right on your phone or computer and keeps working even without mobile data. Create a free account (email and password, no confirmation email) any time to keep progress synced across devices.
 
@@ -34,7 +34,7 @@
 - **Live Classrooms (`/classroom`):** Create a free PIN-protected classroom code (`CLS-XXXXXX`) in seconds with zero student accounts. Once students complete your linked drills, your dashboard shows total submissions, class average accuracy, **Class Weak-Topic Hotspots**, and a receipt-verified student scoreboard.
 - **WhatsApp Homework Links (`/drill`):** Pick any world, class level, and topic to generate a shareable 5–15 question homework link (optionally linked to your classroom code). Students complete it on any phone and get a verified completion receipt.
 - **Printable Worksheets & Teacher Answer Keys (`/worksheet`):** Generate a clean 5, 10, or 15-question paper test for any class band (`P1–3` to `SSS Further Maths`) and world (or Mixed Revision), complete with rough-work boxes and a separate-page Teacher Answer Key with worked steps — works 100% offline.
-- **In-App Guide (`/guide`):** Point new students or parents directly to `sabimaths.vercel.app/guide` (also linked under **Settings → How to Use** and at the bottom of the Home page).
+- **In-App Guide (`/guide`):** Point new students or parents directly to `sabimaths.app/guide` (also linked under **Settings → How to Use** and at the bottom of the Home page).
 
 ---
 

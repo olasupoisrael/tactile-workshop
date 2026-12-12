@@ -117,10 +117,10 @@ describe("email code sign-up", () => {
 
 describe("Continue with Google", () => {
   it("sends the user back to the page they were on", () => {
-    const url = new URL(googleSignInUrl("https://sabimaths.vercel.app/practice?x=1")!);
+    const url = new URL(googleSignInUrl("https://sabimaths.app/practice?x=1")!);
     expect(url.origin + url.pathname).toBe(`${URL_BASE}/auth/v1/authorize`);
     expect(url.searchParams.get("provider")).toBe("google");
-    expect(url.searchParams.get("redirect_to")).toBe("https://sabimaths.vercel.app/practice?x=1");
+    expect(url.searchParams.get("redirect_to")).toBe("https://sabimaths.app/practice?x=1");
   });
 
   function stubWindow(hash: string) {

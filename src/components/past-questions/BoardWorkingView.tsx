@@ -5,6 +5,7 @@
 // changing number bases.
 import { useState, type ReactNode } from "react";
 import { MathText } from "@/components/math/MathText";
+import { DEFAULT_PRODUCTION_SITE_URL } from "@/config/site";
 import { buildWhatsAppUrl } from "@/lib/progress-share";
 import { ladderRows, type BoardWorking } from "@/lib/past-questions/types";
 
@@ -44,7 +45,7 @@ export function formatChalkboardShareText(params: {
   if (params.answer) {
     lines.push(`Answer: ${params.answer}`);
   }
-  lines.push("Practise free on SabiMaths: https://sabimaths.vercel.app");
+  lines.push(`Practise free on SabiMaths: ${DEFAULT_PRODUCTION_SITE_URL}`);
   return lines.join("\n");
 }
 
