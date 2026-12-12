@@ -4,11 +4,21 @@
 
 import { APP_DESCRIPTION, APP_NAME, APP_TAGLINE } from "@/config/brand";
 
-export const DEFAULT_PRODUCTION_SITE_URL = "https://sabimaths.vercel.app";
+export const DEFAULT_PRODUCTION_SITE_URL = "https://sabimaths.app";
+
+/**
+ * The old address. next.config.ts sends every visit there to the new domain,
+ * after public/move-out.html carries the learner's saved data across.
+ */
+export const LEGACY_SITE_HOST = "sabimaths.vercel.app";
 
 export function getSiteUrl(): string {
   const explicit = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   if (explicit) return explicit.replace(/\/+$/, "");
+
+  // The live site always names its own domain, whatever Vercel picks as the
+  // project's production URL.
+  if (process.env.VERCEL_ENV === "production") return DEFAULT_PRODUCTION_SITE_URL;
 
   const vercelProd = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
   if (vercelProd) return `https://${vercelProd.replace(/^https?:\/\//, "").replace(/\/+$/, "")}`;

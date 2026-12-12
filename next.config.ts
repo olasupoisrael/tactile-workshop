@@ -1,5 +1,6 @@
 import path from "node:path";
 import type { NextConfig } from "next";
+import { oldDomainRedirects, oldDomainRewrites } from "./src/config/domain-move";
 
 const isProd = process.env.NODE_ENV === "production";
 
@@ -40,11 +41,21 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   cacheComponents: true,
   partialPrefetching: true,
+  async redirects() {
+    return oldDomainRedirects();
+  },
+  async rewrites() {
+    return { beforeFiles: oldDomainRewrites(), afterFiles: [], fallback: [] };
+  },
   async headers() {
     return [
       {
         source: "/(.*)",
         headers: SECURITY_HEADERS,
+      },
+      {
+        source: "/:file(sw-retire\\.js|move-out\\.html|move-in\\.html)",
+        headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }],
       },
       {
         source: "/sw.js",

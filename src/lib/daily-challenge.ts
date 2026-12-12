@@ -14,6 +14,7 @@ import {
   type SecondaryFocus,
   type WorldId,
 } from "@/lib/progress-storage";
+import { DEFAULT_PRODUCTION_SITE_URL } from "@/config/site";
 import { adaptProblemToRegion, type RegionPackId } from "@/lib/region-packs";
 import {
   DAILY_STORAGE_KEY,
@@ -147,7 +148,7 @@ export function buildDailyShareText(params: {
   const worldNames = params.record.worlds
     .map((w) => WORLD_META_MAP[w].title.en)
     .join(" · ");
-  const url = params.siteUrl ? `${params.siteUrl.replace(/\/+$/, "")}/daily` : "https://sabimaths.vercel.app/daily";
+  const url = params.siteUrl ? `${params.siteUrl.replace(/\/+$/, "")}/daily` : `${DEFAULT_PRODUCTION_SITE_URL}/daily`;
 
   return [
     `SabiMaths Daily Challenge No. ${edition} (${trackLabel})`,

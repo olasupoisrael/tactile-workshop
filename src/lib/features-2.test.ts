@@ -102,9 +102,9 @@ describe("parent weekly update", () => {
       classBand: "p4_6" as const,
       weakTopics: [{ topicId: "fb-mean-goals", worldId: "football" as const, band: "p4_6" as const, missedCount: 3, lastMissedAt: "2026-12-04" }],
     };
-    const text = buildParentWeeklyText(buildProgressSummary(progress, "Kemi"), "https://sabimaths.vercel.app");
+    const text = buildParentWeeklyText(buildProgressSummary(progress, "Kemi"), "https://sabimaths.app");
     expect(text).toContain("Kemi");
-    expect(text).toContain("https://sabimaths.vercel.app/football?topic=fb-mean-goals");
+    expect(text).toContain("https://sabimaths.app/football?topic=fb-mean-goals");
   });
 
   it("resolves class chapter and exam bank topic ids to human labels and routes", () => {
@@ -131,7 +131,7 @@ describe("parent weekly update", () => {
     );
     expect(summary.weakTopics[0]?.topicLabel).toContain("Inequalities in one and two variables");
     expect(summary.weakTopics[0]?.href).toContain("/past-questions?mode=class&level=ss3&track=further");
-    const weekly = buildParentWeeklyText(summary, "https://sabimaths.vercel.app");
+    const weekly = buildParentWeeklyText(summary, "https://sabimaths.app");
     expect(weekly).not.toContain("cls-ss3-fm-c1");
     expect(weekly).toContain("/past-questions?mode=class&level=ss3&track=further");
   });
