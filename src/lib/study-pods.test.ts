@@ -153,7 +153,7 @@ describe("study-pods helpers and breakdown logic", () => {
       podName: "SS3A Squad",
       podCode: "POD-123ABC",
       classBand: "sss",
-      shareUrl: "https://sabimaths.vercel.app/pods?code=POD-123ABC",
+      shareUrl: "https://sabimaths.app/pods?code=POD-123ABC",
     });
     expect(invite).toContain("POD-123ABC");
 
@@ -172,7 +172,7 @@ describe("study-pods helpers and breakdown logic", () => {
         created_by_alias: "Tunde",
         created_at: "2026-12-05T10:00:00Z",
       },
-      shareUrl: "https://sabimaths.vercel.app/pods?code=POD-123ABC&c=c1",
+      shareUrl: "https://sabimaths.app/pods?code=POD-123ABC&c=c1",
     });
     expect(challengeText).toContain("Surds & Matrices");
     expect(challengeText).toContain("10 min");
@@ -184,7 +184,7 @@ describe("study-pods helpers and breakdown logic", () => {
       promptText: "Solve x² − 5x + 6 = 0.",
       solvedBy: ["Kemi"],
       totalAttempts: 3,
-      shareUrl: "https://sabimaths.vercel.app/pods?code=POD-123ABC&c=c1",
+      shareUrl: "https://sabimaths.app/pods?code=POD-123ABC&c=c1",
     });
     expect(help).toContain("Kemi cracked Q3 (1/3 solved)");
     expect(help).toContain("paper working");
@@ -205,7 +205,7 @@ describe("study-pods helpers and breakdown logic", () => {
           submitted_at: "2026-12-05T10:01:00Z",
         },
       ],
-      shareUrl: "https://sabimaths.vercel.app/pods?code=POD-123ABC&c=c1",
+      shareUrl: "https://sabimaths.app/pods?code=POD-123ABC&c=c1",
     });
     expect(board).toContain("1. Kemi — 5/5");
   });
@@ -269,7 +269,7 @@ describe("study-pods helpers and breakdown logic", () => {
       buildPodChallengeWhatsAppText({
         podName: "SS3 Core",
         challenge: coreChallenge,
-        shareUrl: "https://sabimaths.vercel.app/pods?code=POD-123ABC&c=c-track",
+        shareUrl: "https://sabimaths.app/pods?code=POD-123ABC&c=c-track",
       }),
     ).toContain("Core Maths");
 
@@ -282,7 +282,7 @@ describe("study-pods helpers and breakdown logic", () => {
       buildPodChallengeWhatsAppText({
         podName: "SS3 FM",
         challenge: furtherChallenge,
-        shareUrl: "https://sabimaths.vercel.app/pods?code=POD-123ABC&c=c-track",
+        shareUrl: "https://sabimaths.app/pods?code=POD-123ABC&c=c-track",
       }),
     ).toContain("Further Maths");
   });

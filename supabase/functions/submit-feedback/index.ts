@@ -14,8 +14,10 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const EXACT_ALLOWED_ORIGINS = new Set([
+  "https://sabimaths.app",
+  "https://www.sabimaths.app",
+  // Old address, kept while it still hands visitors over to sabimaths.app.
   "https://sabimaths.vercel.app",
-  "https://www.sabimaths.vercel.app",
   "http://localhost:3000",
   "http://127.0.0.1:3000",
 ]);
@@ -39,7 +41,7 @@ function isAllowedOrigin(origin: string): boolean {
 }
 
 function buildCorsHeaders(origin: string | null): Record<string, string> {
-  const allowOrigin = origin && isAllowedOrigin(origin) ? origin : "https://sabimaths.vercel.app";
+  const allowOrigin = origin && isAllowedOrigin(origin) ? origin : "https://sabimaths.app";
   return {
     "Access-Control-Allow-Origin": allowOrigin,
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
