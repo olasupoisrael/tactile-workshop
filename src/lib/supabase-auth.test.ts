@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_PROFILES_STORE, type ProfilesStore } from "@/lib/profiles-storage";
 import { DEFAULT_PROGRESS_STATE } from "@/lib/progress-storage";
 import { DEFAULT_PUPIL_DRAFT } from "@/lib/pupil-storage";
-import { isUntouchedGuestStore, mergeProfilesStores } from "@/lib/supabase-auth";
+import { DEFAULT_ROLE_PREFS } from "@/lib/role-prefs";
+import { accountAlreadySetUp, isUntouchedGuestStore, mergeProfilesStores } from "@/lib/supabase-auth";
 
 describe("supabase-auth conflict-free profile & progress merging", () => {
   it("adopts cloud profiles cleanly when signing in on a fresh untouched device", () => {
@@ -123,5 +124,33 @@ describe("supabase-auth conflict-free profile & progress merging", () => {
     );
     expect(kemi.progress.topicMastery["sss:fb-quad-root"]?.masteryPct).toBe(90);
     expect(merged.profiles.some((p) => p.pupil.nickname === "Yusuf")).toBe(true);
+  });
+});
+
+describe("returning accounts skip the Who are you? welcome", () => {
+  const blank = DEFAULT_PROFILES_STORE;
+  const withProgress = (patch: Partial<typeof DEFAULT_PROGRESS_STATE>): ProfilesStore => ({
+    ...blank,
+    profiles: [{ ...blank.profiles[0]!, progress: { ...DEFAULT_PROGRESS_STATE, ...patch } }],
+  });
+
+  it("asks a brand-new account", () => {
+    expect(accountAlreadySetUp(blank, null, null)).toBe(false);
+    expect(accountAlreadySetUp(blank, DEFAULT_ROLE_PREFS, {})).toBe(false);
+  });
+
+  it("skips when the cloud says the welcome was finished", () => {
+    expect(accountAlreadySetUp(blank, null, { onboarded: true })).toBe(true);
+  });
+
+  it("skips a learner who only picked a class", () => {
+    expect(accountAlreadySetUp(withProgress({ schoolPicked: true }), null, null)).toBe(true);
+  });
+
+  it("skips a parent or teacher whose children have no progress yet", () => {
+    expect(accountAlreadySetUp(blank, { ...DEFAULT_ROLE_PREFS, role: "parent" }, null)).toBe(true);
+    expect(
+      accountAlreadySetUp(blank, { ...DEFAULT_ROLE_PREFS, adultName: "Mr Israel", adultRoles: ["teacher"] }, null),
+    ).toBe(true);
   });
 });

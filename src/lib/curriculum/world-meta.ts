@@ -289,7 +289,7 @@ export const CURRICULUM_WORLDS: readonly WorldMeta[] = [
     hostId: "mr-bello",
     title: { en: "Exam & Revision Hall", pcm: "Exam & Revision Hall" },
     tagline: {
-      en: "Common Entrance, BECE, WAEC, IGCSE & SAT readiness",
+      en: "Common Entrance, BECE, WAEC, NECO & JAMB readiness",
       pcm: "Timed CBT mock exams & weak-spot drill",
     },
     accentToken: "ink",

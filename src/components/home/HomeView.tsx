@@ -58,7 +58,8 @@ import {
 } from "@/lib/pupil-storage";
 import { loadRolePrefs, setUserRole, useRolePrefs, type AdultRole, type UserRole } from "@/lib/role-prefs";
 import { AdultSetupModal } from "@/components/profiles/AdultSetupModal";
-import { useAccountSyncState, useAuthSession } from "@/lib/supabase-auth";
+import { isAccountAuthAvailable, useAccountSyncState, useAuthSession } from "@/lib/supabase-auth";
+import { useGuestMode } from "@/lib/device-reset";
 import { speakCastLine, stopSpeech } from "@/lib/speech-prefs";
 import { UI_COPY, getWorldTitleForUi } from "@/lib/ui-copy";
 
@@ -205,6 +206,10 @@ export function HomeView() {
   const syncState = useAccountSyncState();
   // Just signed in: wait for the account's saved progress before deciding to show the welcome.
   const waitingForAccount = Boolean(authSession) && (syncState.status === "idle" || syncState.status === "syncing");
+  const guestMode = useGuestMode();
+  // The sign-in screen is covering the app: don't decide on "Who are you?" yet.
+  // Who this is (new or returning account) is only known after signing in.
+  const signInScreenUp = !authSession && !guestMode && isAccountAuthAvailable();
   const lang = useLanguage();
   const uiLang = useUiLanguage();
   const copy = UI_COPY[uiLang];
@@ -249,7 +254,13 @@ export function HomeView() {
   useEffect(() => {
     try {
       const seen = window.localStorage.getItem(ONBOARDED_KEY);
-      if (waitingForAccount) return undefined;
+      if (waitingForAccount || signInScreenUp) return undefined;
+      // Signed in to an account that was already set up (on this phone or
+      // another): close a welcome that opened before the account loaded.
+      if (showOnboarding && seen === "1" && authSession && !adultSetupOpen && onboardStep === 0) {
+        const t = window.setTimeout(() => setShowOnboarding(false), 0);
+        return () => window.clearTimeout(t);
+      }
       if (!seen && progress.totalSolved === 0 && progress.totalSessions === 0) {
         const t = window.setTimeout(() => setShowOnboarding(true), 0);
         return () => window.clearTimeout(t);
@@ -265,7 +276,7 @@ export function HomeView() {
       // Ignore storage errors in private mode.
     }
     return undefined;
-  }, [authSession, progress.totalSessions, progress.totalSolved, rolePrefs.role, router, showOnboarding, waitingForAccount]);
+  }, [adultSetupOpen, authSession, onboardStep, progress.totalSessions, progress.totalSolved, rolePrefs.role, router, showOnboarding, signInScreenUp, waitingForAccount]);
 
   useEffect(() => {
     return () => {
@@ -1023,7 +1034,7 @@ export function HomeView() {
                         {
                           band: "sss" as ClassBand,
                           title: "SSS 1–3 (Senior Secondary)",
-                          sub: "WAEC, IGCSE & SAT maths, calculus & vectors (Ages 15–18)",
+                          sub: "WAEC, NECO & JAMB maths, Further Maths & calculus (Ages 15–18)",
                         },
                       ] as const
                     ).map((opt) => (

@@ -72,6 +72,8 @@ type AccountRow = {
 type AccountSettingsPayload = {
   voiceAccent?: VoiceAccent;
   uiLang?: UiLanguage;
+  /** The account finished the "Who are you? / What class?" welcome on some phone. */
+  onboarded?: boolean;
 };
 
 function getSupabaseConfig(): { url: string; key: string } | null {
@@ -218,6 +220,8 @@ export function isUntouchedGuestStore(store: ProfilesStore): boolean {
   const p = store.profiles[0]!;
   return (
     !p.pupil.nickname.trim() &&
+    // Picking a class is setting up: an account that only did that is not blank.
+    !p.progress.schoolPicked &&
     p.progress.totalSolved === 0 &&
     p.progress.totalSessions === 0 &&
     p.progress.unlockedStamps.length === 0
@@ -362,6 +366,28 @@ export function mergeProfilesStores(
   });
 }
 
+/**
+ * True when a signed-in account was already set up, on this phone or another:
+ * it has learner progress or a name, a class was picked, a parent/teacher
+ * profile was made, or the cloud row says the welcome was finished. Only a
+ * brand-new account should see "Who are you?" again.
+ */
+export function accountAlreadySetUp(
+  store: ProfilesStore,
+  remoteRole?: RolePrefs | null,
+  remoteSettings?: AccountSettingsPayload | null,
+): boolean {
+  if (remoteSettings?.onboarded === true) return true;
+  if (!isUntouchedGuestStore(store)) return true;
+  if (store.profiles.some((p) => p.progress.schoolPicked)) return true;
+  if (remoteRole) {
+    if (remoteRole.role !== "learner") return true;
+    if (remoteRole.adultName.trim() || remoteRole.adultRoles.length > 0) return true;
+    if (remoteRole.parentPinHash) return true;
+  }
+  return false;
+}
+
 function applyMergedStoreLocally(
   merged: ProfilesStore,
   remoteRole?: RolePrefs | null,
@@ -373,8 +399,10 @@ function applyMergedStoreLocally(
     clean.profiles.find((p) => p.id === clean.activeProfileId) ?? clean.profiles[0]!;
   try {
     window.localStorage.setItem(PROFILES_STORAGE_KEY, JSON.stringify(clean));
-    // A brand-new account still gets the "Who are you? / What class?" welcome.
-    if (!isUntouchedGuestStore(clean)) window.localStorage.setItem(ONBOARDED_KEY, "1");
+    // Only a brand-new account still gets the "Who are you? / What class?" welcome.
+    if (accountAlreadySetUp(clean, remoteRole, remoteSettings)) {
+      window.localStorage.setItem(ONBOARDED_KEY, "1");
+    }
   } catch {
     // Ignore storage quota errors
   }
@@ -506,9 +534,11 @@ function readLocalSettingsPayload(): AccountSettingsPayload {
   try {
     const voiceAccent = window.localStorage.getItem("cast.voice-accent.v1") as VoiceAccent | null;
     const uiLang = window.localStorage.getItem("cast.ui-lang.v0") as UiLanguage | null;
+    const onboarded = window.localStorage.getItem(ONBOARDED_KEY) === "1";
     return {
       ...(voiceAccent ? { voiceAccent } : {}),
       ...(uiLang ? { uiLang } : {}),
+      ...(onboarded ? { onboarded: true } : {}),
     };
   } catch {
     return {};

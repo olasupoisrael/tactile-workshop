@@ -129,19 +129,11 @@ function SignInScreen() {
             <button
               type="button"
               data-testid="sign-in-gate-email"
-              onClick={() => setAuthTab("signup")}
+              onClick={() => setAuthTab("signin")}
               className="min-h-[54px] w-full rounded-2xl border-2 border-adire-lip border-b-4 bg-adire text-chalk px-4 font-display font-black text-base cursor-pointer hover:bg-ink flex items-center justify-center gap-3"
             >
               <MailIcon className="w-5 h-5" />
-              Use my email
-            </button>
-            <button
-              type="button"
-              data-testid="sign-in-gate-have-account"
-              onClick={() => setAuthTab("signin")}
-              className="min-h-[40px] font-display font-extrabold text-sm text-adire cursor-pointer hover:underline"
-            >
-              I already have an email account
+              Continue with email
             </button>
             <p
               data-testid="sign-in-gate-offline-note"
@@ -186,7 +178,7 @@ function SignInScreen() {
       </div>
 
       {authTab && (
-        <AccountAuthModal open defaultTab={authTab} onClose={() => setAuthTab(null)} />
+        <AccountAuthModal open emailOnly defaultTab={authTab} onClose={() => setAuthTab(null)} />
       )}
     </ModalShell>
   );

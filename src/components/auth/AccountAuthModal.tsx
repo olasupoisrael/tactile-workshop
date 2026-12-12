@@ -35,11 +35,14 @@ export function AccountAuthModal({
   defaultTab = "signup",
   onClose,
   onSignedIn,
+  emailOnly = false,
 }: {
   open: boolean;
   defaultTab?: "signup" | "signin";
   onClose: () => void;
   onSignedIn?: () => void;
+  /** Opened from a screen that already shows Continue with Google: show only the email form. */
+  emailOnly?: boolean;
 }) {
   const isClient = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const session = useAuthSession();
@@ -537,10 +540,12 @@ export function AccountAuthModal({
           <>
             <p className="text-xs text-ink/75 leading-relaxed">
               {tab === "signup"
-                ? "Save your streaks, avatar, and learners so you can continue on any phone or computer."
-                : "Sign in to load your saved progress on this device."}
+                ? "New here? Make a free account so your progress is saved on any phone or computer."
+                : "Sign in to load your saved progress on this phone."}
             </p>
 
+            {!emailOnly && (
+              <>
             <button
               type="button"
               disabled={busy}
@@ -569,13 +574,15 @@ export function AccountAuthModal({
               <span className="text-[11px] font-extrabold text-ink/60">or use your email</span>
               <span className="h-px flex-1 bg-line" />
             </div>
+              </>
+            )}
 
             {/* Clean 2-Tab Toggle: Create Account vs Sign In */}
             <div className="grid grid-cols-2 gap-1 rounded-xl border-2 border-line bg-surface-soft p-1">
               {(
                 [
-                  { id: "signup" as const, label: "Create Account" },
                   { id: "signin" as const, label: "Sign In" },
+                  { id: "signup" as const, label: "New? Create Account" },
                 ] as const
               ).map((item) => (
                 <button
@@ -720,6 +727,19 @@ export function AccountAuthModal({
                 >
                   {statusMsg.text}
                 </p>
+              )}
+              {tab === "signin" && statusMsg?.kind === "err" && (
+                <button
+                  type="button"
+                  data-testid="account-switch-to-signup"
+                  onClick={() => {
+                    setTab("signup");
+                    setStatusMsg(null);
+                  }}
+                  className="self-start text-xs font-extrabold text-adire cursor-pointer hover:underline"
+                >
+                  New to SabiMaths? Create an account with this email
+                </button>
               )}
 
               <button
