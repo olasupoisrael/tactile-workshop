@@ -12,7 +12,7 @@ import { usePathname } from "next/navigation";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { ModalShell } from "@/components/profiles/ModalShell";
-import { CloudIcon, MailIcon } from "@/components/nav/settings-icons";
+import { MailIcon } from "@/components/nav/settings-icons";
 import { GoogleLogo } from "./GoogleLogo";
 import { APP_NAME } from "@/config/brand";
 import {
@@ -135,13 +135,6 @@ function SignInScreen() {
               <MailIcon className="w-5 h-5" />
               Continue with email
             </button>
-            <p
-              data-testid="sign-in-gate-offline-note"
-              className="flex items-center justify-center gap-1.5 text-xs font-bold text-ink/70"
-            >
-              <CloudIcon className="w-4 h-4 text-leaf shrink-0" />
-              Sign in once, then practise offline.
-            </p>
             {error && (
               <p role="status" className="rounded-xl bg-laterite text-chalk px-3 py-2 text-xs font-bold">
                 {error}
