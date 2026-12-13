@@ -129,7 +129,7 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
             </p>
             <p className="text-xs font-bold text-ink/80 mt-1">
               {signedIn
-                ? "Only your account can open classes you make here."
+                ? "Only your account, with your Teacher PIN, can open classes you make here."
                 : "Sign in first, so only you can open this class."}
             </p>
           </div>
