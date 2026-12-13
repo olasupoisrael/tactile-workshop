@@ -75,7 +75,9 @@ SabiMaths was already live before the hackathon. These features were built befor
 We used AI tools both before and during the sprint:
 
 - **Claude Code (Anthropic Claude)**: planning, writing and reviewing code, writing tests, building the question generators from the curriculum outlines, and checking every page on phone and desktop with automated browser screenshots.
-- **Neural text-to-speech (YarnGPT and Microsoft Edge Nigerian voices)**: generating the Nigerian English and Pidgin voice clips (`scripts/generate-nigerian-voices.py`).
+- **Google Antigravity**: AI-assisted coding in the editor while building app features.
+- **YarnGPT**: Nigerian text-to-speech for the Nigerian English and Pidgin voice clips (`scripts/generate-nigerian-voices.py`).
+- **Figma (AI features)**: designing the look of the app and its characters.
 
 ## Team
 
