@@ -69,7 +69,7 @@ const COPY: Record<Language, SwitcherCopy> = {
       "Step-by-step guided stops with Uncle Seyi, Mama Ngozi, Coach Musa and team.",
     primaryPick: "Choose Primary Class",
     primaryCta: "Enter Primary",
-    secondaryTitle: "Secondary Studio",
+    secondaryTitle: "Secondary School",
     secondaryAge: "Ages 12-17 · STEM & Further",
     secondaryDesc:
       "BECE, WAEC Core & Further Maths: vectors, calculus, matrices, trigonometry and logic.",
@@ -93,7 +93,7 @@ const COPY: Record<Language, SwitcherCopy> = {
       "Step-by-step maths trail with Uncle Seyi, Mama Ngozi, Coach Musa and team.",
     primaryPick: "Pick Primary Class",
     primaryCta: "Enter Primary",
-    secondaryTitle: "Secondary Studio",
+    secondaryTitle: "Secondary School",
     secondaryAge: "Ages 12-17 · STEM & Further",
     secondaryDesc:
       "BECE, WAEC Core & Further Maths: vectors, calculus, matrix, trig and logic.",

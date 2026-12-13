@@ -64,7 +64,7 @@ const POD_TIMERS: readonly HomeworkTimerMinutes[] = [0, 10, 15];
 function podErrorText(code: string, error: string): string {
   if (error === "Study Pod not found.") {
     forgetDeletedPod(code);
-    return "This Pod was deleted or the code is wrong.";
+    return "This group was deleted or the code is wrong.";
   }
   return error;
 }
@@ -341,7 +341,7 @@ export function StudyPodsView() {
 
   const deleteModal = deleteTarget && (
     <ModalShell
-      label="Delete Study Pod"
+      label="Delete Study Group"
       testId="pod-delete-modal"
       onClose={deleteBusy ? undefined : () => setDeleteTarget(null)}
     >
@@ -388,7 +388,7 @@ export function StudyPodsView() {
     setLobbyError("");
     const clean = normalizePodCode(joinCode);
     if (!isValidPodCode(clean)) {
-      setLobbyError("Enter a valid Pod code like POD-ABC123.");
+      setLobbyError("Enter a valid group code like POD-ABC123.");
       return;
     }
     setLobbyBusy(true);
@@ -517,7 +517,7 @@ export function StudyPodsView() {
               onClick={() => navigateToPod("")}
               className="min-h-[44px] rounded-xl border-2 border-line bg-surface px-3.5 py-1.5 font-display font-extrabold text-xs text-ink cursor-pointer hover:bg-danfo/20"
             >
-              ← All Study Pods
+              ← All Study Groups
             </button>
             <button
               type="button"
@@ -525,7 +525,7 @@ export function StudyPodsView() {
               disabled={podLoading}
               className="min-h-[44px] rounded-xl border-2 border-line bg-surface-soft px-3.5 py-1.5 font-display font-extrabold text-xs text-ink cursor-pointer hover:bg-danfo/20"
             >
-              {podLoading ? "Refreshing..." : "Refresh Pod"}
+              {podLoading ? "Refreshing..." : "Refresh Group"}
             </button>
           </div>
 
@@ -969,14 +969,14 @@ export function StudyPodsView() {
                     data-testid="pod-create-challenge-submit"
                     className="min-h-[48px] self-start rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-6 py-2.5 font-display font-extrabold text-sm cursor-pointer hover:bg-ink disabled:opacity-50"
                   >
-                    {chBusy ? "Posting Challenge..." : "Post Challenge to Pod →"}
+                    {chBusy ? "Posting Challenge..." : "Post Challenge to Group →"}
                   </button>
                 </form>
               )}
 
               {/* Challenges Feed */}
               <section
-                aria-label="Pod challenges"
+                aria-label="Group challenges"
                 data-testid="pod-challenges-feed"
                 className="flex flex-col gap-3"
               >
@@ -1086,7 +1086,7 @@ export function StudyPodsView() {
                   className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 flex flex-col gap-3"
                 >
                   <h2 className="font-display font-extrabold text-base text-ink">
-                    Overall Pod Standings
+                    Overall Group Standings
                   </h2>
                   <ul className="flex flex-col gap-1.5">
                     {podDetail.standings.map((st, idx) => (
@@ -1114,7 +1114,7 @@ export function StudyPodsView() {
                   onClick={() => askDelete(podDetail.pod.pod_code, podDetail.pod.pod_name)}
                   className="min-h-[44px] self-start rounded-xl border-2 border-laterite-lip bg-surface px-4 py-2 font-display font-extrabold text-xs text-laterite cursor-pointer hover:bg-laterite/10"
                 >
-                  Delete this Pod
+                  Delete this group
                 </button>
               )}
             </>
@@ -1131,7 +1131,7 @@ export function StudyPodsView() {
       <div className="mx-auto max-w-3xl w-full px-3 sm:px-6 py-4 sm:py-6 flex flex-col gap-5">
         <header className="flex flex-col gap-1">
           <h1 className="font-display font-black text-2xl sm:text-3xl text-ink">
-            Study Pods
+            Study Groups
           </h1>
           <p className="text-sm text-ink/75">
             Make a group with friends, set challenges and share workings on WhatsApp.
@@ -1152,7 +1152,7 @@ export function StudyPodsView() {
                 {pendingDraft.title}
               </h2>
               <p className="text-xs text-ink/75">
-                Pick one of your saved Study Pods below or create a new Pod on the left to post this challenge immediately.
+                Pick one of your saved Study Groups below or create a new group on the left to post this challenge immediately.
               </p>
             </div>
             {savedPods.length > 0 && (
@@ -1179,7 +1179,7 @@ export function StudyPodsView() {
             className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 flex flex-col gap-3"
           >
             <h2 className="font-display font-extrabold text-base text-ink">
-              Your Study Pods
+              Your Study Groups
             </h2>
             <ul className="flex flex-col gap-2">
               {savedPods.map((pod) => (
@@ -1219,7 +1219,7 @@ export function StudyPodsView() {
                       onClick={() => navigateToPod(pod.podCode)}
                       className="min-h-[44px] rounded-xl border-2 border-adire-lip bg-adire text-chalk px-4 py-1.5 font-display font-extrabold text-xs cursor-pointer hover:bg-ink"
                     >
-                      Open Pod →
+                      Open Group →
                     </button>
                   </div>
                 </li>
@@ -1245,12 +1245,12 @@ export function StudyPodsView() {
             className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 sm:p-5 flex flex-col gap-3.5"
           >
             <h2 className="font-display font-black text-lg text-ink">
-              Create a New Study Pod
+              Create a New Study Group
             </h2>
 
             <div className="flex flex-col gap-1">
               <label htmlFor={podNameInputId} className="text-xs font-extrabold">
-                Pod Name
+                Group Name
               </label>
               <input
                 id={podNameInputId}
@@ -1308,7 +1308,7 @@ export function StudyPodsView() {
               data-testid="create-pod-submit-btn"
               className="min-h-[48px] mt-auto rounded-2xl border-2 border-leaf-lip border-b-4 bg-leaf text-chalk px-5 py-2.5 font-display font-extrabold text-sm cursor-pointer hover:bg-ink disabled:opacity-50"
             >
-              {lobbyBusy ? "Creating..." : "Create Pod & Get Link →"}
+              {lobbyBusy ? "Creating..." : "Create Group & Get Link →"}
             </button>
           </form>
 
@@ -1319,15 +1319,15 @@ export function StudyPodsView() {
             className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 sm:p-5 flex flex-col gap-3.5"
           >
             <h2 className="font-display font-black text-lg text-ink">
-              Join a Friend&apos;s Pod
+              Join a Friend&apos;s Group
             </h2>
             <p className="text-xs text-ink/75">
-              Already got a Pod code on WhatsApp? Enter it below or tap your friend&apos;s invite link directly.
+              Already got a group code on WhatsApp? Enter it below or tap your friend&apos;s invite link directly.
             </p>
 
             <div className="flex flex-col gap-1">
               <label htmlFor={joinCodeInputId} className="text-xs font-extrabold">
-                Pod Code
+                Group Code
               </label>
               <input
                 id={joinCodeInputId}
@@ -1348,7 +1348,7 @@ export function StudyPodsView() {
               data-testid="join-pod-submit-btn"
               className="min-h-[48px] mt-auto rounded-2xl border-2 border-adire-lip border-b-4 bg-adire text-chalk px-5 py-2.5 font-display font-extrabold text-sm cursor-pointer hover:bg-ink disabled:opacity-50"
             >
-              {lobbyBusy ? "Opening..." : "Open Pod →"}
+              {lobbyBusy ? "Opening..." : "Open Group →"}
             </button>
           </form>
         </div>

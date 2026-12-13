@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { HomeworkDrillRunner } from "@/components/drill/HomeworkDrillRunner";
 
 export const metadata: Metadata = {
-  title: "Teacher Homework Drill",
+  title: "WhatsApp Homework",
   description: "Build and complete deterministic offline SabiMaths homework assignments shared over WhatsApp.",
   alternates: { canonical: "/drill" },
 };

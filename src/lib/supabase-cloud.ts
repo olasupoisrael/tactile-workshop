@@ -251,7 +251,7 @@ export async function submitDrillResultToClassroom(params: {
     p_class_code: code,
     p_receipt_code: params.receiptCode,
     p_student_alias: params.studentAlias.trim() || "Learner",
-    p_drill_title: params.drillTitle.trim() || "Homework Drill",
+    p_drill_title: params.drillTitle.trim() || "WhatsApp Homework",
     p_world_id: params.worldId,
     p_class_band: params.band,
     p_seed: params.seed,

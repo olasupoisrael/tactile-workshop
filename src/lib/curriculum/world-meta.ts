@@ -287,7 +287,7 @@ export const CURRICULUM_WORLDS: readonly WorldMeta[] = [
     id: "exam-hall",
     route: "/exam-hall",
     hostId: "mr-bello",
-    title: { en: "Exam & Revision Hall", pcm: "Exam & Revision Hall" },
+    title: { en: "Mock Exams", pcm: "Mock Exams" },
     tagline: {
       en: "Common Entrance, BECE, WAEC, NECO & JAMB readiness",
       pcm: "Timed CBT mock exams & weak-spot drill",

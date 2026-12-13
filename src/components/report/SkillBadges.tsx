@@ -55,7 +55,7 @@ export function SkillBadges({
       className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 sm:p-6 flex flex-col gap-4 print:hidden"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-display font-extrabold text-base sm:text-lg">Story world skills</h2>
+        <h2 className="font-display font-extrabold text-base sm:text-lg">Skills by theme</h2>
         <div className="flex flex-wrap gap-1.5 text-[11px] font-extrabold">
           {(["master", "sabi", "started", "new"] as const).map((b) => (
             <span key={b} className={`rounded-full border px-2 py-0.5 ${BADGE_CLASS[b]}`}>
@@ -75,7 +75,7 @@ export function SkillBadges({
                   const b = getMasteryBadge(progress.topicMastery[masteryKey(band, t.id)]);
                   return b === "sabi" || b === "master";
                 }).length}{" "}
-                of {w.bandTopics[band].length} sabi
+                of {w.bandTopics[band].length} strong
                 <svg viewBox="0 0 24 24" className="w-4 h-4 group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M6 9l6 6 6-6" />
                 </svg>

@@ -764,8 +764,8 @@ export type MasteryBadge = "new" | "started" | "sabi" | "master";
 export const MASTERY_BADGE_LABELS: Record<MasteryBadge, string> = {
   new: "Not started",
   started: "Started",
-  sabi: "Sabi",
-  master: "Master",
+  sabi: "Strong",
+  master: "Mastered",
 };
 
 /** Khan-style visible mastery level for one topic. */
