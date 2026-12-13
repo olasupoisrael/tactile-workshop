@@ -57,7 +57,7 @@ import {
   type WorldId,
 } from "@/lib/progress-storage";
 import { usePupilPerson } from "@/lib/pupil-storage";
-import { TERMS, TERM_LABELS, WEEKS_PER_TERM, getSchemeWeek, type Term } from "@/lib/scheme-of-work";
+import { TERMS, TERM_LABELS, type Term } from "@/lib/scheme-of-work";
 import { getClassTermChapters } from "@/lib/class-practice/class-round";
 import { buildClassTermTopicId } from "@/lib/class-practice/resolve-topic";
 import { getLoadedSyllabus, subscribeSyllabi } from "@/lib/class-practice/syllabus/load";
@@ -218,6 +218,12 @@ function TeacherHomeworkBuilder({
     };
   }, [signedIn, cloudReady]);
   const pickedClass = myClasses?.find((c) => c.class_code === cleanClassCode) ?? null;
+  const hasMyClasses = Boolean(myClasses && myClasses.length > 0);
+  const [codeBoxOpen, setCodeBoxOpen] = useState(false);
+  // The typed-code box only shows when there are no class buttons, when asked
+  // for, or when the code in use isn't one of the teacher's classes.
+  const showCodeBox =
+    !hasMyClasses || codeBoxOpen || (cleanClassCode !== "" && !pickedClass);
 
   // What to practise: class chapters (default) or the fun story worlds.
   const [source, setSource] = useState<PracticeSource>("class");
@@ -240,8 +246,6 @@ function TeacherHomeworkBuilder({
   const [focusOverride, setFocusOverride] = useState<SecondaryFocus | null>(null);
   const [worldId, setWorldId] = useState<WorldId>("football");
   const [topicId, setTopicId] = useState<string>("");
-  const [schemeTerm, setSchemeTerm] = useState<Term>(1);
-  const [schemeWeek, setSchemeWeek] = useState(1);
   // Fun practice follows the class picked above unless the teacher changes it.
   const funBand = bandOverride ?? CLASS_LEVEL_META[level].band;
   const secondaryFocus: SecondaryFocus = focusOverride ?? progress.secondaryFocus;
@@ -345,15 +349,11 @@ function TeacherHomeworkBuilder({
           className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 sm:p-6 flex flex-col gap-4"
         >
           <div>
-            <span className="inline-block rounded-full border border-danfo-lip bg-danfo/30 text-ink px-3 py-0.5 text-xs font-extrabold">
-              Zero Login · WhatsApp Native
-            </span>
-            <h1 className="font-display font-black text-xl sm:text-2xl mt-1">
+            <h1 className="font-display font-black text-xl sm:text-2xl">
               Build a WhatsApp Homework Link
             </h1>
             <p className="text-sm text-ink/75 mt-1">
-              Every student who opens your link gets the same questions (Set {seed}), works offline,
-              and sends back a verified score.
+              Pupils get the same questions and their scores come to you.
             </p>
           </div>
 
@@ -388,27 +388,39 @@ function TeacherHomeworkBuilder({
                 })}
               </div>
             )}
-            <div className="flex flex-col gap-1">
-              <label htmlFor={classCodeId} className="text-[11px] font-bold text-ink/70">
-                {myClasses && myClasses.length > 0
-                  ? "Or type a class code (scores go to its live scoreboard)"
-                  : "Live class code (optional, sends scores to your class scoreboard)"}
-              </label>
-              <input
-                id={classCodeId}
-                name="homework-class-code"
-                data-testid="homework-class-code-input"
-                type="text"
-                maxLength={12}
-                placeholder="CLS-XXXXXX"
-                value={classCode}
-                onChange={(e) => {
-                  setClassCode(e.target.value.toUpperCase());
-                  setLevelOverride(null);
-                }}
-                className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 font-mono font-bold text-sm uppercase"
-              />
-            </div>
+            {hasMyClasses && !showCodeBox && (
+              <button
+                type="button"
+                data-testid="homework-other-code"
+                onClick={() => setCodeBoxOpen(true)}
+                className="self-start min-h-[36px] text-xs font-extrabold text-adire underline underline-offset-2 cursor-pointer"
+              >
+                Use another class code
+              </button>
+            )}
+            {showCodeBox && (
+              <div className="flex flex-col gap-1">
+                <label htmlFor={classCodeId} className="text-[11px] font-bold text-ink/70">
+                  {myClasses && myClasses.length > 0
+                    ? "Or type a class code (scores go to its live scoreboard)"
+                    : "Live class code (optional, sends scores to your class scoreboard)"}
+                </label>
+                <input
+                  id={classCodeId}
+                  name="homework-class-code"
+                  data-testid="homework-class-code-input"
+                  type="text"
+                  maxLength={12}
+                  placeholder="CLS-XXXXXX"
+                  value={classCode}
+                  onChange={(e) => {
+                    setClassCode(e.target.value.toUpperCase());
+                    setLevelOverride(null);
+                  }}
+                  className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 font-mono font-bold text-sm uppercase"
+                />
+              </div>
+            )}
           </div>
 
           {/* 2. What to practise */}
@@ -550,78 +562,6 @@ function TeacherHomeworkBuilder({
               </div>
             ) : (
               <div data-testid="homework-fun-scope" className="flex flex-col gap-3">
-                {/* Term & week planner: one tap sets world, topic and title from the scheme */}
-                <div
-                  data-testid="scheme-planner"
-                  className="rounded-xl border-2 border-adire-lip bg-adire/5 p-3 flex flex-col gap-2"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-display font-extrabold text-xs text-adire">
-                      Plan by term and week
-                    </span>
-                    <span className="text-[11px] text-ink/60">
-                      Suggested order · {region.bandTrackLabel[funBand]}
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <select
-                      id="scheme-term"
-                      name="scheme-term"
-                      aria-label="Term"
-                      data-testid="scheme-term"
-                      value={schemeTerm}
-                      onChange={(e) => setSchemeTerm(Number(e.target.value) as Term)}
-                      className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface px-2 font-bold text-sm"
-                    >
-                      {TERMS.map((t) => (
-                        <option key={t} value={t}>
-                          {TERM_LABELS[t]}
-                        </option>
-                      ))}
-                    </select>
-                    <select
-                      id="scheme-week"
-                      name="scheme-week"
-                      aria-label="Week"
-                      data-testid="scheme-week"
-                      value={schemeWeek}
-                      onChange={(e) => setSchemeWeek(Number(e.target.value))}
-                      className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface px-2 font-bold text-sm"
-                    >
-                      {Array.from({ length: WEEKS_PER_TERM }, (_, i) => i + 1).map((w) => (
-                        <option key={w} value={w}>
-                          Week {w}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      data-testid="scheme-apply"
-                      onClick={() => {
-                        const plan = getSchemeWeek(funBand, schemeTerm, schemeWeek);
-                        setWorldId(plan.worldId);
-                        setTopicId(plan.topicId ?? "");
-                        setTitle(
-                          sanitizeHomeworkTitle(
-                            `${region.bandTrackLabel[funBand]} T${schemeTerm} Wk${schemeWeek}: ${plan.topicLabel}`,
-                          ),
-                        );
-                      }}
-                      className="min-h-[44px] rounded-xl border-2 border-b-4 border-adire-lip bg-adire text-chalk px-3 py-1.5 font-display font-extrabold text-xs cursor-pointer hover:bg-ink"
-                    >
-                      Use this week
-                    </button>
-                  </div>
-                  <p className="text-[11px] text-ink/70" data-testid="scheme-preview">
-                    {(() => {
-                      const plan = getSchemeWeek(funBand, schemeTerm, schemeWeek);
-                      return plan.revision
-                        ? `Week ${schemeWeek}: ${plan.topicLabel}.`
-                        : `Week ${schemeWeek}: ${plan.topicLabel} (${WORLD_META_MAP[plan.worldId].title.en}).`;
-                    })()}
-                  </p>
-                </div>
-
                 <div className="flex flex-col gap-1.5">
                   <span className="text-xs font-extrabold">Class Level</span>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -787,22 +727,17 @@ function TeacherHomeworkBuilder({
               {timerMinutes > 0 ? ` · ${timerMinutes} min` : ""}
               {isValidClassCode(cleanClassCode) ? ` · scores to ${pickedClass?.class_name ?? cleanClassCode}` : ""}
             </p>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-extrabold">Student Link · Set {seed}</span>
+            <div className="flex items-center justify-between gap-2" data-link={relativePath} data-testid="homework-link-row">
+              <span className="text-xs font-bold text-ink/70">Question set {seed}</span>
               <button
                 type="button"
+                data-testid="homework-new-numbers"
                 onClick={() => setSeed((s) => ((s * 37 + 193) % 9000) + 1000)}
                 className="min-h-[36px] rounded-xl border border-line-strong bg-surface px-3 py-1 text-xs font-extrabold cursor-pointer hover:bg-danfo/30"
               >
-                New Numbers
+                Different questions
               </button>
             </div>
-            <code
-              data-testid="homework-link-preview"
-              className="block rounded-xl border border-line bg-surface px-3 py-2 font-mono text-xs break-all"
-            >
-              {relativePath}
-            </code>
           </div>
 
           <div className="flex flex-wrap gap-2">
