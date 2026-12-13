@@ -731,7 +731,7 @@ const TOPIC_PRIMERS: Record<string, ConceptPrimer> = {
       en: "Never divide the sum by 2 and add the full gap — add (S + D) first, then divide by 2.",
       pcm: "Add sum and gap first before you divide by 2.",
     },
-    examBadge: "Common Entrance · SAT Foundations",
+    examBadge: "Common Entrance · NERDC Primary",
   },
   "mk-mixture-avg": {
     topicId: "mk-mixture-avg",
@@ -752,7 +752,7 @@ const TOPIC_PRIMERS: Record<string, ConceptPrimer> = {
       en: "Unless masses are equal, the mixture price is NOT the simple midpoint (p₁ + p₂)/2.",
       pcm: "When kg no equal, answer go shift closer to the heavier side.",
     },
-    examBadge: "WAEC · Digital SAT",
+    examBadge: "WAEC · JAMB",
   },
   "fb-func-comp": {
     topicId: "fb-func-comp",
@@ -773,7 +773,7 @@ const TOPIC_PRIMERS: Record<string, ConceptPrimer> = {
       en: "fg(x) means apply g FIRST then f — order matters, and f⁻¹(x) is the inverse function, NOT 1/f(x).",
       pcm: "Do inner g(x) first, and remember f⁻¹(x) no mean 1 divide by f(x).",
     },
-    examBadge: "WAEC · IGCSE 0580 · Digital SAT",
+    examBadge: "WAEC · NECO · JAMB",
   },
   "fb-quad-nature": {
     topicId: "fb-quad-nature",
@@ -794,7 +794,7 @@ const TOPIC_PRIMERS: Record<string, ConceptPrimer> = {
       en: "Watch the sign on α + β = −b/a, and remember α² + β² subtracts 2αβ from (α + β)².",
       pcm: "Flip sign for α + β = −b/a, and minus 2αβ from (α + β)².",
     },
-    examBadge: "WAEC Further · IGCSE 0606 · SAT",
+    examBadge: "WAEC Further · NECO · JAMB",
   },
   "ws-cyclic-tangent": {
     topicId: "ws-cyclic-tangent",
@@ -815,7 +815,7 @@ const TOPIC_PRIMERS: Record<string, ConceptPrimer> = {
       en: "All 4 vertices of a cyclic quadrilateral must touch the circumference — do not confuse centre O with a circumference vertex.",
       pcm: "Confirm say all 4 corners touch circle edge before using 180° rule.",
     },
-    examBadge: "WAEC Core · Cambridge IGCSE 0580",
+    examBadge: "WAEC Core · NECO",
   },
   "sl-data-suff": {
     topicId: "sl-data-suff",
@@ -857,7 +857,7 @@ const TOPIC_PRIMERS: Record<string, ConceptPrimer> = {
       en: "Two helpers working together ALWAYS finish in less time than the faster helper alone!",
       pcm: "Two people together must finish faster than the fastest person alone!",
     },
-    examBadge: "WAEC · Digital SAT · IGCSE",
+    examBadge: "BECE · WAEC · JAMB",
   },
 };
 

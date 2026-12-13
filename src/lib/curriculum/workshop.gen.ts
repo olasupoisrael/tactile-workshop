@@ -1448,7 +1448,7 @@ export function generateWorkshopProblems(
         band,
         track: "core",
         topicId: "ws-cyclic-tangent",
-        nerdcTag: "WAEC / IGCSE 0580 — Cyclic Quadrilaterals",
+        nerdcTag: "WAEC / NECO — Cyclic Quadrilaterals",
         topicLabel: { en: "Cyclic quads & tangents", pcm: "Cyclic quad & tangent" },
         prompt: {
           en: `ABCD is a cyclic quadrilateral inscribed in a circle. Given ∠ABC = ${angB}°, find the opposite angle ∠ADC.`,
@@ -1495,7 +1495,7 @@ export function generateWorkshopProblems(
       band,
       track: "core",
       topicId: "ws-cyclic-tangent",
-      nerdcTag: "WAEC / IGCSE 0580 — Alternate Segment Theorem",
+      nerdcTag: "WAEC / NECO — Alternate Segment Theorem",
       topicLabel: { en: "Cyclic quads & tangents", pcm: "Cyclic quad & tangent" },
       prompt: {
         en: `Tangent PT meets chord TA at ${theta}°. Point B lies in the alternate segment with TA = TB. Find ∠ATB.`,

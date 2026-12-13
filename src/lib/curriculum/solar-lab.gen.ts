@@ -1791,7 +1791,7 @@ export function generateSolarLabProblems(
         band,
         track: "core",
         topicId: "sl-data-suff",
-        nerdcTag: "WAEC / SAT — Data Sufficiency Reasoning",
+        nerdcTag: "WAEC / JAMB — Data Sufficiency Reasoning",
         topicLabel: { en: "Data sufficiency", pcm: "Data sufficiency logic" },
         prompt: {
           en: `Data Sufficiency — What is the exact value of x? (1) 2x + 3 = ${2 * k + 3}. (2) x² = ${k * k}.`,
@@ -1839,7 +1839,7 @@ export function generateSolarLabProblems(
         band,
         track: "core",
         topicId: "sl-data-suff",
-        nerdcTag: "WAEC / SAT — Data Sufficiency Linear Bundles",
+        nerdcTag: "WAEC / JAMB — Data Sufficiency Linear Bundles",
         topicLabel: { en: "Data sufficiency", pcm: "Data sufficiency logic" },
         prompt: {
           en: `Data Sufficiency — Find p + q. (1) 2p = ${2 * a}. (2) 3p + 3q = ${3 * (a + b)}.`,
@@ -1887,7 +1887,7 @@ export function generateSolarLabProblems(
         band,
         track: "core",
         topicId: "sl-data-suff",
-        nerdcTag: "WAEC / SAT — Data Sufficiency Simultaneous Systems",
+        nerdcTag: "WAEC / JAMB — Data Sufficiency Simultaneous Systems",
         topicLabel: { en: "Data sufficiency", pcm: "Data sufficiency logic" },
         prompt: {
           en: `Data Sufficiency — What is current x? (1) x + y = ${x + y}. (2) x − y = ${x - y}.`,
@@ -1933,7 +1933,7 @@ export function generateSolarLabProblems(
       band,
       track: "core",
       topicId: "sl-data-suff",
-      nerdcTag: "WAEC / SAT — Data Sufficiency Dependent Equations",
+      nerdcTag: "WAEC / JAMB — Data Sufficiency Dependent Equations",
       topicLabel: { en: "Data sufficiency", pcm: "Data sufficiency logic" },
       prompt: {
         en: `Data Sufficiency — What is the value of x? (1) x + y = ${s}. (2) 2x + 2y = ${2 * s}.`,
