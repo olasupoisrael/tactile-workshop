@@ -256,6 +256,21 @@ export function podChallengeSyllabus(
 }
 
 /** Loads the class syllabus a challenge needs (if any) before its questions are made. */
+/**
+ * The database still says "Pod" in its messages; learners see "group".
+ * "Study Pod not found." is kept as-is because StudyPodsView matches it.
+ */
+export function groupWording(message: string | undefined | null): string | undefined {
+  if (!message) return undefined;
+  if (message === "Study Pod not found.") return message;
+  return message
+    .replace(/\bStudy Pods\b/g, "study groups")
+    .replace(/\bStudy Pod\b/g, "Study Group")
+    .replace(/\bPod code\b/g, "Group code")
+    .replace(/\bPod name\b/g, "group name")
+    .replace(/\bPod\b(?!-)/g, "group");
+}
+
 export async function loadPodChallengeSyllabus(
   challenge: Pick<PodChallengeSummary, "topic_id">,
 ): Promise<void> {
@@ -478,10 +493,10 @@ export async function createStudyPod(params: {
   const podName = sanitizePodName(params.podName);
   const creatorAlias = sanitizePodAlias(params.creatorAlias);
   if (!isValidPodCode(podCode)) {
-    return { ok: false, error: "Pod code must look like POD-XXXXXX." };
+    return { ok: false, error: "Group code must look like POD-XXXXXX." };
   }
   if (podName.length < 2) {
-    return { ok: false, error: "Give your Study Pod a name (at least 2 letters)." };
+    return { ok: false, error: "Give your Study Group a name (at least 2 letters)." };
   }
 
   const ownerKey = generatePodOwnerKey();
@@ -507,7 +522,7 @@ export async function createStudyPod(params: {
   }
   if (!res.ok) return res;
   if (!res.data.ok || !res.data.pod) {
-    return { ok: false, error: res.data.error ?? "Unable to create Study Pod." };
+    return { ok: false, error: groupWording(res.data.error) ?? "Unable to create Study Group." };
   }
   saveStudyPodLocally({
     podCode: res.data.pod.pod_code,
@@ -528,7 +543,7 @@ export async function deleteStudyPod(
   const code = normalizePodCode(podCode);
   const ownerKey = getPodOwnerKey(code);
   if (!ownerKey) {
-    return { ok: false, error: "Only the phone that made this Pod can delete it." };
+    return { ok: false, error: "Only the phone that made this group can delete it." };
   }
   const res = await callSupabaseRpc<{ ok: boolean; error?: string }>("delete_study_pod", {
     p_pod_code: code,
@@ -536,7 +551,7 @@ export async function deleteStudyPod(
   });
   if (!res.ok) return res;
   if (!res.data.ok) {
-    return { ok: false, error: res.data.error ?? "Unable to delete this Pod." };
+    return { ok: false, error: groupWording(res.data.error) ?? "Unable to delete this group." };
   }
   forgetDeletedPod(code);
   return { ok: true };
@@ -579,7 +594,7 @@ export async function createPodChallenge(params: {
 }): Promise<{ ok: true; challenge: PodChallengeSummary } | { ok: false; error: string }> {
   const podCode = normalizePodCode(params.podCode);
   if (!isValidPodCode(podCode)) {
-    return { ok: false, error: "Pod code must look like POD-XXXXXX." };
+    return { ok: false, error: "Group code must look like POD-XXXXXX." };
   }
   const res = await callSupabaseRpc<{
     ok: boolean;
@@ -587,7 +602,7 @@ export async function createPodChallenge(params: {
     error?: string;
   }>("create_pod_challenge", {
     p_pod_code: podCode,
-    p_title: params.title.trim().slice(0, 60) || "Pod Maths Challenge",
+    p_title: params.title.trim().slice(0, 60) || "Group Maths Challenge",
     p_world_id: params.worldId,
     p_class_band: params.classBand,
     p_topic_id: (params.topicId ?? "").trim().slice(0, 60),
@@ -598,7 +613,7 @@ export async function createPodChallenge(params: {
   });
   if (!res.ok) return res;
   if (!res.data.ok || !res.data.challenge) {
-    return { ok: false, error: res.data.error ?? "Unable to create challenge." };
+    return { ok: false, error: groupWording(res.data.error) ?? "Unable to create challenge." };
   }
   return { ok: true, challenge: res.data.challenge };
 }
@@ -608,7 +623,7 @@ export async function fetchPodDetail(
 ): Promise<{ ok: true; detail: PodDetailData } | { ok: false; error: string }> {
   const code = normalizePodCode(podCode);
   if (!isValidPodCode(code)) {
-    return { ok: false, error: "Pod code must look like POD-XXXXXX." };
+    return { ok: false, error: "Group code must look like POD-XXXXXX." };
   }
   const res = await callSupabaseRpc<{
     ok: boolean;
@@ -619,7 +634,7 @@ export async function fetchPodDetail(
   }>("get_pod_detail", { p_pod_code: code });
   if (!res.ok) return res;
   if (!res.data.ok || !res.data.pod) {
-    return { ok: false, error: res.data.error ?? "Study Pod not found." };
+    return { ok: false, error: groupWording(res.data.error) ?? "Study Pod not found." };
   }
   saveStudyPodLocally({
     podCode: res.data.pod.pod_code,
@@ -670,7 +685,7 @@ export async function submitPodAttempt(params: {
   });
   if (!res.ok) return res;
   if (!res.data.ok || !res.data.submission) {
-    return { ok: false, error: res.data.error ?? "Unable to submit Pod attempt." };
+    return { ok: false, error: groupWording(res.data.error) ?? "Unable to submit group attempt." };
   }
   return {
     ok: true,
@@ -699,7 +714,7 @@ export async function fetchPodChallengeResults(params: {
   });
   if (!res.ok) return res;
   if (!res.data.ok) {
-    return { ok: false, error: res.data.error ?? "Unable to load Pod results." };
+    return { ok: false, error: groupWording(res.data.error) ?? "Unable to load group results." };
   }
   if (!res.data.unlocked) {
     return {
@@ -809,8 +824,8 @@ export function buildPodInviteWhatsAppText(params: {
   shareUrl: string;
 }): string {
   return [
-    `Join my SabiMaths Study Pod: *${params.podName}* (${CLASS_BAND_META[params.classBand].short})`,
-    `Pod Code: ${params.podCode}`,
+    `Join my SabiMaths Study Group: *${params.podName}* (${CLASS_BAND_META[params.classBand].short})`,
+    `Group Code: ${params.podCode}`,
     `Let's solve together and compare how we cracked each question:`,
     params.shareUrl,
   ].join("\n");
@@ -841,7 +856,7 @@ export function buildPodQuestionHelpWhatsAppText(params: {
   totalAttempts: number;
   shareUrl: string;
 }): string {
-  const header = `Study Pod *${params.podName}* — ${params.challengeTitle} (Q${params.questionNumber})`;
+  const header = `Study Group *${params.podName}* — ${params.challengeTitle} (Q${params.questionNumber})`;
   const qLine = `Question: ${params.promptText}`;
   const askLine =
     params.solvedBy.length > 0

@@ -166,7 +166,7 @@ export function HowToUseView() {
         {
           num: "2",
           badge: "Practise",
-          title: "Tap Any Stepping Stone",
+          title: "Tap Any Topic",
           body: "Each stop pairs everyday life with school maths using interactive Naira trays, fraction trays, balance scales, and diagrams. Every round builds 5 fresh questions.",
           href: "/motor-park",
           cta: "Explore City Trips & Transit",
@@ -193,19 +193,19 @@ export function HowToUseView() {
       cta: isPcm ? "Open Class Practice" : "Open Question Bank",
     },
     {
-      who: "Study Pods",
+      who: "Study Groups",
       badgeBg: "bg-leaf text-chalk",
-      title: isPcm ? "Solve Blind With Friends & Share on WhatsApp" : "Study Pods · Solve Together with Friends",
+      title: isPcm ? "Solve Blind With Friends & Share on WhatsApp" : "Study Groups · Solve Together with Friends",
       body: isPcm
-        ? "Create a Pod code, set one 5 or 10-question round for your squad, solve before seeing anyone else's score, and discuss mistakes on WhatsApp."
+        ? "Create a group code, set one 5 or 10-question round for your squad, solve before seeing anyone else's score, and discuss mistakes on WhatsApp."
         : "Create a group for your classmates or hostel friends, solve the same challenge blindly, see who cracked each question, and discuss paper working in WhatsApp.",
       href: "/pods",
-      cta: isPcm ? "Open Study Pods" : "Open Study Pods",
+      cta: isPcm ? "Open Study Groups" : "Open Study Groups",
     },
     {
       who: "Daily Challenge",
       badgeBg: "bg-danfo text-ink",
-      title: isPcm ? "Play Today's 3-Question Daily Sabi" : "Play the Daily Sabi Challenge",
+      title: isPcm ? "Play Today's 3-Question Daily Sabi" : "Play the Daily Challenge",
       body: isPcm
         ? "Every midnight (WAT), 3 fresh maths questions drop for Primary and Secondary. Build your daily streak and share your score card inside family or school WhatsApp groups."
         : "Every day at midnight (WAT), everyone gets the same 3-question Nigerian maths puzzle for Primary (P1–6) and Secondary (JSS–SSS). Keep your streak and share your result card on WhatsApp.",
@@ -230,7 +230,7 @@ export function HowToUseView() {
         ? "Get ready for Common Entrance, BECE, WAEC, or JAMB inside Mr. Bello's Exam Hall. Jump between questions on the grid and check every step when time finish."
         : "Prepare for Common Entrance, BECE, WAEC, and JAMB inside Mr. Bello's Exam Hall. Switch to Timed CBT Mode for a countdown clock, question grid, and full worked review.",
       href: "/exam-hall?mode=cbt",
-      cta: isPcm ? "Open Timed CBT" : "Open Timed CBT Exam",
+      cta: isPcm ? "Open Timed CBT" : "Open Mock Exams",
     },
     {
       who: "For Parents",
@@ -240,29 +240,29 @@ export function HowToUseView() {
         ? "See strong topics, weak areas, and exam readiness on one clean sheet. Sign in to a free account to sync up to 6 children across any phone or laptop."
         : "View topic mastery, daily streaks, and areas needing review in one place. Sign in to a free account to keep up to 6 learners synced across any phone or computer.",
       href: "/report",
-      cta: "Open Progress Report",
+      cta: "Open My Progress",
     },
     {
       who: "For Teachers",
       badgeBg: "bg-ankara text-ink",
-      title: isPcm ? "Create Live Classrooms & Homework Links" : "Run Live Classrooms & WhatsApp Drills",
+      title: isPcm ? "Create Live Classrooms & Homework Links" : "Run Live Classrooms & WhatsApp Homework",
       body: isPcm
         ? "Open one free Classroom code (CLS-XXXXXX) with your Teacher PIN to see live student scores and weak topics, or drop a 5-question homework link inside WhatsApp."
         : "Create a free PIN-protected classroom code (CLS-XXXXXX) to track live student submissions, class averages, and weak-topic hotspots — or share instant WhatsApp drill links.",
       href: "/classroom",
       cta: isPcm ? "Open Classrooms" : "Open Teacher Classrooms",
       secondaryHref: "/drill",
-      secondaryCta: isPcm ? "Homework Link Builder" : "Homework Drill Builder",
+      secondaryCta: isPcm ? "Homework Link Builder" : "WhatsApp Homework",
     },
     {
       who: "Print & Paper",
       badgeBg: "bg-leaf text-chalk",
-      title: isPcm ? "Print Maths Worksheets + Answer Sheet" : "Generate Printable Worksheets & Answer Keys",
+      title: isPcm ? "Print Maths Worksheets + Answer Sheet" : "Make Worksheets & Answer Keys",
       body: isPcm
         ? "Pick any class (P1 to SSS Further Maths) and print a clean 5, 10, or 15-question test paper with rough-work boxes plus separate teacher answers — no internet needed."
         : "Create a fresh 5, 10, or 15-question paper test for any class band and world (or Mixed Revision) complete with a separate-page Teacher Answer Key and worked steps.",
       href: "/worksheet",
-      cta: isPcm ? "Build Printable Sheet" : "Open Worksheet Studio",
+      cta: isPcm ? "Build Printable Sheet" : "Open Worksheets",
     },
   ];
 

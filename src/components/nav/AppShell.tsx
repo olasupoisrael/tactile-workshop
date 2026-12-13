@@ -187,8 +187,8 @@ export function AppShell({
     {
       key: "pods",
       href: "/pods",
-      label: isPcm ? "Study Squad" : "Study Pods",
-      shortLabel: "Pods",
+      label: isPcm ? "Study Squad" : "Study Groups",
+      shortLabel: "Groups",
       icon: <SquadPodsIcon />,
     },
     {
@@ -201,7 +201,7 @@ export function AppShell({
     {
       key: "me",
       href: "/report",
-      label: isPcm ? "My Progress" : "Profile & Progress",
+      label: "My Progress",
       shortLabel: "Me",
       icon: <UserStarIcon />,
     },
@@ -217,15 +217,15 @@ export function AppShell({
     {
       key: "parent",
       href: "/parent",
-      label: "Parent & Family Hub",
-      shortLabel: "Family",
+      label: "Parent Hub",
+      shortLabel: "Parent",
       icon: <FamilyShieldIcon />,
     },
     {
       key: "worksheet",
       href: "/worksheet",
-      label: "Print Worksheets",
-      shortLabel: "Print",
+      label: "Worksheets",
+      shortLabel: "Worksheets",
       icon: <ShieldExamIcon />,
     },
     {
@@ -254,15 +254,15 @@ export function AppShell({
     {
       key: "drill",
       href: "/drill",
-      label: "WhatsApp Drills",
-      shortLabel: "Drills",
+      label: "WhatsApp Homework",
+      shortLabel: "Homework",
       icon: <BoltCalendarIcon />,
     },
     {
       key: "worksheet",
       href: "/worksheet",
-      label: "Printable Worksheets",
-      shortLabel: "Sheets",
+      label: "Worksheets",
+      shortLabel: "Worksheets",
       icon: <ShieldExamIcon />,
     },
     {
@@ -325,7 +325,7 @@ export function AppShell({
             {effectiveMode !== "learner" && (
               <div className="rounded-xl border border-adire-lip bg-adire/10 px-3 py-2 flex items-center justify-between gap-2">
                 <span className="font-display font-extrabold text-xs text-adire">
-                  {effectiveMode === "parent" ? "Parent Hub" : "Teacher Studio"}
+                  {effectiveMode === "parent" ? "Parent Hub" : "Teacher Tools"}
                 </span>
                 <button
                   type="button"
@@ -463,7 +463,7 @@ export function AppShell({
                   {effectiveMode === "parent"
                     ? "Parent Hub"
                     : effectiveMode === "teacher"
-                      ? "Teacher Studio"
+                      ? "Teacher Tools"
                       : APP_NAME}
                 </span>
               )}

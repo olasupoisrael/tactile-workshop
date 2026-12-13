@@ -50,7 +50,7 @@ export function AdultAreaGate({ target }: { target: AdultRole }) {
 
   if (handingOff) return <div aria-busy="true" className="min-h-[50vh]" />;
 
-  const label = target === "teacher" ? "Teacher Studio" : "Parent Hub";
+  const label = target === "teacher" ? "Teacher Tools" : "Parent Hub";
 
   return (
     <div className="mx-auto max-w-md px-4 py-10 flex flex-col items-center gap-3 text-center" data-testid="adult-area-gate">

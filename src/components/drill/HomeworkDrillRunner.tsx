@@ -199,7 +199,7 @@ function TeacherHomeworkBuilder({
               Zero Login · WhatsApp Native
             </span>
             <h1 className="font-display font-black text-xl sm:text-2xl mt-1">
-              Build a Shareable Class Drill
+              Build a WhatsApp Homework Link
             </h1>
             <p className="text-sm text-ink/75 mt-1">
               Every student who opens your link gets the exact same numbered questions (Set {seed})

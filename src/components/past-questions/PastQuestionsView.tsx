@@ -754,7 +754,7 @@ export function PastQuestionsView() {
                   : card.badge === "master"
                     ? "Mastered"
                     : card.badge === "sabi"
-                      ? "Solid"
+                      ? "Strong"
                       : card.badge === "started"
                         ? "In progress"
                         : "New";
