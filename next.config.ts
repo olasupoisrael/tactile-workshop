@@ -24,13 +24,13 @@ const SENTRY_ORIGIN = sentryIngestOrigin();
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   isProd
-    ? "script-src 'self' 'unsafe-inline' https://va.vercel-scripts.com"
-    : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://va.vercel-scripts.com",
+    ? "script-src 'self' 'unsafe-inline' https://va.vercel-scripts.com https://scripts.simpleanalyticscdn.com"
+    : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://va.vercel-scripts.com https://scripts.simpleanalyticscdn.com",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data: blob: https://queue.simpleanalyticscdn.com",
   "media-src 'self'",
   "font-src 'self' data:",
-  `connect-src 'self' https://nqwdzqagqoainjnlison.supabase.co https://vitals.vercel-insights.com${SENTRY_ORIGIN ? ` ${SENTRY_ORIGIN}` : ""}`,
+  `connect-src 'self' https://nqwdzqagqoainjnlison.supabase.co https://vitals.vercel-insights.com https://queue.simpleanalyticscdn.com${SENTRY_ORIGIN ? ` ${SENTRY_ORIGIN}` : ""}`,
   "manifest-src 'self'",
   "worker-src 'self'",
   "object-src 'none'",
