@@ -42,7 +42,15 @@ npm run build      # production build
 
 **Stack:** Next.js (App Router), React, TypeScript, Tailwind CSS, Motion, KaTeX, Supabase (auth, database, Edge Functions), hosted on Vercel.
 
-## Features built during the sprint
+## Built during the sprint (14–16 December 2026)
+
+Judges: this is the work to score. Everything in the next section existed before the sprint started.
+
+- _To be filled in as sprint work lands._
+
+## Existing product (built before the sprint)
+
+SabiMaths was already live before the hackathon. These features were built before the sprint started on 14 December 2026 and are listed only for context:
 
 - **Full curriculum coverage, section by section**: question generators for Primary 1–6, JSS 1–3, SSS 1–3 and SSS 1–3 Further Maths, following the class textbooks' chapter order, with a test that fails if any outline section has no questions.
 - **Textbook-style "board" solutions**: log tables with bar characteristics, division ladders and laid-out working.
@@ -63,6 +71,8 @@ npm run build      # production build
 - **Cleaner app**: plain feature names and trimmed pages, checked on phone and desktop widths.
 
 ## AI tools used
+
+We used AI tools both before and during the sprint:
 
 - **Claude Code (Anthropic Claude)**: planning, writing and reviewing code, writing tests, building the question generators from the curriculum outlines, and checking every page on phone and desktop with automated browser screenshots.
 - **Neural text-to-speech (YarnGPT and Microsoft Edge Nigerian voices)**: generating the Nigerian English and Pidgin voice clips (`scripts/generate-nigerian-voices.py`).
