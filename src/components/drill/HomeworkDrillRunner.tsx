@@ -17,7 +17,6 @@ import { VisualDiagram } from "@/components/manipulatives/VisualDiagram";
 import { MathText } from "@/components/math/MathText";
 import { AppShell } from "@/components/nav/AppShell";
 import { ClassLeagueCard } from "@/components/league/ClassLeagueCard";
-import { TeacherHubTabs } from "@/components/nav/HubTabs";
 import { SettingsMenu } from "@/components/nav/SettingsMenu";
 import { ScratchpadDrawer } from "@/components/session/ScratchpadDrawer";
 import {
@@ -338,8 +337,6 @@ function TeacherHomeworkBuilder({
   return (
     <AppShell active="drill">
       <div className="mx-auto max-w-4xl w-full px-3 sm:px-6 py-4 sm:py-6 flex flex-col gap-5">
-        <TeacherHubTabs active="drill" />
-
         <section
           data-testid="homework-builder-card"
           className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 sm:p-6 flex flex-col gap-4"

@@ -951,9 +951,6 @@ function WorldSessionRunner({
               <h1 className="font-display font-black text-xl sm:text-2xl text-ink leading-tight">
                 {displayWorldTitle}
               </h1>
-              <p className="text-xs font-bold text-ink/65">
-                Timed CBT Mock Exams &amp; Worked Review
-              </p>
             </div>
             <button
               type="button"

@@ -445,26 +445,15 @@ export function ExamCbtRunner({
         className="mx-auto max-w-4xl w-full px-3 sm:px-6 py-5 sm:py-7 flex flex-col gap-5"
       >
         <div className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-5 sm:p-6 flex flex-col gap-4">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <span className="rounded-full bg-adire/12 text-adire px-3 py-0.5 font-display font-extrabold text-xs">
-                Timed CBT practice
-              </span>
-              <h1 className="font-display font-black text-2xl sm:text-3xl text-ink mt-1.5">
-                {spec.title}
-              </h1>
-              <p className="text-xs sm:text-sm text-ink/70 mt-0.5">
-                {lobbyBands.length > 1
-                  ? "Choose your exam paper level, review the rules below, and press Start Timed Exam when you are ready."
-                  : "Choose your paper, review the rules below, and press Start Timed Exam when you are ready."}
-              </p>
-            </div>
-            <div className="rounded-2xl border-2 border-danfo-lip bg-danfo/20 px-4 py-2.5 text-center shrink-0">
-              <div className="text-[11px] font-extrabold text-ink/70">Paper Spec</div>
-              <div className="font-display font-black text-lg text-ink">
+          <div>
+            <h1 className="font-display font-black text-2xl sm:text-3xl text-ink">
+              {spec.title}
+            </h1>
+            {paperFormats.length <= 1 && (
+              <p className="text-sm font-bold text-ink/70 mt-0.5">
                 {spec.count} Qs · {Math.round(spec.durationSeconds / 60)} min
-              </div>
-            </div>
+              </p>
+            )}
           </div>
 
           {/* Paper Level Picker */}
@@ -570,22 +559,10 @@ export function ExamCbtRunner({
                   );
                 })}
               </div>
-              <p className="text-[11px] text-ink/65">{spec.note}</p>
             </div>
           )}
 
-          {/* Compact Exam Conditions Strip */}
-          <p className="rounded-xl border border-line bg-surface-soft px-3.5 py-2.5 text-xs font-bold text-ink/80">
-            Strict countdown starts when you press Start · Question navigator, Scratchpad &amp; Formula Sheet included · Full chalkboard solutions after submit.
-          </p>
-
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <Link
-              href="/"
-              className="min-h-[46px] rounded-xl border-2 border-line bg-surface-soft text-ink px-4 py-2 font-display font-extrabold text-xs inline-flex items-center hover:bg-danfo/20"
-            >
-              &larr; Back to Learning Path
-            </Link>
+          <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
             <button
               type="button"
               data-testid="cbt-start-exam-btn"

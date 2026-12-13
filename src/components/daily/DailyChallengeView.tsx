@@ -281,9 +281,6 @@ export function DailyChallengeView() {
             <h1 className="font-display font-black text-xl sm:text-2xl tracking-tight">
               Daily Challenge
             </h1>
-            <p className="text-xs sm:text-sm text-chalk/85 mt-0.5">
-              3 fresh Nigerian maths puzzles every day, the same 3 for everyone in {DAILY_TRACK_LABELS[track].long}.
-            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold">

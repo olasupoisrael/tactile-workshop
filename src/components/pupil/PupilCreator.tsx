@@ -130,7 +130,6 @@ const CREATOR_COPY: Record<
     eyebrowPrimary: string;
     eyebrowSecondary: string;
     title: string;
-    subtitle: string;
     home: string;
     stepPortal: string;
     primarySchool: string;
@@ -164,7 +163,6 @@ const CREATOR_COPY: Record<
     eyebrowPrimary: "PRIMARY PROFILE STUDIO",
     eyebrowSecondary: "SECONDARY PROFILE STUDIO",
     title: "Your Avatar & School Track",
-    subtitle: "Pick your school space, class tier, and style.",
     home: "Home",
     stepPortal: "1. School space & class tier",
     primarySchool: "Primary School",
@@ -197,7 +195,6 @@ const CREATOR_COPY: Record<
     eyebrowPrimary: "PRIMARY PERSON STUDIO",
     eyebrowSecondary: "SECONDARY PERSON STUDIO",
     title: "Your Person & School Track",
-    subtitle: "Pick your school, class level, and style.",
     home: "Home",
     stepPortal: "1. School space & class",
     primarySchool: "Primary School",
@@ -426,7 +423,6 @@ export function PupilCreator() {
           <h1 className="font-display font-black text-2xl sm:text-3xl tracking-tight">
             {copy.title}
           </h1>
-          <p className="text-xs sm:text-sm text-ink/70 mt-0.5">{copy.subtitle}</p>
         </div>
       </div>
 

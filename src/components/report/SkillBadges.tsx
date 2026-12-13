@@ -44,7 +44,7 @@ export function SkillBadges({
       counts[getMasteryBadge(progress.topicMastery[masteryKey(band, t.id)])]++;
     }
   }
-  const stamps = worlds.filter((w) => progress.unlockedStamps.includes(`stamp:${w.id}:${band}`));
+  const earnedWorlds = worlds.filter((w) => progress.unlockedStamps.includes(`stamp:${w.id}:${band}`));
   const gear = progress.unlockedStamps.filter((s) => s.startsWith("gear:"));
   const freezes = progress.streakFreezes ?? 0;
 
@@ -109,38 +109,30 @@ export function SkillBadges({
           </details>
         ))}
       </div>
-      <p className="text-[11px] text-ink/60">
-        Test out: get every question right first try in a 5-question round and the skill becomes Master.
-      </p>
 
-      <div className="border-t border-line pt-3 flex flex-col gap-2">
-        <h3 className="font-display font-extrabold text-sm">Collection</h3>
-        <div className="flex flex-wrap gap-1.5">
-          {worlds.map((w) => {
-            const got = stamps.includes(w);
-            return (
+      {(earnedWorlds.length > 0 || gear.length > 0) && (
+        <div className="border-t border-line pt-3 flex flex-col gap-2">
+          <h3 className="font-display font-extrabold text-sm">Collection</h3>
+          <div className="flex flex-wrap gap-1.5">
+            {earnedWorlds.map((w) => (
               <span
                 key={w.id}
-                className={`rounded-xl border-2 px-2.5 py-1 text-[11px] font-extrabold ${
-                  got ? "border-leaf-lip bg-leaf text-chalk" : "border-dashed border-line text-ink/45"
-                }`}
+                className="rounded-xl border-2 border-leaf-lip bg-leaf px-2.5 py-1 text-[11px] font-extrabold text-chalk"
               >
-                {got ? "★ " : ""}
-                {w.title[lang]}
+                ★ {w.title[lang]}
               </span>
-            );
-          })}
-          {gear.map((g) => (
-            <span key={g} className="rounded-xl border-2 border-danfo-lip bg-danfo px-2.5 py-1 text-[11px] font-extrabold text-ink">
-              {GEAR_LABELS[g] ?? g}
-            </span>
-          ))}
+            ))}
+            {gear.map((g) => (
+              <span key={g} className="rounded-xl border-2 border-danfo-lip bg-danfo px-2.5 py-1 text-[11px] font-extrabold text-ink">
+                {GEAR_LABELS[g] ?? g}
+              </span>
+            ))}
+          </div>
         </div>
-        <p className="text-xs text-ink/70" data-testid="streak-freezes">
-          Streak freezes: {freezes} of {MAX_STREAK_FREEZES}. You earn one every 7 days in a row; each one
-          covers a day you couldn&apos;t practise (no data, no light).
-        </p>
-      </div>
+      )}
+      <p className="text-xs text-ink/70" data-testid="streak-freezes">
+        Streak freezes: {freezes} of {MAX_STREAK_FREEZES} · earn one every 7 days in a row.
+      </p>
     </section>
   );
 }

@@ -1,6 +1,6 @@
 // src/lib/curriculum/world-meta.ts
 // Lightweight static metadata for all 8 Nigerian worlds and their NERDC/WAEC topic maps.
-// Kept separate from procedural generators so navigation routes (/ , /guide, /pupil, /report)
+// Kept separate from procedural generators so navigation routes (/ , /pupil, /report)
 // never bundle hundreds of KB of question-generator code.
 
 import type { ClassBand, SecondaryFocus, WorldId } from "@/lib/progress-storage";
