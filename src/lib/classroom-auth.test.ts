@@ -58,3 +58,38 @@ describe("classroom RPCs send the user's token", () => {
     expect(bearer(0).Authorization).toBe(`Bearer ${KEY}`);
   });
 });
+
+describe("fetchMyClassrooms", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    tokenMock.mockReset();
+  });
+
+  it("asks as the signed-in teacher and returns their classes", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", KEY);
+    tokenMock.mockResolvedValue("teacher-jwt");
+    const classes = [
+      { class_code: "CLS-ABC234", school_name: "Kings College", class_name: "SS2 A", class_band: "sss", created_at: "2026-12-13T07:00:00Z" },
+      { class_code: "bad", school_name: "x", class_name: "y", class_band: "sss", created_at: "2026-12-13T07:00:00Z" },
+    ];
+    const fetchFn = vi.fn(async () => okJson({ ok: true, classes }));
+    vi.stubGlobal("fetch", fetchFn);
+    const { fetchMyClassrooms } = await import("@/lib/supabase-cloud");
+    const res = await fetchMyClassrooms();
+    const [url, init] = fetchFn.mock.calls[0]! as unknown as [string, RequestInit];
+    expect(url).toBe("https://example.supabase.co/rest/v1/rpc/my_classrooms");
+    expect((init.headers as Record<string, string>).Authorization).toBe("Bearer teacher-jwt");
+    expect(res).toEqual({ ok: true, classes: [classes[0]] });
+  });
+
+  it("passes on the sign-in message", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", KEY);
+    tokenMock.mockResolvedValue(null);
+    vi.stubGlobal("fetch", vi.fn(async () => okJson({ ok: false, error: "Sign in to see your classes." })));
+    const { fetchMyClassrooms } = await import("@/lib/supabase-cloud");
+    expect(await fetchMyClassrooms()).toEqual({ ok: false, error: "Sign in to see your classes." });
+  });
+});

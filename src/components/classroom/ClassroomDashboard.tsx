@@ -4,7 +4,7 @@
 // and inspect class mastery + weak-topic heatmaps in real time.
 "use client";
 
-import { useId, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useId, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/nav/AppShell";
 import { AdultFeedbackSection } from "@/components/feedback/AdultFeedbackSection";
@@ -18,13 +18,21 @@ import { useRegionPack } from "@/lib/region-packs";
 import {
   createClassroom,
   fetchClassroomDashboard,
+  fetchMyClassrooms,
   getSavedClassroomCode,
   isCloudSyncConfigured,
   type ClassroomDashboardData,
+  type MyClassroom,
 } from "@/lib/supabase-cloud";
 import { useAuthSession } from "@/lib/supabase-auth";
 
 const noopSubscribe = () => () => {};
+
+function randomClassPin(): string {
+  const bytes = new Uint8Array(8);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => (b % 36).toString(36)).join("");
+}
 function useSavedClassroomCode(): string {
   return useSyncExternalStore(noopSubscribe, getSavedClassroomCode, () => "");
 }
@@ -57,16 +65,73 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
   const openCodeId = useId();
   const openPinId = useId();
 
+  // "My classes": every class this account owns, so a teacher can open one
+  // from any phone without remembering its code. The PIN is still needed.
+  const [myClasses, setMyClasses] = useState<MyClassroom[] | null>(null);
+  const [myClassesErr, setMyClassesErr] = useState<string | null>(null);
+  const loadMyClasses = useCallback(async () => {
+    const res = await fetchMyClassrooms();
+    if (res.ok) {
+      setMyClasses(res.classes);
+      setMyClassesErr(null);
+    } else {
+      setMyClassesErr(res.error);
+    }
+  }, []);
+  useEffect(() => {
+    if (!signedIn || !cloudReady) return;
+    let live = true;
+    void fetchMyClassrooms().then((res) => {
+      if (!live) return;
+      if (res.ok) {
+        setMyClasses(res.classes);
+        setMyClassesErr(null);
+      } else {
+        setMyClassesErr(res.error);
+      }
+    });
+    return () => {
+      live = false;
+    };
+  }, [signedIn, cloudReady]);
+
+  function showBoard(board: ClassroomDashboardData) {
+    setDashboard(board);
+    window.requestAnimationFrame(() => {
+      document
+        .querySelector('[data-testid="classroom-live-board"]')
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
+
+  // A class this account owns opens with the account alone: no class PIN.
+  const [openingCode, setOpeningCode] = useState<string | null>(null);
+  async function pickClass(code: string) {
+    setOpenCode(code);
+    setOpenErr(null);
+    setOpeningCode(code);
+    const res = await fetchClassroomDashboard({ classCode: code, teacherPin: "" });
+    setOpeningCode(null);
+    if (!res.ok) {
+      setOpenErr(res.error);
+      return;
+    }
+    showBoard(res.dashboard);
+  }
+
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     setCreateMsg(null);
     setCreating(true);
+    // Signed in: the class belongs to this account and opens without a PIN,
+    // so it gets a random one nobody needs to remember.
+    const pinForClass = signedIn ? randomClassPin() : createPin;
     const res = await createClassroom({
       schoolName,
       className,
       band,
       regionPack: region.id,
-      teacherPin: createPin,
+      teacherPin: pinForClass,
     });
     setCreating(false);
     if (!res.ok) {
@@ -75,14 +140,15 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
     }
     const code = res.classroom.class_code;
     setOpenCode(code);
-    setOpenPin(createPin);
+    setOpenPin(signedIn ? "" : createPin);
     setCreateMsg({
       kind: "ok",
       text: `Classroom ${code} created! Share drills with class code ${code}.`,
     });
-    const dashRes = await fetchClassroomDashboard({ classCode: code, teacherPin: createPin });
+    if (signedIn) void loadMyClasses();
+    const dashRes = await fetchClassroomDashboard({ classCode: code, teacherPin: pinForClass });
     if (dashRes.ok) {
-      setDashboard(dashRes.dashboard);
+      showBoard(dashRes.dashboard);
     }
   }
 
@@ -96,7 +162,8 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
       setOpenErr(res.error);
       return;
     }
-    setDashboard(res.dashboard);
+    showBoard(res.dashboard);
+    if (signedIn) void loadMyClasses();
   }
 
   const content = (
@@ -129,7 +196,7 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
             </p>
             <p className="text-xs font-bold text-ink/80 mt-1">
               {signedIn
-                ? "Only your account, with your Teacher PIN, can open classes you make here."
+                ? "Only your account can open classes you make here. No class PIN to remember."
                 : "Sign in first, so only you can open this class."}
             </p>
           </div>
@@ -191,23 +258,25 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
             </div>
           </div>
 
-          <div className="flex flex-col gap-1">
-            <label htmlFor={createPinId} className="text-xs font-extrabold">
-              Teacher Secret PIN (4–12 chars)
-            </label>
-            <input
-              id={createPinId}
-              name="classroom-create-pin"
-              data-testid="classroom-create-pin"
-              type="password"
-              maxLength={16}
-              required
-              placeholder="Choose a PIN you remember"
-              value={createPin}
-              onChange={(e) => setCreatePin(e.target.value)}
-              className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 text-sm font-bold font-mono"
-            />
-          </div>
+          {!signedIn && (
+            <div className="flex flex-col gap-1">
+              <label htmlFor={createPinId} className="text-xs font-extrabold">
+                Teacher Secret PIN (4–12 chars)
+              </label>
+              <input
+                id={createPinId}
+                name="classroom-create-pin"
+                data-testid="classroom-create-pin"
+                type="password"
+                maxLength={16}
+                required
+                placeholder="Choose a PIN you remember"
+                value={createPin}
+                onChange={(e) => setCreatePin(e.target.value)}
+                className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 text-sm font-bold font-mono"
+              />
+            </div>
+          )}
 
           {createMsg && (
             <p
@@ -245,10 +314,71 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
               Open Class Dashboard
             </h2>
             <p className="text-xs text-chalk/85 mt-0.5">
-              Enter your classroom code and Teacher PIN to review live homework submissions and
-              weak-topic hotspots.
+              {signedIn
+                ? "Tap one of your classes to see live homework scores and weak topics."
+                : "Enter your classroom code and Teacher PIN to review live homework submissions and weak-topic hotspots."}
             </p>
           </div>
+
+          {signedIn && cloudReady && (
+            <div data-testid="classroom-my-classes" className="flex flex-col gap-1.5">
+              <p className="text-xs font-extrabold text-danfo">My classes</p>
+              {myClasses === null && !myClassesErr && (
+                <p className="text-xs font-bold text-chalk/80">Loading your classes...</p>
+              )}
+              {myClassesErr && myClasses === null && (
+                <p className="text-xs font-bold text-chalk/80">{myClassesErr}</p>
+              )}
+              {myClasses && myClasses.length === 0 && (
+                <p className="text-xs font-bold text-chalk/80">
+                  Classes you create while signed in will show here.
+                </p>
+              )}
+              {myClasses && myClasses.length > 0 && (
+                <ul className="flex flex-col gap-1.5 max-h-56 overflow-y-auto">
+                  {myClasses.map((c) => {
+                    const picked = c.class_code === openCode;
+                    return (
+                      <li key={c.class_code}>
+                        <button
+                          type="button"
+                          onClick={() => void pickClass(c.class_code)}
+                          disabled={openingCode !== null}
+                          aria-pressed={picked}
+                          data-testid="classroom-my-class"
+                          className={`w-full min-h-[44px] rounded-xl border-2 px-3 py-2 text-left cursor-pointer disabled:cursor-wait flex items-center justify-between gap-2 ${
+                            picked
+                              ? "border-danfo-lip bg-danfo text-ink"
+                              : "border-line bg-surface text-ink hover:border-danfo-lip"
+                          }`}
+                        >
+                          <span className="min-w-0">
+                            <span className="block font-display font-extrabold text-sm truncate">
+                              {c.class_name}
+                            </span>
+                            <span className="block text-[11px] font-bold opacity-75 truncate">
+                              {c.school_name}
+                            </span>
+                          </span>
+                          <span className="shrink-0 text-right">
+                            <span className="block font-mono text-xs font-bold">
+                              {openingCode === c.class_code ? "Opening..." : c.class_code}
+                            </span>
+                            <span className="block text-[11px] font-bold opacity-75">
+                              {CLASS_BAND_META[c.class_band]?.short ?? ""}
+                            </span>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              <p className="text-xs font-bold text-chalk/80 mt-2 border-t-2 border-chalk/20 pt-3">
+                Class not in your list? Enter its code and Teacher PIN once to add it.
+              </p>
+            </div>
+          )}
 
           <div className="flex flex-col gap-1">
             <label htmlFor={openCodeId} className="text-xs font-extrabold text-danfo">
@@ -307,7 +437,7 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
       {dashboard && (
         <section
           data-testid="classroom-live-board"
-          className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 sm:p-6 flex flex-col gap-4"
+          className="scroll-mt-24 lg:scroll-mt-6 rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 sm:p-6 flex flex-col gap-4"
         >
           <div className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-line pb-3">
             <div>

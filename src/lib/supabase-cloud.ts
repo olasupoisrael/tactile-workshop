@@ -302,6 +302,23 @@ export async function fetchClassroomDashboard(params: {
   };
 }
 
+export type MyClassroom = Pick<ClassroomMeta, "class_code" | "school_name" | "class_name" | "class_band" | "created_at">;
+
+/** Classes owned by the signed-in teacher's account (newest first). */
+export async function fetchMyClassrooms(): Promise<
+  { ok: true; classes: MyClassroom[] } | { ok: false; error: string }
+> {
+  const res = await callSupabaseRpc<{ ok: boolean; classes?: MyClassroom[]; error?: string }>(
+    "my_classrooms",
+    {},
+    { asUser: true },
+  );
+  if (!res.ok) return res;
+  if (!res.data.ok) return { ok: false, error: res.data.error ?? "Could not load your classes." };
+  const classes = (res.data.classes ?? []).filter((c) => isValidClassCode(c.class_code));
+  return { ok: true, classes };
+}
+
 // ---------------------------------------------------------------------------
 // Weekly class league (public, aliases + points only)
 // ---------------------------------------------------------------------------
