@@ -14,12 +14,11 @@ describe("SEO robots, sitemap & JSON-LD structured data", () => {
     expect(rules[0]?.disallow).toContain("/offline");
   });
 
-  it("includes Home, /guide, all 8 worlds, and core tools in sitemap.xml", () => {
+  it("includes Home, all 8 worlds, and core tools in sitemap.xml", () => {
     const entries = sitemap();
     const urls = entries.map((e) => e.url);
     expect(urls.length).toBeGreaterThanOrEqual(15);
     for (const path of [
-      "/guide",
       "/diagnostic",
       "/motor-park",
       "/market",

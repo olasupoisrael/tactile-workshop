@@ -50,7 +50,7 @@ import { useOnlineStatus } from "@/lib/online-status";
 import { openProfilePicker } from "@/lib/profile-picker-events";
 import { useProfilesStore } from "@/lib/profiles-storage";
 import { CLASS_BAND_META, EXACT_CLASS_LABELS, getLiveStreakDays, getTodayIsoDate, useProgress } from "@/lib/progress-storage";
-import { buildPersonSpec, usePupilPerson } from "@/lib/pupil-storage";
+import { usePupilPerson } from "@/lib/pupil-storage";
 import {
   adultDisplayName,
   adultRoleHref,
@@ -421,8 +421,6 @@ export function SettingsMenu({ tone, className = "" }: SettingsMenuProps): JSX.E
     ? EXACT_CLASS_LABELS[progress.exactLevel].short
     : CLASS_BAND_META[progress.classBand].short;
 
-  const autoReadHint =
-    autoReadPref === "auto" ? "On for Primary 1 to 3" : autoReadPref === "on" ? "On for every class" : "Off. Tap Listen to hear a question.";
   const autoReadValue = autoReadPref === "auto" ? "P1–3" : autoReadPref === "on" ? "All" : "Off";
 
   const packDate = isClient ? readOfflinePackDate() : null;
@@ -504,7 +502,6 @@ export function SettingsMenu({ tone, className = "" }: SettingsMenuProps): JSX.E
       icon={<SpeakerIcon />}
       tint="text-leaf"
       title="Sound"
-      hint={audioOn ? "Reads questions out loud" : "Muted. Tap Listen to hear a question."}
       on={audioOn}
       testId="audio-toggle"
       label={`Sound and speech: ${audioOn ? "On" : "Off"}`}
@@ -516,7 +513,6 @@ export function SettingsMenu({ tone, className = "" }: SettingsMenuProps): JSX.E
       icon={<DataIcon />}
       tint="text-ankara"
       title="Data Saver"
-      hint="Uses less data. Phone voice instead of recorded voice."
       on={dataSaver}
       testId="data-saver-toggle"
       label={`Data Saver: ${dataSaver ? "On" : "Off"}`}
@@ -528,7 +524,6 @@ export function SettingsMenu({ tone, className = "" }: SettingsMenuProps): JSX.E
       icon={<SlidersIcon />}
       tint="text-ink/70"
       title="More settings"
-      hint={inAdultMode ? "Language, sound, Data Saver, account" : "Voice, reading, animations, install"}
       testId="settings-more-row"
       onClick={() => setView("more")}
     />
@@ -541,7 +536,6 @@ export function SettingsMenu({ tone, className = "" }: SettingsMenuProps): JSX.E
       icon={<UserIcon />}
       tint="text-adire"
       title="My class"
-      hint="Change class, e.g. moving up to a new class"
       value={progress.schoolPicked ? classShort : "Not set"}
       testId="settings-my-class-row"
       href="/?class=change"
@@ -590,27 +584,6 @@ export function SettingsMenu({ tone, className = "" }: SettingsMenuProps): JSX.E
           </div>
         </div>
       )}
-      <div className="px-3.5 pt-3">
-        <button
-          type="button"
-          data-testid="settings-hand-to-child"
-          onClick={() => closeAnd(openProfilePicker)}
-          className="w-full rounded-2xl border-2 border-b-4 border-leaf-lip bg-leaf text-chalk p-3 flex items-center gap-3 cursor-pointer text-left"
-        >
-          <span className="flex -space-x-3 shrink-0">
-            {profilesStore.profiles.slice(0, 3).map((p) => (
-              <ChildFace key={p.id} profileId={p.id} />
-            ))}
-          </span>
-          <span className="flex-1 min-w-0">
-            <span className="block font-display font-black text-sm">Give phone to a child</span>
-            <span className="block text-[11px] font-bold text-chalk/85 leading-snug">
-              {pinSet ? "Opens learner mode. PIN needed to come back." : "You'll choose a PIN first."}
-            </span>
-          </span>
-          <ChevronIcon className="w-5 h-5 shrink-0" />
-        </button>
-      </div>
       <div className="px-3.5 divide-y-2 divide-line">
         <NavRow
           icon={<LockIcon />}
@@ -687,14 +660,12 @@ export function SettingsMenu({ tone, className = "" }: SettingsMenuProps): JSX.E
             );
           })}
         </div>
-        <div className="text-[11px] font-bold text-ink/55 mt-1">Tap an accent to hear it.</div>
       </div>
       <div className="px-3.5 divide-y-2 divide-line">
         <NavRow
           icon={<ReadIcon />}
           tint="text-leaf"
           title="Read questions by itself"
-          hint={autoReadHint}
           value={autoReadValue}
           testId="auto-read-toggle"
           label={`Auto-read questions mode: ${autoReadPref}`}
@@ -708,7 +679,6 @@ export function SettingsMenu({ tone, className = "" }: SettingsMenuProps): JSX.E
           icon={<WaveIcon />}
           tint="text-ink/70"
           title="Calm screen"
-          hint="Fewer bouncing animations"
           on={calmScreen}
           testId="motion-toggle"
           label={`Calm screen (fewer animations): ${calmScreen ? "On" : "Off"}`}
@@ -732,7 +702,6 @@ export function SettingsMenu({ tone, className = "" }: SettingsMenuProps): JSX.E
             icon={<PlusIcon />}
             tint="text-adire"
             title={copy.installApp}
-            hint="Add SabiMaths to your home screen"
             value="Install"
             testId="settings-install-btn"
             onClick={() => closeAnd(() => void promptInstall())}
@@ -743,7 +712,6 @@ export function SettingsMenu({ tone, className = "" }: SettingsMenuProps): JSX.E
               icon={<PlusIcon />}
               tint="text-adire"
               title={copy.installApp}
-              hint="Add SabiMaths to your home screen"
               value="How"
               testId="settings-install-help-btn"
               onClick={() => setShowInstallHelp((v) => !v)}
@@ -762,7 +730,7 @@ export function SettingsMenu({ tone, className = "" }: SettingsMenuProps): JSX.E
           icon={<CloudIcon />}
           tint="text-leaf"
           title={authSession ? "Account" : "Save progress to an account"}
-          hint={authSession ? authSession.email : "Keep progress if this phone is lost"}
+          hint={authSession ? authSession.email : undefined}
           value={authSession ? "Manage" : "Sign in"}
           testId="settings-account-btn"
           onClick={() => closeAnd(() => setAuthOpen(true))}
@@ -783,17 +751,6 @@ export function SettingsMenu({ tone, className = "" }: SettingsMenuProps): JSX.E
             hint="Asks for an email code, then waits 30 days"
             testId="settings-delete-account-row"
             onClick={() => closeAnd(() => setDeleteOpen(true))}
-          />
-        )}
-        {!inAdultMode && (
-          <NavRow
-            icon={<UserIcon />}
-            tint="text-adire"
-            title="My picture"
-            hint="Change your avatar"
-            testId="settings-avatar-studio-link"
-            href="/pupil"
-            onClick={() => setOpen(false)}
           />
         )}
       </div>
@@ -964,10 +921,3 @@ function AdultEditFlow({ onClose }: { onClose: () => void }) {
   );
 }
 
-function ChildFace({ profileId }: { profileId: string }) {
-  const store = useProfilesStore();
-  const profile = store.profiles.find((p) => p.id === profileId);
-  if (!profile) return null;
-  const person = buildPersonSpec(profile.pupil, CLASS_BAND_META[profile.progress.classBand].avatarSize);
-  return <AvatarBadge person={person} size={38} ring="chalk" bg="chalk" mood="happy" still />;
-}

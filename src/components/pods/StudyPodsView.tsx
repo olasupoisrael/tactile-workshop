@@ -1322,7 +1322,7 @@ export function StudyPodsView() {
               Join a Friend&apos;s Group
             </h2>
             <p className="text-xs text-ink/75">
-              Already got a group code on WhatsApp? Enter it below or tap your friend&apos;s invite link directly.
+              Got a group code? Enter it below.
             </p>
 
             <div className="flex flex-col gap-1">

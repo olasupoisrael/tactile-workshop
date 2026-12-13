@@ -1,6 +1,6 @@
 // src/components/nav/HubTabs.tsx
 // Clean segmented sub-navigation bars for the Me Hub (/report, /pupil)
-// and Teachers Hub (/classroom, /drill, /worksheet).
+// and Parent Hub (/parent, /report).
 "use client";
 
 import Link from "next/link";
@@ -31,65 +31,6 @@ export function MeHubTabs({ active }: { active: "report" | "pupil" }) {
             }`}
           >
             {tab.label}
-          </Link>
-        );
-      })}
-    </nav>
-  );
-}
-
-export function TeacherHubTabs({
-  active,
-}: {
-  active: "classroom" | "drill" | "worksheet";
-}) {
-  const tabs: Array<{
-    id: "classroom" | "drill" | "worksheet";
-    label: string;
-    shortLabel: string;
-    href: string;
-  }> = [
-    {
-      id: "classroom",
-      label: "Live Classrooms",
-      shortLabel: "Classrooms",
-      href: "/classroom",
-    },
-    {
-      id: "drill",
-      label: "WhatsApp Homework",
-      shortLabel: "Homework",
-      href: "/drill",
-    },
-    {
-      id: "worksheet",
-      label: "Worksheets",
-      shortLabel: "Worksheets",
-      href: "/worksheet",
-    },
-  ];
-
-  return (
-    <nav
-      aria-label="Teacher tools"
-      data-testid="teacher-hub-tabs"
-      className="rounded-2xl border-2 border-line bg-surface p-1 grid grid-cols-3 gap-1 print:hidden"
-    >
-      {tabs.map((tab) => {
-        const isCurrent = tab.id === active;
-        return (
-          <Link
-            key={tab.id}
-            href={tab.href}
-            aria-current={isCurrent ? "page" : undefined}
-            className={`min-h-[44px] rounded-xl px-2 sm:px-3 py-2 font-display font-extrabold text-xs sm:text-sm text-center inline-flex items-center justify-center touch-manipulation ${
-              isCurrent
-                ? "bg-adire text-chalk border-b-2 border-adire-lip"
-                : "text-ink/70 hover:bg-surface-soft hover:text-ink"
-            }`}
-          >
-            <span className="hidden sm:inline">{tab.label}</span>
-            <span className="sm:hidden">{tab.shortLabel}</span>
           </Link>
         );
       })}

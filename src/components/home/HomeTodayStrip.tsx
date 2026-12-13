@@ -260,11 +260,7 @@ export function HomeTodayStrip({
               </p>
             )}
           </div>
-        ) : (
-          <p data-testid="home-review-clear" className="text-xs text-ink/70">
-            No reviews due. Topics you practise come back here on the right day so you don&apos;t forget them.
-          </p>
-        )}
+        ) : null}
       </div>
 
       {classCode && (
