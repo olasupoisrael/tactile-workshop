@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Andika, JetBrains_Mono, Nunito } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { SimpleAnalytics } from "@/components/analytics/SimpleAnalytics";
 import { AccountSyncBootstrap } from "@/components/auth/AccountSyncBootstrap";
 import { ProfilePickerHost } from "@/components/profiles/ProfilePickerHost";
 import { SignInGate } from "@/components/auth/SignInGate";
@@ -142,6 +143,7 @@ export default function RootLayout({
             <SpeedInsights />
           </>
         ) : null}
+        {process.env.VERCEL_ENV === "production" ? <SimpleAnalytics /> : null}
       </body>
     </html>
   );
