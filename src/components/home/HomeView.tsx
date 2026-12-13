@@ -405,7 +405,7 @@ export function HomeView() {
           className="min-h-[44px] rounded-xl bg-leaf/12 px-3 py-2 font-display font-extrabold text-xs text-ink flex items-center justify-between gap-2 hover:bg-leaf/25"
         >
           <span className="truncate">
-            {latestPod ? `Pod: ${latestPod.podName}` : "Start a Study Pod with friends"}
+            {latestPod ? `Group: ${latestPod.podName}` : "Start a Study Group with friends"}
           </span>
           <ArrowRightIcon className="w-3.5 h-3.5 shrink-0 text-leaf" />
         </Link>
@@ -1156,7 +1156,7 @@ export function HomeView() {
                       className="w-full min-h-[42px] rounded-xl px-3 py-2 font-display font-bold text-xs text-ink/70 cursor-pointer hover:bg-surface-soft hover:text-ink"
                     >
                       {onboardRole === "teacher"
-                        ? "Skip for now — open Teacher Studio"
+                        ? "Skip for now — open Teacher Tools"
                         : "Skip for now — open Parent Hub"}
                     </button>
                   </div>

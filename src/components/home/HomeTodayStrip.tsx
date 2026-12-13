@@ -188,7 +188,7 @@ export function HomeTodayStrip({
         >
           <span className="min-w-0">
             <span className="block font-display font-extrabold text-sm">
-              {dailyDone ? "Daily Challenge done" : "Daily Sabi Challenge"}
+              {dailyDone ? "Daily Challenge done" : "Daily Challenge"}
             </span>
             <span className={`block text-xs ${dailyDone ? "text-chalk/85" : "text-ink/70"}`}>
               {dailySubtitle}
@@ -224,7 +224,7 @@ export function HomeTodayStrip({
             >
               <span className="min-w-0">
                 <span className="block font-display font-extrabold text-sm truncate">
-                  {`Study Pod: ${latestPod.podName}`}
+                  {`Study Group: ${latestPod.podName}`}
                 </span>
                 <span className="block text-xs text-ink/70 leading-snug">
                   {`${latestPod.podCode} · Open friend challenges`}

@@ -7,7 +7,7 @@ import Link from "next/link";
 
 export function MeHubTabs({ active }: { active: "report" | "pupil" }) {
   const tabs: Array<{ id: "report" | "pupil"; label: string; href: string }> = [
-    { id: "report", label: "Progress Report", href: "/report" },
+    { id: "report", label: "My Progress", href: "/report" },
     { id: "pupil", label: "Avatar Studio", href: "/pupil" },
   ];
 
@@ -57,13 +57,13 @@ export function TeacherHubTabs({
     },
     {
       id: "drill",
-      label: "WhatsApp Drills",
-      shortLabel: "Drills",
+      label: "WhatsApp Homework",
+      shortLabel: "Homework",
       href: "/drill",
     },
     {
       id: "worksheet",
-      label: "Printable Worksheets",
+      label: "Worksheets",
       shortLabel: "Worksheets",
       href: "/worksheet",
     },
@@ -100,7 +100,7 @@ export function TeacherHubTabs({
 /** Parent workspace: one hub with two views (family overview + full report). */
 export function ParentHubTabs({ active }: { active: "family" | "report" }) {
   const tabs: Array<{ id: "family" | "report"; label: string; href: string }> = [
-    { id: "family", label: "Family Overview", href: "/parent" },
+    { id: "family", label: "Parent Hub", href: "/parent" },
     { id: "report", label: "Full Report", href: "/report" },
   ];
   return (

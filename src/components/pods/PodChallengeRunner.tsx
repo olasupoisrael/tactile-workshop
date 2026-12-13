@@ -404,7 +404,7 @@ export function PodChallengeRunner({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span>
                   {syncState === "syncing"
-                    ? "Syncing your score to the Pod..."
+                    ? "Syncing your score to the group..."
                     : syncError ||
                       "Saved locally — tap Sync to upload your score to your friends."}
                 </span>
@@ -413,7 +413,7 @@ export function PodChallengeRunner({
                   onClick={() => void syncAttemptToCloud(localAttempt)}
                   className="min-h-[36px] rounded-lg bg-adire text-chalk px-3 py-1 font-display font-extrabold text-xs cursor-pointer"
                 >
-                  Sync to Pod
+                  Sync to group
                 </button>
               </div>
               {syncError && /already submitted/i.test(syncError) && (
@@ -455,7 +455,7 @@ export function PodChallengeRunner({
           {/* Ranked Leaderboard */}
           <div className="flex flex-col gap-2">
             <h2 className="font-display font-extrabold text-sm text-ink">
-              Pod Leaderboard ({effectiveSubmissions.length} finished)
+              Group Leaderboard ({effectiveSubmissions.length} finished)
             </h2>
             <ul className="flex flex-col gap-1.5">
               {effectiveSubmissions.map((sub, rank) => {
@@ -650,7 +650,7 @@ export function PodChallengeRunner({
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display font-extrabold text-base text-ink">
-                What Your Pod Needs to Practise Next
+                What Your Group Needs to Practise Next
               </h2>
               <button
                 type="button"
@@ -672,7 +672,7 @@ export function PodChallengeRunner({
                       {wt.label}
                     </span>
                     <span className="text-xs text-ink/70">
-                      Missed {wt.missCount} time{wt.missCount === 1 ? "" : "s"} in this Pod
+                      Missed {wt.missCount} time{wt.missCount === 1 ? "" : "s"} in this group
                     </span>
                   </div>
                   <Link
@@ -757,7 +757,7 @@ export function PodChallengeRunner({
 
           <div className="flex flex-col gap-1.5">
             <label htmlFor={aliasInputId} className="text-xs font-extrabold text-ink">
-              Your Name on the Pod Leaderboard
+              Your Name on the Group Leaderboard
             </label>
             <input
               id={aliasInputId}
@@ -845,7 +845,7 @@ export function PodChallengeRunner({
       </div>
 
       {/* Question jump strip */}
-      <nav aria-label="Pod challenge questions" className="flex flex-wrap gap-1.5">
+      <nav aria-label="Group challenge questions" className="flex flex-wrap gap-1.5">
         {questions.map((_, qIdx) => {
           const isCurrent = qIdx === idx;
           const isAnswered = answers[qIdx] !== undefined;
@@ -1050,13 +1050,13 @@ export function PodChallengeRunner({
           {confirmSubmitOpen && (
             <div
               role="alertdialog"
-              aria-label="Confirm Pod challenge submission"
+              aria-label="Confirm group challenge submission"
               className="rounded-2xl border-2 border-danfo-lip bg-danfo/20 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
             >
               <div className="text-xs font-bold text-ink">
                 {answeredCount < questions.length
-                  ? `${questions.length - answeredCount} question${questions.length - answeredCount === 1 ? "" : "s"} left unanswered. Submit now and unlock Pod scores?`
-                  : "All questions answered! Submit now to unlock the Pod scoreboard and breakdown?"}
+                  ? `${questions.length - answeredCount} question${questions.length - answeredCount === 1 ? "" : "s"} left unanswered. Submit now and unlock group scores?`
+                  : "All questions answered! Submit now to unlock the group scoreboard and breakdown?"}
               </div>
               <div className="flex gap-2">
                 <button

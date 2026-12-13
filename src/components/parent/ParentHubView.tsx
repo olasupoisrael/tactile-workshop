@@ -68,7 +68,7 @@ export function ParentHubView() {
 
         {/* Header Banner */}
         <section className="rounded-2xl border-2 border-adire-lip border-b-4 bg-adire text-chalk p-5">
-          <h1 className="font-display font-black text-2xl sm:text-3xl">Family Learning Overview</h1>
+          <h1 className="font-display font-black text-2xl sm:text-3xl">Parent Hub</h1>
           <p className="text-xs sm:text-sm text-chalk/85 mt-0.5">
             Track your child&apos;s maths, manage siblings on one phone, and lock adult settings.
           </p>

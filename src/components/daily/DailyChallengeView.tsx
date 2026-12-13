@@ -279,7 +279,7 @@ export function DailyChallengeView() {
               {hydrated && dateKey ? formatDailyDate(dateKey) : "Today's Challenge"}
             </p>
             <h1 className="font-display font-black text-xl sm:text-2xl tracking-tight">
-              Daily Sabi Challenge
+              Daily Challenge
             </h1>
             <p className="text-xs sm:text-sm text-chalk/85 mt-0.5">
               3 fresh Nigerian maths puzzles every day, the same 3 for everyone in {DAILY_TRACK_LABELS[track].long}.
@@ -371,7 +371,7 @@ export function DailyChallengeView() {
                 <BrandLogo size={48} variant="dark" className="shrink-0" />
                 <div>
                   <span className="inline-block rounded-full bg-leaf text-chalk px-3 py-0.5 text-xs font-extrabold">
-                    Daily Sabi Complete · {formatDailyDate(dateKey)}
+                    Daily Challenge Complete · {formatDailyDate(dateKey)}
                   </span>
                   <h2 className="font-display font-black text-2xl sm:text-3xl mt-1">
                     {savedRecord.score} / {savedRecord.total} Correct

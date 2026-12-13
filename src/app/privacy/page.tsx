@@ -48,7 +48,7 @@ export default function PrivacyPage() {
 
         <p className="text-sm leading-relaxed text-ink/85">
           {APP_NAME} is a maths practice app. What you do stays on your device unless you create
-          an account, join a classroom or Study Pod, or send feedback.
+          an account, join a classroom or Study Group, or send feedback.
         </p>
 
         <Section title="Without an account">
@@ -69,9 +69,9 @@ export default function PrivacyPage() {
           </p>
         </Section>
 
-        <Section title="Classrooms and Study Pods">
+        <Section title="Classrooms and Study Groups">
           <p>
-            Homework and Study Pod results store the nickname typed, the score and weak topics,
+            Homework and Study Group results store the nickname typed, the score and weak topics,
             so the teacher or group can see them. Teacher PINs are stored scrambled (hashed).
           </p>
         </Section>

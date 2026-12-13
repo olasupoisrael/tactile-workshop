@@ -64,13 +64,13 @@ const HAIR_LABELS: Record<Hair, string> = {
 };
 
 const TOKEN_LABELS: Record<Token, string> = {
-  adire: "Adire",
-  danfo: "Danfo",
-  ankara: "Ankara",
-  laterite: "Laterite",
-  leaf: "Leaf",
-  chalk: "Chalk",
-  ink: "Ink",
+  adire: "Navy",
+  danfo: "Yellow",
+  ankara: "Orange",
+  laterite: "Brick red",
+  leaf: "Green",
+  chalk: "Cream",
+  ink: "Black",
 };
 
 const HEADWEAR_LABELS: Record<PupilHeadwear, string> = {
@@ -79,7 +79,7 @@ const HEADWEAR_LABELS: Record<PupilHeadwear, string> = {
   headtie: "Gele / Headtie",
   fila: "Fila Cap",
   "hard-hat": "Hard hat",
-  "nurse-cap": "Clinic Cap",
+  "nurse-cap": "Nurse Cap",
 };
 
 const OUTFIT_LABELS: Record<PupilOutfit, string> = {
@@ -97,7 +97,7 @@ const PROP_LABELS: Record<PupilProp, string> = {
   pen: "Exam Pen",
   whistle: "Whistle",
   "set-square": "Set Square",
-  tablet: "Solar Tablet",
+  tablet: "Tablet",
   "tape-measure": "Tape Measure",
   stethoscope: "Stethoscope",
 };
@@ -169,7 +169,7 @@ const CREATOR_COPY: Record<
     stepPortal: "1. School space & class tier",
     primarySchool: "Primary School",
     primarySub: "P1-3 & P4-6 · Junior",
-    secondarySchool: "Secondary Studio",
+    secondarySchool: "Secondary School",
     secondarySub: "JSS & SSS · Teen",
     classLevelLabel: "Active class tier",
     sssTrackLabel: "SSS maths focus",
@@ -202,7 +202,7 @@ const CREATOR_COPY: Record<
     stepPortal: "1. School space & class",
     primarySchool: "Primary School",
     primarySub: "P1-3 & P4-6 · Junior",
-    secondarySchool: "Secondary Studio",
+    secondarySchool: "Secondary School",
     secondarySub: "JSS & SSS · Teen",
     classLevelLabel: "Your class level",
     sssTrackLabel: "SSS maths track",
@@ -480,7 +480,7 @@ export function PupilCreator() {
                     previewBg === bg ? "bg-ink text-danfo" : "text-ink/75 hover:text-ink"
                   }`}
                 >
-                  {bg}
+                  {TOKEN_LABELS[bg]}
                 </ToggleGroup.Item>
               ))}
             </ToggleGroup.Root>
