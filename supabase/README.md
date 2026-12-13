@@ -30,6 +30,9 @@ and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are set, it uses Supabase for:
 - `templates/`: the "Confirm signup", "Reset Password" and "Magic Link" (Delete account code) emails. They show a
   6-digit code (`{{ .Token }}`) and no link. Paste them into the dashboard (see
   below).
+- `migrations/20261213090000_owner_needs_teacher_pin.sql`: the teacher who owns a
+  class must also type the right Teacher PIN to open its dashboard. Run it once
+  in the SQL Editor.
 - `migrations/20261208140000_anonymous_feedback.sql`: the `feedback` table.
   Closed to the browser (RLS on, no policies); only the Edge Function writes it.
   Stores rating, topic, comment, class, page, language and mode. No names,
