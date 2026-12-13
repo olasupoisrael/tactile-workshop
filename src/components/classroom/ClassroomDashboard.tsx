@@ -4,7 +4,7 @@
 // and inspect class mastery + weak-topic heatmaps in real time.
 "use client";
 
-import { useId, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useId, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/nav/AppShell";
 import { AdultFeedbackSection } from "@/components/feedback/AdultFeedbackSection";
@@ -18,9 +18,11 @@ import { useRegionPack } from "@/lib/region-packs";
 import {
   createClassroom,
   fetchClassroomDashboard,
+  fetchMyClassrooms,
   getSavedClassroomCode,
   isCloudSyncConfigured,
   type ClassroomDashboardData,
+  type MyClassroom,
 } from "@/lib/supabase-cloud";
 import { useAuthSession } from "@/lib/supabase-auth";
 
@@ -57,6 +59,44 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
   const openCodeId = useId();
   const openPinId = useId();
 
+  // "My classes": every class this account owns, so a teacher can open one
+  // from any phone without remembering its code. The PIN is still needed.
+  const [myClasses, setMyClasses] = useState<MyClassroom[] | null>(null);
+  const [myClassesErr, setMyClassesErr] = useState<string | null>(null);
+  const loadMyClasses = useCallback(async () => {
+    const res = await fetchMyClassrooms();
+    if (res.ok) {
+      setMyClasses(res.classes);
+      setMyClassesErr(null);
+    } else {
+      setMyClassesErr(res.error);
+    }
+  }, []);
+  useEffect(() => {
+    if (!signedIn || !cloudReady) return;
+    let live = true;
+    void fetchMyClassrooms().then((res) => {
+      if (!live) return;
+      if (res.ok) {
+        setMyClasses(res.classes);
+        setMyClassesErr(null);
+      } else {
+        setMyClassesErr(res.error);
+      }
+    });
+    return () => {
+      live = false;
+    };
+  }, [signedIn, cloudReady]);
+
+  function pickClass(code: string) {
+    setOpenCode(code);
+    setOpenPin("");
+    setOpenErr(null);
+    const pin = document.getElementById(openPinId);
+    if (pin instanceof HTMLInputElement) pin.focus();
+  }
+
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     setCreateMsg(null);
@@ -80,6 +120,7 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
       kind: "ok",
       text: `Classroom ${code} created! Share drills with class code ${code}.`,
     });
+    if (signedIn) void loadMyClasses();
     const dashRes = await fetchClassroomDashboard({ classCode: code, teacherPin: createPin });
     if (dashRes.ok) {
       setDashboard(dashRes.dashboard);
@@ -249,6 +290,60 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
               weak-topic hotspots.
             </p>
           </div>
+
+          {signedIn && cloudReady && (
+            <div data-testid="classroom-my-classes" className="flex flex-col gap-1.5">
+              <p className="text-xs font-extrabold text-danfo">My classes</p>
+              {myClasses === null && !myClassesErr && (
+                <p className="text-xs font-bold text-chalk/80">Loading your classes...</p>
+              )}
+              {myClassesErr && myClasses === null && (
+                <p className="text-xs font-bold text-chalk/80">{myClassesErr}</p>
+              )}
+              {myClasses && myClasses.length === 0 && (
+                <p className="text-xs font-bold text-chalk/80">
+                  Classes you create while signed in will show here.
+                </p>
+              )}
+              {myClasses && myClasses.length > 0 && (
+                <ul className="flex flex-col gap-1.5 max-h-56 overflow-y-auto">
+                  {myClasses.map((c) => {
+                    const picked = c.class_code === openCode;
+                    return (
+                      <li key={c.class_code}>
+                        <button
+                          type="button"
+                          onClick={() => pickClass(c.class_code)}
+                          aria-pressed={picked}
+                          data-testid="classroom-my-class"
+                          className={`w-full min-h-[44px] rounded-xl border-2 px-3 py-2 text-left cursor-pointer flex items-center justify-between gap-2 ${
+                            picked
+                              ? "border-danfo-lip bg-danfo text-ink"
+                              : "border-line bg-surface text-ink hover:border-danfo-lip"
+                          }`}
+                        >
+                          <span className="min-w-0">
+                            <span className="block font-display font-extrabold text-sm truncate">
+                              {c.class_name}
+                            </span>
+                            <span className="block text-[11px] font-bold opacity-75 truncate">
+                              {c.school_name}
+                            </span>
+                          </span>
+                          <span className="shrink-0 text-right">
+                            <span className="block font-mono text-xs font-bold">{c.class_code}</span>
+                            <span className="block text-[11px] font-bold opacity-75">
+                              {CLASS_BAND_META[c.class_band]?.short ?? ""}
+                            </span>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          )}
 
           <div className="flex flex-col gap-1">
             <label htmlFor={openCodeId} className="text-xs font-extrabold text-danfo">
