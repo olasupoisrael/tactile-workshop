@@ -3,12 +3,19 @@
 // server-enforced anti-peeking, "Who Cracked What" question breakdowns, and
 // 1-tap pre-filled WhatsApp discussion prompts for paper-and-pen explanation.
 
-import { SYLLABUS_CHAPTER_INDEX, SYLLABUS_CHAPTER_TERMS } from "@/lib/class-practice/chapter-index";
-import { classQuestionsFrom } from "@/lib/class-practice/query";
-import { getLoadedSyllabus, loadSyllabus } from "@/lib/class-practice/syllabus/load";
-import type { ClassLevel, ClassQuestion, ClassTrack, Term } from "@/lib/class-practice/types";
+import { SYLLABUS_CHAPTER_TERMS } from "@/lib/class-practice/chapter-index";
 import {
-  buildClassTopicId,
+  classRoundSyllabus,
+  generateClassRound,
+  getClassTermChapters,
+  isClassRoundTopicId,
+  loadClassRoundSyllabus,
+} from "@/lib/class-practice/class-round";
+import type { ClassLevel, ClassTrack, Term } from "@/lib/class-practice/types";
+
+export { getClassTermChapters };
+
+import {
   findClassChapterNumber,
   parseClassTermTopicId,
   parseClassTopicId,
@@ -21,7 +28,6 @@ import {
   type HomeworkCount,
   type HomeworkTimerMinutes,
 } from "@/lib/homework-drill";
-import { classQuestionToProblem } from "@/lib/past-questions/to-problem";
 import {
   CLASS_BAND_META,
   formatSecondaryFocusLabel,
@@ -29,7 +35,7 @@ import {
   type SecondaryFocus,
   type WorldId,
 } from "@/lib/progress-storage";
-import { adaptProblemToRegion, type RegionPackId } from "@/lib/region-packs";
+import type { RegionPackId } from "@/lib/region-packs";
 import { callSupabaseRpc, randomChars } from "@/lib/supabase-cloud";
 import {
   SAVED_PODS_KEY,
@@ -231,28 +237,11 @@ export function podChallengeToHomeworkConfig(ch: PodChallengeSummary): HomeworkC
   };
 }
 
-/**
- * Class practice questions for one class, from its syllabus if it has been
- * loaded (see loadPodChallengeSyllabus) plus the hand-written ones. Each class
- * is its own download, so the Pods page never bundles every class.
- */
-function podClassQuestions(filter: {
-  level: ClassLevel;
-  track: ClassTrack;
-  term?: Term;
-  topic?: string;
-  seed?: number;
-}): ClassQuestion[] {
-  return classQuestionsFrom(getLoadedSyllabus(filter.level, filter.track), filter);
-}
-
 /** The class syllabus a challenge's questions come from, or null for a World challenge. */
 export function podChallengeSyllabus(
   challenge: Pick<PodChallengeSummary, "topic_id">,
 ): { level: ClassLevel; track: ClassTrack } | null {
-  const raw = challenge.topic_id ?? "";
-  const parsed = raw ? (parseClassTermTopicId(raw) ?? parseClassTopicId(raw)) : null;
-  return parsed ? { level: parsed.level, track: parsed.track } : null;
+  return classRoundSyllabus(challenge.topic_id);
 }
 
 /** Loads the class syllabus a challenge needs (if any) before its questions are made. */
@@ -274,8 +263,7 @@ export function groupWording(message: string | undefined | null): string | undef
 export async function loadPodChallengeSyllabus(
   challenge: Pick<PodChallengeSummary, "topic_id">,
 ): Promise<void> {
-  const need = podChallengeSyllabus(challenge);
-  if (need) await loadSyllabus(need.level, need.track);
+  await loadClassRoundSyllabus(challenge.topic_id);
 }
 
 /**
@@ -287,64 +275,19 @@ export function generatePodQuestions(
   regionId: RegionPackId = "ng",
 ): GeneratedProblem[] {
   const count = ([5, 8, 10, 15].includes(challenge.question_count) ? challenge.question_count : 5) as number;
-  const parsedTerm = challenge.topic_id ? parseClassTermTopicId(challenge.topic_id) : null;
-  if (parsedTerm) {
-    const termQs = generateClassTermQuestions(challenge, parsedTerm, count, regionId);
-    if (termQs.length > 0) return termQs;
-  }
-  const parsedCls = challenge.topic_id ? parseClassTopicId(challenge.topic_id) : null;
-  if (parsedCls) {
-    const picked: GeneratedProblem[] = [];
-    const seenPrompt = new Set<string>();
-    let offset = 0;
-    while (picked.length < count && offset < 20) {
-      const pool = podClassQuestions({
-        level: parsedCls.level,
-        track: parsedCls.track,
-        topic: parsedCls.chapterTitle,
-        seed: challenge.seed + offset,
-      });
-      if (pool.length === 0) break;
-      for (let i = 0; i < pool.length && picked.length < count; i++) {
-        const cq = pool[(i + challenge.seed + offset) % pool.length]!;
-        const promptKey = `${cq.prompt}::${offset}`;
-        if (offset === 0 && seenPrompt.has(cq.prompt) && pool.length >= count) continue;
-        seenPrompt.add(promptKey);
-        const problem = classQuestionToProblem(cq);
-        picked.push(
-          adaptProblemToRegion(
-            {
-              ...problem,
-              instanceId: `pod-cls-${challenge.seed}-${picked.length}-${cq.id}`,
-              worldId: challenge.world_id,
-              band: challenge.class_band,
-              topicId: challenge.topic_id,
-            },
-            regionId,
-          ),
-        );
-      }
-      offset += 1;
-    }
-    if (picked.length > 0) return picked.slice(0, count);
+  if (isClassRoundTopicId(challenge.topic_id)) {
+    const qs = generateClassRound({
+      topicId: challenge.topic_id,
+      seed: challenge.seed,
+      count,
+      worldId: challenge.world_id,
+      band: challenge.class_band,
+      regionId,
+      idPrefix: "pod",
+    });
+    if (qs.length > 0) return qs;
   }
   return generateHomeworkQuestions(podChallengeToHomeworkConfig(challenge), regionId);
-}
-
-/** Chapters taught in one class and term, in book order (no syllabus download needed). */
-export function getClassTermChapters(
-  level: ClassLevel,
-  track: ClassTrack,
-  term: Term,
-): { n: number; title: string; topicId: string }[] {
-  const key = `${level}:${track}`;
-  const titles = SYLLABUS_CHAPTER_INDEX[key] ?? {};
-  const terms = SYLLABUS_CHAPTER_TERMS[key] ?? {};
-  return Object.entries(titles)
-    .map(([n, title]) => ({ n: Number(n), title }))
-    .filter((c) => terms[c.n] === term)
-    .map((c) => ({ ...c, topicId: buildClassTopicId(level, track, c.n) }))
-    .sort((a, b) => a.n - b.n);
 }
 
 /** Which term a chapter is taught in, for one class (no syllabus download needed). */
@@ -355,63 +298,6 @@ export function findClassChapterTerm(
 ): Term | undefined {
   const n = findClassChapterNumber(level, track, chapterTitle);
   return n === undefined ? undefined : SYLLABUS_CHAPTER_TERMS[`${level}:${track}`]?.[n];
-}
-
-/**
- * A whole-term round: takes questions from every chapter of the term in turn,
- * so a 10-question round touches as many chapters as it can. Each question is
- * tagged with its own chapter so weak topics and rematches name the chapter.
- */
-function generateClassTermQuestions(
-  challenge: PodChallengeSummary,
-  parsed: { level: ClassLevel; track: ClassTrack; term: Term },
-  count: number,
-  regionId: RegionPackId,
-): GeneratedProblem[] {
-  const pool = podClassQuestions({
-    level: parsed.level,
-    track: parsed.track,
-    term: parsed.term,
-    seed: challenge.seed,
-  });
-  if (pool.length === 0) return [];
-  const byTopic = new Map<string, typeof pool>();
-  for (const q of pool) {
-    const list = byTopic.get(q.topic);
-    if (list) list.push(q);
-    else byTopic.set(q.topic, [q]);
-  }
-  const topics = [...byTopic.keys()];
-  const start = challenge.seed % topics.length;
-  const picked: GeneratedProblem[] = [];
-  for (let round = 0; picked.length < count && round < 50; round++) {
-    let addedThisRound = false;
-    for (let t = 0; t < topics.length && picked.length < count; t++) {
-      const topic = topics[(start + t) % topics.length]!;
-      const list = byTopic.get(topic)!;
-      if (round >= list.length) continue;
-      const cq = list[(challenge.seed + round * 7 + t) % list.length]!;
-      const chapterN = findClassChapterNumber(parsed.level, parsed.track, cq.topic);
-      const topicId =
-        chapterN !== undefined ? buildClassTopicId(parsed.level, parsed.track, chapterN) : challenge.topic_id;
-      const problem = classQuestionToProblem(cq);
-      picked.push(
-        adaptProblemToRegion(
-          {
-            ...problem,
-            instanceId: `pod-term-${challenge.seed}-${picked.length}-${cq.id}`,
-            worldId: challenge.world_id,
-            band: challenge.class_band,
-            topicId,
-          },
-          regionId,
-        ),
-      );
-      addedThisRound = true;
-    }
-    if (!addedThisRound) break;
-  }
-  return picked;
 }
 
 /** One-line "what is this round on" label shared by the feed, runner and WhatsApp text. */

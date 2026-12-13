@@ -8,6 +8,14 @@ import {
   generateWorldSession,
   type GeneratedProblem,
 } from "@/lib/curriculum";
+import {
+  classRoundSyllabus,
+  describeClassRound,
+  generateClassRound,
+  isClassRoundTopicId,
+  loadClassRoundSyllabus,
+} from "@/lib/class-practice/class-round";
+import type { ClassLevel } from "@/lib/class-practice/types";
 import { computeIntegrityTag } from "@/lib/progress-share";
 import {
   CLASS_BANDS,
@@ -108,6 +116,7 @@ export function parseHomeworkQuery(search: string): HomeworkConfig | null {
 
   const title =
     sanitizeHomeworkTitle(params.get("title") ?? "") ||
+    (topicId ? sanitizeHomeworkTitle(describeClassRound(topicId) ?? "") : "") ||
     `${WORLD_META_MAP[worldId].title.en} (${CLASS_BAND_META[band].short}) Homework`;
 
   return {
@@ -123,10 +132,59 @@ export function parseHomeworkQuery(search: string): HomeworkConfig | null {
   };
 }
 
+/** True when the homework is set from a class chapter or a whole class term. */
+export function isClassHomework(cfg: Pick<HomeworkConfig, "topicId">): boolean {
+  return isClassRoundTopicId(cfg.topicId);
+}
+
+/** The class syllabus a homework needs before its questions can be made, or null. */
+export function homeworkSyllabus(cfg: Pick<HomeworkConfig, "topicId">) {
+  return classRoundSyllabus(cfg.topicId);
+}
+
+/** Downloads the class syllabus a class homework needs (does nothing otherwise). */
+export async function loadHomeworkSyllabus(cfg: Pick<HomeworkConfig, "topicId">): Promise<void> {
+  await loadClassRoundSyllabus(cfg.topicId);
+}
+
+/** Nigerian school terms: First Sep–Dec, Second Jan–Mar, Third Apr–Aug. */
+export function currentSchoolTerm(now: Date = new Date()): 1 | 2 | 3 {
+  const m = now.getMonth();
+  if (m >= 8) return 1;
+  if (m <= 2) return 2;
+  return 3;
+}
+
+/** Best guess at the class a classroom is for, from its name ("SS2 Gold" → ss2). */
+export function guessLevelFromClassName(name: string): ClassLevel | null {
+  const clean = name.replace(/\./g, "");
+  const ss = /\b(?:SSS|SS|Senior Secondary)\s*([1-3])\b/i.exec(clean);
+  if (ss) return `ss${ss[1]}` as ClassLevel;
+  const jss = /\b(?:JSS|JS|Junior Secondary)\s*([1-3])\b/i.exec(clean);
+  if (jss) return `jss${jss[1]}` as ClassLevel;
+  const basic = /\bBasic\s*([7-9])\b/i.exec(clean);
+  if (basic) return `jss${Number(basic[1]) - 6}` as ClassLevel;
+  const pri = /\b(?:Primary|Pry|Pri|P|Basic)\s*([1-6])\b/i.exec(clean);
+  if (pri) return `p${pri[1]}` as ClassLevel;
+  return null;
+}
+
 export function generateHomeworkQuestions(
   cfg: HomeworkConfig,
   regionId: RegionPackId = "ng",
 ): GeneratedProblem[] {
+  if (cfg.topicId && isClassRoundTopicId(cfg.topicId)) {
+    const qs = generateClassRound({
+      topicId: cfg.topicId,
+      seed: cfg.seed,
+      count: cfg.count,
+      worldId: cfg.worldId,
+      band: cfg.band,
+      regionId,
+      idPrefix: "hw",
+    });
+    if (qs.length > 0) return qs;
+  }
   const raw = generateWorldSession(cfg.worldId, cfg.band, {
     seed: cfg.seed,
     count: cfg.count,

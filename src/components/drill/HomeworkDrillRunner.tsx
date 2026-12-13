@@ -1,6 +1,6 @@
 // src/components/drill/HomeworkDrillRunner.tsx
 // Zero-login WhatsApp Teacher Homework Drills:
-// - Builder mode (/drill): pick band, world, topic, count, timer & title -> shareable WhatsApp link
+// - Builder mode (/drill): pick class, term & chapter (or a fun story world), count, timer -> shareable WhatsApp link
 // - Student mode (/drill?w=...&b=...&n=...&s=...): deterministic offline homework set -> verified teacher receipt
 "use client";
 
@@ -31,6 +31,10 @@ import {
   buildHomeworkQuery,
   buildHomeworkReceipt,
   generateHomeworkQuestions,
+  currentSchoolTerm,
+  guessLevelFromClassName,
+  homeworkSyllabus,
+  loadHomeworkSyllabus,
   loadLockedHomeworkAttempt,
   parseHomeworkQuery,
   saveLockedHomeworkAttempt,
@@ -54,14 +58,27 @@ import {
 } from "@/lib/progress-storage";
 import { usePupilPerson } from "@/lib/pupil-storage";
 import { TERMS, TERM_LABELS, WEEKS_PER_TERM, getSchemeWeek, type Term } from "@/lib/scheme-of-work";
+import { getClassTermChapters } from "@/lib/class-practice/class-round";
+import { buildClassTermTopicId } from "@/lib/class-practice/resolve-topic";
+import { getLoadedSyllabus, subscribeSyllabi } from "@/lib/class-practice/syllabus/load";
+import {
+  CLASS_LEVELS,
+  CLASS_LEVEL_META,
+  type ClassLevel,
+  type ClassTrack,
+} from "@/lib/class-practice/types";
+import { useAuthSession } from "@/lib/supabase-auth";
 import { useRegionPack } from "@/lib/region-packs";
 import { useSiteOrigin } from "@/lib/use-site-origin";
 import {
+  fetchMyClassrooms,
   getSavedClassroomCode,
+  isCloudSyncConfigured,
   isValidClassCode,
   normalizeClassCode,
   submitDrillResultToClassroom,
   rememberPupilClassCode,
+  type MyClassroom,
 } from "@/lib/supabase-cloud";
 
 function subscribeSearch(cb: () => void): () => void {
@@ -90,23 +107,82 @@ export function HomeworkDrillRunner() {
   const activeCfg = previewCfg ?? parsedFromUrl;
 
   if (activeCfg) {
+    const sessionKey = `${activeCfg.worldId}:${activeCfg.band}:${activeCfg.topicId ?? "mix"}:${activeCfg.seed}:${activeCfg.count}`;
     return (
-      <StudentHomeworkSession
-        key={`${activeCfg.worldId}:${activeCfg.band}:${activeCfg.topicId ?? "mix"}:${activeCfg.seed}:${activeCfg.count}`}
-        cfg={activeCfg}
-        onBackToBuilder={() => setPreviewCfg(null)}
-        showBuilderReturn={Boolean(previewCfg)}
-      />
+      <HomeworkSyllabusGate key={sessionKey} cfg={activeCfg}>
+        <StudentHomeworkSession
+          cfg={activeCfg}
+          onBackToBuilder={() => setPreviewCfg(null)}
+          showBuilderReturn={Boolean(previewCfg)}
+        />
+      </HomeworkSyllabusGate>
     );
   }
 
   return <TeacherHomeworkBuilder onStartPreview={(cfg) => setPreviewCfg(cfg)} />;
 }
 
+/**
+ * Class-topic homework needs that one class's questions, downloaded on demand
+ * (they stay saved for offline use). Story-world homework needs nothing.
+ */
+function HomeworkSyllabusGate({ cfg, children }: { cfg: HomeworkConfig; children: React.ReactNode }) {
+  const need = homeworkSyllabus(cfg);
+  const syllabus = useSyncExternalStore(
+    subscribeSyllabi,
+    () => (need ? (getLoadedSyllabus(need.level, need.track) ?? null) : "none"),
+    () => null,
+  );
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (!need) return;
+    let cancelled = false;
+    loadHomeworkSyllabus(cfg).catch(() => {
+      if (!cancelled) setFailed(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+    // need is derived from cfg.topicId
+  }, [cfg, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!need || syllabus) return <>{children}</>;
+  return (
+    <div className="min-h-[60vh] flex items-center justify-center px-4" data-testid="homework-loading">
+      <div className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-5 max-w-sm w-full text-center flex flex-col gap-3">
+        <p className="font-display font-extrabold text-base">{cfg.title}</p>
+        {failed ? (
+          <>
+            <p className="text-sm text-ink/75">
+              Couldn&apos;t load the questions. Check your internet, then try again. Once loaded,
+              they work offline.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setFailed(false);
+                setAttempt((n) => n + 1);
+              }}
+              className="min-h-[48px] rounded-2xl border-2 border-danfo-lip border-b-4 bg-danfo text-ink px-4 py-2.5 font-display font-extrabold text-sm cursor-pointer"
+            >
+              Try again
+            </button>
+          </>
+        ) : (
+          <p className="text-sm text-ink/75">Getting your questions ready...</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 const noopSubscribe = () => () => {};
 function useSavedClassCodeClient(): string {
   return useSyncExternalStore(noopSubscribe, getSavedClassroomCode, () => "");
 }
+
+type PracticeSource = "class" | "fun";
 
 function TeacherHomeworkBuilder({
   onStartPreview,
@@ -118,59 +194,125 @@ function TeacherHomeworkBuilder({
   const savedClassCode = useSavedClassCodeClient();
   const progress = useProgress();
   const region = useRegionPack();
-  const [bandOverride, setBandOverride] = useState<ClassBand | null>(null);
-  const [focusOverride, setFocusOverride] = useState<SecondaryFocus | null>(null);
-  const [worldId, setWorldId] = useState<WorldId>("football");
-  const [topicId, setTopicId] = useState<string>("");
-  const [count, setCount] = useState<HomeworkCount>(10);
-  const [timerMinutes, setTimerMinutes] = useState<HomeworkTimerMinutes>(15);
-  const [seed, setSeed] = useState(4821);
-  const [title, setTitle] = useState("Class Maths Assignment");
+  const signedIn = useAuthSession() !== null;
+  const cloudReady = isCloudSyncConfigured();
+
+  // Where the homework goes: one of the teacher's classes, or a typed code.
   const [classCodeOverride, setClassCode] = useState<string | null>(null);
-  const band = bandOverride ?? progress.classBand;
-  const secondaryFocus: SecondaryFocus = focusOverride ?? progress.secondaryFocus;
   const queryClassCandidate = new URLSearchParams(search).get("class");
   const defaultClassCode =
     queryClassCandidate && isValidClassCode(normalizeClassCode(queryClassCandidate))
       ? normalizeClassCode(queryClassCandidate)
       : savedClassCode;
   const classCode = classCodeOverride ?? defaultClassCode;
-  const [copied, setCopied] = useState(false);
+  const cleanClassCode = normalizeClassCode(classCode);
+  const [myClasses, setMyClasses] = useState<MyClassroom[] | null>(null);
+  useEffect(() => {
+    if (!signedIn || !cloudReady) return;
+    let live = true;
+    void fetchMyClassrooms().then((res) => {
+      if (live && res.ok) setMyClasses(res.classes);
+    });
+    return () => {
+      live = false;
+    };
+  }, [signedIn, cloudReady]);
+  const pickedClass = myClasses?.find((c) => c.class_code === cleanClassCode) ?? null;
+
+  // What to practise: class chapters (default) or the fun story worlds.
+  const [source, setSource] = useState<PracticeSource>("class");
+  const [levelOverride, setLevelOverride] = useState<ClassLevel | null>(null);
+  const [trackChoice, setTrackChoice] = useState<ClassTrack>("core");
+  const [termOverride, setTermOverride] = useState<Term | null>(null);
+  const [chapterChoice, setChapterChoice] = useState("");
+  const guessedLevel = pickedClass ? guessLevelFromClassName(pickedClass.class_name) : null;
+  const level: ClassLevel =
+    levelOverride ?? guessedLevel ?? progress.exactLevel ?? "ss1";
+  const levelIsSss = level.startsWith("ss");
+  const track: ClassTrack = levelIsSss ? trackChoice : "core";
+  const term: Term = termOverride ?? currentSchoolTerm();
+  const termChapters = useMemo(() => getClassTermChapters(level, track, term), [level, track, term]);
+  const validChapter = termChapters.some((c) => c.topicId === chapterChoice) ? chapterChoice : "";
+  const classTopicId = validChapter || buildClassTermTopicId(level, track, term);
+
+  // Fun practice (story worlds) settings.
+  const [bandOverride, setBandOverride] = useState<ClassBand | null>(null);
+  const [focusOverride, setFocusOverride] = useState<SecondaryFocus | null>(null);
+  const [worldId, setWorldId] = useState<WorldId>("football");
+  const [topicId, setTopicId] = useState<string>("");
   const [schemeTerm, setSchemeTerm] = useState<Term>(1);
   const [schemeWeek, setSchemeWeek] = useState(1);
-
-  const titleId = useId();
-  const classCodeId = useId();
-  const worldSelectId = useId();
-  const topicSelectId = useId();
-
+  // Fun practice follows the class picked above unless the teacher changes it.
+  const funBand = bandOverride ?? CLASS_LEVEL_META[level].band;
+  const secondaryFocus: SecondaryFocus = focusOverride ?? progress.secondaryFocus;
   const worldMeta = WORLD_META_MAP[worldId];
-  const rawTopics = worldId === "exam-hall" ? [] : worldMeta.bandTopics[band];
+  const rawTopics = worldId === "exam-hall" ? [] : worldMeta.bandTopics[funBand];
   const availableTopics =
-    band === "sss" && secondaryFocus !== "all"
+    funBand === "sss" && secondaryFocus !== "all"
       ? rawTopics.filter((t) => (t.track ?? "core") === secondaryFocus)
       : rawTopics;
   const validTopicId = availableTopics.some((t) => t.id === topicId) ? topicId : "";
-  const cleanClassCode = normalizeClassCode(classCode);
 
-  const cfg: HomeworkConfig = {
-    worldId,
-    band,
-    topicId: validTopicId || undefined,
-    count,
-    seed,
-    timerMinutes,
-    title,
-    secondaryFocus: band === "sss" ? secondaryFocus : "all",
-    ...(isValidClassCode(cleanClassCode) ? { classCode: cleanClassCode } : {}),
-  };
+  const [count, setCount] = useState<HomeworkCount>(10);
+  const [timerMinutes, setTimerMinutes] = useState<HomeworkTimerMinutes>(15);
+  const [seed, setSeed] = useState(4821);
+  const [titleOverride, setTitle] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const titleId = useId();
+  const classCodeId = useId();
+  const levelSelectId = useId();
+  const chapterSelectId = useId();
+  const worldSelectId = useId();
+  const topicSelectId = useId();
+
+  const levelShort = CLASS_LEVEL_META[level].short;
+  const subjectLabel = track === "further" ? "Further Maths" : "Maths";
+  const chapterTitle = termChapters.find((c) => c.topicId === validChapter)?.title;
+  const classScopeLabel = `${levelShort} ${subjectLabel} · ${TERM_LABELS[term]} · ${chapterTitle ?? "All topics"}`;
+  const autoTitle =
+    source === "class"
+      ? sanitizeHomeworkTitle(
+          chapterTitle
+            ? `${levelShort}${track === "further" ? " FM" : ""}: ${chapterTitle}`
+            : `${levelShort}${track === "further" ? " FM" : ""} ${TERM_LABELS[term]} revision`,
+        )
+      : "Class Maths Assignment";
+  const title = titleOverride ?? autoTitle;
+
+  const cfg: HomeworkConfig =
+    source === "class"
+      ? {
+          worldId: "exam-hall",
+          band: CLASS_LEVEL_META[level].band,
+          topicId: classTopicId,
+          count,
+          seed,
+          timerMinutes,
+          title,
+          secondaryFocus: "all",
+          ...(isValidClassCode(cleanClassCode) ? { classCode: cleanClassCode } : {}),
+        }
+      : {
+          worldId,
+          band: funBand,
+          topicId: validTopicId || undefined,
+          count,
+          seed,
+          timerMinutes,
+          title,
+          secondaryFocus: funBand === "sss" ? secondaryFocus : "all",
+          ...(isValidClassCode(cleanClassCode) ? { classCode: cleanClassCode } : {}),
+        };
 
   const relativePath = `/drill?${buildHomeworkQuery(cfg)}`;
   const shareUrl = `${siteOrigin}${relativePath}`;
+  const levelLine =
+    source === "class" ? classScopeLabel : region.bandTrackLabel[funBand];
 
   const whatsappInvite = [
     `SabiMaths Homework: ${cfg.title || worldMeta.title.en}`,
-    `Level: ${region.bandTrackLabel[band]} · ${count} questions${timerMinutes > 0 ? ` · ${timerMinutes} min` : ""}`,
+    `${levelLine} · ${count} questions${timerMinutes > 0 ? ` · ${timerMinutes} min` : ""}`,
     `Set ${seed} (works offline once opened).`,
     `Start here: ${shareUrl}`,
   ].join("\n");
@@ -184,6 +326,14 @@ function TeacherHomeworkBuilder({
       setCopied(false);
     }
   }
+
+  function resetChapterAndTitle() {
+    setChapterChoice("");
+    setTitle(null);
+  }
+
+  const chipBase =
+    "min-h-[44px] rounded-xl border-2 px-2 font-display font-extrabold text-xs cursor-pointer";
 
   return (
     <AppShell active="drill">
@@ -202,31 +352,47 @@ function TeacherHomeworkBuilder({
               Build a WhatsApp Homework Link
             </h1>
             <p className="text-sm text-ink/75 mt-1">
-              Every student who opens your link gets the exact same numbered questions (Set {seed})
-              offline and sends back a verified score receipt.
+              Every student who opens your link gets the same questions (Set {seed}), works offline,
+              and sends back a verified score.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor={titleId} className="text-xs font-extrabold">
-                Assignment Title
-              </label>
-              <input
-                id={titleId}
-                name="homework-title"
-                data-testid="homework-title-input"
-                type="text"
-                maxLength={48}
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 font-bold text-sm"
-              />
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor={classCodeId} className="text-xs font-extrabold">
-                Live Classroom Code (Optional)
+          {/* 1. Which class gets it */}
+          <div className="flex flex-col gap-1.5" data-testid="homework-class-target">
+            <span className="text-xs font-extrabold">1. Which class is this for?</span>
+            {myClasses && myClasses.length > 0 && (
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="My classes">
+                {myClasses.map((c) => {
+                  const on = c.class_code === cleanClassCode;
+                  return (
+                    <button
+                      key={c.class_code}
+                      type="button"
+                      aria-pressed={on}
+                      data-testid="homework-my-class"
+                      onClick={() => {
+                        setClassCode(on ? "" : c.class_code);
+                        setLevelOverride(null);
+                        resetChapterAndTitle();
+                      }}
+                      className={`${chipBase} px-3 text-left max-w-full ${
+                        on
+                          ? "border-adire-lip bg-adire text-chalk"
+                          : "border-line bg-surface-soft text-ink hover:bg-danfo/25"
+                      }`}
+                    >
+                      <span className="block truncate">{c.class_name}</span>
+                      <span className="block font-mono text-[10px] opacity-75">{c.class_code}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            <div className="flex flex-col gap-1">
+              <label htmlFor={classCodeId} className="text-[11px] font-bold text-ink/70">
+                {myClasses && myClasses.length > 0
+                  ? "Or type a class code (scores go to its live scoreboard)"
+                  : "Live class code (optional, sends scores to your class scoreboard)"}
               </label>
               <input
                 id={classCodeId}
@@ -234,231 +400,395 @@ function TeacherHomeworkBuilder({
                 data-testid="homework-class-code-input"
                 type="text"
                 maxLength={12}
-                placeholder="CLS-XXXXXX (auto-logs scores)"
+                placeholder="CLS-XXXXXX"
                 value={classCode}
-                onChange={(e) => setClassCode(e.target.value.toUpperCase())}
+                onChange={(e) => {
+                  setClassCode(e.target.value.toUpperCase());
+                  setLevelOverride(null);
+                }}
                 className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 font-mono font-bold text-sm uppercase"
               />
             </div>
           </div>
 
-          {/* Term & week planner: one tap sets world, topic and title from the scheme */}
-          <div
-            data-testid="scheme-planner"
-            className="rounded-xl border-2 border-adire-lip bg-adire/5 p-3 flex flex-col gap-2"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-display font-extrabold text-xs text-adire">
-                Plan by term and week
-              </span>
-              <span className="text-[11px] text-ink/60">Suggested order · {region.bandTrackLabel[band]}</span>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <select
-                id="scheme-term"
-                name="scheme-term"
-                aria-label="Term"
-                data-testid="scheme-term"
-                value={schemeTerm}
-                onChange={(e) => setSchemeTerm(Number(e.target.value) as Term)}
-                className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface px-2 font-bold text-sm"
-              >
-                {TERMS.map((t) => (
-                  <option key={t} value={t}>
-                    {TERM_LABELS[t]}
-                  </option>
-                ))}
-              </select>
-              <select
-                id="scheme-week"
-                name="scheme-week"
-                aria-label="Week"
-                data-testid="scheme-week"
-                value={schemeWeek}
-                onChange={(e) => setSchemeWeek(Number(e.target.value))}
-                className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface px-2 font-bold text-sm"
-              >
-                {Array.from({ length: WEEKS_PER_TERM }, (_, i) => i + 1).map((w) => (
-                  <option key={w} value={w}>
-                    Week {w}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                data-testid="scheme-apply"
-                onClick={() => {
-                  const plan = getSchemeWeek(band, schemeTerm, schemeWeek);
-                  setWorldId(plan.worldId);
-                  setTopicId(plan.topicId ?? "");
-                  setTitle(
-                    sanitizeHomeworkTitle(
-                      `${region.bandTrackLabel[band]} T${schemeTerm} Wk${schemeWeek}: ${plan.topicLabel}`,
-                    ),
-                  );
-                }}
-                className="min-h-[44px] rounded-xl border-2 border-b-4 border-adire-lip bg-adire text-chalk px-3 py-1.5 font-display font-extrabold text-xs cursor-pointer hover:bg-ink"
-              >
-                Use this week
-              </button>
-            </div>
-            <p className="text-[11px] text-ink/70" data-testid="scheme-preview">
-              {(() => {
-                const plan = getSchemeWeek(band, schemeTerm, schemeWeek);
-                return plan.revision
-                  ? `Week ${schemeWeek}: ${plan.topicLabel}.`
-                  : `Week ${schemeWeek}: ${plan.topicLabel} (${WORLD_META_MAP[plan.worldId].title.en}).`;
-              })()}
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-extrabold">Class Level</span>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {CLASS_BANDS.map((b) => (
+          {/* 2. What to practise */}
+          <div className="flex flex-col gap-2">
+            <span className="text-xs font-extrabold">2. What should they practise?</span>
+            <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Question source">
+              {(
+                [
+                  { id: "class" as const, label: "Class topics" },
+                  { id: "fun" as const, label: "Fun practice" },
+                ] as const
+              ).map((o) => (
                 <button
-                  key={b}
+                  key={o.id}
                   type="button"
-                  aria-pressed={band === b}
-                  data-testid={`homework-band-${b}`}
-                  onClick={() => setBandOverride(b)}
-                  className={`min-h-[44px] rounded-xl border-2 border-b-4 px-3 py-2 font-display font-extrabold text-xs cursor-pointer ${
-                    band === b
+                  aria-pressed={source === o.id}
+                  data-testid={`homework-source-${o.id}`}
+                  onClick={() => {
+                    setSource(o.id);
+                    setTitle(null);
+                  }}
+                  className={`${chipBase} ${
+                    source === o.id
                       ? "border-adire-lip bg-adire text-chalk"
-                      : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-danfo/25"
+                      : "border-line bg-surface-soft text-ink hover:bg-danfo/25"
                   }`}
                 >
-                  {CLASS_BAND_META[b].short}
+                  {o.label}
                 </button>
               ))}
             </div>
-            {band === "sss" && (
+
+            {source === "class" ? (
               <div
-                role="group"
-                aria-label="SSS Maths track"
-                className="flex flex-wrap items-center gap-1.5 pt-1"
+                data-testid="homework-class-scope"
+                className="rounded-xl border-2 border-adire-lip bg-adire/5 p-3 flex flex-col gap-3"
               >
-                <span className="text-xs font-extrabold text-ink/70 pr-1">SSS Track:</span>
-                {(
-                  [
-                    { id: "core" as const, label: "Core Maths" },
-                    { id: "further" as const, label: "Further Maths" },
-                    { id: "all" as const, label: "Core + Further" },
-                  ] as const
-                ).map((f) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    aria-pressed={secondaryFocus === f.id}
-                    data-testid={`homework-focus-${f.id}`}
-                    onClick={() => setFocusOverride(f.id)}
-                    className={`min-h-[38px] rounded-lg border px-3 py-1 font-display font-extrabold text-xs cursor-pointer ${
-                      secondaryFocus === f.id
-                        ? "border-danfo-lip bg-danfo text-ink"
-                        : "border-line bg-surface-soft text-ink/75 hover:text-ink"
-                    }`}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="flex flex-col gap-1">
+                    <label htmlFor={levelSelectId} className="text-xs font-extrabold">
+                      Class
+                    </label>
+                    <select
+                      id={levelSelectId}
+                      name="homework-level"
+                      data-testid="homework-level-select"
+                      value={level}
+                      onChange={(e) => {
+                        setLevelOverride(e.target.value as ClassLevel);
+                        resetChapterAndTitle();
+                      }}
+                      className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface px-3 py-2 font-bold text-sm"
+                    >
+                      {CLASS_LEVELS.map((lvl) => (
+                        <option key={lvl} value={lvl}>
+                          {CLASS_LEVEL_META[lvl].label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {levelIsSss && (
+                    <div className="flex flex-col gap-1">
+                      <span className="text-xs font-extrabold">Subject</span>
+                      <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Subject">
+                        {(["core", "further"] as const).map((tr) => (
+                          <button
+                            key={tr}
+                            type="button"
+                            aria-pressed={track === tr}
+                            data-testid={`homework-track-${tr}`}
+                            onClick={() => {
+                              setTrackChoice(tr);
+                              resetChapterAndTitle();
+                            }}
+                            className={`${chipBase} ${
+                              track === tr
+                                ? "border-danfo-lip bg-danfo text-ink"
+                                : "border-line bg-surface text-ink/75 hover:text-ink"
+                            }`}
+                          >
+                            {tr === "core" ? "Maths" : "Further Maths"}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs font-extrabold">Term</span>
+                  <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Term">
+                    {TERMS.map((tm) => (
+                      <button
+                        key={tm}
+                        type="button"
+                        aria-pressed={term === tm}
+                        data-testid={`homework-term-${tm}`}
+                        onClick={() => {
+                          setTermOverride(tm);
+                          resetChapterAndTitle();
+                        }}
+                        className={`${chipBase} ${
+                          term === tm
+                            ? "border-adire-lip bg-adire text-chalk"
+                            : "border-line bg-surface text-ink"
+                        }`}
+                      >
+                        {TERM_LABELS[tm]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <label htmlFor={chapterSelectId} className="text-xs font-extrabold">
+                    Topic
+                  </label>
+                  <select
+                    id={chapterSelectId}
+                    name="homework-chapter"
+                    data-testid="homework-chapter-select"
+                    value={validChapter}
+                    onChange={(e) => {
+                      setChapterChoice(e.target.value);
+                      setTitle(null);
+                    }}
+                    className="min-h-[44px] w-full min-w-0 rounded-xl border-2 border-line-strong bg-surface px-3 py-2 font-bold text-sm"
                   >
-                    {f.label}
-                  </button>
-                ))}
+                    <option value="">
+                      All {TERM_LABELS[term].toLowerCase()} topics ({termChapters.length})
+                    </option>
+                    {termChapters.map((c) => (
+                      <option key={c.topicId} value={c.topicId}>
+                        {c.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            ) : (
+              <div data-testid="homework-fun-scope" className="flex flex-col gap-3">
+                {/* Term & week planner: one tap sets world, topic and title from the scheme */}
+                <div
+                  data-testid="scheme-planner"
+                  className="rounded-xl border-2 border-adire-lip bg-adire/5 p-3 flex flex-col gap-2"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-display font-extrabold text-xs text-adire">
+                      Plan by term and week
+                    </span>
+                    <span className="text-[11px] text-ink/60">
+                      Suggested order · {region.bandTrackLabel[funBand]}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      id="scheme-term"
+                      name="scheme-term"
+                      aria-label="Term"
+                      data-testid="scheme-term"
+                      value={schemeTerm}
+                      onChange={(e) => setSchemeTerm(Number(e.target.value) as Term)}
+                      className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface px-2 font-bold text-sm"
+                    >
+                      {TERMS.map((t) => (
+                        <option key={t} value={t}>
+                          {TERM_LABELS[t]}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      id="scheme-week"
+                      name="scheme-week"
+                      aria-label="Week"
+                      data-testid="scheme-week"
+                      value={schemeWeek}
+                      onChange={(e) => setSchemeWeek(Number(e.target.value))}
+                      className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface px-2 font-bold text-sm"
+                    >
+                      {Array.from({ length: WEEKS_PER_TERM }, (_, i) => i + 1).map((w) => (
+                        <option key={w} value={w}>
+                          Week {w}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      data-testid="scheme-apply"
+                      onClick={() => {
+                        const plan = getSchemeWeek(funBand, schemeTerm, schemeWeek);
+                        setWorldId(plan.worldId);
+                        setTopicId(plan.topicId ?? "");
+                        setTitle(
+                          sanitizeHomeworkTitle(
+                            `${region.bandTrackLabel[funBand]} T${schemeTerm} Wk${schemeWeek}: ${plan.topicLabel}`,
+                          ),
+                        );
+                      }}
+                      className="min-h-[44px] rounded-xl border-2 border-b-4 border-adire-lip bg-adire text-chalk px-3 py-1.5 font-display font-extrabold text-xs cursor-pointer hover:bg-ink"
+                    >
+                      Use this week
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-ink/70" data-testid="scheme-preview">
+                    {(() => {
+                      const plan = getSchemeWeek(funBand, schemeTerm, schemeWeek);
+                      return plan.revision
+                        ? `Week ${schemeWeek}: ${plan.topicLabel}.`
+                        : `Week ${schemeWeek}: ${plan.topicLabel} (${WORLD_META_MAP[plan.worldId].title.en}).`;
+                    })()}
+                  </p>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-xs font-extrabold">Class Level</span>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {CLASS_BANDS.map((b) => (
+                      <button
+                        key={b}
+                        type="button"
+                        aria-pressed={funBand === b}
+                        data-testid={`homework-band-${b}`}
+                        onClick={() => setBandOverride(b)}
+                        className={`min-h-[44px] rounded-xl border-2 border-b-4 px-3 py-2 font-display font-extrabold text-xs cursor-pointer ${
+                          funBand === b
+                            ? "border-adire-lip bg-adire text-chalk"
+                            : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-danfo/25"
+                        }`}
+                      >
+                        {CLASS_BAND_META[b].short}
+                      </button>
+                    ))}
+                  </div>
+                  {funBand === "sss" && (
+                    <div
+                      role="group"
+                      aria-label="SSS Maths track"
+                      className="flex flex-wrap items-center gap-1.5 pt-1"
+                    >
+                      <span className="text-xs font-extrabold text-ink/70 pr-1">SSS Track:</span>
+                      {(
+                        [
+                          { id: "core" as const, label: "Core Maths" },
+                          { id: "further" as const, label: "Further Maths" },
+                          { id: "all" as const, label: "Core + Further" },
+                        ] as const
+                      ).map((f) => (
+                        <button
+                          key={f.id}
+                          type="button"
+                          aria-pressed={secondaryFocus === f.id}
+                          data-testid={`homework-focus-${f.id}`}
+                          onClick={() => setFocusOverride(f.id)}
+                          className={`min-h-[38px] rounded-lg border px-3 py-1 font-display font-extrabold text-xs cursor-pointer ${
+                            secondaryFocus === f.id
+                              ? "border-danfo-lip bg-danfo text-ink"
+                              : "border-line bg-surface-soft text-ink/75 hover:text-ink"
+                          }`}
+                        >
+                          {f.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor={worldSelectId} className="text-xs font-extrabold">
+                      World / Domain
+                    </label>
+                    <select
+                      id={worldSelectId}
+                      name="homework-world"
+                      value={worldId}
+                      onChange={(e) => {
+                        setWorldId(e.target.value as WorldId);
+                        setTopicId("");
+                      }}
+                      className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 font-bold text-sm"
+                    >
+                      {CURRICULUM_WORLDS.map((w) => (
+                        <option key={w.id} value={w.id}>
+                          {w.title.en}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor={topicSelectId} className="text-xs font-extrabold">
+                      Topic Focus
+                    </label>
+                    <select
+                      id={topicSelectId}
+                      name="homework-topic"
+                      value={validTopicId}
+                      onChange={(e) => setTopicId(e.target.value)}
+                      className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 font-bold text-sm"
+                    >
+                      <option value="">Mixed Topics in {worldMeta.title.en}</option>
+                      {availableTopics.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.label.en}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
               </div>
             )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor={worldSelectId} className="text-xs font-extrabold">
-                World / Domain
-              </label>
-              <select
-                id={worldSelectId}
-                name="homework-world"
-                value={worldId}
-                onChange={(e) => {
-                  setWorldId(e.target.value as WorldId);
-                  setTopicId("");
-                }}
-                className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 font-bold text-sm"
-              >
-                {CURRICULUM_WORLDS.map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {w.title.en}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor={topicSelectId} className="text-xs font-extrabold">
-                Topic Focus
-              </label>
-              <select
-                id={topicSelectId}
-                name="homework-topic"
-                value={validTopicId}
-                onChange={(e) => setTopicId(e.target.value)}
-                className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 font-bold text-sm"
-              >
-                <option value="">Mixed Topics in {worldMeta.title.en}</option>
-                {availableTopics.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.label.en}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-extrabold">Questions</span>
-              <div className="grid grid-cols-4 gap-1.5">
+          {/* 3. How much */}
+          <div className="flex flex-col gap-2">
+            <span className="text-xs font-extrabold">3. How many questions, and how long?</span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Questions">
                 {HOMEWORK_COUNTS.map((n) => (
                   <button
                     key={n}
                     type="button"
                     aria-pressed={count === n}
+                    data-testid={`homework-count-${n}`}
                     onClick={() => setCount(n)}
-                    className={`min-h-[44px] rounded-xl border-2 font-display font-extrabold text-xs cursor-pointer ${
+                    className={`${chipBase} ${
                       count === n
                         ? "border-danfo-lip bg-danfo text-ink"
                         : "border-line bg-surface-soft text-ink"
                     }`}
                   >
-                    {n}
+                    {n} Qs
                   </button>
                 ))}
               </div>
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-extrabold">Timer</span>
-              <div className="grid grid-cols-3 gap-1.5">
+              <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Timer">
                 {HOMEWORK_TIMERS.map((m) => (
                   <button
                     key={m}
                     type="button"
                     aria-pressed={timerMinutes === m}
                     onClick={() => setTimerMinutes(m)}
-                    className={`min-h-[44px] rounded-xl border-2 font-display font-extrabold text-xs cursor-pointer ${
+                    className={`${chipBase} ${
                       timerMinutes === m
                         ? "border-danfo-lip bg-danfo text-ink"
                         : "border-line bg-surface-soft text-ink"
                     }`}
                   >
-                    {m === 0 ? "Untimed" : `${m} min`}
+                    {m === 0 ? "No timer" : `${m} min`}
                   </button>
                 ))}
               </div>
             </div>
           </div>
 
-          {/* Generated Link Box */}
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={titleId} className="text-xs font-extrabold">
+              Homework name (pupils see this)
+            </label>
+            <input
+              id={titleId}
+              name="homework-title"
+              data-testid="homework-title-input"
+              type="text"
+              maxLength={48}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 font-bold text-sm"
+            />
+          </div>
+
+          {/* Summary + link */}
           <div className="rounded-2xl border-2 border-line bg-surface-soft p-3.5 flex flex-col gap-2">
+            <p className="text-sm font-extrabold" data-testid="homework-summary">
+              {levelLine} · {count} questions
+              {timerMinutes > 0 ? ` · ${timerMinutes} min` : ""}
+              {isValidClassCode(cleanClassCode) ? ` · scores to ${pickedClass?.class_name ?? cleanClassCode}` : ""}
+            </p>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-extrabold">
-                Student Link · Set {seed}
-              </span>
+              <span className="text-xs font-extrabold">Student Link · Set {seed}</span>
               <button
                 type="button"
                 onClick={() => setSeed((s) => ((s * 37 + 193) % 9000) + 1000)}
