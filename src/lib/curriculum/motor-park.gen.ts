@@ -1537,7 +1537,7 @@ export function generateMotorParkProblems(
         hostId,
         band,
         topicId: "mp-quant-apt",
-        nerdcTag: "NERDC P4-6 / Common Entrance / SAT — Age Word Problems",
+        nerdcTag: "NERDC P4-6 / Common Entrance — Age Word Problems",
         topicLabel: { en: "Quantitative & age puzzles", pcm: "Age & number puzzle" },
         prompt: {
           en: `Seyi is ${gap} years older than Tobi. Together their ages add up to ${sum} years. How old is Seyi?`,

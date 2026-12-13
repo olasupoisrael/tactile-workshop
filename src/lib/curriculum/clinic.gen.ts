@@ -998,7 +998,7 @@ export function generateClinicProblems(
         hostId,
         band,
         topicId: "cl-work-rate",
-        nerdcTag: "NERDC JSS / WAEC / SAT — Combined Work Rate",
+        nerdcTag: "NERDC JSS / BECE / WAEC — Combined Work Rate",
         topicLabel: { en: "Combined work & pipe rates", pcm: "Work & tank rate" },
         prompt: {
           en: `Nurse A prepares a ward in ${c.a} hours alone, while Nurse B takes ${c.b} hours alone. Working together, how many hours will they take?`,
