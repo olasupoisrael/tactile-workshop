@@ -1862,7 +1862,7 @@ export function generateFootballProblems(
         band,
         track: "core",
         topicId: "fb-func-comp",
-        nerdcTag: "WAEC / IGCSE 0580 / SAT — Composite Functions fg(x)",
+        nerdcTag: "WAEC / NECO / JAMB — Composite Functions fg(x)",
         topicLabel: { en: "Composite & inverse f(x)", pcm: "Composite & inverse f(x)" },
         prompt: {
           en: `Given f(x) = ${a}x ${bStr} and g(x) = x² + ${c}, find the value of fg(${k}).`,
@@ -1907,7 +1907,7 @@ export function generateFootballProblems(
       band,
       track: "core",
       topicId: "fb-func-comp",
-      nerdcTag: "WAEC / IGCSE 0580 / SAT — Inverse Functions f⁻¹(x)",
+      nerdcTag: "WAEC / NECO / JAMB — Inverse Functions f⁻¹(x)",
       topicLabel: { en: "Composite & inverse f(x)", pcm: "Composite & inverse f(x)" },
       prompt: {
         en: `For the function f(x) = ${a}x ${bStr}, find the inverse value f⁻¹(${yVal}).`,
@@ -1960,7 +1960,7 @@ export function generateFootballProblems(
         band,
         track: "further",
         topicId: "fb-quad-nature",
-        nerdcTag: "WAEC Further / IGCSE 0606 / SAT — Quadratic Discriminant",
+        nerdcTag: "WAEC Further / NECO / JAMB — Quadratic Discriminant",
         topicLabel: { en: "Discriminant & roots α, β", pcm: "Further: Roots α + β" },
         prompt: {
           en: `The quadratic equation ${aStr}x² − ${c.b}x + k = 0 has equal real roots. Find the constant k.`,
@@ -2003,7 +2003,7 @@ export function generateFootballProblems(
       band,
       track: "further",
       topicId: "fb-quad-nature",
-      nerdcTag: "WAEC Further / IGCSE 0606 — Symmetric Quadratic Roots α, β",
+      nerdcTag: "WAEC Further / NECO — Symmetric Quadratic Roots α, β",
       topicLabel: { en: "Discriminant & roots α, β", pcm: "Further: Roots α + β" },
       prompt: {
         en: `If α and β are the roots of x² − ${s}x + ${p} = 0, find the value of α² + β².`,
