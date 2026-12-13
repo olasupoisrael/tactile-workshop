@@ -27,6 +27,12 @@ import {
 import { useAuthSession } from "@/lib/supabase-auth";
 
 const noopSubscribe = () => () => {};
+
+function randomClassPin(): string {
+  const bytes = new Uint8Array(8);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => (b % 36).toString(36)).join("");
+}
 function useSavedClassroomCode(): string {
   return useSyncExternalStore(noopSubscribe, getSavedClassroomCode, () => "");
 }
@@ -89,24 +95,43 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
     };
   }, [signedIn, cloudReady]);
 
-  function pickClass(code: string) {
+  function showBoard(board: ClassroomDashboardData) {
+    setDashboard(board);
+    window.requestAnimationFrame(() => {
+      document
+        .querySelector('[data-testid="classroom-live-board"]')
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
+
+  // A class this account owns opens with the account alone: no class PIN.
+  const [openingCode, setOpeningCode] = useState<string | null>(null);
+  async function pickClass(code: string) {
     setOpenCode(code);
-    setOpenPin("");
     setOpenErr(null);
-    const pin = document.getElementById(openPinId);
-    if (pin instanceof HTMLInputElement) pin.focus();
+    setOpeningCode(code);
+    const res = await fetchClassroomDashboard({ classCode: code, teacherPin: "" });
+    setOpeningCode(null);
+    if (!res.ok) {
+      setOpenErr(res.error);
+      return;
+    }
+    showBoard(res.dashboard);
   }
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     setCreateMsg(null);
     setCreating(true);
+    // Signed in: the class belongs to this account and opens without a PIN,
+    // so it gets a random one nobody needs to remember.
+    const pinForClass = signedIn ? randomClassPin() : createPin;
     const res = await createClassroom({
       schoolName,
       className,
       band,
       regionPack: region.id,
-      teacherPin: createPin,
+      teacherPin: pinForClass,
     });
     setCreating(false);
     if (!res.ok) {
@@ -115,15 +140,15 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
     }
     const code = res.classroom.class_code;
     setOpenCode(code);
-    setOpenPin(createPin);
+    setOpenPin(signedIn ? "" : createPin);
     setCreateMsg({
       kind: "ok",
       text: `Classroom ${code} created! Share drills with class code ${code}.`,
     });
     if (signedIn) void loadMyClasses();
-    const dashRes = await fetchClassroomDashboard({ classCode: code, teacherPin: createPin });
+    const dashRes = await fetchClassroomDashboard({ classCode: code, teacherPin: pinForClass });
     if (dashRes.ok) {
-      setDashboard(dashRes.dashboard);
+      showBoard(dashRes.dashboard);
     }
   }
 
@@ -137,7 +162,8 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
       setOpenErr(res.error);
       return;
     }
-    setDashboard(res.dashboard);
+    showBoard(res.dashboard);
+    if (signedIn) void loadMyClasses();
   }
 
   const content = (
@@ -170,7 +196,7 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
             </p>
             <p className="text-xs font-bold text-ink/80 mt-1">
               {signedIn
-                ? "Only your account, with your Teacher PIN, can open classes you make here."
+                ? "Only your account can open classes you make here. No class PIN to remember."
                 : "Sign in first, so only you can open this class."}
             </p>
           </div>
@@ -232,23 +258,25 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
             </div>
           </div>
 
-          <div className="flex flex-col gap-1">
-            <label htmlFor={createPinId} className="text-xs font-extrabold">
-              Teacher Secret PIN (4–12 chars)
-            </label>
-            <input
-              id={createPinId}
-              name="classroom-create-pin"
-              data-testid="classroom-create-pin"
-              type="password"
-              maxLength={16}
-              required
-              placeholder="Choose a PIN you remember"
-              value={createPin}
-              onChange={(e) => setCreatePin(e.target.value)}
-              className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 text-sm font-bold font-mono"
-            />
-          </div>
+          {!signedIn && (
+            <div className="flex flex-col gap-1">
+              <label htmlFor={createPinId} className="text-xs font-extrabold">
+                Teacher Secret PIN (4–12 chars)
+              </label>
+              <input
+                id={createPinId}
+                name="classroom-create-pin"
+                data-testid="classroom-create-pin"
+                type="password"
+                maxLength={16}
+                required
+                placeholder="Choose a PIN you remember"
+                value={createPin}
+                onChange={(e) => setCreatePin(e.target.value)}
+                className="min-h-[44px] rounded-xl border-2 border-line-strong bg-surface-soft px-3 py-2 text-sm font-bold font-mono"
+              />
+            </div>
+          )}
 
           {createMsg && (
             <p
@@ -286,8 +314,9 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
               Open Class Dashboard
             </h2>
             <p className="text-xs text-chalk/85 mt-0.5">
-              Enter your classroom code and Teacher PIN to review live homework submissions and
-              weak-topic hotspots.
+              {signedIn
+                ? "Tap one of your classes to see live homework scores and weak topics."
+                : "Enter your classroom code and Teacher PIN to review live homework submissions and weak-topic hotspots."}
             </p>
           </div>
 
@@ -313,10 +342,11 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
                       <li key={c.class_code}>
                         <button
                           type="button"
-                          onClick={() => pickClass(c.class_code)}
+                          onClick={() => void pickClass(c.class_code)}
+                          disabled={openingCode !== null}
                           aria-pressed={picked}
                           data-testid="classroom-my-class"
-                          className={`w-full min-h-[44px] rounded-xl border-2 px-3 py-2 text-left cursor-pointer flex items-center justify-between gap-2 ${
+                          className={`w-full min-h-[44px] rounded-xl border-2 px-3 py-2 text-left cursor-pointer disabled:cursor-wait flex items-center justify-between gap-2 ${
                             picked
                               ? "border-danfo-lip bg-danfo text-ink"
                               : "border-line bg-surface text-ink hover:border-danfo-lip"
@@ -331,7 +361,9 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
                             </span>
                           </span>
                           <span className="shrink-0 text-right">
-                            <span className="block font-mono text-xs font-bold">{c.class_code}</span>
+                            <span className="block font-mono text-xs font-bold">
+                              {openingCode === c.class_code ? "Opening..." : c.class_code}
+                            </span>
                             <span className="block text-[11px] font-bold opacity-75">
                               {CLASS_BAND_META[c.class_band]?.short ?? ""}
                             </span>
@@ -342,6 +374,9 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
                   })}
                 </ul>
               )}
+              <p className="text-xs font-bold text-chalk/80 mt-2 border-t-2 border-chalk/20 pt-3">
+                Class not in your list? Enter its code and Teacher PIN once to add it.
+              </p>
             </div>
           )}
 
@@ -402,7 +437,7 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
       {dashboard && (
         <section
           data-testid="classroom-live-board"
-          className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 sm:p-6 flex flex-col gap-4"
+          className="scroll-mt-24 lg:scroll-mt-6 rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 sm:p-6 flex flex-col gap-4"
         >
           <div className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-line pb-3">
             <div>

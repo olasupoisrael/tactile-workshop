@@ -247,8 +247,8 @@ export function HowToUseView() {
       badgeBg: "bg-ankara text-ink",
       title: isPcm ? "Create Live Classrooms & Homework Links" : "Run Live Classrooms & WhatsApp Drills",
       body: isPcm
-        ? "Open one free Classroom code (CLS-XXXXXX) with your Teacher PIN to see live student scores and weak topics, or drop a 5-question homework link inside WhatsApp."
-        : "Create a free PIN-protected classroom code (CLS-XXXXXX) to track live student submissions, class averages, and weak-topic hotspots — or share instant WhatsApp drill links.",
+        ? "Sign in, make a free Classroom (CLS-XXXXXX) and tap it under My classes to see live student scores and weak topics, or drop a 5-question homework link inside WhatsApp."
+        : "Sign in and create a free classroom code (CLS-XXXXXX) that only your account can open, to track live student submissions, class averages, and weak-topic hotspots — or share instant WhatsApp drill links.",
       href: "/classroom",
       cta: isPcm ? "Open Classrooms" : "Open Teacher Classrooms",
       secondaryHref: "/drill",

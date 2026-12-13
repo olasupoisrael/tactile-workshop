@@ -33,9 +33,10 @@ and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are set, it uses Supabase for:
 - `migrations/20261213090000_owner_needs_teacher_pin.sql`: the teacher who owns a
   class must also type the right Teacher PIN to open its dashboard. Run it once
   in the SQL Editor.
-- `migrations/20261213100000_my_classrooms.sql`: `my_classrooms()` lists the classes the
-  signed-in teacher owns (code, school, class, level, date) for "My classes" in
-  Teacher Studio. Run it once in the SQL Editor.
+- `migrations/20261213100000_my_classes_open_without_pin.sql`: `my_classrooms()` lists the
+  classes the signed-in teacher owns for "My classes" in Teacher Studio, and the owner's
+  account opens its classes with no class PIN (replaces 20261213090000). Run it once in
+  the SQL Editor.
 - `migrations/20261208140000_anonymous_feedback.sql`: the `feedback` table.
   Closed to the browser (RLS on, no policies); only the Edge Function writes it.
   Stores rating, topic, comment, class, page, language and mode. No names,
