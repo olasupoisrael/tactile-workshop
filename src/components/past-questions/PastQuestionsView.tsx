@@ -49,6 +49,7 @@ import { StageScopeSwitch } from "@/components/nav/StageScopeSwitch";
 import { playFeedbackChime, useAudioEnabled } from "@/lib/speech-prefs";
 import { useMotionEnabled } from "@/lib/motion-prefs";
 import { SetEndCard } from "@/components/past-questions/SetEndCard";
+import { trackLearningEvent } from "@/lib/analytics";
 
 const LETTERS = ["A", "B", "C", "D"] as const;
 const TERM_LABELS: Record<Term, string> = {
@@ -397,6 +398,11 @@ export function PastQuestionsView() {
     // Only a learner's own pick sets their class; peeking at another stage
     // (or an adult browsing) leaves it alone.
     if (role === "learner" && (!scope.own || scope.inScope(l))) setExactClassLevel(l);
+    trackLearningEvent("class_picked", {
+      class_level: l,
+      track: hasClassFurther(l) ? (url.track ?? defaultTrack) : "core",
+      role,
+    });
     navigate({ mode: "class", level: l, track: hasClassFurther(l) ? (url.track ?? defaultTrack) : undefined }, true);
   }
   function pickTerm(t: Term | 0) {
@@ -406,6 +412,13 @@ export function PastQuestionsView() {
     navigate(classParams({ track: t }), false);
   }
   function startClassRound(selectedTopic: string) {
+    trackLearningEvent("chapter_picked", {
+      class_level: level ?? "",
+      track: (level && trackParam(level, classTrack)) || "core",
+      term: String(term),
+      chapter: selectedTopic || "mixed",
+      role,
+    });
     navigate(
       classParams({ term: String(term), topic: selectedTopic || undefined, view: selectedTopic ? undefined : "mix" }),
       true,
