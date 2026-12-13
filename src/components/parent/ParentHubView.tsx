@@ -66,13 +66,7 @@ export function ParentHubView() {
       >
         <ParentHubTabs active="family" />
 
-        {/* Header Banner */}
-        <section className="rounded-2xl border-2 border-adire-lip border-b-4 bg-adire text-chalk p-5">
-          <h1 className="font-display font-black text-2xl sm:text-3xl">Parent Hub</h1>
-          <p className="text-xs sm:text-sm text-chalk/85 mt-0.5">
-            Track your child&apos;s maths, manage siblings on one phone, and lock adult settings.
-          </p>
-        </section>
+        <h1 className="sr-only">Parent Hub</h1>
 
         {/* Family Children Strip */}
         <section className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 sm:p-5 flex flex-col gap-3">
@@ -82,7 +76,7 @@ export function ParentHubView() {
                 Children on This Device ({profilesStore.profiles.length})
               </h2>
               <p className="text-xs text-ink/65">
-                Tap a child to see their report, or Rename to change their name. Up to 6 learners per phone.
+                Tap a child to see their report.
               </p>
             </div>
             <div className="flex flex-wrap gap-2">

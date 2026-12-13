@@ -111,7 +111,6 @@ export const OFFLINE_PACK_ROUTES = [
   "/past-questions",
   "/pods",
   "/drill",
-  "/guide",
   "/help",
   "/algebra-scale",
   "/offline",

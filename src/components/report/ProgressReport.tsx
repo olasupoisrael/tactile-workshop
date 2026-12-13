@@ -6,7 +6,6 @@
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { AvatarBadge } from "@/components/avatar/AvatarBadge";
-import { AccountAuthModal } from "@/components/auth/AccountAuthModal";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { AppShell } from "@/components/nav/AppShell";
 import { MeHubTabs, ParentHubTabs } from "@/components/nav/HubTabs";
@@ -28,7 +27,6 @@ import {
   buildWhatsAppUrl,
 } from "@/lib/progress-share";
 import { usePupilPerson } from "@/lib/pupil-storage";
-import { useAuthSession } from "@/lib/supabase-auth";
 
 function getSiteUrl(): string | undefined {
   if (typeof window === "undefined") return undefined;
@@ -72,8 +70,6 @@ export function ProgressReport() {
   const progress = useProgress();
   const reportLang = useLanguage();
   const pupilPerson = usePupilPerson();
-  const authSession = useAuthSession();
-  const [authModalOpen, setAuthModalOpen] = useState(false);
   const [bandChoice, setBand] = useState<ClassBand | null>(null);
   const band = bandChoice ?? progress.classBand;
   const [copied, setCopied] = useState(false);
@@ -162,12 +158,11 @@ export function ProgressReport() {
             </div>
           </div>
 
-          <dl className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <dl className="grid grid-cols-3 gap-2.5">
             {[
               { label: "Questions solved", value: String(summary.totalSolved) },
               { label: "Rounds played", value: String(summary.totalSessions) },
               { label: "Day streak", value: `${summary.streakDays}d` },
-              { label: "Stamps earned", value: `${summary.stampsInBand}/${summary.worlds.length}` },
             ].map((s) => (
               <div key={s.label} className="rounded-2xl border border-line bg-surface-soft p-3.5">
                 <dt className="text-xs font-bold text-ink/65">{s.label}</dt>
@@ -274,59 +269,11 @@ export function ProgressReport() {
           </div>
         </section>
 
-        {/* Clean Cross-Device Account Card (Replaces redundant manual Sync Codes & Offline Backup strings) */}
         <ChapterMap progress={progress} band={band} />
         <SkillBadges progress={progress} band={band} lang={reportLang} />
 
-        <section
-          aria-label="Account sync"
-          data-testid="cloud-sync-card"
-          className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface text-ink p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 print:hidden"
-        >
-          <div className="min-w-0 flex-1">
-            <span
-              className={`inline-block rounded-full px-3 py-0.5 text-xs font-extrabold ${
-                authSession ? "bg-leaf text-chalk" : "bg-adire/12 text-adire"
-              }`}
-            >
-              {authSession ? "Account Connected" : "Cloud Account"}
-            </span>
-            <h2 className="font-display font-black text-lg sm:text-xl mt-1 [overflow-wrap:anywhere]">
-              {authSession
-                ? `Synced to ${authSession.email}`
-                : "Save Progress Across Devices"}
-            </h2>
-            <p className="text-xs sm:text-sm text-ink/75 mt-0.5">
-              {authSession
-                ? "Your streaks, avatar, and family profiles save automatically across your phones and computers."
-                : "Sign in or create a free account to keep your streaks, avatar, and up to 6 learners synced across any phone or computer."}
-            </p>
-          </div>
-
-          <div className="flex flex-col sm:flex-row gap-2 shrink-0">
-            <button
-              type="button"
-              data-testid="report-account-sync-btn"
-              onClick={() => setAuthModalOpen(true)}
-              className={`min-h-[44px] rounded-xl border-2 border-b-4 px-4 py-2 font-display font-extrabold text-xs cursor-pointer ${
-                authSession
-                  ? "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-danfo/25"
-                  : "border-leaf-lip bg-leaf text-chalk hover:bg-adire hover:border-adire-lip"
-              }`}
-            >
-              {authSession ? "Manage Account" : "Sign In / Create Account"}
-            </button>
-          </div>
-        </section>
       </div>
 
-      {authModalOpen && (
-        <AccountAuthModal
-          open={authModalOpen}
-          defaultTab={authSession ? "signin" : "signup"}
-          onClose={() => setAuthModalOpen(false)}
-        />
-      )}
     </AppShell>
   );
 }

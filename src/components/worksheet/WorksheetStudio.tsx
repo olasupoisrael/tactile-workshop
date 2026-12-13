@@ -9,7 +9,6 @@ import { BrandLogo } from "@/components/brand/BrandLogo";
 import { VisualDiagram } from "@/components/manipulatives/VisualDiagram";
 import { MathText } from "@/components/math/MathText";
 import { AppShell } from "@/components/nav/AppShell";
-import { TeacherHubTabs } from "@/components/nav/HubTabs";
 import { APP_NAME } from "@/config/brand";
 import { trackLearningEvent } from "@/lib/analytics";
 import { CURRICULUM_WORLDS, WORLD_META_MAP } from "@/lib/curriculum";
@@ -22,7 +21,6 @@ import {
   type SecondaryFocus,
 } from "@/lib/progress-storage";
 import { useRegionPackId } from "@/lib/region-packs";
-import { useRolePrefs } from "@/lib/role-prefs";
 import {
   WORKSHEET_COUNTS,
   describeManipulativeForPrint,
@@ -33,7 +31,6 @@ import {
 
 export function WorksheetStudio() {
   const regionId = useRegionPackId();
-  const rolePrefs = useRolePrefs();
   const progress = useProgress();
   const [bandOverride, setBandOverride] = useState<ClassBand | null>(null);
   const [focusOverride, setFocusOverride] = useState<SecondaryFocus | null>(null);
@@ -86,8 +83,6 @@ export function WorksheetStudio() {
   return (
     <AppShell active="worksheet">
       <div className="mx-auto max-w-5xl w-full px-3 sm:px-6 py-4 sm:py-6 flex flex-col gap-5 print:max-w-none print:p-0">
-        {rolePrefs.role === "teacher" && <TeacherHubTabs active="worksheet" />}
-
         {/* Controls Panel (hidden on print) */}
         <section
           aria-label="Worksheet builder settings"
@@ -96,10 +91,7 @@ export function WorksheetStudio() {
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="inline-block rounded-full bg-danfo/30 border border-danfo-lip text-ink px-2.5 py-0.5 text-xs font-extrabold">
-                Teachers &amp; Parents · 100% Offline PDF / Print
-              </span>
-              <h1 className="font-display font-black text-lg sm:text-xl mt-1">
+              <h1 className="font-display font-black text-lg sm:text-xl">
                 Generate a Test Sheet + Teacher Answer Key
               </h1>
             </div>

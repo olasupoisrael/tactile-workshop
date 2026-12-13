@@ -59,7 +59,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   async redirects() {
-    return oldDomainRedirects();
+    // The How to Use tour was removed (Dec 2026); old links open Home.
+    return [...oldDomainRedirects(), { source: "/guide", destination: "/", permanent: true }];
   },
   async rewrites() {
     return { beforeFiles: oldDomainRewrites(), afterFiles: [], fallback: [] };

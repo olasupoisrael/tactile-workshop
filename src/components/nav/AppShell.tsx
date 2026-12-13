@@ -1,8 +1,8 @@
 // src/components/nav/AppShell.tsx
 // Role-isolated persistent navigation shell:
 // - Learner Mode: Dedicated 4-tab student workspace (Learn, Daily, Exams, Me) — zero adult clutter
-// - Parent Mode: Dedicated family workspace (/parent, /report, /worksheet, /guide) + 1-tap Child Mode handoff
-// - Teacher Studio: Dedicated school workspace (/classroom, /drill, /worksheet, /guide) — zero student clutter
+// - Parent Mode: Dedicated family workspace (/parent, /report, /worksheet) + 1-tap Child Mode handoff
+// - Teacher Studio: Dedicated school workspace (/classroom, /drill, /worksheet) — zero student clutter
 "use client";
 
 import { type ReactNode, useState, useSyncExternalStore } from "react";
@@ -35,8 +35,7 @@ export type AppNavKey =
   | "parent"
   | "teachers"
   | "drill"
-  | "worksheet"
-  | "guide";
+  | "worksheet";
 
 function PathIcon({ className = "w-5 h-5" }: { className?: string }) {
   return (
@@ -96,15 +95,6 @@ function BoardTeacherIcon({ className = "w-5 h-5" }: { className?: string }) {
   );
 }
 
-function CompassGuideIcon({ className = "w-5 h-5" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" />
-      <path d="M15.5 8.5l-2.2 5.2-5.2 2.2 2.2-5.2 5.2-2.2z" />
-    </svg>
-  );
-}
-
 function SquadPodsIcon({ className = "w-5 h-5" }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -125,7 +115,6 @@ function inferActiveKey(pathname: string): AppNavKey {
   if (pathname.startsWith("/drill")) return "drill";
   if (pathname.startsWith("/worksheet")) return "worksheet";
   if (pathname.startsWith("/classroom")) return "teachers";
-  if (pathname.startsWith("/guide")) return "guide";
   return "learn";
 }
 
@@ -228,13 +217,6 @@ export function AppShell({
       shortLabel: "Worksheets",
       icon: <ShieldExamIcon />,
     },
-    {
-      key: "guide",
-      href: "/guide",
-      label: "How to Use",
-      shortLabel: "Guide",
-      icon: <CompassGuideIcon />,
-    },
   ];
 
   const teacherNavItems: Array<{
@@ -264,13 +246,6 @@ export function AppShell({
       label: "Worksheets",
       shortLabel: "Worksheets",
       icon: <ShieldExamIcon />,
-    },
-    {
-      key: "guide",
-      href: "/guide",
-      label: "Teacher Guide",
-      shortLabel: "Guide",
-      icon: <CompassGuideIcon />,
     },
   ];
 
@@ -418,26 +393,9 @@ export function AppShell({
             </button>
 
             <div className="flex items-center justify-between gap-2">
-              {effectiveMode === "learner" ? (
-                <Link
-                  href="/guide"
-                  prefetch={false}
-                  data-testid="nav-rail-guide"
-                  aria-current={current === "guide" ? "page" : undefined}
-                  className={`flex-1 min-h-[44px] rounded-xl px-3 py-2 inline-flex items-center gap-2 font-display font-bold text-xs touch-manipulation ${
-                    current === "guide"
-                      ? "bg-danfo/25 text-ink border-2 border-danfo-lip hover:bg-danfo/35"
-                      : "bg-surface-soft text-ink/80 border-2 border-surface hover:bg-danfo/12 hover:border-danfo-lip/55 hover:text-ink"
-                  }`}
-                >
-                  <CompassGuideIcon className="w-4 h-4 shrink-0" />
-                  <span>How to Use</span>
-                </Link>
-              ) : (
-                <span className="text-[11px] font-bold text-ink/55 px-1">
-                  Settings &amp; Voice
-                </span>
-              )}
+              <span className="text-[11px] font-bold text-ink/55 px-1">
+                Settings &amp; Voice
+              </span>
               <SettingsMenu tone="light" />
             </div>
           </div>

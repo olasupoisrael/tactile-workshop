@@ -16,7 +16,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/daily", changeFrequency: "daily", priority: 0.95 },
     { path: "/pods", changeFrequency: "weekly", priority: 0.85 },
     { path: "/worksheet", changeFrequency: "weekly", priority: 0.9 },
-    { path: "/guide", changeFrequency: "weekly", priority: 0.9 },
     { path: "/diagnostic", changeFrequency: "monthly", priority: 0.9 },
     { path: "/motor-park", changeFrequency: "weekly", priority: 0.85 },
     { path: "/market", changeFrequency: "weekly", priority: 0.85 },

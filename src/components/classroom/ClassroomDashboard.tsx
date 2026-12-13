@@ -8,7 +8,6 @@ import { useCallback, useEffect, useId, useState, useSyncExternalStore } from "r
 import Link from "next/link";
 import { AppShell } from "@/components/nav/AppShell";
 import { AdultFeedbackSection } from "@/components/feedback/AdultFeedbackSection";
-import { TeacherHubTabs } from "@/components/nav/HubTabs";
 import {
   CLASS_BANDS,
   CLASS_BAND_META,
@@ -168,8 +167,6 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
 
   const content = (
     <div className="mx-auto max-w-4xl w-full px-3 sm:px-6 py-4 sm:py-6 flex flex-col gap-5">
-      {!embedded && <TeacherHubTabs active="classroom" />}
-
       {!cloudReady && (
         <div className="rounded-2xl border-2 border-danfo-lip bg-danfo/20 p-4 text-sm font-bold">
           Live cloud classrooms are disabled in this offline-only build. Zero-login WhatsApp drills
@@ -185,10 +182,7 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
           className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 sm:p-5 flex flex-col gap-3.5"
         >
           <div>
-            <span className="inline-block rounded-full bg-leaf text-chalk px-2.5 py-0.5 text-[11px] font-extrabold">
-              New School Class · Low PII
-            </span>
-            <h1 className="font-display font-black text-lg sm:text-xl mt-1">
+            <h1 className="font-display font-black text-lg sm:text-xl">
               Create a Live Classroom
             </h1>
             <p className="text-xs text-ink/75 mt-0.5">
@@ -307,10 +301,7 @@ export function ClassroomDashboard({ embedded = false }: { embedded?: boolean })
           className="rounded-2xl border-2 border-adire-lip border-b-4 bg-adire text-chalk p-4 sm:p-5 flex flex-col gap-3.5"
         >
           <div>
-            <span className="inline-block rounded-full bg-danfo text-ink px-2.5 py-0.5 text-[11px] font-extrabold">
-              Teacher Portal
-            </span>
-            <h2 className="font-display font-black text-lg sm:text-xl mt-1">
+            <h2 className="font-display font-black text-lg sm:text-xl">
               Open Class Dashboard
             </h2>
             <p className="text-xs text-chalk/85 mt-0.5">
