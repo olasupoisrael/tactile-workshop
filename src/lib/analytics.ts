@@ -1,5 +1,6 @@
 // src/lib/analytics.ts
-// Privacy-first, zero-PII learning event helper backed by Vercel Web Analytics.
+// Privacy-first, zero-PII learning event helper backed by Vercel Web Analytics
+// and Simple Analytics (cookie-free; its script only loads on the live site).
 // Never sends student names, nicknames, PINs, classroom codes, or sync codes —
 // only anonymous curriculum telemetry (world, class band, language, score bucket).
 "use client";
@@ -41,6 +42,18 @@ export type AnalyticsEventMap = {
     total: number;
     streak: number;
   };
+  class_picked: {
+    class_level: string;
+    track: string;
+    role: string;
+  };
+  chapter_picked: {
+    class_level: string;
+    track: string;
+    term: string;
+    chapter: string;
+    role: string;
+  };
   worksheet_printed: {
     world: string;
     band: string;
@@ -48,6 +61,19 @@ export type AnalyticsEventMap = {
     with_answers: boolean;
   };
 };
+
+type EventProps = Record<string, string | number | boolean>;
+
+declare global {
+  interface Window {
+    sa_event?: (event: string, metadata?: EventProps) => void;
+  }
+}
+
+/** Simple Analytics event names: lowercase letters, digits and underscores. */
+export function simpleAnalyticsName(event: string): string {
+  return event.toLowerCase().replace(/[^a-z0-9_]/g, "_").slice(0, 200);
+}
 
 export function trackLearningEvent<K extends keyof AnalyticsEventMap>(
   event: K,
@@ -58,5 +84,12 @@ export function trackLearningEvent<K extends keyof AnalyticsEventMap>(
     track(event, props);
   } catch {
     // Offline or blocked analytics must never interrupt learning.
+  }
+  try {
+    // Missing until the script loads, and always missing off the live site or
+    // behind an ad blocker: then the event is simply not counted.
+    window.sa_event?.(simpleAnalyticsName(event), props as EventProps);
+  } catch {
+    // Same rule: never interrupt learning.
   }
 }

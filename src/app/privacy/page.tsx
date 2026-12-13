@@ -85,7 +85,8 @@ export default function PrivacyPage() {
 
         <Section title="Usage statistics">
           <p>
-            We count page visits with Vercel Analytics. No cookies, nothing that identifies you.
+            We count page visits and which classes and chapters are picked, using Vercel Analytics
+            and Simple Analytics. No cookies, no names or emails, nothing that identifies you.
           </p>
         </Section>
 
