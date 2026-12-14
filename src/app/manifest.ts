@@ -17,6 +17,7 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: PALETTE.danfo,
     categories: ["education", "games"],
     shortcuts: [
+      { name: "Snap a question", short_name: "Snap", url: "/snap", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
       { name: "Daily Challenge", short_name: "Daily", url: "/daily", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
       { name: "Mock Exams", short_name: "Exams", url: "/exam-hall", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
       { name: "Homework Helper", short_name: "Help", url: "/help", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },

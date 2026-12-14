@@ -8,6 +8,7 @@ and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are set, it uses Supabase for:
 | Cloud accounts (sign up, sign in, profile sync) | `src/lib/supabase-auth.ts` | `user_accounts` table + Supabase Auth (email code or Google) |
 | Teacher classrooms and homework drill scores | `src/lib/supabase-cloud.ts` | `create_classroom`, `submit_drill_result`, `get_classroom_dashboard` functions |
 | Anonymous feedback (Settings → Send Feedback) | `src/lib/feedback.ts` | `feedback` table + `submit-feedback` Edge Function (optional email alert via Resend) |
+| Snap and solve (photo of a question → working) | `src/lib/snap-solve.ts` | `snap-solve` Edge Function (Gemini, secret `GEMINI_API_KEY`) |
 
 ## What's here
 
@@ -61,6 +62,21 @@ and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are set, it uses Supabase for:
    Without a verified domain, Resend only delivers to your own Resend login
    email.
 4. Read all feedback in Table Editor → `feedback` (Export → CSV).
+
+## Turn on Snap and solve (live project)
+
+1. Get a free API key in Google AI Studio (aistudio.google.com → Get API key).
+2. Dashboard → Edge Functions → Secrets → add `GEMINI_API_KEY` = the key.
+   Optional: `GEMINI_MODEL` (e.g. `gemini-2.5-flash`) to choose the model;
+   without it the function uses `gemini-flash-latest` and falls back down a list.
+3. Deploy: `npx supabase functions deploy snap-solve --no-verify-jwt`, or
+   Dashboard → Edge Functions → Deploy a new function → Via editor, name it
+   `snap-solve`, paste `functions/snap-solve/index.ts`, deploy, then open the
+   function's Details/Settings and turn **off** "Verify JWT" (the function
+   checks the learner's token itself, like `delete-account`).
+
+No SQL to run: limits (10 photo reads and 20 solves a day per account, 4 calls
+a minute) use the existing `check_rate_limit()`. Photos are never stored.
 
 ## Turn on Delete account (live project)
 

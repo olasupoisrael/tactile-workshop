@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
 };
 
-const UPDATED = "9 December 2026";
+const UPDATED = "14 December 2026";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -76,6 +76,16 @@ export default function PrivacyPage() {
           </p>
         </Section>
 
+        <Section title="Snap and solve">
+          <p>
+            When you snap a question, the part of the photo inside the box is sent to Google&apos;s
+            Gemini AI to read it, and the question you check is sent again to work it out. We
+            don&apos;t keep the photo or the question. We use Gemini&apos;s free service, so Google
+            may keep what is sent and use it to improve its products. Photograph only the
+            question: no faces, names or other personal details.
+          </p>
+        </Section>
+
         <Section title="Feedback">
           <p>
             Feedback from Settings is anonymous. Phone numbers and emails in a comment are removed
@@ -92,7 +102,8 @@ export default function PrivacyPage() {
 
         <Section title="Who stores the data">
           <p>
-            Data is stored with Supabase and the site is hosted by Vercel. We don&apos;t sell data,
+            Data is stored with Supabase and the site is hosted by Vercel. Snapped questions are
+            read by Google Gemini (see above). We don&apos;t sell data,
             show ads or share it with anyone unless the law requires it.
           </p>
         </Section>
