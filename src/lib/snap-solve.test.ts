@@ -51,3 +51,19 @@ describe("snap and solve: chapter lists", () => {
     expect(jss1.every((c) => c.track === "core")).toBe(true);
   });
 });
+
+describe("snap and solve: read-aloud text", () => {
+  it("reads LaTeX as words, never 'dollar' or backslashes", async () => {
+    const { latexToSpeech } = await import("./snap-solve");
+    const { formatSpeechText } = await import("./speech-prefs");
+    const say = (s: string) => formatSpeechText(latexToSpeech(s));
+    const a = say("(a) $(x - 2)(x + 1) = 0 \\implies x = 2$ or $-1$");
+    expect(a).not.toMatch(/[$\\{}]|dollar|implies/);
+    expect(a).toContain("x minus 2");
+    expect(a).toContain("equals");
+    expect(say("$x = \\frac{1}{3}$")).toContain("1 over 3");
+    expect(say("$3x^2 - 5x - 2 = 0$")).toContain("3 x squared minus 5 x minus 2 equals 0");
+    expect(say("$\\sqrt{12} = 2\\sqrt{3}$")).toContain("square root of 12");
+    expect(say("$45^\\circ$")).toContain("45 degrees");
+  });
+});

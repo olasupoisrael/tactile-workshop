@@ -21,15 +21,18 @@ export type ReadResult =
   | { ok: true; readable: boolean; question: string; classLevel: ClassLevel | null }
   | { ok: false; code?: string; error: string };
 
-export type SolveResult =
+export type SolvedPart =
   | {
-      ok: true;
+      label: string;
       agreed: true;
-      chapter: SnapChapter | null;
       steps: string[];
       table: { headers: string[]; rows: BoardRow[] } | null;
       answer: string;
     }
+  | { label: string; agreed: false };
+
+export type SolveResult =
+  | { ok: true; agreed: true; chapter: SnapChapter | null; parts: SolvedPart[] }
   | { ok: true; agreed: false; solvable: boolean; chapter: SnapChapter | null }
   | { ok: false; code?: string; error: string };
 
@@ -103,13 +106,70 @@ export async function solveSnap(question: string, level: ClassLevel): Promise<So
   const idx = typeof json.chapter === "number" ? json.chapter : -1;
   const chapter = idx >= 0 && idx < chapters.length ? chapters[idx]! : null;
   if (json.agreed !== true) return { ok: true, agreed: false, solvable: json.solvable !== false, chapter };
-  const steps = Array.isArray(json.steps) ? json.steps.filter((s): s is string => typeof s === "string") : [];
-  const t = json.table as { headers?: unknown; rows?: unknown } | null;
+  // One part per (a), (b) ...; an older one-part reply has its steps at the top level.
+  const rawParts = Array.isArray(json.parts) ? json.parts : [{ ...json, label: "", agreed: true }];
+  const parts = rawParts.map(readPart).filter((p): p is SolvedPart => p !== null);
+  if (!parts.some((p) => p.agreed)) return { ok: true, agreed: false, solvable: true, chapter };
+  return { ok: true, agreed: true, chapter, parts };
+}
+
+function readPart(raw: unknown): SolvedPart | null {
+  if (!raw || typeof raw !== "object") return null;
+  const p = raw as Record<string, unknown>;
+  const label = typeof p.label === "string" ? p.label : "";
+  if (p.agreed !== true) return { label, agreed: false };
+  const steps = Array.isArray(p.steps) ? p.steps.filter((s): s is string => typeof s === "string") : [];
+  if (steps.length === 0) return { label, agreed: false };
+  const t = p.table as { headers?: unknown; rows?: unknown } | null;
   const table =
     t && Array.isArray(t.headers) && Array.isArray(t.rows)
       ? { headers: t.headers.map(String), rows: t.rows as BoardRow[] }
       : null;
-  return { ok: true, agreed: true, chapter, steps, table, answer: typeof json.answer === "string" ? json.answer : "" };
+  return { label, agreed: true, steps, table, answer: typeof p.answer === "string" ? p.answer : "" };
+}
+
+/**
+ * Turns board working written with $...$ LaTeX into words for read-aloud, so
+ * "$\\frac{1}{3}$" is read "1 over 3", not "dollar backslash frac".
+ */
+export function latexToSpeech(text: string): string {
+  let t = String(text ?? "");
+  // \frac{a}{b} (also nested once)
+  for (let i = 0; i < 3; i++) {
+    t = t.replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, " $1 over $2 ");
+  }
+  t = t
+    .replace(/\\sqrt\s*\[(\w+)\]\s*\{([^{}]*)\}/g, " the $1 root of $2 ")
+    .replace(/\\sqrt\s*\{([^{}]*)\}/g, " the square root of $1 ")
+    .replace(/\\sqrt\s*(\w)/g, " the square root of $1 ")
+    .replace(/\^\s*\{?\\circ\}?/g, " degrees")
+    .replace(/\\text\{([^}]*)\}/g, " $1 ")
+    .replace(/\\log_\{?(\w+)\}?/g, " log base $1 of ")
+    .replace(/\\(?:implies|Rightarrow|therefore)/g, ", so ")
+    .replace(/\\(?:times|cdot)/g, " times ")
+    .replace(/\\div/g, " divided by ")
+    .replace(/\\pm/g, " plus or minus ")
+    .replace(/\\(?:leq|le)\b/g, " is less than or equal to ")
+    .replace(/\\(?:geq|ge)\b/g, " is greater than or equal to ")
+    .replace(/\\(?:neq|ne)\b/g, " is not equal to ")
+    .replace(/\\approx/g, " is about ")
+    .replace(/\\pi/g, " pi ")
+    .replace(/\\theta/g, " theta ")
+    .replace(/\\alpha/g, " alpha ")
+    .replace(/\\beta/g, " beta ")
+    .replace(/\\(?:left|right|displaystyle|quad|qquad|,|;|!)/g, " ")
+    .replace(/\\([a-zA-Z]+)/g, " $1 ")
+    .replace(/\^\{([^{}]*)\}/g, (_m, e: string) => (/^-?\w+$/.test(e.trim()) ? `^${e.trim()}` : `^(${e})`))
+    .replace(/_\{([^{}]*)\}/g, "_$1")
+    .replace(/[{}$]/g, " ")
+    .replace(/\s*<\s*/g, " is less than ")
+    .replace(/\s*>\s*/g, " is greater than ")
+    .replace(/\s*=\s*/g, " equals ")
+    .replace(/\s*\+\s*/g, " plus ")
+    .replace(/(\S)\s+[-−]\s+(\S)/g, "$1 minus $2")
+    .replace(/(^|[\s(])[-−]\s*(?=[\w(])/g, "$1minus ")
+    .replace(/(\d)\s*([a-z])\b/g, "$1 $2");
+  return t.replace(/\s+/g, " ").trim();
 }
 
 // --- Snaps left today (display only; the server enforces the real limit) ---

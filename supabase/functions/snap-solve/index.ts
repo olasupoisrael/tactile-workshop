@@ -6,9 +6,10 @@
 //       guesses the class it belongs to. The photo is only passed to Gemini; it
 //       is never saved or logged here.
 //   { action: "solve", question, classLevel, chapters }
-//       Solves the (learner-checked) question TWICE, separately. Only when both
-//       final answers agree does the reply carry the working. Otherwise the app
-//       tells the learner to check it with their teacher.
+//       Solves the (learner-checked) question TWICE, separately, part by part
+//       for questions with (a), (b), ... Only parts whose two answers agree
+//       carry working in the reply; the app tells the learner to check the
+//       rest with their teacher.
 //
 // Signed-in users only: the function checks the caller's own token through
 // /auth/v1/user, so deploy it with verify_jwt = false (see config.toml), the
@@ -37,6 +38,7 @@ const CLASS_LEVELS = ["p1", "p2", "p3", "p4", "p5", "p6", "jss1", "jss2", "jss3"
 const MAX_IMAGE_BASE64 = 6_000_000; // about 4.5 MB of JPEG; the app sends ~300 KB
 const MAX_QUESTION = 1200;
 const MAX_CHAPTERS = 80;
+const MAX_PARTS = 15;
 const READS_PER_DAY = 10;
 const SOLVES_PER_DAY = 20;
 const CALLS_PER_MINUTE = 4;
@@ -134,7 +136,7 @@ async function callGemini(parts: GeminiPart[], temperature: number): Promise<Rec
         headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
         body: JSON.stringify({
           contents: [{ role: "user", parts }],
-          generationConfig: { temperature, responseMimeType: "application/json", maxOutputTokens: 4096 },
+          generationConfig: { temperature, responseMimeType: "application/json", maxOutputTokens: 16384 },
         }),
       },
     );
@@ -209,16 +211,23 @@ Return JSON only:
 {
   "solvable": true or false,           // false if this is not a maths question or it cannot be answered from what is given
   "chapter": number,                   // the chapter number above that this question belongs to, or -1 if none fits
-  "steps": ["...", "..."],             // 2 to 10 short lines of board working, one idea per line
-  "table": null or { "headers": ["No.", "Log", "..."], "rows": [ { "c": ["..", ".."], "line": false, "answer": false } ] },
-  "answer": "the final answer, short, as written on the board",
-  "answerValue": "the final answer in its simplest plain form for checking, e.g. 12, 3/4, x=5, 2.45, 60"
+  "parts": [
+    {
+      "label": "(a)",                  // the part's label as written, or "" for a one-part question
+      "steps": ["...", "..."],         // 2 to 8 short lines of board working for THIS part, one idea per line
+      "table": null or { "headers": ["No.", "Log", ""], "rows": [ { "c": ["..", "..", ""], "line": false, "answer": false } ] },
+      "answer": "the final answer to this part, short, as written on the board",
+      "answerValue": "this part's answer in its simplest plain form for checking, e.g. 12, 3/4, x=5, 2.45, 60"
+    }
+  ]
 }
 Rules:
-- Work it fully yourself and check the arithmetic before you answer.
-- Use the method the Nigerian textbooks teach for that class (e.g. log tables with bar characteristics in SSS, long division layout, expand then collect like terms, the formula method for quadratics).
-- Write maths with LaTeX between single dollar signs, e.g. $x = \\frac{-b \\pm \\sqrt{b^2-4ac}}{2a}$. Keep each step under 90 characters of text.
-- Use "table" only when a ruled table is how the board working is set out (log tables: headers ["No.","Log"], column sums, frequency tables). Otherwise null. Plain text in table cells, no LaTeX.
+- One entry in "parts" per part of the question ((a), (b), (i), (ii) ...), in order, up to 15. A question with no parts has exactly one entry with label "".
+- EVERY part gets its own full working, the way a teacher would write it. Never give only the answer. Never put two parts in one entry.
+- Work each part fully yourself and check the arithmetic before you answer.
+- Use the method the Nigerian textbooks teach for that class (e.g. log tables with bar characteristics in SSS, long division layout, expand then collect like terms, factorisation by splitting the middle term or the formula method for quadratics, "reduce to standard form first" when asked).
+- Write maths with LaTeX between single dollar signs, e.g. $x = \\frac{-b \\pm \\sqrt{b^2-4ac}}{2a}$. Keep each step under 90 characters of text. Every $ must be closed on the same line.
+- Use "table" only when a ruled table is how the board working is set out (log tables: headers ["No.","Log",""], column sums, frequency tables). Otherwise null. Plain text in table cells, no LaTeX.
 - If the question has options (A)–(D), the answer names the option and its value, e.g. "(C) 24".
 - No greetings, no explanations outside the steps.`;
 }
@@ -227,12 +236,19 @@ Rules:
 // Shape checks
 
 function cleanText(value: unknown, max: number): string {
-  return typeof value === "string" ? value.replace(/\u0000/g, "").trim().slice(0, max) : "";
+  if (typeof value !== "string") return "";
+  let t = value.replace(/\u0000/g, "").trim();
+  if (t.length > max) {
+    t = t.slice(0, max);
+    // Never leave half a formula: drop an unclosed $... at the end.
+    if ((t.match(/\$/g) ?? []).length % 2 === 1) t = t.slice(0, t.lastIndexOf("$")).trimEnd();
+  }
+  return t;
 }
 
 function cleanSteps(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
-  return value.map((s) => cleanText(s, 240)).filter(Boolean).slice(0, 12);
+  return value.map((s) => cleanText(s, 400)).filter(Boolean).slice(0, 10);
 }
 
 function cleanTable(value: unknown): { headers: string[]; rows: Array<{ c: string[]; line?: boolean; answer?: boolean }> } | null {
@@ -251,6 +267,30 @@ function cleanTable(value: unknown): { headers: string[]; rows: Array<{ c: strin
     })
     .filter((r) => r.c.some(Boolean));
   return rows.length ? { headers, rows } : null;
+}
+
+type Part = {
+  label: string;
+  steps: string[];
+  table: ReturnType<typeof cleanTable>;
+  answer: string;
+  check: string;
+};
+
+/** The parts of one solution. Accepts the older one-part shape too. */
+function readParts(out: Record<string, unknown>): Part[] {
+  const raw = Array.isArray(out.parts) && out.parts.length > 0 ? out.parts : [out];
+  return raw.slice(0, MAX_PARTS).map((r) => {
+    const p = (r ?? {}) as Record<string, unknown>;
+    const answer = cleanText(p.answer, 300);
+    return {
+      label: cleanText(p.label, 12),
+      steps: cleanSteps(p.steps),
+      table: cleanTable(p.table),
+      answer,
+      check: cleanText(p.answerValue, 120) || answer,
+    };
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -332,33 +372,25 @@ Deno.serve(async (req: Request) => {
         return reply({ ok: false, code: "limit", error: "That's a lot of solving for one day. Come back tomorrow." }, 429, cors);
       }
 
-      // Solve twice, separately, and only trust the working when both agree.
+      // Solve twice, separately, and only trust a part's working when both
+      // solutions give the same answer for that part.
       const prompt = [{ text: solvePrompt(question, classLabel, chapters) }];
       const [first, second] = await Promise.all([callGemini(prompt, 0.2), callGemini(prompt, 0.8)]);
       const solvable = first.solvable !== false && second.solvable !== false;
-      const answerA = cleanText(first.answerValue, 120) || cleanText(first.answer, 120);
-      const answerB = cleanText(second.answerValue, 120) || cleanText(second.answer, 120);
-      const steps = cleanSteps(first.steps);
-      const agreed = solvable && steps.length > 0 && answersAgree(answerA, answerB);
+      const partsA = readParts(first);
+      const partsB = readParts(second);
       const chapterRaw = Number(first.chapter);
       const chapter = Number.isInteger(chapterRaw) && chapterRaw >= 0 && chapterRaw < chapters.length ? chapterRaw : -1;
 
-      if (!agreed) {
-        return reply({ ok: true, agreed: false, solvable, chapter }, 200, cors);
-      }
-      return reply(
-        {
-          ok: true,
-          agreed: true,
-          solvable: true,
-          chapter,
-          steps,
-          table: cleanTable(first.table),
-          answer: cleanText(first.answer, 160) || answerA,
-        },
-        200,
-        cors,
-      );
+      const parts = partsA.map((p, i) => {
+        const twin = partsB.find((q) => q.label && q.label === p.label) ?? (partsA.length === partsB.length ? partsB[i] : undefined);
+        const agreed = solvable && p.steps.length > 0 && Boolean(twin) && answersAgree(p.check, twin!.check);
+        return agreed
+          ? { label: p.label, agreed: true, steps: p.steps, table: p.table, answer: p.answer || p.check }
+          : { label: p.label, agreed: false };
+      });
+      const anyAgreed = parts.some((p) => p.agreed);
+      return reply({ ok: true, agreed: anyAgreed, solvable, chapter, parts: anyAgreed ? parts : [] }, 200, cors);
     }
 
     return reply({ ok: false, error: "Unknown action." }, 400, cors);

@@ -19,7 +19,9 @@ import {
   SNAPS_PER_DAY,
   readSnap,
   snapsUsedToday,
+  latexToSpeech,
   solveSnap,
+  type SolvedPart,
   type SolveResult,
 } from "@/lib/snap-solve";
 
@@ -52,7 +54,7 @@ export function SnapSolveView() {
   const [error, setError] = useState<string | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [, setSnapTick] = useState(0);
-  const [speaking, setSpeaking] = useState(false);
+  const [speaking, setSpeaking] = useState<number | null>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
   const cameraRef = useRef<HTMLInputElement | null>(null);
   const galleryRef = useRef<HTMLInputElement | null>(null);
@@ -73,7 +75,7 @@ export function SnapSolveView() {
 
   function startOver() {
     stopSpeech();
-    setSpeaking(false);
+    setSpeaking(null);
     freePhoto();
     setError(null);
     setQuestion("");
@@ -151,14 +153,15 @@ export function SnapSolveView() {
     setStage({ kind: "result", result: res });
   }
 
-  function readAloud(steps: string[], answer: string) {
-    if (speaking) {
-      stopSpeech();
-      setSpeaking(false);
-      return;
-    }
-    setSpeaking(true);
-    speakText(`${steps.join(". ")}. The answer is ${answer}.`, { onEnd: () => setSpeaking(false) });
+  function readAloud(index: number, part: Extract<SolvedPart, { agreed: true }>) {
+    const wasThis = speaking === index;
+    stopSpeech();
+    setSpeaking(null);
+    if (wasThis) return;
+    setSpeaking(index);
+    const intro = part.label ? `Part ${part.label.replace(/[()]/g, "")}. ` : "";
+    const script = `${intro}${part.steps.map(latexToSpeech).join(". ")}. The answer is ${latexToSpeech(part.answer)}.`;
+    speakText(script, { onEnd: () => setSpeaking((cur) => (cur === index ? null : cur)) });
   }
 
   const signedIn = hydrated && Boolean(session);
@@ -382,26 +385,43 @@ export function SnapSolveView() {
             </div>
             {stage.result.agreed ? (
               <>
-                <ChalkboardWorking
-                  testId="snap-working"
-                  promptText={question}
-                  steps={stage.result.steps}
-                  answer={stage.result.answer}
-                  board={stage.result.table ? { kind: "table", headers: stage.result.table.headers, rows: stage.result.table.rows } : undefined}
-                  highlightLastStep
-                />
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    data-testid="snap-read-aloud"
-                    aria-pressed={speaking}
-                    onClick={() => stage.result.agreed && readAloud(stage.result.steps, stage.result.answer)}
-                    className="min-h-[44px] rounded-xl border-2 border-line border-b-4 border-b-line-strong bg-surface px-3 py-1.5 font-display font-extrabold text-sm text-ink cursor-pointer hover:bg-surface-soft"
-                  >
-                    {speaking ? "Stop reading" : "Read it to me"}
-                  </button>
-                  <span className="self-center text-xs font-bold text-ink/60">Checked twice: both answers agree.</span>
-                </div>
+                <p className="text-xs font-bold text-ink/60" data-testid="snap-checked">
+                  {stage.result.parts.every((p) => p.agreed)
+                    ? "Checked twice: both answers agree."
+                    : "Checked twice. Parts where the two answers didn't match are marked for your teacher."}
+                </p>
+                {stage.result.parts.map((part, i) =>
+                  part.agreed ? (
+                    <div key={i} className="flex flex-col gap-2">
+                      <ChalkboardWorking
+                        testId="snap-working"
+                        title={part.label ? `Part ${part.label}` : "On the board"}
+                        promptText={part.label ? `${question} ${part.label}` : question}
+                        steps={part.steps}
+                        answer={part.answer}
+                        board={part.table ? { kind: "table", headers: part.table.headers, rows: part.table.rows } : undefined}
+                        highlightLastStep
+                      />
+                      <button
+                        type="button"
+                        data-testid="snap-read-aloud"
+                        aria-pressed={speaking === i}
+                        onClick={() => readAloud(i, part)}
+                        className="self-start min-h-[44px] rounded-xl border-2 border-line border-b-4 border-b-line-strong bg-surface px-3 py-1.5 font-display font-extrabold text-sm text-ink cursor-pointer hover:bg-surface-soft"
+                      >
+                        {speaking === i ? "Stop reading" : part.label ? `Read part ${part.label} to me` : "Read it to me"}
+                      </button>
+                    </div>
+                  ) : (
+                    <p
+                      key={i}
+                      data-testid="snap-part-unsure"
+                      className="rounded-xl border-2 border-ankara bg-ankara/10 px-3 py-2 text-sm font-bold text-ink"
+                    >
+                      Part {part.label || "this"}: we got two different answers, so check this part with your teacher.
+                    </p>
+                  ),
+                )}
               </>
             ) : (
               <TeacherCheck question={question} solvable={stage.result.solvable} />
