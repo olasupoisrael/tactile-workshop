@@ -92,3 +92,15 @@ describe("snap and solve: read-aloud text", () => {
     expect(say("$45^\\circ$")).toContain("45 degrees");
   });
 });
+
+describe("snap and solve: maths the AI forgot to mark", () => {
+  it("draws bare LaTeX as maths and keeps table cells plain", async () => {
+    const { ensureMath, plainCell } = await import("./snap-solve");
+    expect(ensureMath("40\\text{ cm}^2")).toBe("$40\\text{ cm}^2$");
+    expect(ensureMath("$x = 2$ or $x = 3$")).toBe("$x = 2$ or $x = 3$");
+    expect(ensureMath("Multiply the length by the width")).toBe("Multiply the length by the width");
+    expect(ensureMath("Area = 40\\text{ cm}^2")).toBe("$\\text{Area } = 40\\text{ cm}^2$");
+    expect(plainCell("$40\\text{ cm}^2$")).toBe("40 cm²");
+    expect(plainCell("\\frac{3}{4}")).toBe("3/4");
+  });
+});
