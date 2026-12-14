@@ -43,7 +43,17 @@ const MAX_PARTS = 15;
 const READS_PER_DAY = 10;
 const SOLVES_PER_DAY = 20;
 const CALLS_PER_MINUTE = 4;
-const DEFAULT_MODELS = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.0-flash"];
+// Each model has its own free-tier quota, so when one is used up (429) or
+// overloaded (503) the function moves down the list. Flash-Lite models come
+// last: a little less careful, but with much bigger free limits.
+const DEFAULT_MODELS = [
+  "gemini-flash-latest",
+  "gemini-2.5-flash",
+  "gemini-2.0-flash",
+  "gemini-flash-lite-latest",
+  "gemini-2.5-flash-lite",
+  "gemini-2.0-flash-lite",
+];
 
 function isAllowedOrigin(origin: string): boolean {
   if (EXACT_ALLOWED_ORIGINS.has(origin) || VERCEL_PREVIEW_RE.test(origin)) return true;
@@ -232,6 +242,18 @@ class GeminiError extends Error {
   }
 }
 
+// Models that said "quota used up" recently, skipped until the time given
+// (kept while this function instance stays warm).
+const restingUntil = new Map<string, number>();
+// Only changed for local tests.
+const GEMINI_BASE = (Deno.env.get("GEMINI_API_BASE") ?? "").trim() || "https://generativelanguage.googleapis.com";
+
+/** Seconds Google asks us to wait, from a 429 reply's RetryInfo, if any. */
+function retryDelaySeconds(detail: string): number {
+  const m = /"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/.exec(detail);
+  return m ? Number(m[1]) : 0;
+}
+
 async function callGemini(parts: GeminiPart[], temperature: number): Promise<Record<string, unknown>> {
   const apiKey = (Deno.env.get("GEMINI_API_KEY") ?? "").trim();
   if (!apiKey) throw new GeminiError(500, "not-configured");
@@ -239,36 +261,56 @@ async function callGemini(parts: GeminiPart[], temperature: number): Promise<Rec
   const models = preferred ? [preferred, ...DEFAULT_MODELS.filter((m) => m !== preferred)] : DEFAULT_MODELS;
 
   let lastStatus = 502;
+  let sawBusy = false;
   for (const model of models) {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts }],
-          generationConfig: { temperature, responseMimeType: "application/json", maxOutputTokens: 16384 },
-        }),
-      },
-    );
-    if (res.status === 404) {
-      // Model retired or not offered on this key: try the next one.
-      lastStatus = res.status;
-      console.error("gemini model skipped", model, res.status);
+    if ((restingUntil.get(model) ?? 0) > Date.now()) {
+      sawBusy = true;
       continue;
     }
-    if (!res.ok) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const res = await fetch(
+        `${GEMINI_BASE}/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts }],
+            generationConfig: { temperature, responseMimeType: "application/json", maxOutputTokens: 16384 },
+          }),
+        },
+      );
+      if (res.ok) {
+        const json = (await res.json().catch(() => ({}))) as {
+          candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+        };
+        const text = (json.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("");
+        return parseJsonLoose(text);
+      }
       const detail = await res.text().catch(() => "");
+      lastStatus = res.status;
+      if (res.status === 404) {
+        // Model retired or not offered on this key: try the next one.
+        console.error("gemini model skipped", model, 404);
+        break;
+      }
+      if (res.status === 429 || res.status === 503) {
+        sawBusy = true;
+        const wait = retryDelaySeconds(detail);
+        const daily = /PerDay/i.test(detail);
+        console.error("gemini busy", model, res.status, daily ? "daily quota" : `retry in ${wait || "?"}s`, detail.slice(0, 200));
+        // A short per-minute wait: wait once and retry this model. Otherwise rest it and move on.
+        if (attempt === 0 && !daily && wait > 0 && wait <= 8) {
+          await new Promise((r) => setTimeout(r, wait * 1000));
+          continue;
+        }
+        restingUntil.set(model, Date.now() + (daily ? 60 * 60_000 : Math.max(wait, 30) * 1000));
+        break;
+      }
       console.error("gemini failed", model, res.status, detail.slice(0, 300));
-      throw new GeminiError(res.status, res.status === 429 ? "busy" : "failed");
+      throw new GeminiError(res.status, "failed");
     }
-    const json = (await res.json().catch(() => ({}))) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    const text = (json.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("");
-    return parseJsonLoose(text);
   }
-  throw new GeminiError(lastStatus, "no-model");
+  throw new GeminiError(lastStatus, sawBusy ? "busy" : "no-model");
 }
 
 function parseJsonLoose(text: string): Record<string, unknown> {
