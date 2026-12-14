@@ -118,14 +118,54 @@ function readPart(raw: unknown): SolvedPart | null {
   const p = raw as Record<string, unknown>;
   const label = typeof p.label === "string" ? p.label : "";
   if (p.agreed !== true) return { label, agreed: false };
-  const steps = Array.isArray(p.steps) ? p.steps.filter((s): s is string => typeof s === "string") : [];
+  const steps = Array.isArray(p.steps)
+    ? p.steps.filter((s): s is string => typeof s === "string").map(ensureMath)
+    : [];
   if (steps.length === 0) return { label, agreed: false };
   const t = p.table as { headers?: unknown; rows?: unknown } | null;
   const table =
     t && Array.isArray(t.headers) && Array.isArray(t.rows)
-      ? { headers: t.headers.map(String), rows: t.rows as BoardRow[] }
+      ? {
+          headers: t.headers.map((h) => plainCell(String(h))),
+          rows: (t.rows as BoardRow[]).map((r) => ({ ...r, c: (r.c ?? []).map((c) => plainCell(String(c))) })),
+        }
       : null;
-  return { label, agreed: true, steps, table, answer: typeof p.answer === "string" ? p.answer : "" };
+  return { label, agreed: true, steps, table, answer: typeof p.answer === "string" ? ensureMath(p.answer) : "" };
+}
+
+/** Table cells are plain text: turn any LaTeX the AI put there into plain symbols. */
+export function plainCell(text: string): string {
+  const sup: Record<string, string> = { "2": "²", "3": "³", "-": "⁻", "1": "¹" };
+  return text
+    .replace(/\$/g, "")
+    .replace(/\\text\{([^}]*)\}/g, "$1")
+    .replace(/\\bar\{(\d)\}|\\overline\{(\d)\}/g, (_m, a?: string, b?: string) => `${a ?? b}̄`)
+    .replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, "$1/$2")
+    .replace(/\\times/g, "×")
+    .replace(/\\div/g, "÷")
+    .replace(/\\circ/g, "°")
+    .replace(/\^\{?([23\-1])\}?/g, (_m, d: string) => sup[d] ?? `^${d}`)
+    .replace(/\\[a-zA-Z]+/g, "")
+    .replace(/[{}]/g, "")
+    .trim();
+}
+
+/**
+ * The AI sometimes forgets the $...$ around maths, so "40\text{ cm}^2" would
+ * show as raw code. Wraps such text in $...$ so it is drawn as maths, with
+ * plain words kept upright in \text{}.
+ */
+export function ensureMath(text: string): string {
+  const t = text.trim();
+  if (!t || t.includes("$")) return text;
+  if (!/\\[a-zA-Z]+|\^\{|_\{|\^\d/.test(t)) return text;
+  const words = t.replace(/\\[a-zA-Z]+(\{[^{}]*\})?/g, " ");
+  if (!/[A-Za-z]{4,}/.test(words)) return `$${t}$`;
+  const upright = t.replace(
+    /(^|[^\\a-zA-Z{])([A-Za-z]{2,}(?:\s+[A-Za-z]{2,})*)(?=[^a-zA-Z}]|$)/g,
+    (_m, pre: string, w: string) => `${pre}\\text{${w} }`,
+  );
+  return `$${upright}$`;
 }
 
 /**
