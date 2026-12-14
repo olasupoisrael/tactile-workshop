@@ -11,7 +11,24 @@ describe("snap and solve: answers agree", () => {
     expect(answersAgree("60^\\circ", "60°")).toBe(true);
     expect(answersAgree("2 or 3", "3, 2")).toBe(true);
     expect(answersAgree("(C) 24", "(c)24")).toBe(true);
-    expect(answersAgree("2.449", "2.45")).toBe(true);
+    expect(answersAgree("2.45", "2.450")).toBe(true);
+    expect(answersAgree("1 3/5", "$\\frac{8}{5}$")).toBe(true);
+    expect(answersAgree("x = 3, y = 4", "y = 4, x = 3")).toBe(true);
+    expect(answersAgree("x = 2 or x = -1", "-1, 2")).toBe(true);
+    expect(answersAgree("(5, 0) and (0, 5)", "(0, 5) and (5, 0)")).toBe(true);
+    expect(answersAgree("2.5 × 10⁻³", "$2.5 \\times 10^{-3}$")).toBe(true);
+    expect(answersAgree("√7", "$\\sqrt{7}$")).toBe(true);
+    expect(answersAgree("45° and 135°", "$45^\\circ$ and $135^\\circ$")).toBe(true);
+  });
+
+  it("ignores units and labels (rectangle area 4 cm by 10 cm)", () => {
+    expect(answersAgree("40 cm²", "40")).toBe(true);
+    expect(answersAgree("Area = 40 cm²", "$40\\,\\text{cm}^2$")).toBe(true);
+    expect(answersAgree("40 square centimetres", "40cm^2")).toBe(true);
+    expect(answersAgree("3.6 m", "3.6")).toBe(true);
+    expect(answersAgree("N10800", "₦10,800.00")).toBe(true);
+    expect(answersAgree("40 cm²", "400")).toBe(false);
+    expect(answersAgree("2x + 3", "2x + 5")).toBe(false);
   });
 
   it("flags answers that differ", () => {
@@ -19,6 +36,14 @@ describe("snap and solve: answers agree", () => {
     expect(answersAgree("(B) 24", "(C) 24")).toBe(false);
     expect(answersAgree("", "")).toBe(false);
     expect(answersAgree("2.4", "2.5")).toBe(false);
+    expect(answersAgree("486.2", "486")).toBe(false);
+    expect(answersAgree("268", "267")).toBe(false);
+    expect(answersAgree("13, 48, 99, 332", "48, 13, 99, 332")).toBe(false);
+    expect(answersAgree("60 cm", "60 m")).toBe(false);
+    expect(answersAgree("5/6", "10/12")).toBe(false);
+    expect(answersAgree("x = 3, y = -1", "x = -1, y = 3")).toBe(false);
+    expect(answersAgree("Above the line y = x + 1", "Below the line y = x + 1")).toBe(false);
+    expect(answersAgree("(-2, -3) and (4, -9)", "(-2, -9) and (4, -3)")).toBe(false);
   });
 
   it("keeps the server copy of the checker the same as this one", () => {
@@ -29,7 +54,7 @@ describe("snap and solve: answers agree", () => {
       const end = src.indexOf("\n}\n", start);
       return src.slice(start, end);
     };
-    for (const fn of ["normaliseAnswer", "numericValue", "answersAgree"]) {
+    for (const fn of ["canonicalAnswer", "normaliseAnswer", "unknownOf", "splitValues", "unitKey", "unitsOf", "numericValue", "sameValue", "answersAgree"]) {
       expect(body(server, fn).length).toBeGreaterThan(50);
       expect(body(server, fn)).toBe(body(client, fn));
     }

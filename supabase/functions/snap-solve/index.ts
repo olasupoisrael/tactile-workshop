@@ -7,9 +7,10 @@
 //       is never saved or logged here.
 //   { action: "solve", question, classLevel, chapters }
 //       Solves the (learner-checked) question TWICE, separately, part by part
-//       for questions with (a), (b), ... Only parts whose two answers agree
-//       carry working in the reply; the app tells the learner to check the
-//       rest with their teacher.
+//       for questions with (a), (b), ... When the two disagree on a part, a
+//       third solve breaks the tie. Only parts with two matching answers carry
+//       working in the reply; the app tells the learner to check the rest with
+//       their teacher.
 //
 // Signed-in users only: the function checks the caller's own token through
 // /auth/v1/user, so deploy it with verify_jwt = false (see config.toml), the
@@ -67,26 +68,111 @@ function reply(body: Record<string, unknown>, status: number, cors: Record<strin
 // ---------------------------------------------------------------------------
 // Answer comparison. Keep in step with normaliseAnswer() / answersAgree() in
 // src/lib/snap-solve.ts (which has the unit tests).
-function normaliseAnswer(raw: string): string {
-  return String(raw ?? "")
+// Units and their spellings, so "40 cm²", "40cm^2", "40 square centimetres" and "40" all match,
+// while "60 cm" and "60 m" don't.
+const UNIT_RE =
+  /(\d)((?:square|cubic|sq\.?)?(?:units?|mm|cm|km|m|kg|mg|g|ml|l|litres?|liters?|millimetres?|centimetres?|centimeters?|kilometres?|metres?|meters?|kilograms?|grams?|naira|kobo|°c|°f|degrees?|°|hours?|hrs?|h|minutes?|mins?|seconds?|secs?|s|days?|weeks?|months?|years?|yrs?|%|percent|per(?:cent|annum))(?:\^[23]|[23](?![\d.]))?)(?![a-z])/g;
+
+const UNIT_NAMES: Record<string, string> = {
+  millimetre: "mm", millimetres: "mm", centimetre: "cm", centimetres: "cm", centimeter: "cm", centimeters: "cm",
+  kilometre: "km", kilometres: "km", metre: "m", metres: "m", meter: "m", meters: "m", kilogram: "kg",
+  kilograms: "kg", gram: "g", grams: "g", litre: "l", litres: "l", liter: "l", liters: "l", unit: "", units: "",
+  degree: "°", degrees: "°", hour: "h", hours: "h", hr: "h", hrs: "h", minute: "min", minutes: "min",
+  mins: "min", second: "s", seconds: "s", sec: "s", secs: "s", day: "day", days: "day", year: "yr",
+  years: "yr", yrs: "yr", percent: "%", per: "%", percentage: "%", naira: "", kobo: "kobo",
+};
+
+function unitKey(u: string): string {
+  const m = /^(square|cubic|sq\.?)?(.*?)(\^[23]|[23])?$/.exec(u)!;
+  const power = m[1] === "cubic" || m[3]?.endsWith("3") ? "3" : m[1] || m[3] ? "2" : "";
+  const name = UNIT_NAMES[m[2]!] ?? m[2]!;
+  return name + power;
+}
+
+const SUPERSCRIPTS: Record<string, string> = {
+  "⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4", "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9", "⁻": "-",
+};
+
+/** The answer in one plain spelling, units kept. */
+function canonicalAnswer(raw: string): string {
+  let t = String(raw ?? "")
     .toLowerCase()
+    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, (m) => "^" + [...m].map((c) => SUPERSCRIPTS[c]).join(""))
     .replace(/\\(?:left|right|displaystyle|,|;|!|quad)/g, "")
-    .replace(/\\(?:dfrac|tfrac)/g, "\\frac")
+    .replace(/\\text\{([^}]*)\}|\\mathrm\{([^}]*)\}/g, "$1$2")
+    .replace(/\^\s*\{?\s*\\circ\s*\}?|\\circ|º/g, "°")
+    .replace(/\\(?:dfrac|tfrac|frac)\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, "($1)/($2)")
+    .replace(/\\sqrt\s*\{([^{}]*)\}/g, "√($1)")
+    .replace(/\\pi/g, "π")
+    .replace(/\\theta/g, "θ")
     .replace(/\\times|×/g, "*")
     .replace(/\\cdot|·/g, "*")
+    .replace(/\\div/g, "÷")
     .replace(/−|–/g, "-")
-    .replace(/\\text\{([^}]*)\}/g, "$1")
+    // Mixed numbers: 1 3/5 → 8/5
+    .replace(/(^|[^\d./])(\d+)\s+\(?(\d+)\)?\/\(?(\d+)\)?/g, (_m, pre: string, w: string, n: string, d: string) =>
+      `${pre}${Number(w) * Number(d) + Number(n)}/${d}`,
+    )
+    .replace(/(\d),(?=\d{3}(?!\d))/g, "$1")
     .replace(/[$\s{}]/g, "")
+    .replace(/\((\w+)\)/g, "$1")
     .replace(/^(?:answer|ans)[:=]/, "")
-    .replace(/^[a-z]=(?=[^=]*$)/, "")
-    .replace(/\.$/, "")
-    .replace(/(\d),(?=\d{3}\b)/g, "$1")
-    .replace(/^₦|^n(?=\d)/, "")
-    .replace(/(?:units?|cm|m|km|kg|g|naira|degrees?|°|\^\\circ|\\circ)$/g, "");
+    .replace(
+      /^(?:area|perimeter|volume|length|width|breadth|height|distance|speed|time|cost|price|total|mean|median|mode|range|sum|profit|loss|interest|amount|angle|gradient|value|si|ci)[:=](?=[^=]*$)/,
+      "",
+    )
+    .replace(/₦|#(?=\d)/g, "")
+    .replace(/^n(?=\d)/, "")
+    .replace(/\.+$/, "");
+  t = t.replace(/(\d)\.(\d*?)0+(?![\d])/g, (_m, a: string, b: string) => (b ? `${a}.${b}` : a));
+  return t;
+}
+
+// "x =" at the start of each value: "x = 2 or x = -1".
+const UNKNOWN_RE = /(^|or|and|,|;)([a-zθ])=/g;
+
+function normaliseAnswer(raw: string): string {
+  const t = canonicalAnswer(raw);
+  // One unknown ("x = 2 or x = -1"): drop the "x =". Two ("x = 3, y = 4"): keep them.
+  const single = new Set([...t.matchAll(UNKNOWN_RE)].map((m) => m[2])).size <= 1;
+  return (single ? t.replace(UNKNOWN_RE, "$1") : t).replace(UNIT_RE, "$1");
+}
+
+/** The one-letter unknowns an answer names, e.g. "x" in "x = 5", or "". */
+function unknownOf(raw: string): string {
+  return [...new Set([...canonicalAnswer(raw).matchAll(UNKNOWN_RE)].map((m) => m[2]))].sort().join();
+}
+
+/** Splits "2 or -1", "(1, 2) and (3, 4)" into values; commas inside brackets stay. */
+function splitValues(s: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let cur = "";
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i]!;
+    if (c === "(" || c === "[") depth++;
+    if (c === ")" || c === "]") depth--;
+    if (depth === 0 && (c === "," || c === ";")) {
+      out.push(cur);
+      cur = "";
+    } else if (depth === 0 && (s.startsWith("or", i) || s.startsWith("and", i))) {
+      out.push(cur);
+      cur = "";
+      i += s.startsWith("or", i) ? 1 : 2;
+    } else {
+      cur += c;
+    }
+  }
+  out.push(cur);
+  return out.filter(Boolean);
+}
+
+function unitsOf(raw: string): string[] {
+  return [...canonicalAnswer(raw).matchAll(UNIT_RE)].map((m) => unitKey(m[2]!)).filter(Boolean);
 }
 
 function numericValue(s: string): number | null {
-  const frac = /^(-?\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/.exec(s) ?? /^\\frac(-?\d+)(\d+)$/.exec(s);
+  const frac = /^(-?\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/.exec(s);
   if (frac) {
     const d = Number(frac[2]);
     return d === 0 ? null : Number(frac[1]) / d;
@@ -95,19 +181,44 @@ function numericValue(s: string): number | null {
   return null;
 }
 
+function sameValue(a: string, b: string): boolean {
+  if (a === b) return true;
+  // Two fractions must be written the same (5/6 is not 10/12 when simplifying),
+  // and no rounding slack: 486.2 and 486 are different answers.
+  if (a.includes("/") && b.includes("/")) return false;
+  const va = numericValue(a);
+  const vb = numericValue(b);
+  if (va === null || vb === null) return false;
+  return Math.abs(va - vb) <= 1e-9 * Math.max(1, Math.abs(va));
+}
+
 function answersAgree(a: string, b: string): boolean {
   const na = normaliseAnswer(a);
   const nb = normaliseAnswer(b);
   if (!na || !nb) return false;
-  if (na === nb) return true;
-  const sa = na.split(/[,;]|or|and/).filter(Boolean).sort().join(",");
-  const sb = nb.split(/[,;]|or|and/).filter(Boolean).sort().join(",");
-  if (sa === sb) return true;
-  const va = numericValue(na);
-  const vb = numericValue(nb);
-  if (va === null || vb === null) return false;
-  const scale = Math.max(1, Math.abs(va), Math.abs(vb));
-  return Math.abs(va - vb) <= scale * 0.005;
+  const ua = unitsOf(a);
+  const ub = unitsOf(b);
+  if (ua.length && ub.length && ua.join() !== ub.join()) return false;
+  const xa = unknownOf(a);
+  const xb = unknownOf(b);
+  if (xa && xb && xa !== xb) return false;
+  if (sameValue(na, nb)) return true;
+  // Several values: in order, or in any order for roots written "x = 2 or -1".
+  // Only for values (each with a digit), never for sentences.
+  const pa = splitValues(na);
+  const pb = splitValues(nb);
+  if (pa.length < 2 || pa.length !== pb.length) return false;
+  if (![...pa, ...pb].every((v) => /\d/.test(v) && v.length <= 24)) return false;
+  if (pa.every((v, i) => sameValue(v, pb[i]!))) return true;
+  const anyOrder = /\bor\b|\band\b|=/.test(`${a} ${b}`);
+  if (!anyOrder) return false;
+  const rest = [...pb];
+  return pa.every((v) => {
+    const k = rest.findIndex((w) => sameValue(v, w));
+    if (k < 0) return false;
+    rest.splice(k, 1);
+    return true;
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -217,7 +328,7 @@ Return JSON only:
       "steps": ["...", "..."],         // 2 to 8 short lines of board working for THIS part, one idea per line
       "table": null or { "headers": ["No.", "Log", ""], "rows": [ { "c": ["..", "..", ""], "line": false, "answer": false } ] },
       "answer": "the final answer to this part, short, as written on the board",
-      "answerValue": "this part's answer in its simplest plain form for checking, e.g. 12, 3/4, x=5, 2.45, 60"
+      "answerValue": "this part's answer for checking: just the value(s) exactly as on the board (same rounding and form the question asks for), no units or words, e.g. 40, 3/4, 5, 2.45, 2 or -1, (C)"
     }
   ]
 }
@@ -382,11 +493,22 @@ Deno.serve(async (req: Request) => {
       const chapterRaw = Number(first.chapter);
       const chapter = Number.isInteger(chapterRaw) && chapterRaw >= 0 && chapterRaw < chapters.length ? chapterRaw : -1;
 
+      const twinOf = (list: Part[], p: Part, i: number) =>
+        list.find((q) => q.label && q.label === p.label) ?? (list.length === partsA.length ? list[i] : undefined);
+      const match = (p: Part, q: Part | undefined) => Boolean(q) && answersAgree(p.check, q!.check);
+
+      // Where the two solutions disagree on a part, a third one breaks the tie.
+      const unsure = partsA.some((p, i) => p.steps.length > 0 && !match(p, twinOf(partsB, p, i)));
+      const partsC = solvable && unsure ? readParts(await callGemini(prompt, 0.4).catch(() => ({}))) : [];
+
       const parts = partsA.map((p, i) => {
-        const twin = partsB.find((q) => q.label && q.label === p.label) ?? (partsA.length === partsB.length ? partsB[i] : undefined);
-        const agreed = solvable && p.steps.length > 0 && Boolean(twin) && answersAgree(p.check, twin!.check);
-        return agreed
-          ? { label: p.label, agreed: true, steps: p.steps, table: p.table, answer: p.answer || p.check }
+        const b = twinOf(partsB, p, i);
+        const c = partsC.length ? twinOf(partsC, p, i) : undefined;
+        let pick: Part | undefined;
+        if (match(p, b) || match(p, c)) pick = p;
+        else if (b && b.steps.length > 0 && match(b, c)) pick = b;
+        return solvable && pick && pick.steps.length > 0
+          ? { label: p.label, agreed: true, steps: pick.steps, table: pick.table, answer: pick.answer || pick.check }
           : { label: p.label, agreed: false };
       });
       const anyAgreed = parts.some((p) => p.agreed);
