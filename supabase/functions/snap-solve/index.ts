@@ -369,7 +369,7 @@ Return JSON only:
       "label": "(a)",                  // the part's label as written, or "" for a one-part question
       "steps": ["...", "..."],         // 2 to 8 short lines of board working for THIS part, one idea per line
       "table": null or { "headers": ["No.", "Log", ""], "rows": [ { "c": ["..", "..", ""], "line": false, "answer": false } ] },
-      "answer": "the final answer to this part, short, as written on the board",
+      "answer": "the final answer to this part, short, as written on the board, maths inside $...$ like the steps",
       "answerValue": "this part's answer for checking: just the value(s) exactly as on the board (same rounding and form the question asks for), no units or words, e.g. 40, 3/4, 5, 2.45, 2 or -1, (C)"
     }
   ]
