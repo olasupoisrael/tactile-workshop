@@ -46,7 +46,32 @@ npm run build      # production build
 
 Judges: this is the work to score. Everything in the next section existed before the sprint started.
 
-- _To be filled in as sprint work lands._
+### Snap and solve
+
+A learner who is stuck on homework takes a photo of the question and sees it worked out the way their teacher would write it on the board.
+
+1. **Snap**: on Home, tap **Snap a question**, then take a photo or pick one from the gallery.
+2. **Crop**: drag the box onto one question.
+3. **Check**: "Is this your question?" shows the question typed out (maths rendered properly). The learner fixes anything read wrong and confirms the class.
+4. **Solve**: the working appears in the app's textbook-style board layout (steps, and a ruled table such as `No. | Log` where the textbooks use one), with the answer and a **Read it to me** button.
+5. **Practise**: three fresh questions from the same class chapter, made by the existing chapter generators, each with its own board working, plus a link to the whole chapter.
+
+How it stays safe and accurate:
+
+- **Solved twice.** The server solves every question twice, separately. Working is shown only when both answers agree; otherwise the learner sees **"Let's check this with your teacher"** with a one-tap WhatsApp message to the teacher.
+- **No photos kept.** The cropped photo goes to Google Gemini to be read and is never saved by SabiMaths. The privacy page says so, and that Gemini's free tier may use what is sent.
+- **Signed-in learners only, 10 snaps a day** per account (plus a per-minute limit), so the free AI quota is shared fairly.
+- **The key never reaches the phone.** The app calls a Supabase Edge Function (`supabase/functions/snap-solve`), which holds the Gemini key as a secret.
+
+Code: `src/components/snap/` (screens and crop box), `src/lib/snap-solve.ts` (client, answer check), `supabase/functions/snap-solve/index.ts` (Gemini calls, solve-twice check, limits), tests in `src/lib/snap-solve.test.ts`.
+
+**Turn it on in your own Supabase project:**
+
+1. Get a free Gemini API key at [Google AI Studio](https://aistudio.google.com/apikey).
+2. Supabase Dashboard → **Edge Functions → Secrets** → add `GEMINI_API_KEY` = your key. (Optional: `GEMINI_MODEL` to pick a model; by default it uses the latest Gemini Flash.)
+3. Deploy the function with JWT checks off (the function checks the learner's sign-in itself): `npx supabase functions deploy snap-solve --no-verify-jwt`, or in the Dashboard create a function named `snap-solve`, paste `supabase/functions/snap-solve/index.ts`, and turn **off** "Verify JWT".
+
+No database change is needed: the daily limit uses the existing `check_rate_limit` function.
 
 ## Existing product (built before the sprint)
 
