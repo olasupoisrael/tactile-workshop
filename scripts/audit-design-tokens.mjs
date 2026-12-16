@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 /**
- * Design token audit for Cast v0 (.agents/rules/design-system.md, rules 7, 8, 10).
+ * Design token audit for Cast v0 (palette and look rules from design/CAST.md).
  * Runs before ESLint via `npm run lint`.
  */
 
