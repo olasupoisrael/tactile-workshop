@@ -95,14 +95,15 @@ SabiMaths was already live before the hackathon. These features were built befor
 - **New domain**: moved to [sabimaths.app](https://sabimaths.app), carrying learners' saved progress across.
 - **Cleaner app**: plain feature names and trimmed pages, checked on phone and desktop widths.
 
-## AI tools used
+## AI tools we used
 
-We used AI tools both before and during the sprint:
+- **Claude (Anthropic)**: writing and reviewing code, and testing layouts on phone and desktop.
+- **Google Antigravity**: security reviews and design architecture.
+- **Google Gemini (vision)**: reads the snapped question in Snap and solve. It runs inside the `snap-solve` Edge Function, so the key stays on the server.
+- **YarnGPT**: Nigerian English and Pidgin voice clips for early readers, made before the sprint (`scripts/generate-nigerian-voices.py`).
+- **Figma (AI features)**: designing the look of the app and its characters, before the sprint.
 
-- **Claude Code (Anthropic Claude)**: planning, writing and reviewing code, writing tests, building the question generators from the curriculum outlines, and checking every page on phone and desktop with automated browser screenshots.
-- **Google Antigravity**: AI-assisted coding in the editor while building app features.
-- **YarnGPT**: Nigerian text-to-speech for the Nigerian English and Pidgin voice clips (`scripts/generate-nigerian-voices.py`).
-- **Figma (AI features)**: designing the look of the app and its characters.
+The maths working and practice questions follow the textbook methods we chose. Outside Snap and solve, they come from the app's own question generators, not from an AI while the app runs.
 
 ## Team
 
