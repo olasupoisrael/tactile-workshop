@@ -464,7 +464,17 @@ export const SS3_CONSTRUCTIONS: SyllabusChapter = {
     { title: "Loci and their applications", makers: pick(SS1_QUADS_LOCI, 2, 3) },
     {
       title: "Geometric theorems",
-      makers: [...pick(SS2_CIRCLE_THEOREMS, 0, 1, 2, 3), ...pick(SS1_TRIANGLES_POLYGONS, 1)],
+      makers: [
+        ...pick(
+          SS2_CIRCLE_THEOREMS,
+          "Angles at the centre of a circle",
+          "Angle in a semicircle",
+          "Angles in the same segment of a circle",
+          "Cyclic quadrilaterals",
+          "Tangents and angles in the alternate segment",
+        ),
+        ...pick(SS1_TRIANGLES_POLYGONS, 1),
+      ],
     },
   ],
 };

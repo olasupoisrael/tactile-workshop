@@ -4,28 +4,25 @@
 import { triangleFromAngles, triangleFromSides } from "@/lib/geometry/plane";
 import {
   backBearingFigure,
-  centreAngleFigure,
   chordEqualsRadiusFigure,
   chordFigure,
   compassBearingFigure,
   crossingChordsFigure,
-  cyclicQuadFigure,
   depressionFigure,
   eastwardFigure,
   elevationFigure,
   equalChordsFigure,
   journeyFigure,
-  sameSegmentFigure,
-  semicircleFigure,
-  tangentChordFigure,
-  tangentLengthFigure,
   triangleFigure,
   twoRoadsFigure,
-  twoTangentsFigure,
   unitAngleFigure,
 } from "@/lib/geometry/plane-figures";
 import { fixed, options } from "./helpers";
+import { secantTangentMaker } from "./ss2-circles";
 import type { SyllabusChapter } from "./types";
+
+// Chapter 11 lives in its own file; re-exported so older imports keep working.
+export { SS2_CIRCLE_THEOREMS } from "./ss2-circles";
 
 const TRIPLES = [
   [3, 4, 5],
@@ -166,158 +163,7 @@ export const SS2_CHORDS: SyllabusChapter = {
             "So equal chords are equidistant from the centre.",
           ],
         }),
-      ],
-    },
-  ],
-};
-
-export const SS2_CIRCLE_THEOREMS: SyllabusChapter = {
-  n: 11,
-  title: "Circle theorems",
-  term: 2,
-  world: "tailor",
-  sections: [
-    {
-      title: "Angles at the centre of a circle",
-      makers: [
-        (rng) => {
-          const x = rng.int(15, 85);
-          const atCentre = rng.next() < 0.5;
-          return atCentre
-            ? {
-                figure: centreAngleFigure("?", `${x}°`),
-                prompt: `Arc AB subtends an angle of ${x}° at a point C on the circumference. Find the angle it subtends at the centre O.`,
-                options: options(`${2 * x}°`, [`${x}°`, `${x / 2}°`, `${180 - x}°`], (k) => `${2 * x + k}°`),
-                steps: [
-                  "The angle at the centre is twice the angle at the circumference (same arc).",
-                  `∠AOB = 2 × ${x}° = ${2 * x}°.`,
-                ],
-                tip: "Centre angle = 2 × circumference angle, when both stand on the same arc.",
-              }
-            : {
-                figure: centreAngleFigure(`${2 * x}°`, "?"),
-                prompt: `∠AOB = ${2 * x}° where O is the centre of the circle. Find ∠ACB, where C is on the major arc.`,
-                options: options(`${x}°`, [`${2 * x}°`, `${180 - x}°`, `${4 * x}°`], (k) => `${x + k}°`),
-                steps: [
-                  "The angle at the circumference is half the angle at the centre.",
-                  `∠ACB = ${2 * x}° ÷ 2 = ${x}°.`,
-                ],
-              };
-        },
-        (rng) => {
-          const a = rng.int(20, 70);
-          return {
-            figure: semicircleFigure(`${a}°`, "?"),
-            prompt: `AB is a diameter of a circle and C is a point on the circle. ∠CAB = ${a}°. Find ∠CBA.`,
-            options: options(`${90 - a}°`, [`${180 - a}°`, `${a}°`, `${90 + a}°`], (k) => `${90 - a + k}°`),
-            steps: [
-              "The angle in a semicircle is 90°, so ∠ACB = 90°.",
-              `Angles in a triangle add to 180°: ∠CBA = 180° − 90° − ${a}° = ${90 - a}°.`,
-            ],
-            tip: "Spot a diameter: the angle it subtends on the circle is always 90°.",
-          };
-        },
-      ],
-    },
-    {
-      title: "Angles in the same segment of a circle",
-      makers: [
-        (rng) => {
-          const x = rng.int(20, 75);
-          return {
-            figure: sameSegmentFigure(`${x}°`, "?"),
-            prompt: `A, B, C and D lie on a circle, with C and D on the same side of AB. ∠ACB = ${x}°. Find ∠ADB.`,
-            options: options(`${x}°`, [`${2 * x}°`, `${180 - x}°`, `${90 - x}°`], (k) => `${x + k}°`),
-            steps: [
-              "∠ACB and ∠ADB stand on the same chord AB in the same segment.",
-              `Angles in the same segment are equal: ∠ADB = ${x}°.`,
-            ],
-          };
-        },
-      ],
-    },
-    {
-      title: "Cyclic quadrilaterals",
-      makers: [
-        (rng) => {
-          const a = rng.int(55, 125);
-          return {
-            figure: cyclicQuadFigure(["P", "Q", "R", "S"], {
-              first: `${a}°`,
-              third: "?",
-            }),
-            prompt: `PQRS is a cyclic quadrilateral with ∠P = ${a}°. Find ∠R.`,
-            options: options(`${180 - a}°`, [`${a}°`, `${360 - a}°`, `${90 - (a % 90)}°`], (k) => `${180 - a + k}°`),
-            steps: ["Opposite angles of a cyclic quadrilateral add up to 180°.", `∠R = 180° − ${a}° = ${180 - a}°.`],
-            tip: "Opposite angles, not neighbouring ones, are supplementary.",
-          };
-        },
-        (rng) => {
-          const a = rng.int(55, 125);
-          return {
-            figure: cyclicQuadFigure(["A", "B", "C", "D"], {
-              first: `${a}°`,
-              exterior: "?",
-            }),
-            prompt: `ABCD is a cyclic quadrilateral with ∠BAD = ${a}°. Side DC is produced to E. Find the exterior angle ∠BCE.`,
-            options: options(
-              `${a}°`,
-              [`${180 - a}°`, `${2 * a > 180 ? 360 - 2 * a : 2 * a}°`, `${90}°`],
-              (k) => `${a + k}°`,
-            ),
-            steps: [
-              "The exterior angle of a cyclic quadrilateral equals the interior opposite angle.",
-              `∠BCE = ∠BAD = ${a}°.`,
-            ],
-          };
-        },
-      ],
-    },
-    {
-      title: "Tangents and angles in the alternate segment",
-      makers: [
-        (rng) => {
-          const x = rng.int(25, 80);
-          return {
-            figure: tangentChordFigure(`${x}°`, "?", x),
-            prompt: `TA is a tangent to a circle at A, and AB is a chord. The angle between the tangent and the chord, ∠TAB, is ${x}°. Find the angle AB subtends at a point C in the alternate segment.`,
-            options: options(`${x}°`, [`${90 - x}°`, `${180 - x}°`, `${2 * x}°`], (k) => `${x + k}°`),
-            steps: [
-              "Alternate segment theorem: the angle between a tangent and a chord equals the angle in the alternate segment.",
-              `∠ACB = ${x}°.`,
-            ],
-          };
-        },
-        (rng) => {
-          const [a, b, c] = rng.pick(TRIPLES);
-          return {
-            figure: tangentLengthFigure(a, c, {
-              r: `${a} cm`,
-              op: `${c} cm`,
-              pt: "?",
-            }),
-            prompt: `A tangent is drawn from a point P to a circle of radius ${a} cm. P is ${c} cm from the centre. Find the length of the tangent.`,
-            options: options(
-              `${b} cm`,
-              [`${c - a} cm`, `${Math.round(Math.sqrt(a * a + c * c) * 10) / 10} cm`, `${c + a} cm`],
-              (k) => `${b + k} cm`,
-            ),
-            steps: [
-              "The tangent is perpendicular to the radius at the point of contact.",
-              `Tangent length = √(${c}² − ${a}²) = √${c * c - a * a} = ${b} cm.`,
-            ],
-            tip: "Radius ⟂ tangent: look for the right angle and use Pythagoras.",
-          };
-        },
-        (rng) => {
-          const t = rng.int(4, 15);
-          return {
-            figure: twoTangentsFigure(`${t} cm`, "?"),
-            prompt: `PA and PB are tangents from the same point P to a circle. PA = ${t} cm. Find PB.`,
-            options: options(`${t} cm`, [`${2 * t} cm`, `${t / 2} cm`, "It cannot be found"], (k) => `${t + k} cm`),
-            steps: ["Tangents from the same outside point to a circle are equal in length.", `PB = PA = ${t} cm.`],
-          };
-        },
+        secantTangentMaker,
       ],
     },
   ],

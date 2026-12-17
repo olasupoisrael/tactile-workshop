@@ -20,7 +20,9 @@ export function generateSyllabus(s: Syllabus, seed: number, perSection = PER_SEC
       if (sec.makers.length === 0) return;
       const seen = new Set<string>();
       for (let k = 0; k < perSection; k++) {
-        const maker = sec.makers[k % sec.makers.length];
+        // Start at a different maker for each seed, so sections with more than
+        // PER_SECTION kinds of question show all of them across sets.
+        const maker = sec.makers[(k + seed * perSection) % sec.makers.length];
         for (let attempt = 0; attempt < 8; attempt++) {
           const rng = createRng(hashString(`${prefix}|${ch.n}|${si}|${seed}|${k}|${attempt}`));
           const made = maker(rng);

@@ -58,6 +58,7 @@ export const VISUALS: Record<LessonVisual, ComponentType> = {
   "chord-bisector": dynamic(() => import("./ss2/CircleVisuals").then((m) => m.ChordBisectorVisual), { loading: Loading }),
   "crossing-chords": dynamic(() => import("./ss2/CircleVisuals").then((m) => m.CrossingChordsVisual), { loading: Loading }),
   "centre-angle": dynamic(() => import("./ss2/CircleVisuals").then((m) => m.CentreAngleVisual), { loading: Loading }),
+  semicircle: dynamic(() => import("./ss2/CircleVisuals").then((m) => m.SemicircleVisual), { loading: Loading }),
   "same-segment": dynamic(() => import("./ss2/CircleVisuals").then((m) => m.SameSegmentVisual), { loading: Loading }),
   "cyclic-quad": dynamic(() => import("./ss2/CircleVisuals").then((m) => m.CyclicQuadVisual), { loading: Loading }),
   "tangent-lengths": dynamic(() => import("./ss2/CircleVisuals").then((m) => m.TangentLengthsVisual), { loading: Loading }),
