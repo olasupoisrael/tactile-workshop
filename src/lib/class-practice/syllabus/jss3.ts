@@ -1,9 +1,12 @@
 // src/lib/class-practice/syllabus/jss3.ts
 // JSS 3 Mathematics, in the chapter and section order of Learn Africa's New
 // Concept Mathematics JSS 3 teacher's guide (19 chapters, split 7 / 6 / 6).
+import { withExtras } from "./extras";
 import { commas, frac, gcd, lin, nonZero, num, signed, term } from "./helpers";
 import { facts, JSS1_AREA, JSS1_BASES, JSS1_BINARY_OPS, JSS1_EQUATIONS, JSS1_WHOLE, mk, pick } from "./jss1";
 import { J2C10, J2C11 } from "./jss2-part1";
+import { JSS3_EXTRA_NUMBER } from "./jss3-extra-number";
+import { JSS3_EXTRA_SHAPES } from "./jss3-extra-shapes";
 import { SS1_CONSTRUCTIONS, SS1_QUADS_LOCI } from "./ss1-logic-geometry";
 import { SS1_NUMBER_BASES, SS1_QUADRATICS, SS1_VARIATION } from "./ss1-number";
 import { SS1_PLANE_MENSURATION, SS1_STATISTICS_1, SS1_STATISTICS_2, SS1_TRIG_RATIOS } from "./ss1-trig-mensuration";
@@ -1051,5 +1054,8 @@ export const JSS3_SYLLABUS: Syllabus = {
   level: "jss3",
   track: "core",
   source: "New Concept Mathematics JSS 3 (Learn Africa)",
-  chapters: [C1, C2, C3, C4, C5, C6, C7, C8, C9, C10, C11, C12, C13, C14, C15, C16, C17, C18, C19],
+  chapters: withExtras([C1, C2, C3, C4, C5, C6, C7, C8, C9, C10, C11, C12, C13, C14, C15, C16, C17, C18, C19], {
+    ...JSS3_EXTRA_NUMBER,
+    ...JSS3_EXTRA_SHAPES,
+  }),
 };
