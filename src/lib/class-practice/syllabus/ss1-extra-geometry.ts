@@ -5,6 +5,7 @@
 import { bisectorPointFigure, perpendicularFigure, quadAnglesFigure, transversalFigure, twoPointsFigure } from "@/lib/geometry/construction-figures";
 import { crossingLinesFigure, isoscelesFigure, midpointFigure, parallelogramFigure, polygonCornerFigure, rightTriangleFigure, triangleAnglesFigure } from "@/lib/geometry/theorem-figures";
 import { circleRadiusFigure } from "@/lib/geometry/mensuration-figures";
+import { triangleFigure } from "@/lib/geometry/plane-figures";
 import type { ExtraMakers } from "./extras";
 import { num, options } from "./helpers";
 import type { MadeQuestion } from "./types";
@@ -19,6 +20,12 @@ function bank(items: readonly { q: string; a: string; why: string; bad?: readonl
     const others = it.bad ?? rng.shuffle(pool.filter((p) => p !== it.a));
     return { prompt: it.q, options: four(it.a, others), steps: [it.why] };
   };
+}
+
+/** Corners of a triangle with BC = a, CA = b and AB = c (AB along the bottom), drawn to scale. */
+function sidesToPoints(a: number, b: number, c: number): { A: [number, number]; B: [number, number]; C: [number, number] } {
+  const x = (b * b + c * c - a * a) / (2 * c);
+  return { A: [0, 0], B: [c, 0], C: [x, Math.sqrt(Math.max(0, b * b - x * x))] };
 }
 
 const TRIPLES = [
@@ -169,10 +176,10 @@ const ch12: ExtraMakers = {
     (rng) => {
       const r = rng.int(2, 6);
       return {
-        prompt: `A goat is tied by a rope ${r} m long to a peg P. It must also stay on the line that runs through P. On how many points of that line can it stand with the rope tight?`,
+        prompt: `A goat is tied by a rope ${r} m long to a peg O. It must also stay on a straight path that runs through O. On how many points of that line can it stand with the rope tight?`,
         figure: circleRadiusFigure(`${r} m`),
         options: four("2", ["1", "0", "4"]),
-        steps: [`With the rope tight, the goat is on the circle of radius ${r} m round P.`, "A line through the centre cuts the circle at two points."],
+        steps: [`With the rope tight, the goat is on the circle of radius ${r} m round O.`, "A line through the centre cuts the circle at two points."],
       };
     },
   ],
@@ -212,7 +219,7 @@ const ch13: ExtraMakers = {
       const m = c > 13 ? 1 : rng.int(1, 2);
       return {
         prompt: `A ladder ${c * m} m long leans against a wall. Its foot is ${a * m} m from the wall. How high up the wall does it reach?`,
-        figure: rightTriangleFigure(a * m, b * m, { ab: `${a * m} m`, bc: "?", ac: `${c * m} m` }),
+        figure: rightTriangleFigure(b * m, a * m, { ab: "?", bc: `${a * m} m`, ac: `${c * m} m` }),
         options: options(`${b * m} m`, [`${(c - a) * m} m`, `${(c + a) * m} m`, `${num(Math.sqrt((c * c + a * a) * m * m), 1)} m`], (k) => `${b * m + k} m`),
         steps: ["The ladder is the hypotenuse.", `Height² = ${c * m}² − ${a * m}² = ${(b * m) ** 2}.`, `Height = ${b * m} m.`],
       };
@@ -230,7 +237,7 @@ const ch13: ExtraMakers = {
       const [a, b, c] = t.s;
       return {
         prompt: `A triangle has sides ${a} cm, ${b} cm and ${c} cm. Is it right-angled?`,
-        figure: rightTriangleFigure(a, b, { ab: `${a} cm`, bc: `${b} cm`, ac: `${c} cm` }),
+        figure: triangleFigure(sidesToPoints(a, b, c), { a: `${a} cm`, b: `${b} cm`, c: `${c} cm` }),
         options: t.right
           ? [`Yes: ${a}² + ${b}² = ${c}²`, `No: ${a}² + ${b}² ≠ ${c}²`, `Yes: ${a} + ${b} > ${c}`, "No: the sides are all different"]
           : [`No: ${a}² + ${b}² ≠ ${c}²`, `Yes: ${a}² + ${b}² = ${c}²`, `Yes: ${a} + ${b} > ${c}`, "No: the sides are all different"],

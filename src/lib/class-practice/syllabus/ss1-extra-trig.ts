@@ -280,7 +280,7 @@ const ch17: ExtraMakers = {
   "17|Perimeter of sectors and segments": [
     (rng) => {
       const r = rng.int(3, 12);
-      const arc = rng.int(4, 20);
+      const arc = rng.int(4, Math.floor(4.5 * r)); // keeps the sector under about 260°
       const P = 2 * r + arc;
       const t = Math.min(300, Math.max(40, (arc / (2 * Math.PI * r)) * 360));
       return {
