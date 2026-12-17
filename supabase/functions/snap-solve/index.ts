@@ -46,14 +46,18 @@ const CALLS_PER_MINUTE = 4;
 // Each model has its own free-tier quota, so when one is used up (429) or
 // overloaded (503) the function moves down the list. Flash-Lite models come
 // last: a little less careful, but with much bigger free limits.
+// (gemini-2.5-flash and gemini-2.0-flash were dropped: Google retired them, 404.)
 const DEFAULT_MODELS = [
   "gemini-flash-latest",
-  "gemini-2.5-flash",
-  "gemini-2.0-flash",
   "gemini-flash-lite-latest",
   "gemini-2.5-flash-lite",
-  "gemini-2.0-flash-lite",
 ];
+// Supabase stops a function after about 150 s (error 546). Finish well before.
+const REQUEST_BUDGET_MS = 110_000;
+// One Gemini call may take at most this long before we give up on that model.
+const CALL_TIMEOUT_MS = 55_000;
+// Only ask for a tie-breaking third solve if this much time is left.
+const THIRD_SOLVE_MIN_MS = 35_000;
 
 function isAllowedOrigin(origin: string): boolean {
   if (EXACT_ALLOWED_ORIGINS.has(origin) || VERCEL_PREVIEW_RE.test(origin)) return true;
@@ -254,7 +258,7 @@ function retryDelaySeconds(detail: string): number {
   return m ? Number(m[1]) : 0;
 }
 
-async function callGemini(parts: GeminiPart[], temperature: number): Promise<Record<string, unknown>> {
+async function callGemini(parts: GeminiPart[], temperature: number, deadline: number): Promise<Record<string, unknown>> {
   const apiKey = (Deno.env.get("GEMINI_API_KEY") ?? "").trim();
   if (!apiKey) throw new GeminiError(500, "not-configured");
   const preferred = (Deno.env.get("GEMINI_MODEL") ?? "").trim();
@@ -262,23 +266,38 @@ async function callGemini(parts: GeminiPart[], temperature: number): Promise<Rec
 
   let lastStatus = 502;
   let sawBusy = false;
+  let sawSlow = false;
   for (const model of models) {
     if ((restingUntil.get(model) ?? 0) > Date.now()) {
       sawBusy = true;
       continue;
     }
     for (let attempt = 0; attempt < 2; attempt++) {
-      const res = await fetch(
-        `${GEMINI_BASE}/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-          body: JSON.stringify({
-            contents: [{ role: "user", parts }],
-            generationConfig: { temperature, responseMimeType: "application/json", maxOutputTokens: 16384 },
-          }),
-        },
-      );
+      const left = deadline - Date.now();
+      if (left < 5_000) {
+        console.error("gemini out of time before", model);
+        throw new GeminiError(503, sawSlow || !sawBusy ? "slow" : "busy");
+      }
+      let res: Response;
+      try {
+        res = await fetch(
+          `${GEMINI_BASE}/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+            body: JSON.stringify({
+              contents: [{ role: "user", parts }],
+              generationConfig: { temperature, responseMimeType: "application/json", maxOutputTokens: 16384 },
+            }),
+            signal: AbortSignal.timeout(Math.min(CALL_TIMEOUT_MS, left - 2_000)),
+          },
+        );
+      } catch (err) {
+        // Too slow (timed out) or the connection dropped: try the next model.
+        console.error("gemini slow", model, err instanceof Error ? err.name : "error");
+        sawSlow = true;
+        break;
+      }
       if (res.ok) {
         const json = (await res.json().catch(() => ({}))) as {
           candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
@@ -299,7 +318,7 @@ async function callGemini(parts: GeminiPart[], temperature: number): Promise<Rec
         const daily = /PerDay/i.test(detail);
         console.error("gemini busy", model, res.status, daily ? "daily quota" : `retry in ${wait || "?"}s`, detail.slice(0, 200));
         // A short per-minute wait: wait once and retry this model. Otherwise rest it and move on.
-        if (attempt === 0 && !daily && wait > 0 && wait <= 8) {
+        if (attempt === 0 && !daily && wait > 0 && wait <= 8 && deadline - Date.now() > wait * 1000 + 20_000) {
           await new Promise((r) => setTimeout(r, wait * 1000));
           continue;
         }
@@ -310,7 +329,7 @@ async function callGemini(parts: GeminiPart[], temperature: number): Promise<Rec
       throw new GeminiError(res.status, "failed");
     }
   }
-  throw new GeminiError(lastStatus, sawBusy ? "busy" : "no-model");
+  throw new GeminiError(lastStatus, sawSlow ? "slow" : sawBusy ? "busy" : "no-model");
 }
 
 function parseJsonLoose(text: string): Record<string, unknown> {
@@ -463,6 +482,7 @@ async function withinLimit(url: string, serviceKey: string, action: string, max:
 }
 
 Deno.serve(async (req: Request) => {
+  const started = Date.now();
   const origin = req.headers.get("origin");
   const cors = buildCorsHeaders(origin);
 
@@ -498,6 +518,7 @@ Deno.serve(async (req: Request) => {
     return reply({ ok: false, code: "slow", error: "Slow down a little. Try again in a minute." }, 429, cors);
   }
 
+  const deadline = started + REQUEST_BUDGET_MS;
   try {
     if (action === "read") {
       const image = typeof body.image === "string" ? body.image.replace(/^data:[^,]+,/, "") : "";
@@ -508,7 +529,7 @@ Deno.serve(async (req: Request) => {
       if (!(await withinLimit(url, serviceKey, "snap_read", READS_PER_DAY, 86400, userId))) {
         return reply({ ok: false, code: "limit", error: `You've used your ${READS_PER_DAY} snaps for today. Come back tomorrow, or type the question instead.` }, 429, cors);
       }
-      const out = await callGemini([{ text: READ_PROMPT }, { inline_data: { mime_type: mimeType, data: image } }], 0.1);
+      const out = await callGemini([{ text: READ_PROMPT }, { inline_data: { mime_type: mimeType, data: image } }], 0.1, deadline);
       const question = cleanText(out.question, MAX_QUESTION);
       const readable = out.readable !== false && out.isMaths !== false && question.length > 2;
       const classLevel = typeof out.classLevel === "string" && CLASS_LEVELS.includes(out.classLevel) ? out.classLevel : null;
@@ -528,7 +549,7 @@ Deno.serve(async (req: Request) => {
       // Solve twice, separately, and only trust a part's working when both
       // solutions give the same answer for that part.
       const prompt = [{ text: solvePrompt(question, classLabel, chapters) }];
-      const [first, second] = await Promise.all([callGemini(prompt, 0.2), callGemini(prompt, 0.8)]);
+      const [first, second] = await Promise.all([callGemini(prompt, 0.2, deadline), callGemini(prompt, 0.8, deadline)]);
       const solvable = first.solvable !== false && second.solvable !== false;
       const partsA = readParts(first);
       const partsB = readParts(second);
@@ -541,7 +562,10 @@ Deno.serve(async (req: Request) => {
 
       // Where the two solutions disagree on a part, a third one breaks the tie.
       const unsure = partsA.some((p, i) => p.steps.length > 0 && !match(p, twinOf(partsB, p, i)));
-      const partsC = solvable && unsure ? readParts(await callGemini(prompt, 0.4).catch(() => ({}))) : [];
+      const timeLeft = deadline - Date.now();
+      const partsC = solvable && unsure && timeLeft > THIRD_SOLVE_MIN_MS
+        ? readParts(await callGemini(prompt, 0.4, deadline).catch(() => ({})))
+        : [];
 
       const parts = partsA.map((p, i) => {
         const b = twinOf(partsB, p, i);
@@ -562,6 +586,9 @@ Deno.serve(async (req: Request) => {
     if (err instanceof GeminiError) {
       if (err.message === "not-configured") {
         return reply({ ok: false, code: "setup", error: "Snap and solve is not switched on yet." }, 500, cors);
+      }
+      if (err.message === "slow") {
+        return reply({ ok: false, code: "busy", error: "That took too long. Try again, or split a long question into smaller parts." }, 503, cors);
       }
       if (err.message === "busy") {
         return reply({ ok: false, code: "busy", error: "Lots of learners are snapping right now. Try again in a minute." }, 503, cors);

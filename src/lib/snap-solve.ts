@@ -57,7 +57,7 @@ async function callSnapFunction(body: Record<string, unknown>): Promise<Record<s
     const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
     if (res.status === 404) return { ok: false, code: "setup", error: "Snap and solve isn't switched on yet. Please try later." };
     if (!res.ok || json.ok !== true) {
-      return { ok: false, code: json.code, error: typeof json.error === "string" ? json.error : `Something went wrong (HTTP ${res.status}). Try again.` };
+      return { ok: false, code: json.code, error: typeof json.error === "string" ? json.error : res.status === 546 || res.status === 504 ? "That took too long. Try again, or split a long question into smaller parts." : `Something went wrong (HTTP ${res.status}). Try again.` };
     }
     return json;
   } catch {
