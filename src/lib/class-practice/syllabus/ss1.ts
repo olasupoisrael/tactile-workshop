@@ -28,13 +28,18 @@ import {
   SS1_TRIG_GRAPHS,
   SS1_TRIG_RATIOS,
 } from "./ss1-trig-mensuration";
+import { withExtras } from "./extras";
+import { SS1_EXTRA_GEOMETRY } from "./ss1-extra-geometry";
+import { SS1_EXTRA_NUMBER } from "./ss1-extra-number";
+import { SS1_EXTRA_REASONING } from "./ss1-extra-reasoning";
+import { SS1_EXTRA_TRIG } from "./ss1-extra-trig";
 import type { Syllabus } from "./types";
 
 export const SS1_SYLLABUS: Syllabus = {
   level: "ss1",
   track: "core",
   source: "New Concept Mathematics SS 1 (Learn Africa)",
-  chapters: [
+  chapters: withExtras([
     SS1_NUMBER_BASES,
     SS1_MODULAR,
     SS1_INDICES,
@@ -55,5 +60,10 @@ export const SS1_SYLLABUS: Syllabus = {
     SS1_SOLIDS,
     SS1_STATISTICS_1,
     SS1_STATISTICS_2,
-  ],
+  ], {
+    ...SS1_EXTRA_NUMBER,
+    ...SS1_EXTRA_REASONING,
+    ...SS1_EXTRA_GEOMETRY,
+    ...SS1_EXTRA_TRIG,
+  }),
 };
