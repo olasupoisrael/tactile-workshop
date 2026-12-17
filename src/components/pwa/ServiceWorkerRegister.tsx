@@ -5,7 +5,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { readDataSaverActive, useDataSaverActive } from "@/lib/data-saver";
+import { readLightDownloadsActive, useLightDownloadsActive } from "@/lib/data-saver";
 import { flushFeedbackQueue } from "@/lib/feedback";
 import { initInstallPromptCapture } from "@/lib/install-prompt";
 import { useUiLanguage, type UiLanguage } from "@/lib/language-prefs";
@@ -23,26 +23,27 @@ export function ServiceWorkerRegister() {
   const [waitingWorker, setWaitingWorker] = useState<ServiceWorker | null>(null);
   const refreshAsked = useRef(false);
   const pathname = usePathname();
-  const dataSaver = useDataSaverActive();
+  const lightDownloads = useLightDownloadsActive();
 
   useEffect(() => {
     // Tell the service worker which page is open so it saves it, with the code
     // files it needs, for offline use. Pages opened by tapping links inside the
     // app never reach the service worker as a page load, so this is how they
-    // get saved. With Data Saver on, code the page loads later (diagrams,
-    // other classes' questions) is only saved once it is actually used.
+    // get saved. With Data Saver on or a slow network, code the page loads
+    // later (diagrams, other classes' questions) is only saved once it is
+    // actually used, so background saving never competes with the learner.
     if (process.env.NODE_ENV !== "production") return;
     if (typeof window === "undefined" || !("serviceWorker" in navigator) || !pathname) return;
     let cancelled = false;
     navigator.serviceWorker.ready
       .then((reg) => {
-        if (!cancelled) reg.active?.postMessage({ type: "PAGE_VISITED", path: pathname, withLazy: !dataSaver });
+        if (!cancelled) reg.active?.postMessage({ type: "PAGE_VISITED", path: pathname, withLazy: !lightDownloads });
       })
       .catch(() => null);
     return () => {
       cancelled = true;
     };
-  }, [pathname, dataSaver]);
+  }, [pathname, lightDownloads]);
 
   useEffect(() => {
     if (typeof document !== "undefined") {
@@ -81,7 +82,7 @@ export function ServiceWorkerRegister() {
       navigator.serviceWorker.controller?.postMessage({
         type: "PAGE_VISITED",
         path: window.location.pathname,
-        withLazy: !readDataSaverActive(),
+        withLazy: !readLightDownloadsActive(),
       });
       // Only reload when the learner tapped Refresh. A silent background update
       // must never reload the page mid-question or mid-exam.

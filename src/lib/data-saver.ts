@@ -89,6 +89,47 @@ export function useDataSaverActive(): boolean {
   return isDataSaverActive(pref, browserSaveData());
 }
 
+type NetworkInformationLike = EventTarget & { effectiveType?: string; saveData?: boolean };
+
+function browserConnection(): NetworkInformationLike | undefined {
+  if (typeof navigator === "undefined") return undefined;
+  return (navigator as Navigator & { connection?: NetworkInformationLike }).connection;
+}
+
+/**
+ * True when the browser says the connection is slow (2G or 3G speeds). Only
+ * Chrome on Android reports this; elsewhere it is always false.
+ */
+export function isSlowConnectionType(effectiveType: string | undefined): boolean {
+  return effectiveType === "slow-2g" || effectiveType === "2g" || effectiveType === "3g";
+}
+
+function readSlowConnection(): boolean {
+  return isSlowConnectionType(browserConnection()?.effectiveType);
+}
+
+function subscribeConnection(callback: () => void): () => void {
+  const conn = browserConnection();
+  if (!conn || typeof conn.addEventListener !== "function") return () => {};
+  conn.addEventListener("change", callback);
+  return () => conn.removeEventListener("change", callback);
+}
+
+/**
+ * Data Saver is on, or the network is slow right now. The app then stops
+ * downloading things ahead of time (pages the learner might open next, code
+ * for diagrams not shown yet), so what they tapped gets the whole connection.
+ */
+export function readLightDownloadsActive(): boolean {
+  return readDataSaverActive() || readSlowConnection();
+}
+
+export function useLightDownloadsActive(): boolean {
+  const dataSaver = useDataSaverActive();
+  const slow = useSyncExternalStore(subscribeConnection, readSlowConnection, () => false);
+  return dataSaver || slow;
+}
+
 export function formatMegabytes(bytes: number): string {
   return `${(bytes / 1_000_000).toFixed(1)} MB`;
 }

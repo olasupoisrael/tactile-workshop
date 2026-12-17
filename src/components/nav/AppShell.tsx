@@ -20,6 +20,7 @@ import { useRolePrefs, type UserRole } from "@/lib/role-prefs";
 import { openProfilePicker } from "@/lib/profile-picker-events";
 import { AdultAreaGate } from "@/components/profiles/AdultAreaGate";
 import { useAuthSession } from "@/lib/supabase-auth";
+import { useLightDownloadsActive } from "@/lib/data-saver";
 
 const AccountAuthModal = dynamic(
   () => import("@/components/auth/AccountAuthModal").then((m) => m.AccountAuthModal),
@@ -140,6 +141,9 @@ export function AppShell({
   const pupilPerson = usePupilPerson();
   const rolePrefs = useRolePrefs();
   const authSession = useAuthSession();
+  // On Data Saver or a slow network, don't download menu pages ahead of time:
+  // they would take the connection away from the page the learner is on.
+  const linkPrefetch = useLightDownloadsActive() ? false : undefined;
   const isPcm = lang === "pcm";
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
@@ -287,6 +291,7 @@ export function AppShell({
           <div className="flex flex-col gap-5">
             <div className="flex items-center justify-between gap-2 px-2">
               <Link
+                prefetch={linkPrefetch}
                 href={homeHref}
                 className="flex items-center gap-2.5 py-1 rounded-xl focus-visible:outline-2 focus-visible:outline-adire"
               >
@@ -318,6 +323,7 @@ export function AppShell({
                 const isActive = current === item.key;
                 return (
                   <Link
+                    prefetch={linkPrefetch}
                     key={item.key}
                     href={item.href}
                     data-testid={`nav-rail-${item.key}`}
@@ -356,6 +362,7 @@ export function AppShell({
               </div>
             ) : (
               <Link
+                prefetch={linkPrefetch}
                 href="/pupil"
                 className="min-h-[48px] rounded-2xl border-2 border-line bg-surface-soft px-3 py-2 flex items-center gap-2.5 touch-manipulation hover:border-line-strong"
               >
@@ -408,6 +415,7 @@ export function AppShell({
           <div className="mx-auto max-w-3xl flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <Link
+                prefetch={linkPrefetch}
                 href={homeHref}
                 aria-label="SabiMaths Home"
                 className="shrink-0 touch-manipulation"
@@ -457,6 +465,7 @@ export function AppShell({
               </button>
               {effectiveMode === "learner" && (
                 <Link
+                  prefetch={linkPrefetch}
                   href="/pupil"
                   aria-label="Customise Avatar"
                   className="rounded-full touch-manipulation"
@@ -499,6 +508,7 @@ export function AppShell({
             const isActive = current === item.key;
             return (
               <Link
+                prefetch={linkPrefetch}
                 key={item.key}
                 href={item.href}
                 data-testid={`bottom-nav-${item.key}`}
