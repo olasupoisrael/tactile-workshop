@@ -102,5 +102,27 @@ describe("snap and solve: maths the AI forgot to mark", () => {
     expect(ensureMath("Area = 40\\text{ cm}^2")).toBe("$\\text{Area } = 40\\text{ cm}^2$");
     expect(plainCell("$40\\text{ cm}^2$")).toBe("40 cm²");
     expect(plainCell("\\frac{3}{4}")).toBe("3/4");
+    expect(plainCell("1(bar).3010")).toBe("1\u0304.3010");
+    expect(plainCell("$\\bar{2}.4771$")).toBe("2\u0304.4771");
+    expect(plainCell("\\overline{3}.7781")).toBe("3\u0304.7781");
+    expect(plainCell("bar 1.3010")).toBe("1\u0304.3010");
+    expect(plainCell("1.5378")).toBe("1.5378");
+  });
+
+  it("drops an unheaded last column that only holds signs", async () => {
+    const { tidyTable } = await import("./snap-solve");
+    const t = tidyTable(["No.", "Log", ""], [
+      { c: ["0.2", "1(bar).3010", ""] },
+      { c: ["0.03", "2(bar).4771", "+"] },
+      { c: ["0.006", "3(bar).7781", ""], line: true, answer: true },
+    ]);
+    expect(t?.headers).toEqual(["No.", "Log"]);
+    expect(t?.rows.map((r) => r.c)).toEqual([["0.2", "1\u0304.3010"], ["0.03", "2\u0304.4771"], ["0.006", "3\u0304.7781"]]);
+    expect(t?.rows[2]).toMatchObject({ line: true, answer: true });
+    expect(t?.layout).toBe("plain");
+    const kept = tidyTable(["No.", "Log", "Working"], [{ c: ["34.5", "1.5378", "add (×)"] }]);
+    expect(kept?.headers).toEqual(["No.", "Log", "Working"]);
+    expect(kept?.layout).toBeUndefined();
+    expect(tidyTable(["x", "f", "fx"], [{ c: ["1", "2", "2"] }])?.layout).toBe("plain");
   });
 });

@@ -54,6 +54,7 @@ export function ChalkboardWorking({
   title = "On the board",
   promptText,
   steps,
+  notes,
   answer,
   board,
   highlightLastStep = false,
@@ -66,6 +67,8 @@ export function ChalkboardWorking({
   title?: string;
   promptText?: string;
   steps: readonly string[];
+  /** Optional short "how this line was got", shown under each step. */
+  notes?: readonly string[];
   answer?: string;
   board?: BoardWorking;
   highlightLastStep?: boolean;
@@ -127,6 +130,11 @@ export function ChalkboardWorking({
                 </span>
                 <span className="pt-0.5 min-w-0 flex-1 text-chalk">
                   <MathText text={line} />
+                  {notes?.[i] && (
+                    <span className="mt-0.5 block text-[11px] sm:text-xs font-semibold text-chalk/65">
+                      <MathText text={notes[i]!} />
+                    </span>
+                  )}
                 </span>
               </li>
             );
@@ -172,6 +180,8 @@ export function ChalkboardWorking({
 
 function BoardTable({ board }: { board: Extract<BoardWorking, { kind: "table" }> }) {
   if (board.layout === "place") return <PlaceTable board={board} />;
+  // Default: the last column holds small side notes. "plain": every column is working.
+  const notes = board.layout !== "plain";
   return (
     <>
       <table className="w-full border-collapse text-sm tabular-nums">
@@ -182,7 +192,7 @@ function BoardTable({ board }: { board: Extract<BoardWorking, { kind: "table" }>
                 key={i}
                 scope="col"
                 className={`border-b-2 border-chalk/60 px-2 pb-1 text-left font-display font-extrabold ${
-                  i < board.headers.length - 1 ? "border-r-2" : "text-xs text-chalk/70"
+                  i < board.headers.length - 1 ? "border-r-2" : notes ? "text-xs text-chalk/70" : ""
                 }`}
               >
                 {h}
@@ -194,11 +204,12 @@ function BoardTable({ board }: { board: Extract<BoardWorking, { kind: "table" }>
           {board.rows.map((row, r) => (
             <tr key={r} className={row.answer ? "font-bold" : undefined}>
               {row.c.map((cell, i) => {
-                const last = i === row.c.length - 1;
+                const last = notes && i === row.c.length - 1;
+                const edge = i === row.c.length - 1;
                 return (
                   <td
                     key={i}
-                    className={`px-2 py-1 align-top ${!last ? "border-r-2 border-chalk/60 whitespace-nowrap" : "text-xs text-chalk/70"} ${
+                    className={`px-2 py-1 align-top ${last ? "text-xs text-chalk/70" : `whitespace-nowrap ${edge ? "" : "border-r-2 border-chalk/60"}`} ${
                       row.line && !last ? "border-t-2 border-t-chalk" : ""
                     } ${row.answer && !last ? "text-danfo" : ""}`}
                   >

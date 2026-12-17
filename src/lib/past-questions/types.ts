@@ -44,8 +44,11 @@ export type BoardWorking =
       headers: readonly string[];
       rows: readonly BoardRow[];
       note?: string;
-      /** "place": a column sum (H | T | U), every column alike; default: the last column holds side notes. */
-      layout?: "place";
+      /**
+       * "place": a column sum (H | T | U), every column alike; "plain": ruled
+       * columns with no side-notes column; default: the last column holds side notes.
+       */
+      layout?: "place" | "plain";
     }
   /** Repeated division by the base, remainders down the side, read from the bottom up. */
   | { kind: "ladder"; n: number; base: number };
