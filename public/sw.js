@@ -17,8 +17,9 @@ const STATIC_CACHE = "sabimaths-static-v1";
 const OFFLINE_PACK_CACHE = "sabimaths-offline-pack-v1";
 const MAX_PAGE_ENTRIES = 160;
 const MAX_STATIC_ENTRIES = 700;
-// On a very slow connection, show the saved page instead of waiting.
-const SLOW_NETWORK_MS = 4000;
+// On a slow connection, show the saved page instead of waiting (it is
+// refreshed in the background, so the next open has the newest copy).
+const SLOW_NETWORK_MS = 2500;
 // A saved page is re-downloaded at most once a week when visited by in-app
 // links (full page loads always refresh it), to keep data use low.
 const PAGE_REFRESH_MS = 7 * 24 * 60 * 60 * 1000;
