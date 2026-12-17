@@ -9,6 +9,9 @@ import { SS1_PLANE_MENSURATION, SS1_SOLIDS, SS1_STATISTICS_1 } from "./ss1-trig-
 import { SS2_APPROXIMATION } from "./ss2-algebra";
 import { SS2_DISCRETE_STATS } from "./ss2-statistics";
 import type { MadeQuestion, Syllabus, SyllabusChapter } from "./types";
+import { withExtras } from "./extras";
+import { JSS1_EXTRA_NUMBER } from "./jss1-extra-number";
+import { JSS1_EXTRA_SHAPES } from "./jss1-extra-shapes";
 
 /**
  * Borrow the makers of other syllabus sections, by section title (preferred:
@@ -2508,7 +2511,10 @@ export const JSS1_SYLLABUS: Syllabus = {
   level: "jss1",
   track: "core",
   source: "New Concept Mathematics JSS 1 (Learn Africa)",
-  chapters: [C1, C2, C3, C4, C5, C6, C7, C8, C9, C10, C11, C12, C13, C14, C15, C16, C17, C18, C19, C20, C21, C22, C23],
+  chapters: withExtras([C1, C2, C3, C4, C5, C6, C7, C8, C9, C10, C11, C12, C13, C14, C15, C16, C17, C18, C19, C20, C21, C22, C23], {
+    ...JSS1_EXTRA_NUMBER,
+    ...JSS1_EXTRA_SHAPES,
+  }),
 };
 
 export {
