@@ -26,7 +26,7 @@ describe("section-by-section syllabi", () => {
 
   // Classes topped up so every section has at least three kinds of question.
   // Add a class here once its sections are all at three or more.
-  const DEEPENED = ["ss1:core", "jss1:core", "ss3:core", "ss2:core"];
+  const DEEPENED = ["ss1:core", "jss2:core", "jss1:core", "ss3:core", "ss2:core"];
   it("gives every section of a topped-up class at least three kinds of question", () => {
     for (const s of SYLLABI.filter((x) => DEEPENED.includes(`${x.level}:${x.track}`))) {
       for (const ch of s.chapters) {
