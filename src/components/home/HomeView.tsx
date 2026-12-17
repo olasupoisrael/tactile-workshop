@@ -60,6 +60,7 @@ import { loadRolePrefs, setUserRole, useRolePrefs, type AdultRole, type UserRole
 import { AdultSetupModal } from "@/components/profiles/AdultSetupModal";
 import { isAccountAuthAvailable, useAccountSyncState, useAuthSession } from "@/lib/supabase-auth";
 import { useGuestMode } from "@/lib/device-reset";
+import { useLightDownloadsActive } from "@/lib/data-saver";
 import { speakCastLine, stopSpeech } from "@/lib/speech-prefs";
 import { UI_COPY, getWorldTitleForUi } from "@/lib/ui-copy";
 
@@ -204,6 +205,8 @@ export function HomeView() {
   const rolePrefs = useRolePrefs();
   const authSession = useAuthSession();
   const syncState = useAccountSyncState();
+  // Data Saver or a slow network: don't download the next page ahead of time.
+  const linkPrefetch = useLightDownloadsActive() ? false : undefined;
   // Just signed in: wait for the account's saved progress before deciding to show the welcome.
   const waitingForAccount = Boolean(authSession) && (syncState.status === "idle" || syncState.status === "syncing");
   const guestMode = useGuestMode();
@@ -631,6 +634,7 @@ export function HomeView() {
           </div>
 
           <Link
+            prefetch={linkPrefetch}
             href={resume ? resume.href : activeWorld.route}
             data-testid="hero-continue-cta"
             className="shrink-0 min-h-[48px] rounded-2xl border-b-4 border-b-danfo-lip bg-danfo text-ink px-5 py-2.5 font-display font-black text-sm sm:text-base inline-flex items-center justify-center gap-2 hover:bg-danfo/95"
@@ -832,6 +836,7 @@ export function HomeView() {
 
                         <div className="flex items-center gap-2 pt-1">
                           <Link
+                            prefetch={linkPrefetch}
                             href={world.route}
                             data-testid={`enter-${world.id}`}
                             className="flex-1 min-h-[48px] rounded-2xl border-b-4 border-b-leaf-lip bg-leaf text-chalk px-4 py-2.5 font-display font-black text-sm inline-flex items-center justify-center gap-2 hover:bg-leaf/95"
