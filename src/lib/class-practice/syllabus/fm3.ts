@@ -5,11 +5,15 @@
 import { FM3_PART1 } from "./fm3-part1";
 import { FM3_PART2 } from "./fm3-part2";
 import { FM3_PART3 } from "./fm3-part3";
+import { withExtras } from "./extras";
+import { FM3_EXTRA_A } from "./fm3-extra-a";
+import { FM3_EXTRA_B } from "./fm3-extra-b";
+import { FM3_EXTRA_C } from "./fm3-extra-c";
 import type { Syllabus } from "./types";
 
 export const FM3_SYLLABUS: Syllabus = {
   level: "ss3",
   track: "further",
   source: "New Further Mathematics Project 3 (chapter and section order)",
-  chapters: [...FM3_PART1, ...FM3_PART2, ...FM3_PART3],
+  chapters: withExtras([...FM3_PART1, ...FM3_PART2, ...FM3_PART3], { ...FM3_EXTRA_A, ...FM3_EXTRA_B, ...FM3_EXTRA_C }),
 };
