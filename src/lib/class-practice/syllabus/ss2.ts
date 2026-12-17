@@ -13,13 +13,15 @@ import {
   SS2_PROBABILITY,
 } from "./ss2-statistics";
 import { SS2_ALGEBRAIC_FRACTIONS, SS2_INEQUALITIES, SS2_LOGIC } from "./ss2-reasoning";
+import { withExtras } from "./extras";
+import { SS2_EXTRA_ALGEBRA } from "./ss2-extra-algebra";
 import type { Syllabus } from "./types";
 
 export const SS2_SYLLABUS: Syllabus = {
   level: "ss2",
   track: "core",
   source: "New Concept Mathematics SS 2 (Learn Africa)",
-  chapters: [
+  chapters: withExtras([
     SS2_LOGS_CHAPTER,
     SS2_APPROXIMATION,
     SS2_SEQUENCES,
@@ -38,5 +40,7 @@ export const SS2_SYLLABUS: Syllabus = {
     SS2_GROUPED_STATS,
     SS2_CUMULATIVE,
     SS2_PROBABILITY,
-  ],
+  ], {
+    ...SS2_EXTRA_ALGEBRA,
+  }),
 };
