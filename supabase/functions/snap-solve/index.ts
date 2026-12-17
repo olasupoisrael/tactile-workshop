@@ -378,8 +378,10 @@ Return JSON only:
   "parts": [
     {
       "label": "(a)",                  // the part's label as written, or "" for a one-part question
-      "steps": ["...", "..."],         // 2 to 8 short lines of board working for THIS part, one idea per line
-      "table": { "headers": ["No.", "Log", ""], "rows": [ { "c": ["..", "..", ""], "line": false, "answer": false } ] },  // or { "headers": [], "rows": [] }
+      "steps": [                       // 2 to 8 lines of board working for THIS part, one idea per line
+        { "work": "$0.2 = 2.0 \\times 10^{-1}$, so $\\log 0.2 = \\bar{1}.3010$", "why": "Standard form first: the power of 10 is the characteristic." }
+      ],
+      "table": { "headers": ["No.", "Log", "Working"], "rows": [ { "c": ["0.2", "\\bar{1}.3010", ""], "line": false, "answer": false } ] },  // or { "headers": [], "rows": [] }
       "answer": "the final answer to this part, short, as written on the board, maths inside $...$ like the steps",
       "answerValue": "this part's answer for checking: just the value(s) exactly as on the board (same rounding and form the question asks for), no units or words, e.g. 40, 3/4, 5, 2.45, 2 or -1, (C)"
     }
@@ -391,8 +393,11 @@ Rules:
 - Work each part fully yourself and check the arithmetic before you answer.
 - Use the method the Nigerian textbooks teach for that class (e.g. log tables with bar characteristics in SSS, long division layout, expand then collect like terms, factorisation by splitting the middle term or the formula method for quadratics, "reduce to standard form first" when asked).
 - Write maths with LaTeX between single dollar signs, e.g. $x = \\frac{-b \\pm \\sqrt{b^2-4ac}}{2a}$. Keep each step under 90 characters of text. Every $ must be closed on the same line.
-- Use "table" only when a ruled table is how the board working is set out (log tables: headers ["No.","Log",""], column sums, frequency tables). Plain text in table cells, no LaTeX. Otherwise give empty headers and rows.
+- Use "table" only when a ruled table is how the board working is set out (log tables: headers ["No.","Log","Working"], column sums, frequency tables). Otherwise give empty headers and rows.
+- Table cells are plain text with no $ signs. The only markup allowed in a cell is a bar characteristic, written \\bar{1}.3010 (never "1(bar)" or "bar 1").
+- In a log table, the "Working" column holds a short note on the row, such as "add (×)", "subtract (÷)" or "antilog"; leave it empty otherwise. Never put a lone + or − sign there.
 - If the question has options (A)–(D), the answer names the option and its value, e.g. "(C) 24".
+- Every step has a "why": ONE short sentence (at most 15 words) saying how that line was got, naming the rule or method the textbook uses, e.g. "Multiplying numbers means adding their logs.", "Collect like terms: x terms on one side.", "Same denominator, so add the numerators." Plain words, maths inside $...$ if needed. Never repeat the line itself.
 - No greetings, no explanations outside the steps.`;
 }
 
@@ -420,7 +425,15 @@ const SOLVE_SCHEMA = {
         type: "object",
         properties: {
           label: { type: "string" },
-          steps: { type: "array", items: { type: "string" } },
+          steps: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: { work: { type: "string" }, why: { type: "string" } },
+              required: ["work", "why"],
+              additionalProperties: false,
+            },
+          },
           table: {
             type: "object",
             properties: {
@@ -468,9 +481,19 @@ function cleanText(value: unknown, max: number): string {
   return t;
 }
 
-function cleanSteps(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  return value.map((s) => cleanText(s, 400)).filter(Boolean).slice(0, 10);
+/** Board lines and, beside each, a short "why" ("" when none). Plain strings are accepted too. */
+function cleanSteps(value: unknown): { steps: string[]; why: string[] } {
+  const steps: string[] = [];
+  const why: string[] = [];
+  if (!Array.isArray(value)) return { steps, why };
+  for (const s of value) {
+    const step = (s ?? {}) as { work?: unknown; why?: unknown };
+    const work = cleanText(typeof s === "string" ? s : step.work, 400);
+    if (!work || steps.length >= 10) continue;
+    steps.push(work);
+    why.push(typeof s === "string" ? "" : cleanText(step.why, 200));
+  }
+  return { steps, why };
 }
 
 function cleanTable(value: unknown): { headers: string[]; rows: Array<{ c: string[]; line?: boolean; answer?: boolean }> } | null {
@@ -494,6 +517,7 @@ function cleanTable(value: unknown): { headers: string[]; rows: Array<{ c: strin
 type Part = {
   label: string;
   steps: string[];
+  why: string[];
   table: ReturnType<typeof cleanTable>;
   answer: string;
   check: string;
@@ -507,7 +531,7 @@ function readParts(out: Record<string, unknown>): Part[] {
     const answer = cleanText(p.answer, 300);
     return {
       label: cleanText(p.label, 12),
-      steps: cleanSteps(p.steps),
+      ...cleanSteps(p.steps),
       table: cleanTable(p.table),
       answer,
       check: cleanText(p.answerValue, 120) || answer,
@@ -628,7 +652,7 @@ Deno.serve(async (req: Request) => {
         if (match(p, b) || match(p, c)) pick = p;
         else if (b && b.steps.length > 0 && match(b, c)) pick = b;
         return solvable && pick && pick.steps.length > 0
-          ? { label: p.label, agreed: true, steps: pick.steps, table: pick.table, answer: pick.answer || pick.check }
+          ? { label: p.label, agreed: true, steps: pick.steps, why: pick.why, table: pick.table, answer: pick.answer || pick.check }
           : { label: p.label, agreed: false };
       });
       const anyAgreed = parts.some((p) => p.agreed);

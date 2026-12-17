@@ -160,7 +160,9 @@ export function SnapSolveView() {
     if (wasThis) return;
     setSpeaking(index);
     const intro = part.label ? `Part ${part.label.replace(/[()]/g, "")}. ` : "";
-    const script = `${intro}${part.steps.map(latexToSpeech).join(". ")}. The answer is ${latexToSpeech(part.answer)}.`;
+    const script = `${intro}${part.steps
+      .map((step, k) => [step, part.why?.[k]].filter(Boolean).map((t) => latexToSpeech(t!)).join(". "))
+      .join(". ")}. The answer is ${latexToSpeech(part.answer)}.`;
     speakText(script, { onEnd: () => setSpeaking((cur) => (cur === index ? null : cur)) });
   }
 
@@ -398,8 +400,9 @@ export function SnapSolveView() {
                         title={part.label ? `Part ${part.label}` : "On the board"}
                         promptText={part.label ? `${question} ${part.label}` : question}
                         steps={part.steps}
+                        notes={part.why}
                         answer={part.answer}
-                        board={part.table ? { kind: "table", headers: part.table.headers, rows: part.table.rows } : undefined}
+                        board={part.table ? { kind: "table", headers: part.table.headers, rows: part.table.rows, layout: part.table.layout } : undefined}
                         highlightLastStep
                       />
                       <button
