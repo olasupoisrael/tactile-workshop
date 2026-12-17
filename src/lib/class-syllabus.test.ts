@@ -24,6 +24,19 @@ describe("section-by-section syllabi", () => {
     }
   });
 
+  // Classes topped up so every section has at least three kinds of question.
+  // Add a class here once its sections are all at three or more.
+  const DEEPENED = ["ss1:core"];
+  it("gives every section of a topped-up class at least three kinds of question", () => {
+    for (const s of SYLLABI.filter((x) => DEEPENED.includes(`${x.level}:${x.track}`))) {
+      for (const ch of s.chapters) {
+        for (const sec of ch.sections) {
+          expect(sec.makers.length, `${s.level} ch ${ch.n}: ${sec.title}`).toBeGreaterThanOrEqual(3);
+        }
+      }
+    }
+  });
+
   it("keeps chapters in book order with a three-term split", () => {
     for (const s of SYLLABI) {
       const ns = s.chapters.map((c) => c.n);
