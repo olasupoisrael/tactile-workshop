@@ -31,6 +31,11 @@ import {
   SS3_SHAPES,
   SS3_STATISTICS,
 } from "./ss3-part3";
+import { withExtras } from "./extras";
+import { SS3_EXTRA_ALGEBRA } from "./ss3-extra-algebra";
+import { SS3_EXTRA_CALCULUS } from "./ss3-extra-calculus";
+import { SS3_EXTRA_GEOMETRY } from "./ss3-extra-geometry";
+import { SS3_EXTRA_GRAPHS } from "./ss3-extra-graphs";
 import { SS3_VECTORS } from "./ss3-vectors";
 import type { Syllabus } from "./types";
 
@@ -38,7 +43,8 @@ export const SS3_SYLLABUS: Syllabus = {
   level: "ss3",
   track: "core",
   source: "New Concept Mathematics SS 3 (Learn Africa)",
-  chapters: [
+  chapters: withExtras(
+    [
     SS3_SURDS,
     SS3_MATRICES,
     SS3_LOGARITHMS,
@@ -61,5 +67,7 @@ export const SS3_SYLLABUS: Syllabus = {
     SS3_MENSURATION,
     SS3_STATISTICS,
     SS3_VECTORS,
-  ],
+    ],
+    { ...SS3_EXTRA_ALGEBRA, ...SS3_EXTRA_GEOMETRY, ...SS3_EXTRA_CALCULUS, ...SS3_EXTRA_GRAPHS },
+  ),
 };
