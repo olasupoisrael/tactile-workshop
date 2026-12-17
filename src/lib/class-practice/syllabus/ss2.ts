@@ -15,6 +15,7 @@ import {
 import { SS2_ALGEBRAIC_FRACTIONS, SS2_INEQUALITIES, SS2_LOGIC } from "./ss2-reasoning";
 import { withExtras } from "./extras";
 import { SS2_EXTRA_ALGEBRA } from "./ss2-extra-algebra";
+import { SS2_EXTRA_REASONING } from "./ss2-extra-reasoning";
 import type { Syllabus } from "./types";
 
 export const SS2_SYLLABUS: Syllabus = {
@@ -42,5 +43,6 @@ export const SS2_SYLLABUS: Syllabus = {
     SS2_PROBABILITY,
   ], {
     ...SS2_EXTRA_ALGEBRA,
+    ...SS2_EXTRA_REASONING,
   }),
 };
