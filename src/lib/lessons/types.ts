@@ -69,6 +69,7 @@ export const LESSON_VISUALS = [
   "chord-bisector",
   "crossing-chords",
   "centre-angle",
+  "semicircle",
   "same-segment",
   "cyclic-quad",
   "tangent-lengths",

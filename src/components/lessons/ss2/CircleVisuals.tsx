@@ -199,6 +199,58 @@ export function CentreAngleVisual() {
   );
 }
 
+// ---------- Angle in a semicircle is 90° ----------
+
+export function SemicircleVisual() {
+  // C anywhere on the upper arc; whole degrees so every angle shown is exact.
+  const [c, setC] = useState(64);
+  const cc = Math.round(clampArc(c, 12, 168));
+  const atA = cc / 2;
+  const atB = 90 - atA;
+  const fig = useMemo<PlaneFigure>(
+    () => ({
+      kind: "plane",
+      frame: CIRCLE_FRAME,
+      points: { O: [0, 0], A: [-1, 0], B: [1, 0], C: onCircle(cc) },
+      dots: ["A", "B", "C", "O"],
+      circles: [{ c: "O", r: 1 }],
+      segments: [
+        { a: "A", b: "B", tone: "adire" },
+        { a: "C", b: "A", tone: "ankara" },
+        { a: "C", b: "B", tone: "ankara" },
+        { a: "O", b: "C", dashed: true },
+      ],
+      angles: [
+        { at: "C", a: "A", b: "B", right: true, tone: "ankara" },
+        { at: "A", a: "B", b: "C", label: `${atA}°`, tone: "leaf" },
+        { at: "B", a: "C", b: "A", label: `${atB}°`, tone: "leaf" },
+      ],
+      nameDir: { O: 270 },
+    }),
+    [cc, atA, atB],
+  );
+  return (
+    <Stage testId="vis-semicircle">
+      <PlaneCanvas
+        fig={fig}
+        height={H}
+        label={`AB is a diameter. C is on the circle. Angle ACB is 90 degrees; the angles at A and B are ${atA} and ${atB} degrees.`}
+        testId="semicircle-svg"
+        handles={[{ id: "C", at: fig.points.C, onDrag: (p) => setC(deg(p)) }]}
+      />
+      <Slider label="Move C round the circle" value={cc} min={12} max={168} step={1} onChange={setC} testId="semicircle-c" />
+      <Readout
+        testId="semicircle-readout"
+        rows={[
+          ["∠ACB", "90°"],
+          ["∠CAB + ∠CBA", `${atA}° + ${atB}° = 90°`],
+        ]}
+      />
+      <Note>Drag C anywhere on the circle. The angles at A and B change, but the angle at C stays a right angle, because AB is a diameter.</Note>
+    </Stage>
+  );
+}
+
 // ---------- Angles in the same segment are equal ----------
 
 export function SameSegmentVisual() {

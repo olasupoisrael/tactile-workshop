@@ -2218,7 +2218,7 @@ export const CURRICULUM_OUTLINES: readonly CurriculumOutline[] = [
         n: 11,
         title: "Circle theorems",
         items: [
-          ["angles at the centre", ["Angles at the centre of a circle"]],
+          ["angles at the centre", ["Angles at the centre of a circle", "Angle in a semicircle"]],
           ["angles in the same segment", ["Angles in the same segment of a circle"]],
           ["cyclic quadrilaterals", ["Cyclic quadrilaterals"]],
           ["alternate segment", ["Tangents and angles in the alternate segment"]],
