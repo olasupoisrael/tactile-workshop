@@ -26,7 +26,9 @@ export type SolvedPart =
       label: string;
       agreed: true;
       steps: string[];
-      table: { headers: string[]; rows: BoardRow[] } | null;
+      /** One short "how this line was got" per step ("" when none). */
+      why: string[];
+      table: { headers: string[]; rows: BoardRow[]; layout?: "plain" } | null;
       answer: string;
     }
   | { label: string; agreed: false };
@@ -118,19 +120,40 @@ function readPart(raw: unknown): SolvedPart | null {
   const p = raw as Record<string, unknown>;
   const label = typeof p.label === "string" ? p.label : "";
   if (p.agreed !== true) return { label, agreed: false };
-  const steps = Array.isArray(p.steps)
-    ? p.steps.filter((s): s is string => typeof s === "string").map(ensureMath)
-    : [];
+  const rawSteps = Array.isArray(p.steps) ? p.steps : [];
+  const rawWhy = Array.isArray(p.why) ? p.why : [];
+  const keep = rawSteps.map((s, i) => [s, rawWhy[i]] as const).filter(([s]) => typeof s === "string" && s.trim());
+  const steps = keep.map(([s]) => ensureMath(s as string));
+  const why = keep.map(([, w]) => (typeof w === "string" ? ensureMath(w.trim()) : ""));
   if (steps.length === 0) return { label, agreed: false };
   const t = p.table as { headers?: unknown; rows?: unknown } | null;
-  const table =
-    t && Array.isArray(t.headers) && Array.isArray(t.rows)
-      ? {
-          headers: t.headers.map((h) => plainCell(String(h))),
-          rows: (t.rows as BoardRow[]).map((r) => ({ ...r, c: (r.c ?? []).map((c) => plainCell(String(c))) })),
-        }
-      : null;
-  return { label, agreed: true, steps, table, answer: typeof p.answer === "string" ? ensureMath(p.answer) : "" };
+  const table = t && Array.isArray(t.headers) && Array.isArray(t.rows) ? tidyTable(t.headers, t.rows as BoardRow[]) : null;
+  return { label, agreed: true, steps, why, table, answer: typeof p.answer === "string" ? ensureMath(p.answer) : "" };
+}
+
+/**
+ * Plain-text cells, and no last column that has no heading and holds only
+ * stray signs ("+", "−") or nothing: it showed as an empty boxed column.
+ */
+export function tidyTable(
+  rawHeaders: unknown[],
+  rawRows: BoardRow[],
+): { headers: string[]; rows: BoardRow[]; layout?: "plain" } | null {
+  const headers = rawHeaders.map((h) => plainCell(String(h)));
+  let rows = rawRows.map((r) => ({ ...r, c: (Array.isArray(r?.c) ? r.c : []).map((c) => plainCell(String(c))) }));
+  while (
+    headers.length > 2 &&
+    !headers[headers.length - 1] &&
+    rows.every((r) => /^[\s+\-−×÷]*$/.test(r.c[headers.length - 1] ?? ""))
+  ) {
+    headers.pop();
+    rows = rows.map((r) => ({ ...r, c: r.c.slice(0, headers.length) }));
+  }
+  if (headers.length < 2 || rows.length === 0) return null;
+  // Only a "Working"/notes column is drawn small at the side; any other last
+  // column (fx in a frequency table, Log once the notes are gone) is working.
+  const notesColumn = /^(?:working|notes?|remarks?|)$/i.test(headers[headers.length - 1]!.trim());
+  return notesColumn ? { headers, rows } : { headers, rows, layout: "plain" };
 }
 
 /** Table cells are plain text: turn any LaTeX the AI put there into plain symbols. */
@@ -139,7 +162,11 @@ export function plainCell(text: string): string {
   return text
     .replace(/\$/g, "")
     .replace(/\\text\{([^}]*)\}/g, "$1")
-    .replace(/\\bar\{(\d)\}|\\overline\{(\d)\}/g, (_m, a?: string, b?: string) => `${a ?? b}̄`)
+    // Bar characteristics: \bar{1}, \overline{1}, \bar 1, or "1(bar)" written out → 1̄
+    .replace(/\\(?:bar|overline)\s*\{?\s*(\d)\s*\}?/g, "$1\u0304")
+    .replace(/(\d)\s*\(\s*bar\s*\)/gi, "$1\u0304")
+    .replace(/\bbar\s*(\d)/gi, "$1\u0304")
+    .replace(/(\d)\u0305/g, "$1\u0304")
     .replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, "$1/$2")
     .replace(/\\times/g, "×")
     .replace(/\\div/g, "÷")
