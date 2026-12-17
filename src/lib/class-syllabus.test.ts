@@ -83,7 +83,7 @@ describe("section-by-section syllabi", () => {
 
   it("lists SSS 3 topics in the guide's chapter order", () => {
     const ss3 = SYLLABI.find((s) => s.level === "ss3")!;
-    expect(ss3.chapters).toHaveLength(21);
+    expect(ss3.chapters).toHaveLength(22); // 21 guide chapters + WAEC vectors and transformations
     const all = [1, 2, 3].flatMap((t) => getClassTopics("ss3", t as 1 | 2 | 3));
     const chapterTitles = ss3.chapters.map((c) => c.title);
     expect(all.filter((t) => chapterTitles.includes(t))).toEqual(chapterTitles);
