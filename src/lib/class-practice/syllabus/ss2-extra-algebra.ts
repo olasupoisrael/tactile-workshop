@@ -137,7 +137,7 @@ const ch2: ExtraMakers = {
       const r = rng.pick([10, 100, 1000]);
       const v = rng.int(3, 90) * r;
       return {
-        prompt: `A number rounded to the nearest ${r} is ${commas(v)}. What is the smallest the number could be?`,
+        prompt: `A number is ${commas(v)}, correct to the nearest ${r}. What is the smallest the number could be?`,
         options: options(commas(v - r / 2), [commas(v - r), commas(v), commas(v + r / 2)], (k) => commas(v - r / 2 + k)),
         steps: [`Anything from ${commas(v - r / 2)} up to (but not including) ${commas(v + r / 2)} rounds to ${commas(v)}.`, `Smallest: ${commas(v - r / 2)}.`],
       };
