@@ -2,8 +2,8 @@
 // "Snap and solve" (src/lib/snap-solve.ts, /snap page). Two actions:
 //
 //   { action: "read", image, mimeType }
-//       Reads ONE maths question from a cropped photo with Gemini (vision) and
-//       guesses the class it belongs to. The photo is only passed to Gemini; it
+//       Reads ONE maths question from a cropped photo with Claude (vision) and
+//       guesses the class it belongs to. The photo is only passed to Claude; it
 //       is never saved or logged here.
 //   { action: "solve", question, classLevel, chapters }
 //       Solves the (learner-checked) question TWICE, separately, part by part
@@ -18,12 +18,14 @@
 // day, and at most 4 calls a minute, using public.check_rate_limit().
 //
 // Secrets (Supabase Dashboard -> Edge Functions -> Secrets):
-//   GEMINI_API_KEY   required, from Google AI Studio (free tier is enough)
-//   GEMINI_MODEL     optional, a model id to try first (e.g. gemini-2.5-flash).
-//                    Otherwise the function uses the "latest Flash" alias and
-//                    falls back to the next model on the list if one is gone.
+//   ANTHROPIC_API_KEY  required, from the Claude Console (platform.claude.com ->
+//                      API keys). Paid per use from the account's credits.
+//   ANTHROPIC_MODEL    optional, a Claude model id to use instead of the default
+//                      (claude-opus-5-5), e.g. claude-sonnet-5-5 or the much
+//                      cheaper claude-haiku-5-5. A wrong id falls back to the default.
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import Anthropic from "npm:@anthropic-ai/sdk@1.21.0";
 
 const EXACT_ALLOWED_ORIGINS = new Set([
   "https://sabimaths.app",
@@ -43,18 +45,14 @@ const MAX_PARTS = 15;
 const READS_PER_DAY = 10;
 const SOLVES_PER_DAY = 20;
 const CALLS_PER_MINUTE = 4;
-// Each model has its own free-tier quota, so when one is used up (429) or
-// overloaded (503) the function moves down the list. Flash-Lite models come
-// last: a little less careful, but with much bigger free limits.
-// (gemini-2.5-flash and gemini-2.0-flash were dropped: Google retired them, 404.)
-const DEFAULT_MODELS = [
-  "gemini-flash-latest",
-  "gemini-flash-lite-latest",
-  "gemini-2.5-flash-lite",
-];
+const DEFAULT_MODEL = "claude-opus-5-5";
+// Low effort: school maths needs little thinking, keeps each call well inside
+// the time limit, and spends fewer credits. The solve-twice check catches slips.
+const EFFORT = "low" as const;
+const MAX_OUTPUT_TOKENS = 16_000;
 // Supabase stops a function after about 150 s (error 546). Finish well before.
 const REQUEST_BUDGET_MS = 110_000;
-// One Gemini call may take at most this long before we give up on that model.
+// One Claude call may take at most this long before we give up.
 const CALL_TIMEOUT_MS = 55_000;
 // Only ask for a tie-breaking third solve if this much time is left.
 const THIRD_SOLVE_MIN_MS = 35_000;
@@ -236,100 +234,94 @@ function answersAgree(a: string, b: string): boolean {
 }
 
 // ---------------------------------------------------------------------------
-// Gemini
+// Claude
 
-type GeminiPart = { text: string } | { inline_data: { mime_type: string; data: string } };
+type ClaudeContent = Anthropic.Beta.Messages.BetaContentBlockParam;
 
-class GeminiError extends Error {
+class ClaudeError extends Error {
   constructor(public status: number, message: string) {
     super(message);
   }
 }
 
-// Models that said "quota used up" recently, skipped until the time given
-// (kept while this function instance stays warm).
-const restingUntil = new Map<string, number>();
-// Only changed for local tests.
-const GEMINI_BASE = (Deno.env.get("GEMINI_API_BASE") ?? "").trim() || "https://generativelanguage.googleapis.com";
-
-/** Seconds Google asks us to wait, from a 429 reply's RetryInfo, if any. */
-function retryDelaySeconds(detail: string): number {
-  const m = /"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/.exec(detail);
-  return m ? Number(m[1]) : 0;
+let client: Anthropic | null = null;
+function claudeClient(apiKey: string): Anthropic {
+  // ANTHROPIC_BASE_URL is only set for local tests.
+  const baseURL = (Deno.env.get("ANTHROPIC_BASE_URL") ?? "").trim() || undefined;
+  client ??= new Anthropic({ apiKey, baseURL, maxRetries: 1 });
+  return client;
 }
 
-async function callGemini(parts: GeminiPart[], temperature: number, deadline: number): Promise<Record<string, unknown>> {
-  const apiKey = (Deno.env.get("GEMINI_API_KEY") ?? "").trim();
-  if (!apiKey) throw new GeminiError(500, "not-configured");
-  const preferred = (Deno.env.get("GEMINI_MODEL") ?? "").trim();
-  const models = preferred ? [preferred, ...DEFAULT_MODELS.filter((m) => m !== preferred)] : DEFAULT_MODELS;
+/** Models that can hand a declined request to another model on the server. */
+function canFallBack(model: string): boolean {
+  return /^claude-(?:opus-5|sonnet-5-5|fable-5)/.test(model);
+}
 
-  let lastStatus = 502;
-  let sawBusy = false;
-  let sawSlow = false;
+async function callClaude(
+  content: ClaudeContent[],
+  schema: Record<string, unknown>,
+  deadline: number,
+): Promise<Record<string, unknown>> {
+  const apiKey = (Deno.env.get("ANTHROPIC_API_KEY") ?? "").trim();
+  if (!apiKey) throw new ClaudeError(500, "not-configured");
+  const preferred = (Deno.env.get("ANTHROPIC_MODEL") ?? "").trim();
+  const models = preferred && preferred !== DEFAULT_MODEL ? [preferred, DEFAULT_MODEL] : [DEFAULT_MODEL];
+
   for (const model of models) {
-    if ((restingUntil.get(model) ?? 0) > Date.now()) {
-      sawBusy = true;
-      continue;
+    const left = deadline - Date.now();
+    if (left < 5_000) {
+      console.error("claude out of time before", model);
+      throw new ClaudeError(503, "slow");
     }
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const left = deadline - Date.now();
-      if (left < 5_000) {
-        console.error("gemini out of time before", model);
-        throw new GeminiError(503, sawSlow || !sawBusy ? "slow" : "busy");
+    try {
+      const fallback = canFallBack(model)
+        ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }
+        : {};
+      const res = await claudeClient(apiKey).beta.messages.create(
+        {
+          model,
+          max_tokens: MAX_OUTPUT_TOKENS,
+          output_config: { effort: EFFORT, format: { type: "json_schema", schema } },
+          messages: [{ role: "user", content }],
+          ...fallback,
+        },
+        // One attempt may take CALL_TIMEOUT_MS; the retry (on 429/529/5xx) must
+        // still finish inside the request budget.
+        { timeout: Math.min(CALL_TIMEOUT_MS, left - 2_000), signal: AbortSignal.timeout(left - 2_000) },
+      );
+      if (res.stop_reason === "refusal") {
+        console.error("claude declined", model, res.stop_details?.category ?? "");
+        return {};
       }
-      let res: Response;
-      try {
-        res = await fetch(
-          `${GEMINI_BASE}/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-            body: JSON.stringify({
-              contents: [{ role: "user", parts }],
-              generationConfig: { temperature, responseMimeType: "application/json", maxOutputTokens: 16384 },
-            }),
-            signal: AbortSignal.timeout(Math.min(CALL_TIMEOUT_MS, left - 2_000)),
-          },
-        );
-      } catch (err) {
-        // Too slow (timed out) or the connection dropped: try the next model.
-        console.error("gemini slow", model, err instanceof Error ? err.name : "error");
-        sawSlow = true;
-        break;
+      if (res.stop_reason === "max_tokens") console.error("claude ran out of tokens", model);
+      const text = res.content.map((b) => (b.type === "text" ? b.text : "")).join("");
+      return parseJsonLoose(text);
+    } catch (err) {
+      if (err instanceof Anthropic.NotFoundError) {
+        // A wrong ANTHROPIC_MODEL: fall back to the default model.
+        console.error("claude model not found", model);
+        continue;
       }
-      if (res.ok) {
-        const json = (await res.json().catch(() => ({}))) as {
-          candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-        };
-        const text = (json.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("");
-        return parseJsonLoose(text);
+      if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) {
+        console.error("claude key rejected", err.status);
+        throw new ClaudeError(500, "not-configured");
       }
-      const detail = await res.text().catch(() => "");
-      lastStatus = res.status;
-      if (res.status === 404) {
-        // Model retired or not offered on this key: try the next one.
-        console.error("gemini model skipped", model, 404);
-        break;
+      if (err instanceof Anthropic.RateLimitError || err instanceof Anthropic.InternalServerError) {
+        // 429 (rate limit) or 5xx/529 (overloaded), still failing after the SDK's retry.
+        console.error("claude busy", model, err.status, err.message.slice(0, 200));
+        throw new ClaudeError(503, "busy");
       }
-      if (res.status === 429 || res.status === 503) {
-        sawBusy = true;
-        const wait = retryDelaySeconds(detail);
-        const daily = /PerDay/i.test(detail);
-        console.error("gemini busy", model, res.status, daily ? "daily quota" : `retry in ${wait || "?"}s`, detail.slice(0, 200));
-        // A short per-minute wait: wait once and retry this model. Otherwise rest it and move on.
-        if (attempt === 0 && !daily && wait > 0 && wait <= 8 && deadline - Date.now() > wait * 1000 + 20_000) {
-          await new Promise((r) => setTimeout(r, wait * 1000));
-          continue;
-        }
-        restingUntil.set(model, Date.now() + (daily ? 60 * 60_000 : Math.max(wait, 30) * 1000));
-        break;
+      if (err instanceof Anthropic.APIError && err.status !== undefined) {
+        // e.g. 400 "credit balance is too low": the log shows the reason.
+        console.error("claude failed", model, err.status, err.message.slice(0, 300));
+        throw new ClaudeError(err.status, "failed");
       }
-      console.error("gemini failed", model, res.status, detail.slice(0, 300));
-      throw new GeminiError(res.status, "failed");
+      // Timed out, aborted at the deadline or the connection dropped.
+      console.error("claude slow", model, err instanceof Error ? err.name : "error");
+      throw new ClaudeError(503, "slow");
     }
   }
-  throw new GeminiError(lastStatus, sawSlow ? "slow" : sawBusy ? "busy" : "no-model");
+  throw new ClaudeError(502, "no-model");
 }
 
 function parseJsonLoose(text: string): Record<string, unknown> {
@@ -359,7 +351,7 @@ Return JSON only:
   "readable": true or false,      // false if there is no maths question or it is too blurred/cut off to read
   "isMaths": true or false,
   "question": "the question exactly as written, including any options (A) ... (D) on new lines",
-  "classLevel": one of "p1","p2","p3","p4","p5","p6","jss1","jss2","jss3","ss1","ss2","ss3", or null
+  "classLevel": one of "p1","p2","p3","p4","p5","p6","jss1","jss2","jss3","ss1","ss2","ss3", or "unknown"
 }
 Rules:
 - Copy the wording; do not solve it or add hints.
@@ -387,7 +379,7 @@ Return JSON only:
     {
       "label": "(a)",                  // the part's label as written, or "" for a one-part question
       "steps": ["...", "..."],         // 2 to 8 short lines of board working for THIS part, one idea per line
-      "table": null or { "headers": ["No.", "Log", ""], "rows": [ { "c": ["..", "..", ""], "line": false, "answer": false } ] },
+      "table": { "headers": ["No.", "Log", ""], "rows": [ { "c": ["..", "..", ""], "line": false, "answer": false } ] },  // or { "headers": [], "rows": [] }
       "answer": "the final answer to this part, short, as written on the board, maths inside $...$ like the steps",
       "answerValue": "this part's answer for checking: just the value(s) exactly as on the board (same rounding and form the question asks for), no units or words, e.g. 40, 3/4, 5, 2.45, 2 or -1, (C)"
     }
@@ -399,10 +391,68 @@ Rules:
 - Work each part fully yourself and check the arithmetic before you answer.
 - Use the method the Nigerian textbooks teach for that class (e.g. log tables with bar characteristics in SSS, long division layout, expand then collect like terms, factorisation by splitting the middle term or the formula method for quadratics, "reduce to standard form first" when asked).
 - Write maths with LaTeX between single dollar signs, e.g. $x = \\frac{-b \\pm \\sqrt{b^2-4ac}}{2a}$. Keep each step under 90 characters of text. Every $ must be closed on the same line.
-- Use "table" only when a ruled table is how the board working is set out (log tables: headers ["No.","Log",""], column sums, frequency tables). Otherwise null. Plain text in table cells, no LaTeX.
+- Use "table" only when a ruled table is how the board working is set out (log tables: headers ["No.","Log",""], column sums, frequency tables). Plain text in table cells, no LaTeX. Otherwise give empty headers and rows.
 - If the question has options (A)–(D), the answer names the option and its value, e.g. "(C) 24".
 - No greetings, no explanations outside the steps.`;
 }
+
+// JSON shapes Claude must reply in (structured outputs).
+const READ_SCHEMA = {
+  type: "object",
+  properties: {
+    readable: { type: "boolean" },
+    isMaths: { type: "boolean" },
+    question: { type: "string" },
+    classLevel: { type: "string", enum: [...CLASS_LEVELS, "unknown"] },
+  },
+  required: ["readable", "isMaths", "question", "classLevel"],
+  additionalProperties: false,
+};
+
+const SOLVE_SCHEMA = {
+  type: "object",
+  properties: {
+    solvable: { type: "boolean" },
+    chapter: { type: "integer" },
+    parts: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          label: { type: "string" },
+          steps: { type: "array", items: { type: "string" } },
+          table: {
+            type: "object",
+            properties: {
+              headers: { type: "array", items: { type: "string" } },
+              rows: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    c: { type: "array", items: { type: "string" } },
+                    line: { type: "boolean" },
+                    answer: { type: "boolean" },
+                  },
+                  required: ["c", "line", "answer"],
+                  additionalProperties: false,
+                },
+              },
+            },
+            required: ["headers", "rows"],
+            additionalProperties: false,
+          },
+          answer: { type: "string" },
+          answerValue: { type: "string" },
+        },
+        required: ["label", "steps", "table", "answer", "answerValue"],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ["solvable", "chapter", "parts"],
+  additionalProperties: false,
+};
 
 // ---------------------------------------------------------------------------
 // Shape checks
@@ -522,14 +572,18 @@ Deno.serve(async (req: Request) => {
   try {
     if (action === "read") {
       const image = typeof body.image === "string" ? body.image.replace(/^data:[^,]+,/, "") : "";
-      const mimeType = body.mimeType === "image/png" || body.mimeType === "image/webp" ? body.mimeType : "image/jpeg";
+      const mimeType = body.mimeType === "image/png" || body.mimeType === "image/webp" ? body.mimeType : "image/jpeg" as const;
       if (!image || image.length > MAX_IMAGE_BASE64 || !/^[A-Za-z0-9+/=]+$/.test(image)) {
         return reply({ ok: false, error: "That photo didn't come through. Try again." }, 400, cors);
       }
       if (!(await withinLimit(url, serviceKey, "snap_read", READS_PER_DAY, 86400, userId))) {
         return reply({ ok: false, code: "limit", error: `You've used your ${READS_PER_DAY} snaps for today. Come back tomorrow, or type the question instead.` }, 429, cors);
       }
-      const out = await callGemini([{ text: READ_PROMPT }, { inline_data: { mime_type: mimeType, data: image } }], 0.1, deadline);
+      const out = await callClaude(
+        [{ type: "image", source: { type: "base64", media_type: mimeType, data: image } }, { type: "text", text: READ_PROMPT }],
+        READ_SCHEMA,
+        deadline,
+      );
       const question = cleanText(out.question, MAX_QUESTION);
       const readable = out.readable !== false && out.isMaths !== false && question.length > 2;
       const classLevel = typeof out.classLevel === "string" && CLASS_LEVELS.includes(out.classLevel) ? out.classLevel : null;
@@ -548,8 +602,8 @@ Deno.serve(async (req: Request) => {
 
       // Solve twice, separately, and only trust a part's working when both
       // solutions give the same answer for that part.
-      const prompt = [{ text: solvePrompt(question, classLabel, chapters) }];
-      const [first, second] = await Promise.all([callGemini(prompt, 0.2, deadline), callGemini(prompt, 0.8, deadline)]);
+      const prompt: ClaudeContent[] = [{ type: "text", text: solvePrompt(question, classLabel, chapters) }];
+      const [first, second] = await Promise.all([callClaude(prompt, SOLVE_SCHEMA, deadline), callClaude(prompt, SOLVE_SCHEMA, deadline)]);
       const solvable = first.solvable !== false && second.solvable !== false;
       const partsA = readParts(first);
       const partsB = readParts(second);
@@ -564,7 +618,7 @@ Deno.serve(async (req: Request) => {
       const unsure = partsA.some((p, i) => p.steps.length > 0 && !match(p, twinOf(partsB, p, i)));
       const timeLeft = deadline - Date.now();
       const partsC = solvable && unsure && timeLeft > THIRD_SOLVE_MIN_MS
-        ? readParts(await callGemini(prompt, 0.4, deadline).catch(() => ({})))
+        ? readParts(await callClaude(prompt, SOLVE_SCHEMA, deadline).catch(() => ({})))
         : [];
 
       const parts = partsA.map((p, i) => {
@@ -583,7 +637,7 @@ Deno.serve(async (req: Request) => {
 
     return reply({ ok: false, error: "Unknown action." }, 400, cors);
   } catch (err) {
-    if (err instanceof GeminiError) {
+    if (err instanceof ClaudeError) {
       if (err.message === "not-configured") {
         return reply({ ok: false, code: "setup", error: "Snap and solve is not switched on yet." }, 500, cors);
       }
