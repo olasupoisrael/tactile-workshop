@@ -2544,6 +2544,19 @@ export const CURRICULUM_OUTLINES: readonly CurriculumOutline[] = [
           ["tree diagram", ["Tree diagrams"]],
         ],
       },
+      {
+        n: 22,
+        title: "Vectors and transformations in a plane",
+        items: [
+          ["vectors: notation, components, position vectors", ["Vectors and their components"]],
+          ["magnitude and direction", ["Magnitude and direction of a vector"]],
+          ["equal and parallel vectors", ["Equal and parallel vectors"]],
+          ["addition, subtraction and scalar multiplication", ["Addition, subtraction and scalar multiples of vectors"]],
+          ["translation", ["Translation"]],
+          ["reflection", ["Reflection"]],
+          ["rotation about the origin", ["Rotation about the origin"]],
+        ],
+      },
     ],
   },
   {

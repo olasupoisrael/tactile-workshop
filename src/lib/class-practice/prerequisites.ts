@@ -199,6 +199,8 @@ const P: Record<string, readonly string[]> = {
   "ss3:core:19": ["ss1:core:11", "ss1:core:13"],
   "ss3:core:20": ["ss1:core:17", "ss1:core:18"],
   "ss3:core:21": ["ss2:core:16", "ss2:core:18"],
+  // Vectors and transformations: coordinates (gradient, straight line), Pythagoras, bearings.
+  "ss3:core:22": ["ss3:core:9", "ss2:core:13", "jss3:core:12"],
 
   // ---- SSS 1 Further Maths ----
   "ss1:further:1": ["ss1:core:5"],

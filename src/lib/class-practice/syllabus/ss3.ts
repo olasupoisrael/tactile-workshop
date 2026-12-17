@@ -1,7 +1,9 @@
 // src/lib/class-practice/syllabus/ss3.ts
 // SSS 3 Core Mathematics, in the chapter and section order of Learn Africa's
 // New Concept Mathematics SS 3 teacher's guide. The guide gives no term split,
-// so its 21 chapters are split 7 / 7 / 7 in book order.
+// so its 21 chapters are split 7 / 7 / 7 in book order. Chapter 22 (vectors
+// and transformations) is a WAEC syllabus topic the guide leaves out; it goes
+// in the third term.
 import {
   SS3_EQUATIONS,
   SS3_FINANCE,
@@ -29,6 +31,7 @@ import {
   SS3_SHAPES,
   SS3_STATISTICS,
 } from "./ss3-part3";
+import { SS3_VECTORS } from "./ss3-vectors";
 import type { Syllabus } from "./types";
 
 export const SS3_SYLLABUS: Syllabus = {
@@ -57,5 +60,6 @@ export const SS3_SYLLABUS: Syllabus = {
     SS3_CONSTRUCTIONS,
     SS3_MENSURATION,
     SS3_STATISTICS,
+    SS3_VECTORS,
   ],
 };
