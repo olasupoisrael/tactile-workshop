@@ -34,6 +34,7 @@ import {
   TrashIcon,
   UserIcon,
   WaveIcon,
+  BellIcon,
 } from "@/components/nav/settings-icons";
 import { downloadOfflinePack, readOfflinePackDate, setDataSaverPreference, useDataSaverActive } from "@/lib/data-saver";
 import { getManualInstallHint, promptInstall, useInstallState } from "@/lib/install-prompt";
@@ -49,6 +50,8 @@ import { setMotionPreference, useMotionEnabled, useMotionPreference } from "@/li
 import { useOnlineStatus } from "@/lib/online-status";
 import { openProfilePicker } from "@/lib/profile-picker-events";
 import { useProfilesStore } from "@/lib/profiles-storage";
+import { ReminderChips, useRemindersAvailable } from "@/components/parent/PracticeReminder";
+import { reminderTimeLabel, useReminderMinute } from "@/lib/reminders";
 import { CLASS_BAND_META, EXACT_CLASS_LABELS, getLiveStreakDays, getTodayIsoDate, useProgress } from "@/lib/progress-storage";
 import { usePupilPerson } from "@/lib/pupil-storage";
 import {
@@ -120,7 +123,7 @@ type PopoverPlacement = {
   maxHeight: number;
 };
 
-type View = "main" | "more" | "language";
+type View = "main" | "more" | "language" | "reminder";
 
 const ACCENT_SHORT: Record<string, string> = { ng: "Nigerian", gb: "British", us: "American" };
 
@@ -362,8 +365,13 @@ export function SettingsMenu({ tone, className = "" }: SettingsMenuProps): JSX.E
   const authSession = useAuthSession();
   const progress = useProgress();
   const pupilPerson = usePupilPerson();
+  const remindersAvailable = useRemindersAvailable();
+  const reminderMinute = useReminderMinute();
 
   const inAdultMode = rolePrefs.role !== "learner";
+  // Teens on their own phone set their own reminder; younger children's is in Parent Hub.
+  const showLearnerReminder =
+    !inAdultMode && remindersAvailable && (progress.classBand === "jss" || progress.classBand === "sss");
   const pinSet = hasParentPin(rolePrefs);
   const bothRoles = rolePrefs.adultRoles.length > 1;
 
@@ -617,6 +625,16 @@ export function SettingsMenu({ tone, className = "" }: SettingsMenuProps): JSX.E
     </>
   );
 
+  const reminderView = (
+    <>
+      <SubHeader title="Practice reminder" onBack={() => setView("more")} />
+      <div className="px-3.5 py-3 flex flex-col gap-3" data-testid="settings-reminder">
+        <p className="text-xs font-bold text-ink/70">One a day, skipped if you&apos;ve already practised.</p>
+        <ReminderChips />
+      </div>
+    </>
+  );
+
   const moreView = (
     <>
       <SubHeader title="More settings" onBack={() => setView("main")} />
@@ -662,6 +680,16 @@ export function SettingsMenu({ tone, className = "" }: SettingsMenuProps): JSX.E
         </div>
       </div>
       <div className="px-3.5 divide-y-2 divide-line">
+        {showLearnerReminder && (
+          <NavRow
+            icon={<BellIcon />}
+            tint="text-adire"
+            title="Practice reminder"
+            value={reminderMinute ? reminderTimeLabel(reminderMinute) : "Off"}
+            testId="settings-reminder-row"
+            onClick={() => setView("reminder")}
+          />
+        )}
         <NavRow
           icon={<ReadIcon />}
           tint="text-leaf"
@@ -873,6 +901,7 @@ export function SettingsMenu({ tone, className = "" }: SettingsMenuProps): JSX.E
                 {view === "main" && (inAdultMode ? adultMain : learnerMain)}
                 {view === "more" && moreView}
                 {view === "language" && languageView}
+                {view === "reminder" && reminderView}
                 {footer}
               </motion.div>
             )}
