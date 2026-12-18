@@ -51,13 +51,17 @@ import {
 } from "@/lib/progress-storage";
 import { useSavedStudyPods } from "@/lib/study-pods-storage";
 import {
+  loadPupilDraft,
   sanitizeNickname,
   savePupilDraft,
   usePupilDraft,
+  withChosenGender,
   usePupilPerson,
 } from "@/lib/pupil-storage";
 import { loadRolePrefs, setUserRole, useRolePrefs, type AdultRole, type UserRole } from "@/lib/role-prefs";
 import { AdultSetupModal } from "@/components/profiles/AdultSetupModal";
+import { BoyGirlPicker } from "@/components/profiles/BoyGirlPicker";
+import { BoyGirlAsk } from "@/components/profiles/BoyGirlAsk";
 import { isAccountAuthAvailable, useAccountSyncState, useAuthSession } from "@/lib/supabase-auth";
 import { useGuestMode } from "@/lib/device-reset";
 import { useLightDownloadsActive } from "@/lib/data-saver";
@@ -241,7 +245,7 @@ export function HomeView() {
   // Only the learner's own school stage; moving stage goes through the class switcher.
   const scope = useStageScope();
   const homeBands = scope.bandInScope(band) ? scope.bands : CLASS_BANDS;
-  const [onboardStep, setOnboardStep] = useState<0 | 2 | 3>(0);
+  const [onboardStep, setOnboardStep] = useState<0 | 1 | 2 | 3>(0);
   const [adultSetupOpen, setAdultSetupOpen] = useState(false);
   const [onboardRole, setOnboardRole] = useState<UserRole>(rolePrefs.role);
   const [onboardName, setOnboardName] = useState("");
@@ -326,7 +330,8 @@ export function HomeView() {
       setOnboardName(cleanChild);
       savePupilDraft({ ...pupilDraft, nickname: cleanChild });
     }
-    setOnboardStep(2);
+    // A parent says if their child is a boy or a girl; a teacher goes straight to class.
+    setOnboardStep(chosen === "parent" ? 1 : 2);
   }
 
   function finishOnboardingAndNavigate(role: UserRole) {
@@ -1004,7 +1009,7 @@ export function HomeView() {
                       data-testid={`onboard-who-${o.id}`}
                       onClick={() => {
                         setOnboardRole(o.id);
-                        if (o.id === "learner") setOnboardStep(2);
+                        if (o.id === "learner") setOnboardStep(1);
                         else setAdultSetupOpen(true);
                       }}
                       className="min-h-[76px] rounded-2xl border-2 border-b-4 border-line border-b-line-strong bg-surface p-3 flex items-center gap-3 text-left cursor-pointer hover:border-danfo-lip hover:bg-danfo/15"
@@ -1041,6 +1046,30 @@ export function HomeView() {
                       I already have an account
                     </button>
                   )}
+                </div>
+              ) : onboardStep === 1 ? (
+                <div data-testid="onboard-step-gender" className="flex flex-col gap-4">
+                  <div className="text-center">
+                    <h2 className="font-display font-black text-2xl text-ink leading-tight">
+                      {onboardRole === "parent"
+                        ? `Is ${sanitizeNickname(onboardName) || "your child"} a boy or a girl?`
+                        : "Are you a boy or a girl?"}
+                    </h2>
+                  </div>
+                  <BoyGirlPicker
+                    draft={pupilDraft}
+                    onPick={(g) => {
+                      savePupilDraft(withChosenGender(loadPupilDraft(), g));
+                      setOnboardStep(2);
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setOnboardStep(0)}
+                    className="self-start min-h-[40px] rounded-xl px-2.5 py-1 font-display font-bold text-xs text-ink/70 cursor-pointer hover:text-ink"
+                  >
+                    &larr; Back
+                  </button>
                 </div>
               ) : onboardStep === 2 ? (
                 <div data-testid="onboard-step-level" className="flex flex-col gap-4">
@@ -1225,6 +1254,16 @@ export function HomeView() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <BoyGirlAsk
+        enabled={
+          !showOnboarding &&
+          !adultSetupOpen &&
+          rolePrefs.role === "learner" &&
+          !waitingForAccount &&
+          !signInScreenUp
+        }
+      />
 
       {adultSetupOpen && (
         <AdultSetupModal

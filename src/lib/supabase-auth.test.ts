@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PROFILES_STORE, type ProfilesStore } from "@/lib/profiles-storage";
 import { DEFAULT_PROGRESS_STATE } from "@/lib/progress-storage";
-import { DEFAULT_PUPIL_DRAFT } from "@/lib/pupil-storage";
+import { DEFAULT_PUPIL_DRAFT, withChosenGender } from "@/lib/pupil-storage";
 import { DEFAULT_ROLE_PREFS } from "@/lib/role-prefs";
 import { accountAlreadySetUp, isUntouchedGuestStore, mergeProfilesStores } from "@/lib/supabase-auth";
 
@@ -152,5 +152,24 @@ describe("returning accounts skip the Who are you? welcome", () => {
     expect(
       accountAlreadySetUp(blank, { ...DEFAULT_ROLE_PREFS, adultName: "Mr Israel", adultRoles: ["teacher"] }, null),
     ).toBe(true);
+  });
+
+  it("keeps a girl a girl when the phone with more progress still has the old boy default", () => {
+    const profile = (pupil: typeof DEFAULT_PUPIL_DRAFT, totalSolved: number) => ({
+      id: "learner-1",
+      createdAt: "2026-12-01",
+      pupil,
+      progress: { ...DEFAULT_PROGRESS_STATE, classBand: "jss" as const, schoolPicked: true, totalSolved },
+    });
+    const local: ProfilesStore = {
+      activeProfileId: "learner-1",
+      profiles: [profile({ ...DEFAULT_PUPIL_DRAFT, nickname: "Zainab" }, 50)],
+    };
+    const cloud: ProfilesStore = {
+      activeProfileId: "learner-1",
+      profiles: [profile(withChosenGender({ ...DEFAULT_PUPIL_DRAFT, nickname: "Zainab" }, "girl"), 10)],
+    };
+    const merged = mergeProfilesStores(local, cloud);
+    expect(merged.profiles[0]!.pupil).toMatchObject({ gender: "girl", genderSet: true });
   });
 });
