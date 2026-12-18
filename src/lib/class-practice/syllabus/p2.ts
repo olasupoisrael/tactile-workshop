@@ -1,7 +1,9 @@
 // src/lib/class-practice/syllabus/p2.ts
 // Primary 2 Mathematics in the order of the NERDC scheme of work, term by
 // term and week by week (revision, test and examination weeks left out).
+import { withExtras } from "./extras";
 import { facts, mk } from "./jss1";
+import { P2_EXTRA } from "./p2-extra";
 import {
   NAMES,
   THINGS,
@@ -817,5 +819,5 @@ export const P2_SYLLABUS: Syllabus = {
   level: "p2",
   track: "core",
   source: "NERDC Primary 2 Mathematics scheme of work",
-  chapters: [C1, C2, C3, C4, C5, C6, C7, C8, C9, C10, C11, C12, C13, C14, C15, C16, C17, C18, C19, C20, C21],
+  chapters: withExtras([C1, C2, C3, C4, C5, C6, C7, C8, C9, C10, C11, C12, C13, C14, C15, C16, C17, C18, C19, C20, C21], P2_EXTRA),
 };
