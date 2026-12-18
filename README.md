@@ -97,7 +97,7 @@ SabiMaths was already live before the hackathon. These features were built befor
 
 ## Since the sprint (17–18 December 2026)
 
-Built after the sprint closed, so not part of the judged work:
+Built after the sprint closed:
 
 - **Snap and solve, clearer working**: log tables show bar characteristics, and each step has a one-line "why".
 - **Deeper question bank**: every section from Primary 1 to SSS 3, plus Further Maths, now has at least three kinds of question (a test enforces it). New SSS 3 chapter on Vectors and Transformations, and a full "Angle in a semicircle" section.
