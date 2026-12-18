@@ -62,7 +62,7 @@ const ch12: ExtraMakers = {
         prompt: `In triangle ABC, A = ${A}°, B = ${B}° and a = ${a} cm. Find c, to 1 decimal place.`,
         figure: triangleFigure(triangleFromAngles(1, A, B), { a: `${a} cm`, c: "?", A: `${A}°`, B: `${B}°` }),
         options: options(`${fixed(c, 1)} cm`, [`${fixed((a * Math.sin(rad(B))) / Math.sin(rad(A)), 1)} cm`, `${fixed((a * Math.sin(rad(A))) / Math.sin(rad(C)), 1)} cm`, `${fixed(c + 1, 1)} cm`], (k) => `${fixed(c + 2 * k, 1)} cm`),
-        steps: [`First C = 180° − ${A}° − ${B}° = ${C}°.`, `c/sin C = a/sin A, so c = ${a} × sin ${C}° ÷ sin ${A}° ≈ ${fixed(c, 1)} cm.`],
+        steps: [`First C = 180° − ${A}° − ${B}° = ${C}°.`, "Sine rule: a/sin A = c/sin C.", `So c = ${a} × sin ${C}° ÷ sin ${A}° ≈ ${fixed(c, 1)} cm.`],
       };
     },
   ],
@@ -77,7 +77,7 @@ const ch12: ExtraMakers = {
         prompt: `A triangle has sides ${a} cm, ${b} cm and ${c} cm. Find its largest angle, to the nearest degree.`,
         figure: triangleFigure(triangleFromSides(a, b, c), { a: `${a} cm`, b: `${b} cm`, c: `${c} cm`, C: "?" }),
         options: options(`${Math.round(C)}°`, [`${Math.round(180 - C)}°`, `${Math.round(deg(Math.acos((b * b + c * c - a * a) / (2 * b * c))))}°`, `${Math.round(C) + 10}°`], (k) => `${Math.round(C) + 4 * k}°`),
-        steps: ["The largest angle is opposite the longest side.", `cos C = (${a}² + ${b}² − ${c}²) ÷ (2 × ${a} × ${b}) = ${fixed((a * a + b * b - c * c) / (2 * a * b), 4)}.`, `C ≈ ${Math.round(C)}°.`],
+        steps: ["The largest angle is opposite the longest side.", "Cosine rule for an angle: cos C = (a² + b² − c²) ÷ 2ab.", `cos C = (${a}² + ${b}² − ${c}²) ÷ (2 × ${a} × ${b}) = ${fixed((a * a + b * b - c * c) / (2 * a * b), 4)}.`, `C ≈ ${Math.round(C)}°.`],
         tip: "A negative cosine means the angle is obtuse.",
       };
     },
