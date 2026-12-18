@@ -2,6 +2,8 @@
 // Primary 5 Mathematics in the order of the NERDC scheme of work, term by
 // term and week by week (revision, test and examination weeks left out).
 import { facts, mk, roman } from "./jss1";
+import { withExtras } from "./extras";
+import { P5_EXTRA } from "./p5-extra";
 import {
   addSubFractions,
   angleMaker,
@@ -856,7 +858,7 @@ export const P5_SYLLABUS: Syllabus = {
   level: "p5",
   track: "core",
   source: "NERDC Primary 5 Mathematics scheme of work",
-  chapters: [
+  chapters: withExtras([
     C1,
     C2,
     C3,
@@ -885,5 +887,5 @@ export const P5_SYLLABUS: Syllabus = {
     C26,
     C27,
     C28,
-  ],
+  ], P5_EXTRA),
 };
