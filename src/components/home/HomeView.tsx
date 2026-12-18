@@ -647,6 +647,28 @@ export function HomeView() {
         {/* Today: spaced reviews due + Daily Challenge, right under Up Next */}
         <HomeTodayStrip progress={progress} lang={lang} />
 
+        {/* Swipe Maths: one question per screen, picked for the learner */}
+        <Link
+          href="/swipe"
+          prefetch={linkPrefetch}
+          data-testid="home-swipe-cta"
+          className="rounded-2xl border-2 border-leaf-lip border-b-4 bg-surface p-3.5 flex items-center gap-3 hover:bg-surface-soft"
+        >
+          <span className="shrink-0 w-12 h-12 rounded-2xl bg-leaf text-chalk flex items-center justify-center" aria-hidden="true">
+            <svg viewBox="0 0 24 24" className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
+              <path d="M12 15V8M9 11l3-3 3 3" />
+            </svg>
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-display font-black text-base leading-tight text-ink">Swipe Maths</span>
+            <span className="block text-xs font-bold text-ink/65 leading-snug">
+              One question at a time, picked for you. Swipe up for the next.
+            </span>
+          </span>
+          <ArrowRightIcon className="w-4 h-4 shrink-0 text-ink/60" />
+        </Link>
+
         {/* Snap and solve: photo of a homework question → board working */}
         <Link
           href="/snap"
