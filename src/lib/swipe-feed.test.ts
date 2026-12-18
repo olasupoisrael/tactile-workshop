@@ -152,9 +152,14 @@ describe("rewards", () => {
     expect(shouldShowTrick({ position: 4, correct: true, hasTip: true, shownThisRound: true })).toBe(false);
   });
 
-  it("keeps the short why to the last two steps", () => {
+  it("keeps the short why to the rule used plus the last two steps", () => {
     expect(shortWhy(["a"])).toEqual(["a"]);
     expect(shortWhy(["a", "b", "c", "d"])).toEqual(["c", "d"]);
+    expect(shortWhy(["Largest angle first.", "Cosine rule for an angle: cos C = (a² + b² − c²) ÷ 2ab.", "cos C = −0.74.", "C ≈ 138°."])).toEqual([
+      "Cosine rule for an angle: cos C = (a² + b² − c²) ÷ 2ab.",
+      "cos C = −0.74.",
+      "C ≈ 138°.",
+    ]);
   });
 });
 
@@ -176,10 +181,12 @@ describe("rest notes", () => {
     expect(breakAfterMinutes("sss")).toBe(25);
   });
 
-  it("is quiet from 9 PM to 6 AM", () => {
+  it("is quiet from 9 PM to 5 AM, so early-morning study is fine", () => {
     expect(isQuietHour(20)).toBe(false);
     expect(isQuietHour(21)).toBe(true);
     expect(isQuietHour(2)).toBe(true);
+    expect(isQuietHour(4)).toBe(true);
+    expect(isQuietHour(5)).toBe(false);
     expect(isQuietHour(6)).toBe(false);
   });
 

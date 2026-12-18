@@ -20,9 +20,9 @@ export function breakAfterMinutes(band: ClassBand): number {
 /** After this many minutes in a day, the end card says "come back tomorrow". */
 export const DAY_FINISH_MIN = 60;
 
-/** 9 PM to 6 AM: no pushing, a bedtime card instead. */
+/** 9 PM to 5 AM: no pushing, a bedtime card instead. From 5 AM, early-morning study is fine. */
 export function isQuietHour(hour: number): boolean {
-  return hour >= 21 || hour < 6;
+  return hour >= 21 || hour < 5;
 }
 
 // ---- Parent's daily limit (0 = no limit) ----
@@ -183,7 +183,10 @@ export function restNote(p: {
   if (isQuietHour(p.hour)) {
     return {
       kind: "bedtime",
-      text: "It's getting late. Sleep helps your brain keep what you learned today. Good night!",
+      text:
+        p.hour >= 21
+          ? "It's getting late. Sleep helps your brain keep what you learned today. Good night!"
+          : "It's the middle of the night. Sleep helps your brain keep what you learned. Back to bed, see you in the morning!",
       canContinue: true,
     };
   }

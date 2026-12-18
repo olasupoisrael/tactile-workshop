@@ -170,8 +170,13 @@ export function shouldShowTrick(p: { position: number; correct: boolean; hasTip:
   return p.correct && p.hasTip && !p.shownThisRound && p.position >= 2;
 }
 
-/** Short "why" for the answer: the last one or two worked steps. */
+/**
+ * Short "why" for the answer: the rule or formula used (when a step names
+ * one, e.g. "Cosine rule: …"), then the last two worked steps.
+ */
 export function shortWhy(steps: readonly string[]): string[] {
   if (steps.length <= 2) return [...steps];
-  return steps.slice(-2);
+  const last = steps.slice(-2);
+  const rule = steps.find((s) => /\b(rule|formula)\b/i.test(s) && /[:=]/.test(s));
+  return rule && !last.includes(rule) ? [rule, ...last] : last;
 }
