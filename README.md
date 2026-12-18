@@ -95,6 +95,38 @@ SabiMaths was already live before the hackathon. These features were built befor
 - **New domain**: moved to [sabimaths.app](https://sabimaths.app), carrying learners' saved progress across.
 - **Cleaner app**: plain feature names and trimmed pages, checked on phone and desktop widths.
 
+## Since the sprint (17–18 December 2026)
+
+Built after the sprint closed, so not part of the judged work:
+
+- **Snap and solve, clearer working**: log tables show bar characteristics, and each step has a one-line "why".
+- **Deeper question bank**: every section from Primary 1 to SSS 3, plus Further Maths, now has at least three kinds of question (a test enforces it). New SSS 3 chapter on Vectors and Transformations, and a full "Angle in a semicircle" section.
+- **Swipe Maths**: one question per screen in rounds of 10, mixing the current chapter with review, with combos and surprise Quick Trick cards.
+- **Healthy limits for children**: break nudges by age, a "come back tomorrow" card after about an hour, quiet hours from 9 PM to 5 AM, and a daily limit parents can set.
+- **Challenge a friend**: send five questions over WhatsApp and compare scores.
+- **Kinder streaks** for Primary 1–3 (three days a week counts).
+- **Fairer Class League**: shows the top 5 and your own place, and counts only your best try at each homework.
+- **Practice reminders**: one daily push notification at a time the parent or learner picks.
+- **Boy or girl at sign-up**, so girls get a girl character from the start instead of a boy by default.
+- **Deleted accounts are signed out** on the next app open.
+- **Faster on slow networks**: on 2G/3G or Data Saver the app stops downloading pages ahead of time.
+
+## How learners will use it, and keep using it
+
+- **They learn the why, not just the answer.** Every question has textbook-style working, and the "See it first" lessons build formulas from the shape, such as unrolling a cylinder to get its volume and surface area.
+- **Through teachers and schools.** Teachers set WhatsApp Homework by class and topic, run Live Classrooms, and see a Class League, all free.
+- **Through parents.** The Parent Hub shows progress and sets limits. We will explain to parents why maths underpins every other subject, through PTA meetings and parent WhatsApp groups.
+- **Through WhatsApp.** Homework links and friend challenges spread from pupil to pupil, and the app works on cheap phones, offline and on slow data.
+- **Short, healthy sessions.** Rounds of 10, a daily goal, reminders and gentle streaks bring learners back daily without keeping them up at night.
+
+## What's next
+
+- Pilot with a few schools and collect teacher and learner feedback.
+- Short watch-and-try clips for hard topics.
+- Licensed WAEC, NECO and BECE past papers, if exam bodies agree.
+- Google Play listing.
+- A free core for every learner, with paid school dashboards to keep it running.
+
 ## AI tools we used
 
 - **Claude (Anthropic)**: writing and reviewing code, and testing layouts on phone and desktop.
