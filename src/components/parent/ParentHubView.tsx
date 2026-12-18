@@ -30,6 +30,7 @@ import { ParentHubTabs } from "@/components/nav/HubTabs";
 import { hasParentPin, setUserRole, useRolePrefs } from "@/lib/role-prefs";
 import { SetPinModal } from "@/components/profiles/SetPinModal";
 import { PLAY_LIMITS, setPlayLimit, usePlayLimit } from "@/lib/rest-time";
+import { PracticeReminder } from "@/components/parent/PracticeReminder";
 
 export function ParentHubView() {
   const progress = useProgress();
@@ -252,6 +253,8 @@ export function ParentHubView() {
             ))}
           </div>
         </section>
+
+        <PracticeReminder />
 
         {/* Profile PIN: keeps children out of the parent/teacher profile */}
         <section className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">

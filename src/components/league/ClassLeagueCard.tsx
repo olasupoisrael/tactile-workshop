@@ -1,5 +1,6 @@
 // src/components/league/ClassLeagueCard.tsx
-// Weekly class league: the top 5 pupils this week by homework points, shown by
+// Weekly class league: the top 5 pupils this week by homework points (best try
+// per homework + questions fixed + 5 per homework, see the league SQL), shown by
 // the alias they typed, plus your own place if you're further down (nobody
 // sees who is last). Loads once on open; nothing is fetched in Data Saver until
 // the pupil taps "Show league".
@@ -96,7 +97,7 @@ export function ClassLeagueCard({
         </ol>
       )}
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[11px] text-ink/60">Points: 1 per right answer + 5 per homework finished. Resets Monday.</p>
+        <p className="text-[11px] text-ink/60">Your best try on each homework counts. Resets Monday.</p>
         {onForget && (
           <button
             type="button"
