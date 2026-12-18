@@ -5,6 +5,8 @@
 // 7–9 in the second and 10–16 in the third, as in the existing class topics.
 import type { Rng } from "@/lib/curriculum/types";
 import { facts, mk, words } from "./jss1";
+import { withExtras } from "./extras";
+import { P1_EXTRA } from "./p1-extra";
 import type { MadeQuestion, Syllabus, SyllabusChapter } from "./types";
 
 const THINGS = ["🍊", "⚽", "🐟", "🌽", "🥭", "✏️", "🐔", "🍌"];
@@ -1132,5 +1134,5 @@ export const P1_SYLLABUS: Syllabus = {
   level: "p1",
   track: "core",
   source: "New Method Mathematics for Primary Schools 1 (Learn Africa)",
-  chapters: [C1, C2, C3, C4, C5, C6, C7, C8, C9, C10, C11, C12, C13, C14, C15, C16],
+  chapters: withExtras([C1, C2, C3, C4, C5, C6, C7, C8, C9, C10, C11, C12, C13, C14, C15, C16], P1_EXTRA),
 };
