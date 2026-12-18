@@ -65,13 +65,30 @@ How it stays safe and accurate:
 
 Code: `src/components/snap/` (screens and crop box), `src/lib/snap-solve.ts` (client, answer check), `supabase/functions/snap-solve/index.ts` (Gemini calls, solve-twice check, limits), tests in `src/lib/snap-solve.test.ts`.
 
-**Turn it on in your own Supabase project:**
+During the sprint Snap and solve used Google Gemini. Since 17 December it uses Claude instead; the steps to turn on the current version are in the next section.
 
-1. Get a free Gemini API key at [Google AI Studio](https://aistudio.google.com/apikey).
-2. Supabase Dashboard → **Edge Functions → Secrets** → add `GEMINI_API_KEY` = your key. (Optional: `GEMINI_MODEL` to pick a model; by default it uses the latest Gemini Flash.)
+## Added after the sprint (17–18 December 2026)
+
+Built after submissions closed, so not part of the judged sprint work. Listed so the README matches the live app.
+
+- **Swipe Maths** (`/swipe`, card on Home): one question per screen, picked for the learner (mostly their current chapter, some spaced review, one bonus question from the next chapter), in rounds of 10 with "3 / 5 / 10 in a row" combos and a short why under each answer.
+- **Healthy limits**: a break nudge every 15–25 minutes depending on age, a bedtime card from 9 PM to 6 AM, and an optional daily practice time that parents set in Parent Hub.
+- **Challenge a friend**: the end of a Swipe Maths round sends its first 5 questions on WhatsApp; the friend plays the same 5 and sees who won.
+- **Kinder streaks for Primary 1–3**: the streak counts weeks with 3 practice days, so one missed day doesn't break it.
+- **Fairer Class League**: the top 5 plus the learner's own place (nobody is shown as last); each homework counts once with the best try.
+- **Daily practice reminder**: one web push a day at a chosen time, skipped if the learner already practised, never at night (Parent Hub for primary, Settings for JSS and SSS).
+- **Boy or girl at sign-up**, so avatars and wording fit the learner.
+- **More kinds of question**: at least three kinds of question in every section of every class, Primary 1 to SSS 3 and SSS Further Maths; SSS 3 gains Vectors and transformations in a plane; circle theorems get their own "Angle in a semicircle" section.
+- **Snap and solve**: a short "why" under each step of the working, and bar characteristics (1̄.3010) in log tables.
+- **Faster on slow networks**: on 2G/3G or Data Saver the app stops downloading pages ahead of time.
+
+**Turn on Snap and solve in your own Supabase project (current version):**
+
+1. Create an API key in the [Claude Console](https://platform.claude.com) (paid per use).
+2. Supabase Dashboard → **Edge Functions → Secrets** → add `ANTHROPIC_API_KEY` = your key. (Optional: `ANTHROPIC_MODEL` to pick another Claude model.)
 3. Deploy the function with JWT checks off (the function checks the learner's sign-in itself): `npx supabase functions deploy snap-solve --no-verify-jwt`, or in the Dashboard create a function named `snap-solve`, paste `supabase/functions/snap-solve/index.ts`, and turn **off** "Verify JWT".
 
-No database change is needed: the daily limit uses the existing `check_rate_limit` function.
+No database change is needed for Snap and solve: the daily limit uses the existing `check_rate_limit` function. The league and practice reminders use the two migrations in `supabase/migrations/` dated 18 December; reminders also need push (VAPID) keys, and the `send-reminders` Edge Function (its setup is at the top of `supabase/functions/send-reminders/index.ts`).
 
 ## Existing product (built before the sprint)
 
@@ -99,7 +116,8 @@ SabiMaths was already live before the hackathon. These features were built befor
 
 - **Claude (Anthropic)**: writing and reviewing code, and testing layouts on phone and desktop.
 - **Google Antigravity**: security reviews and design architecture.
-- **Google Gemini (vision)**: reads the snapped question in Snap and solve. It runs inside the `snap-solve` Edge Function, so the key stays on the server.
+- **Google Gemini (vision)**: read the snapped question in Snap and solve during the sprint. It ran inside the `snap-solve` Edge Function, so the key stayed on the server.
+- **Claude API (Anthropic)**: has read and solved snapped questions in Snap and solve since 17 December, inside the same Edge Function.
 - **YarnGPT**: Nigerian English and Pidgin voice clips for early readers, made before the sprint (`scripts/generate-nigerian-voices.py`).
 - **Figma (AI features)**: designing the look of the app and its characters, before the sprint.
 
