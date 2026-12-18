@@ -324,7 +324,8 @@ export async function fetchMyClassrooms(): Promise<
 // ---------------------------------------------------------------------------
 export const PUPIL_CLASS_CODE_KEY = "cast.classroom.pupil.v1";
 
-export type ClassLeagueRow = { alias: string; points: number; drills: number };
+/** `learned`: questions fixed on a later try of the same homework (newer SQL only). */
+export type ClassLeagueRow = { alias: string; points: number; drills: number; learned?: number };
 
 /** Remembers the class a pupil did homework for, so Home can show their league. */
 export function rememberPupilClassCode(code: string): void {

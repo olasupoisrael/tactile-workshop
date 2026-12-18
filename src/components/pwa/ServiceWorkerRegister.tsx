@@ -8,6 +8,7 @@ import { usePathname } from "next/navigation";
 import { readLightDownloadsActive, useLightDownloadsActive } from "@/lib/data-saver";
 import { flushFeedbackQueue } from "@/lib/feedback";
 import { initInstallPromptCapture } from "@/lib/install-prompt";
+import { touchReminderToday } from "@/lib/reminders";
 import { useUiLanguage, type UiLanguage } from "@/lib/language-prefs";
 
 const HTML_LANG_MAP: Record<UiLanguage, string> = {
@@ -98,6 +99,7 @@ export function ServiceWorkerRegister() {
       .register("/sw.js")
       .then((reg) => {
         if (cancelled) return;
+        void touchReminderToday();
         if (reg.waiting) {
           setWaitingWorker(reg.waiting);
         }

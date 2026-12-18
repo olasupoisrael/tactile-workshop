@@ -17,6 +17,9 @@ import { SetEndCard } from "@/components/past-questions/SetEndCard";
 import { classQuestionsFrom, hasClassFurther } from "@/lib/class-practice/query";
 import { getLoadedSyllabus, loadSyllabus, subscribeSyllabi } from "@/lib/class-practice/syllabus/load";
 import { buildClassTopicId } from "@/lib/class-practice/resolve-topic";
+import { SYLLABUS_CHAPTER_INDEX } from "@/lib/class-practice/chapter-index";
+import { buildWhatsAppUrl } from "@/lib/progress-share";
+import { useSiteOrigin } from "@/lib/use-site-origin";
 import { CLASS_LEVELS, CLASS_LEVEL_META, type ClassLevel, type ClassQuestion, type ClassTrack } from "@/lib/class-practice/types";
 import {
   BAND_TO_EXACT_LEVELS,
@@ -28,7 +31,12 @@ import {
 } from "@/lib/progress-storage";
 import {
   ROUND_SIZE,
+  CHALLENGE_SIZE,
+  challengeResult,
   chapterForSlot,
+  decodeChallenge,
+  encodeChallenge,
+  pickChallengeItems,
   comboCheer,
   nextSlotKind,
   planFeed,
@@ -36,6 +44,7 @@ import {
   shouldShowTrick,
   type Chapter,
   type FeedPlan,
+  type Challenge,
   type SlotKind,
 } from "@/lib/swipe-feed";
 import { restNote, usePlayLimit, usePlayTimeTracker, useTodayPlayMinutes } from "@/lib/rest-time";
@@ -43,9 +52,11 @@ import { playFeedbackChime, useAudioEnabled } from "@/lib/speech-prefs";
 import { useMotionEnabled } from "@/lib/motion-prefs";
 
 const LETTERS = ["A", "B", "C", "D"] as const;
+const noopSubscribe = () => () => {};
 const SWIPE_PX = 60;
 
-type Card = { q: ClassQuestion; kind: SlotKind; chapter: Chapter };
+/** seed = the number seed that made the question, so a friend can get the very same one. */
+type Card = { q: ClassQuestion; kind: SlotKind; chapter: Chapter; seed: number };
 
 type Round = {
   plan: FeedPlan;
@@ -67,6 +78,8 @@ type Round = {
   /** Redoing this round's misses. */
   fix: { cards: Card[]; i: number } | null;
   startProgress: ProgressState;
+  /** A friend's challenge: the exact questions to play, and their score. */
+  challenge: { queue: Card[]; score: number } | null;
 };
 
 function hashStr(s: string): number {
@@ -76,18 +89,39 @@ function hashStr(s: string): number {
 }
 
 /** One question from a chapter that hasn't been shown this round. */
-function pickQuestion(level: ClassLevel, track: ClassTrack, chapter: Chapter, seed: number, used: Set<string>): ClassQuestion | null {
+function pickQuestion(
+  level: ClassLevel,
+  track: ClassTrack,
+  chapter: Chapter,
+  seed: number,
+  used: Set<string>,
+): { q: ClassQuestion; seed: number } | null {
   const syllabus = getLoadedSyllabus(level, track);
   for (let offset = 0; offset < 4; offset++) {
-    const pool = classQuestionsFrom(syllabus, { level, track, topic: chapter.title, seed: seed + offset * 97 });
+    const poolSeed = seed + offset * 97;
+    const pool = classQuestionsFrom(syllabus, { level, track, topic: chapter.title, seed: poolSeed });
     if (pool.length === 0) return null;
     const start = hashStr(`${seed}:${chapter.n}:${offset}`) % pool.length;
     for (let i = 0; i < pool.length; i++) {
       const q = pool[(start + i) % pool.length]!;
-      if (!used.has(q.prompt)) return q;
+      if (!used.has(q.prompt)) return { q, seed: poolSeed };
     }
   }
   return null;
+}
+
+/** Rebuilds a friend's challenge questions from the link (null if any is missing). */
+function challengeCards(c: Challenge): Card[] | null {
+  const syllabus = getLoadedSyllabus(c.level, c.track);
+  const titles = SYLLABUS_CHAPTER_INDEX[`${c.level}:${c.track}`] ?? {};
+  const cards: Card[] = [];
+  for (const it of c.items) {
+    const q = classQuestionsFrom(syllabus, { level: c.level, track: c.track, seed: it.seed }).find((x) => x.id === it.id);
+    if (!q) return null;
+    const hit = Object.entries(titles).find(([, t]) => t === q.topic);
+    cards.push({ q, kind: "chapter", chapter: { n: hit ? Number(hit[0]) : 0, title: q.topic }, seed: it.seed });
+  }
+  return cards;
 }
 
 function drawCard(r: Pick<Round, "plan" | "seed" | "cards" | "history" | "stretchUsed" | "reviewTurn">): Card | null {
@@ -95,20 +129,21 @@ function drawCard(r: Pick<Round, "plan" | "seed" | "cards" | "history" | "stretc
   let kind = nextSlotKind({ position, history: r.history, stretchUsed: r.stretchUsed, plan: r.plan });
   const used = new Set(r.cards.map((c) => c.q.prompt));
   let chapter = chapterForSlot(r.plan, kind, r.reviewTurn);
-  let q = pickQuestion(r.plan.level, r.plan.track, chapter, r.seed + position, used);
-  if (!q && kind !== "chapter") {
+  let got = pickQuestion(r.plan.level, r.plan.track, chapter, r.seed + position, used);
+  if (!got && kind !== "chapter") {
     kind = "chapter";
     chapter = r.plan.current;
-    q = pickQuestion(r.plan.level, r.plan.track, chapter, r.seed + position, used);
+    got = pickQuestion(r.plan.level, r.plan.track, chapter, r.seed + position, used);
   }
-  return q ? { q, kind, chapter } : null;
+  return got ? { q: got.q, seed: got.seed, kind, chapter } : null;
 }
 
-function newRound(plan: FeedPlan, seed: number, progress: ProgressState): Round {
+function newRound(plan: FeedPlan, seed: number, progress: ProgressState, challenge?: { queue: Card[]; score: number }): Round {
   const base = { plan, seed, cards: [] as Card[], history: [] as boolean[], stretchUsed: false, reviewTurn: 0 };
-  const first = drawCard(base);
+  const first = challenge ? challenge.queue[0] : drawCard(base);
   return {
     ...base,
+    challenge: challenge ?? null,
     cards: first ? [first] : [],
     picked: null,
     combo: 0,
@@ -153,9 +188,22 @@ export function SwipeMathsView() {
   const todayMinutes = useTodayPlayMinutes();
   const playLimit = usePlayLimit();
 
-  const level = defaultLevel(progress);
+  const search = useSyncExternalStore(
+    noopSubscribe,
+    () => window.location.search,
+    () => "",
+  );
+  const [challengeDone, setChallengeDone] = useState(false);
+  const challenge = useMemo(
+    () => (challengeDone ? null : decodeChallenge(new URLSearchParams(search).get("ch"))),
+    [search, challengeDone],
+  );
+  const origin = useSiteOrigin();
+
+  const level = challenge?.level ?? defaultLevel(progress);
   const track: ClassTrack =
-    hasClassFurther(level) && progress.classBand === "sss" && progress.secondaryFocus === "further" ? "further" : "core";
+    challenge?.track ??
+    (hasClassFurther(level) && progress.classBand === "sss" && progress.secondaryFocus === "further" ? "further" : "core");
   const syllabus = useSyncExternalStore(
     subscribeSyllabi,
     () => getLoadedSyllabus(level, track),
@@ -168,7 +216,8 @@ export function SwipeMathsView() {
   const [hour, setHour] = useState(12);
   const [loadFailed, setLoadFailed] = useState(false);
   const [retry, setRetry] = useState(0);
-  const roundKey = `${level}:${track}`;
+  const [challengeBroken, setChallengeBroken] = useState(false);
+  const roundKey = `${level}:${track}:${challenge ? "ch" : "feed"}`;
   const startedKey = useRef("");
   const latest = useRef({ progress, today });
   useEffect(() => {
@@ -184,7 +233,14 @@ export function SwipeMathsView() {
         const plan = planFeed({ progress: latest.current.progress, level, track, today: latest.current.today, now: new Date() });
         if (!plan) return;
         startedKey.current = roundKey;
-        setRound(newRound(plan, (Date.now() % 100000) + 1, latest.current.progress));
+        const queue = challenge ? challengeCards(challenge) : null;
+        if (challenge && !queue) {
+          setChallengeBroken(true);
+          return;
+        }
+        setRound(
+          newRound(plan, (Date.now() % 100000) + 1, latest.current.progress, queue && challenge ? { queue, score: challenge.score } : undefined),
+        );
       },
       () => {
         if (alive) setLoadFailed(true);
@@ -193,28 +249,28 @@ export function SwipeMathsView() {
     return () => {
       alive = false;
     };
-  }, [level, track, roundKey, retry]);
+  }, [level, track, roundKey, retry, challenge]);
 
   const fixCard = round?.fix ? round.fix.cards[round.fix.i] : undefined;
   const card = round && !round.finished && !round.trick ? (fixCard ?? round.cards[round.cards.length - 1]) : undefined;
   const answered = round?.picked !== null && round?.picked !== undefined;
   const correct = answered && card ? round!.picked === card.q.answerIndex : false;
   const position = round ? (round.fix ? round.fix.i : round.cards.length - 1) : 0;
-  const roundTotal = round?.fix ? round.fix.cards.length : ROUND_SIZE;
+  const roundTotal = round?.fix ? round.fix.cards.length : round?.challenge ? round.challenge.queue.length : ROUND_SIZE;
 
   function choose(i: number) {
     if (!round || !card || answered) return;
     const ok = i === card.q.answerIndex;
     const combo = ok ? round.combo + 1 : 0;
     if (audioOn) playFeedbackChime(ok ? "correct" : "wrong");
-    recordAttemptOutcome({
+    if (card.chapter.n > 0) recordAttemptOutcome({
       worldId: card.q.worldId,
       band: CLASS_LEVEL_META[level].band,
       topicId: buildClassTopicId(level, track, card.chapter.n),
       solvedFirstTry: ok,
       solvedEventually: ok,
       // Only the learner's own chapter moves Home's Continue button.
-      resume: card.kind === "chapter",
+      resume: card.kind === "chapter" && !round.challenge,
     });
     setRound({
       ...round,
@@ -237,7 +293,7 @@ export function SwipeMathsView() {
       return;
     }
     if (!answered || !card) return;
-    if (!round.fix && shouldShowTrick({ position, correct, hasTip: Boolean(card.q.tip), shownThisRound: round.trickShown })) {
+    if (!round.fix && !round.challenge && shouldShowTrick({ position, correct, hasTip: Boolean(card.q.tip), shownThisRound: round.trickShown })) {
       setRound({ ...round, picked: null, cheer: null, trick: { tip: card.q.tip!, chapter: card.chapter.title }, trickShown: true });
       return;
     }
@@ -249,6 +305,10 @@ export function SwipeMathsView() {
     if (r.fix) {
       if (r.fix.i + 1 >= r.fix.cards.length) return finish(base);
       return { ...base, fix: { ...r.fix, i: r.fix.i + 1 } };
+    }
+    if (r.challenge) {
+      const nextCard = r.challenge.queue[r.cards.length];
+      return nextCard ? { ...base, cards: [...r.cards, nextCard] } : finish(base);
     }
     if (r.cards.length >= ROUND_SIZE) return finish(base);
     const drawn = drawCard(r);
@@ -262,6 +322,13 @@ export function SwipeMathsView() {
   }
 
   function nextRound() {
+    if (round?.challenge) {
+      // After a friend's challenge, carry on with your own questions.
+      window.history.replaceState(window.history.state, "", "/swipe");
+      setRound(null);
+      setChallengeDone(true);
+      return;
+    }
     const plan = planFeed({ progress, level, track, today, now: new Date() });
     if (plan) setRound(newRound(plan, (round?.seed ?? 1) + 1009, progress));
   }
@@ -332,6 +399,17 @@ export function SwipeMathsView() {
   const currentPct = round
     ? (progress.topicMastery[masteryKey(CLASS_LEVEL_META[level].band, buildClassTopicId(level, track, round.plan.current.n))]?.masteryPct ?? 0)
     : 0;
+  // "Challenge a friend": the first 5 questions of this round and your score on them.
+  const shareCount = round ? Math.min(CHALLENGE_SIZE, round.history.length) : 0;
+  const shareHref = useMemo(() => {
+    if (!round || !round.finished || round.fix || shareCount === 0) return null;
+    const picked = pickChallengeItems(round.cards.slice(0, round.history.length), CHALLENGE_SIZE);
+    const score = round.history.slice(0, picked.length).filter(Boolean).length;
+    const code: Challenge = { level, track, score, items: picked.map((c) => ({ seed: c.seed, id: c.q.id })) };
+    const url = `${origin}/swipe?ch=${encodeChallenge(code)}`;
+    const cls = `${CLASS_LEVEL_META[level].short}${track === "further" ? " Further Maths" : " maths"}`;
+    return buildWhatsAppUrl(`I got ${score} of ${picked.length} on these ${cls} questions on SabiMaths. Can you beat me? ${url}`);
+  }, [round, shareCount, level, track, origin]);
   const subject = `${CLASS_LEVEL_META[level].short}${track === "further" ? " Further Maths" : " Maths"}`;
 
   const slide = motionOn
@@ -357,6 +435,20 @@ export function SwipeMathsView() {
             </span>
           )}
         </header>
+
+        {round?.challenge && !round.finished && (
+          <p data-testid="swipe-challenge-banner" className="rounded-xl border-2 border-danfo-lip bg-danfo/20 px-3 py-2 text-sm font-bold text-ink">
+            A friend got {round.challenge.score} of {round.challenge.queue.length} on these. Can you beat it?
+          </p>
+        )}
+        {challengeBroken && (
+          <div data-testid="swipe-challenge-broken" className="rounded-2xl border-2 border-line bg-surface p-4 flex flex-col gap-2">
+            <p className="text-sm font-bold text-ink">This challenge link doesn&apos;t work any more. Try your own questions instead.</p>
+            <a href="/swipe" onClick={(e) => { e.preventDefault(); window.history.replaceState(window.history.state, "", "/swipe"); setChallengeBroken(false); setChallengeDone(true); }} className="self-start min-h-[44px] rounded-xl border-2 border-b-4 border-leaf-lip bg-leaf text-chalk px-4 py-2 font-display font-extrabold text-sm inline-flex items-center">
+              Start Swipe Maths
+            </a>
+          </div>
+        )}
 
         {round && !round.finished && (
           <div className="flex gap-1" aria-label={`Question ${Math.min(position + 1, roundTotal)} of ${roundTotal}`} data-testid="swipe-dots">
@@ -559,11 +651,35 @@ export function SwipeMathsView() {
             after={progress}
             rest={rest}
             extra={
-              round.bestCombo >= 3 ? (
-                <p data-testid="swipe-best-combo" className="text-xs font-bold text-ink/60 mt-1">
-                  Best run: {round.bestCombo} in a row
-                </p>
-              ) : null
+              <>
+                {round.challenge && !round.fix && (
+                  <p data-testid="swipe-challenge-result" className="mt-2 rounded-xl bg-danfo/20 px-3 py-1.5 text-sm font-extrabold text-ink">
+                    {
+                      {
+                        win: `You beat your friend's ${round.challenge.score}!`,
+                        draw: `A draw: your friend got ${round.challenge.score} too.`,
+                        lose: `Your friend got ${round.challenge.score}. Fix your misses and try again!`,
+                      }[challengeResult(roundScore, round.challenge.score)]
+                    }
+                  </p>
+                )}
+                {round.bestCombo >= 3 && (
+                  <p data-testid="swipe-best-combo" className="text-xs font-bold text-ink/60 mt-1">
+                    Best run: {round.bestCombo} in a row
+                  </p>
+                )}
+                {!round.fix && shareHref && (
+                  <a
+                    href={shareHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="swipe-challenge-share"
+                    className="mt-3 min-h-[44px] rounded-xl border-2 border-b-4 border-danfo-lip bg-danfo text-ink px-4 py-2 font-display font-extrabold text-sm inline-flex items-center justify-center gap-2"
+                  >
+                    {round.challenge ? "Challenge them back on WhatsApp" : `Challenge a friend: send ${shareCount} questions on WhatsApp`}
+                  </a>
+                )}
+              </>
             }
             motion={motionOn}
             onFix={fixMisses}

@@ -21,6 +21,7 @@ import {
   type ProfilesStore,
 } from "@/lib/profiles-storage";
 import {
+  sanitizeActiveDays,
   saveProgress,
   type LastTopic,
   type ProgressState,
@@ -277,6 +278,7 @@ export function mergeProgressStates(a: ProgressState, b: ProgressState): Progres
     topicMastery: mergedMastery,
     ...(laterLastTopic(a.lastTopic, b.lastTopic) ? { lastTopic: laterLastTopic(a.lastTopic, b.lastTopic) } : {}),
     ...(b.dailyGoal ?? a.dailyGoal ? { dailyGoal: base.dailyGoal ?? b.dailyGoal ?? a.dailyGoal } : {}),
+    ...(a.activeDays || b.activeDays ? { activeDays: sanitizeActiveDays([...(a.activeDays ?? []), ...(b.activeDays ?? [])]) } : {}),
   };
 }
 
