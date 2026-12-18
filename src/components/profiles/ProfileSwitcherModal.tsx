@@ -49,7 +49,8 @@ export function ProfileSwitcherModal({
   const [adding, setAdding] = useState(false);
   const [nickname, setNickname] = useState("");
   const [band, setBand] = useState<ClassBand>("p4_6");
-  const [gender, setGender] = useState<"boy" | "girl">("boy");
+  // No default: a parent picks boy or girl for each child.
+  const [gender, setGender] = useState<"boy" | "girl" | null>(null);
   const [skin, setSkin] = useState<Skin>(4);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const nameId = useId();
@@ -66,6 +67,7 @@ export function ProfileSwitcherModal({
 
   function handleCreate(e: React.FormEvent) {
     e.preventDefault();
+    if (!gender) return;
     createLearnerProfile({
       nickname: nickname.trim() || `Learner ${store.profiles.length + 1}`,
       classBand: band,
@@ -73,6 +75,7 @@ export function ProfileSwitcherModal({
       skin,
     });
     setNickname("");
+    setGender(null);
     setAdding(false);
     onClose();
   }
@@ -282,6 +285,7 @@ export function ProfileSwitcherModal({
                         key={g}
                         type="button"
                         aria-pressed={gender === g}
+                        data-testid={`add-profile-gender-${g}`}
                         onClick={() => setGender(g)}
                         className={`min-h-[40px] rounded-lg px-3 py-1 font-display font-extrabold text-xs capitalize cursor-pointer ${
                           gender === g ? "bg-adire text-chalk" : "bg-surface text-ink"
@@ -312,7 +316,8 @@ export function ProfileSwitcherModal({
                   <button
                     type="submit"
                     data-testid="add-profile-submit"
-                    className="min-h-[44px] flex-1 rounded-2xl border-2 border-danfo-lip border-b-4 bg-danfo text-ink px-4 py-2 font-display font-extrabold text-sm cursor-pointer hover:bg-surface"
+                    disabled={!gender}
+                    className="min-h-[44px] flex-1 rounded-2xl border-2 border-danfo-lip border-b-4 bg-danfo text-ink px-4 py-2 font-display font-extrabold text-sm cursor-pointer hover:bg-surface disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Create &amp; Switch
                   </button>

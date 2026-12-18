@@ -289,6 +289,7 @@ export function createLearnerProfile(input: {
     gender: input.gender ?? DEFAULT_PUPIL_DRAFT.gender,
     skin: input.skin ?? DEFAULT_PUPIL_DRAFT.skin,
     outfitColor: input.outfitColor ?? DEFAULT_PUPIL_DRAFT.outfitColor,
+    ...(input.gender ? { genderSet: true } : {}),
   });
 
   const nextProgress = sanitizeProgressState({

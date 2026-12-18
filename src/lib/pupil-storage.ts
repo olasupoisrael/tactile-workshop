@@ -68,6 +68,8 @@ export type PupilDraft = {
   outfitColor: Token;
   prop?: PupilProp;
   nickname: string;
+  /** True once the learner (or their parent) picked boy or girl themselves. */
+  genderSet?: true;
 };
 
 export const DEFAULT_PUPIL_DRAFT: PupilDraft = {
@@ -127,6 +129,7 @@ export function sanitizePupilDraft(raw: unknown): PupilDraft {
       ? obj.prop
       : undefined;
   const nickname = sanitizeNickname(obj.nickname);
+  const genderSet = obj.genderSet === true;
 
   return {
     gender,
@@ -138,7 +141,34 @@ export function sanitizePupilDraft(raw: unknown): PupilDraft {
     outfitColor,
     ...(prop ? { prop } : {}),
     nickname,
+    ...(genderSet ? { genderSet: true as const } : {}),
   };
+}
+
+/**
+ * The learner's own boy/girl pick: swaps hair that only suits the other look
+ * (and the hijab for boys) and remembers that they chose it.
+ */
+export function withChosenGender(draft: PupilDraft, gender: PupilGender): PupilDraft {
+  if (gender === "girl") {
+    return {
+      ...draft,
+      gender: "girl",
+      hair: draft.hair === "short-natural" || draft.hair === "low-cut" ? "braids" : draft.hair,
+      genderSet: true,
+    };
+  }
+  const next: PupilDraft = {
+    ...draft,
+    gender: "boy",
+    hair: draft.hair === "braids" ? "short-natural" : draft.hair,
+    genderSet: true,
+  };
+  if (next.headwear === "hijab") {
+    delete next.headwear;
+    delete next.headwearColor;
+  }
+  return next;
 }
 
 export function parsePupilDraftJson(json: string | null): PupilDraft {
