@@ -10,6 +10,8 @@ import {
   getDailyGoal,
   getLiveStreakDays,
   getSolvedTodayCount,
+  getWeekStreak,
+  usesWeeklyStreak,
   practisedToday,
   setDailyGoal,
   type ProgressState,
@@ -85,21 +87,43 @@ function GoalLabel({ progress, today, className = "" }: { progress: ProgressStat
   );
 }
 
+/**
+ * Title and line under it. Primary 1–3 get a weekly streak: 3 days a week
+ * keeps it, so missing a day is never a disaster.
+ */
+export function streakWords(progress: ProgressState, today: string): { count: number; title: string; sub: string; unit: string } {
+  if (usesWeeklyStreak(progress.classBand)) {
+    const w = getWeekStreak(progress, today);
+    const left = Math.max(0, w.target - w.daysThisWeek);
+    return {
+      count: w.weeks,
+      unit: w.weeks === 1 ? "week" : "weeks",
+      title: w.weeks === 0 ? "Start a week streak" : `${w.weeks}-week streak`,
+      sub:
+        left === 0
+          ? `This week done: ${w.daysThisWeek} days of practice`
+          : `${w.daysThisWeek} of ${w.target} days this week · ${left} more ${left === 1 ? "day" : "days"} to go`,
+    };
+  }
+  const n = getLiveStreakDays(progress, today);
+  return {
+    count: n,
+    unit: n === 1 ? "day" : "days",
+    title: n === 0 ? "Start a streak" : `${n}-day streak`,
+    sub: n === 0 ? "Answer one question today" : practisedToday(progress, today) ? "Practised today" : `One question today makes it ${n + 1}`,
+  };
+}
+
 /** Compact row for the phone Today card. */
 export function StreakGoalRow({ progress, today }: { progress: ProgressState; today: string }) {
   const s = streakGoalOf(progress, today);
-  const title = s.streak === 0 ? "Start a streak" : `${s.streak}-day streak`;
-  const sub =
-    s.streak === 0
-      ? "Answer one question today"
-      : s.today
-        ? "Practised today"
-        : `One question today makes it ${s.streak + 1}`;
+  const words = streakWords(progress, today);
+  const { title, sub } = words;
   return (
     <div data-testid="home-streak-goal" className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
         <span className="min-w-0 inline-flex items-center gap-2">
-          <FlameIcon className={`w-6 h-6 shrink-0 ${s.streak > 0 ? "text-laterite" : "text-ink/35"}`} />
+          <FlameIcon className={`w-6 h-6 shrink-0 ${words.count > 0 ? "text-laterite" : "text-ink/35"}`} />
           <span className="min-w-0">
             <span className="block font-display font-extrabold text-sm text-ink leading-tight">{title}</span>
             <span className="block text-xs text-ink/65 leading-tight">{sub}</span>
@@ -134,15 +158,17 @@ export function StreakGoalCard({
   stampsTotal: number;
 }) {
   const s = streakGoalOf(progress, today);
+  const words = streakWords(progress, today);
   return (
     <section className="rounded-2xl border-2 border-line bg-surface p-4 flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
         <div>
           <p className="text-xs font-bold text-ink/60">Streak</p>
           <p className="font-display font-black text-2xl text-ink inline-flex items-center gap-1.5">
-            <FlameIcon className={`w-6 h-6 ${s.streak > 0 ? "text-laterite" : "text-ink/35"}`} />
-            {s.streak} {s.streak === 1 ? "day" : "days"}
+            <FlameIcon className={`w-6 h-6 ${words.count > 0 ? "text-laterite" : "text-ink/35"}`} />
+            {words.count} {words.unit}
           </p>
+          {words.unit.startsWith("week") && <p className="text-[11px] font-bold text-ink/60">{words.sub}</p>}
         </div>
         <span className="rounded-2xl bg-danfo/25 px-3 py-1.5 font-display font-extrabold text-sm text-ink">
           {stamps}/{stampsTotal} Stamps

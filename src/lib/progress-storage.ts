@@ -233,6 +233,8 @@ export type ProgressState = {
   dailyGoal?: DailyGoal;
   /** Longest run of days in a row so far, so streak badges stay earned. */
   bestStreak?: number;
+  /** Days practised (YYYY-MM-DD, newest last, about 10 weeks), for the weekly streak. */
+  activeDays?: string[];
 };
 
 export const DAILY_GOALS = [5, 10, 20] as const;
@@ -699,7 +701,59 @@ export function sanitizeProgressState(raw: unknown): ProgressState {
       ? { bestStreak: Math.min(36_500, Math.floor(obj.bestStreak)) }
       : {}),
     ...((DAILY_GOALS as readonly unknown[]).includes(obj.dailyGoal) ? { dailyGoal: obj.dailyGoal as DailyGoal } : {}),
+    ...(Array.isArray(obj.activeDays) ? { activeDays: sanitizeActiveDays(obj.activeDays) } : {}),
   };
+}
+
+// ---- Weekly streak (younger children) ----
+// Primary 1–3 see a gentle weekly streak instead of the daily one: practise on
+// 3 days in a week (Monday to Sunday) to keep it. Missing a day never breaks it.
+
+const MAX_ACTIVE_DAYS = 70;
+export const WEEKLY_STREAK_TARGET = 3;
+
+export function sanitizeActiveDays(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const days = raw.filter((d): d is string => typeof d === "string" && ISO_DATE_RE.test(d));
+  return Array.from(new Set(days)).sort().slice(-MAX_ACTIVE_DAYS);
+}
+
+export function addActiveDay(days: readonly string[] | undefined, today: string): string[] {
+  return sanitizeActiveDays([...(days ?? []), today]);
+}
+
+/** True when this band shows the weekly streak (Primary 1–3). */
+export function usesWeeklyStreak(band: ClassBand): boolean {
+  return band === "p1_3";
+}
+
+/** Monday of the week holding this date, as YYYY-MM-DD. */
+export function weekStartOf(isoDate: string): string {
+  const d = new Date(`${isoDate}T00:00:00Z`);
+  const back = (d.getUTCDay() + 6) % 7;
+  return addIsoDays(isoDate, -back);
+}
+
+/**
+ * Weeks in a row with at least `target` practice days, counting this week only
+ * once it reaches the target (so this week is never "lost" early).
+ */
+export function getWeekStreak(
+  progress: Pick<ProgressState, "activeDays" | "lastActiveDate">,
+  today: string,
+  target: number = WEEKLY_STREAK_TARGET,
+): { weeks: number; daysThisWeek: number; target: number } {
+  const days = new Set(sanitizeActiveDays([...(progress.activeDays ?? []), ...(progress.lastActiveDate ? [progress.lastActiveDate] : [])]));
+  const countWeek = (start: string) => {
+    let n = 0;
+    for (let i = 0; i < 7; i++) if (days.has(addIsoDays(start, i))) n++;
+    return n;
+  };
+  const thisWeek = weekStartOf(today);
+  const daysThisWeek = countWeek(thisWeek);
+  let weeks = daysThisWeek >= target ? 1 : 0;
+  for (let start = addIsoDays(thisWeek, -7); countWeek(start) >= target; start = addIsoDays(start, -7)) weeks++;
+  return { weeks, daysThisWeek, target };
 }
 
 export function parseProgressJson(json: string | null): ProgressState {
@@ -1036,6 +1090,7 @@ export function recordAttemptOutcome(params: {
   return saveProgress({
     ...current,
     ...streakFields(current, today),
+    activeDays: addActiveDay(current.activeDays, today),
     lastActiveDate: today,
     totalSolved: current.totalSolved + (params.solvedEventually ? 1 : 0),
     solvedToday,
@@ -1080,6 +1135,7 @@ export function completeSession(params: {
   return saveProgress({
     ...current,
     ...streakFields(current, today),
+    activeDays: addActiveDay(current.activeDays, today),
     lastActiveDate: today,
     totalSessions: current.totalSessions + 1,
     lastWorld: params.worldId,
@@ -1190,4 +1246,17 @@ const noopSubscribe = () => () => {};
 /** SSR-safe today ISO string ("YYYY-MM-DD" on client, "" during static prerender). */
 export function useTodayIsoDate(): string {
   return useSyncExternalStore(noopSubscribe, getClientTodayIso, () => "");
+}
+
+/** The streak a learner sees: weeks for Primary 1–3, days for everyone else. */
+export function getStreakDisplay(
+  progress: Pick<ProgressState, "classBand" | "activeDays" | "lastActiveDate" | "streakDays" | "streakFreezes">,
+  today: string,
+): { kind: "week" | "day"; count: number; label: string; short: string } {
+  if (usesWeeklyStreak(progress.classBand)) {
+    const w = getWeekStreak(progress, today).weeks;
+    return { kind: "week", count: w, label: `${w}-week streak`, short: `${w}w streak` };
+  }
+  const d = getLiveStreakDays(progress, today);
+  return { kind: "day", count: d, label: `${d}-day streak`, short: `${d}d streak` };
 }
