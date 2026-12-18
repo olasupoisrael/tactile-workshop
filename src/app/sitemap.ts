@@ -26,6 +26,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/clinic", changeFrequency: "weekly", priority: 0.85 },
     { path: "/exam-hall", changeFrequency: "weekly", priority: 0.85 },
     { path: "/past-questions", changeFrequency: "weekly", priority: 0.85 },
+    { path: "/swipe", changeFrequency: "weekly", priority: 0.8 },
     ...LESSONS.map((l) => ({ path: lessonHref(l), changeFrequency: "monthly" as const, priority: 0.8 })),
     { path: "/help", changeFrequency: "monthly", priority: 0.8 },
     { path: "/privacy", changeFrequency: "yearly", priority: 0.3 },
