@@ -29,6 +29,7 @@ import { buildPersonSpec, usePupilPerson } from "@/lib/pupil-storage";
 import { ParentHubTabs } from "@/components/nav/HubTabs";
 import { hasParentPin, setUserRole, useRolePrefs } from "@/lib/role-prefs";
 import { SetPinModal } from "@/components/profiles/SetPinModal";
+import { PLAY_LIMITS, setPlayLimit, usePlayLimit } from "@/lib/rest-time";
 
 export function ParentHubView() {
   const progress = useProgress();
@@ -36,6 +37,7 @@ export function ParentHubView() {
   const profilesStore = useProfilesStore();
   const rolePrefs = useRolePrefs();
   const todayIso = useTodayIsoDate();
+  const playLimit = usePlayLimit();
 
   const [profilesModalOpen, setProfilesModalOpen] = useState(false);
   const [pinModalOpen, setPinModalOpen] = useState(false);
@@ -219,6 +221,35 @@ export function ParentHubView() {
                 </ul>
               )}
             </div>
+          </div>
+        </section>
+
+        {/* Daily practice time: a soft limit; the child finishes the round they're on */}
+        <section
+          data-testid="parent-play-limit"
+          className="rounded-2xl border-2 border-line border-b-4 border-b-line-strong bg-surface p-4 sm:p-5 flex flex-col gap-3"
+        >
+          <div>
+            <h2 className="font-display font-black text-base text-ink">Daily practice time</h2>
+            <p className="text-xs text-ink/70 mt-0.5">After this, practice stops for the day once the current round ends.</p>
+          </div>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Daily practice time">
+            {PLAY_LIMITS.map((m) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={playLimit === m}
+                data-testid={`parent-play-limit-${m}`}
+                onClick={() => setPlayLimit(m)}
+                className={`min-h-[40px] rounded-xl border-2 border-b-4 px-3 py-1.5 font-display font-extrabold text-xs cursor-pointer ${
+                  playLimit === m
+                    ? "border-adire-lip bg-adire text-chalk"
+                    : "border-line border-b-line-strong bg-surface-soft text-ink hover:bg-danfo/20"
+                }`}
+              >
+                {m === 0 ? "No limit" : `${m} min`}
+              </button>
+            ))}
           </div>
         </section>
 

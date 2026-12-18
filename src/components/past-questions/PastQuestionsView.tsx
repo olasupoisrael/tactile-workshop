@@ -50,6 +50,7 @@ import { playFeedbackChime, useAudioEnabled } from "@/lib/speech-prefs";
 import { useMotionEnabled } from "@/lib/motion-prefs";
 import { SetEndCard } from "@/components/past-questions/SetEndCard";
 import { trackLearningEvent } from "@/lib/analytics";
+import { restNote, usePlayLimit, usePlayTimeTracker, useTodayPlayMinutes } from "@/lib/rest-time";
 
 const LETTERS = ["A", "B", "C", "D"] as const;
 const TERM_LABELS: Record<Term, string> = {
@@ -139,8 +140,6 @@ function trackParam(level: ClassLevel, track: ClassTrack): string | undefined {
 /** recent: right (true) / wrong (false) for the last few answers, newest last. */
 /** Questions in one set. After a set comes the end card: score, misses to fix, next set. */
 const SET_SIZE = 10;
-/** Minutes of practice after which the end card suggests a short break. */
-const BREAK_AFTER_MIN = 20;
 
 type Round = {
   key: string;
@@ -208,6 +207,9 @@ export function PastQuestionsView() {
   const [round, setRound] = useState<Round>(() => freshRound(""));
   const [startedAt] = useState(() => Date.now());
   const motionOn = useMotionEnabled();
+  usePlayTimeTracker();
+  const todayMinutes = useTodayPlayMinutes();
+  const playLimit = usePlayLimit();
 
   const mode: Mode = url.mode ?? (url.level ? "class" : "exam");
   const exam: ExamBoard = examOverride ?? url.exam ?? (boards.includes("waec") ? "waec" : boards[0]);
@@ -1019,8 +1021,13 @@ export function PastQuestionsView() {
             chapterTitle={mode === "class" ? topic || null : null}
             before={r.startProgress}
             after={progress}
-            minutes={r.minutes}
-            breakAfter={BREAK_AFTER_MIN}
+            rest={restNote({
+              sessionMinutes: r.minutes,
+              todayMinutes,
+              band: progress.classBand,
+              hour: new Date().getHours(),
+              limit: playLimit,
+            })}
             motion={motionOn}
             onFix={() => {
               const ids = r.missed.filter((id) => questions.some((x) => x.id === id));
