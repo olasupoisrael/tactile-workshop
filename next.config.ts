@@ -98,27 +98,42 @@ const nextConfig: NextConfig = {
 /**
  * Sentry's build step only uploads source maps (so crash reports show real
  * file names and lines) and then deletes them so they are never served. It
- * does nothing unless SENTRY_AUTH_TOKEN is set in Vercel. The app itself uses
+ * does nothing unless SENTRY_AUTH_TOKEN is set in Vercel (Production only is
+ * enough; preview builds then skip it quietly). The app itself uses
  * @sentry/browser, loaded lazily (src/lib/error-reporting.ts).
  */
+const SENTRY_AUTH_TOKEN = process.env.SENTRY_AUTH_TOKEN;
+const HAS_SENTRY_TOKEN = Boolean(SENTRY_AUTH_TOKEN);
+
+// Sentry runs only in the browser on purpose (no server SDK), so there is no
+// src/instrumentation.ts. This turns off the build warning asking for one.
+process.env.SENTRY_SUPPRESS_INSTRUMENTATION_FILE_WARNING = "1";
+
 export default withSentryConfig(nextConfig, {
   org: process.env.SENTRY_ORG,
   project: process.env.SENTRY_PROJECT,
-  authToken: process.env.SENTRY_AUTH_TOKEN,
+  authToken: SENTRY_AUTH_TOKEN,
   silent: !process.env.CI,
   telemetry: false,
   sourcemaps: {
-    disable: !process.env.SENTRY_AUTH_TOKEN,
+    disable: !HAS_SENTRY_TOKEN,
     deleteSourcemapsAfterUpload: true,
   },
+  // Without a token there is nothing to send, so skip every release step
+  // (otherwise the build prints "No auth token provided").
   release: {
     name: process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA || process.env.VERCEL_GIT_COMMIT_SHA,
-    create: Boolean(process.env.SENTRY_AUTH_TOKEN),
+    create: HAS_SENTRY_TOKEN,
+    finalize: HAS_SENTRY_TOKEN,
+    ...(HAS_SENTRY_TOKEN ? {} : { setCommits: false as const, deploy: false as const }),
     // Keep the release name out of shared code files so a new deploy doesn't
     // make returning learners download them again.
     inject: false,
   },
   // No Sentry code runs on the server; nothing to instrument there.
   buildTimeInstrumentation: false,
+  // Errors only: page-change timing (onRouterTransitionStart) is deliberately
+  // not collected, so the "ACTION REQUIRED" hint about it does not apply.
+  suppressOnRouterTransitionStartWarning: true,
   widenClientFileUpload: true,
 });
