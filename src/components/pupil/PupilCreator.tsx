@@ -42,6 +42,7 @@ import {
   buildPersonSpec,
   clearPupilDraft,
   savePupilDraft,
+  withChosenGender,
   usePupilDraft,
   type PupilDraft,
   type PupilHeadwear,
@@ -308,22 +309,13 @@ export function PupilCreator() {
 
   function handleGenderChange(nextGender: PupilGender) {
     if (nextGender === draft.gender) return;
-    if (nextGender === "girl") {
-      updateDraft({
-        gender: "girl",
-        hair:
-          draft.hair === "short-natural" || draft.hair === "low-cut"
-            ? "braids"
-            : draft.hair,
-      });
-      return;
-    }
+    const next = withChosenGender(draft, nextGender);
     updateDraft({
-      gender: "boy",
-      hair: draft.hair === "braids" ? "short-natural" : draft.hair,
-      ...(draft.headwear === "hijab"
-        ? { headwear: undefined, headwearColor: undefined }
-        : {}),
+      gender: next.gender,
+      hair: next.hair,
+      headwear: next.headwear,
+      headwearColor: next.headwearColor,
+      genderSet: true,
     });
   }
 
@@ -331,7 +323,8 @@ export function PupilCreator() {
     e.preventDefault();
     // Record a name change on the profile first so cloud sync sees a rename.
     renameLearnerProfile(loadProfilesStore().activeProfileId, draft.nickname);
-    const persisted = savePupilDraft(draft);
+    // The "Boy or girl" row is on this screen, so saving counts as their own pick.
+    const persisted = savePupilDraft({ ...draft, genderSet: true });
     setLocalDraft(null);
     setPose("cheer");
     setMood("happy");
@@ -355,7 +348,8 @@ export function PupilCreator() {
   function handleRandomize() {
     const pick = <T,>(arr: readonly T[]): T =>
       arr[Math.floor(Math.random() * arr.length)]!;
-    const gender: PupilGender = Math.random() < 0.5 ? "girl" : "boy";
+    // Shuffle the look, never the boy/girl the learner picked.
+    const gender: PupilGender = draft.genderSet ? draft.gender : Math.random() < 0.5 ? "girl" : "boy";
     const hairPool: readonly Hair[] =
       gender === "girl"
         ? ["braids", "puffs", "cornrows", "afro", "locs", "short-natural"]
@@ -376,6 +370,7 @@ export function PupilCreator() {
       outfitColor: pick(["adire", "danfo", "ankara", "laterite", "leaf"] as const),
       prop: pick(PUPIL_PROPS),
       nickname: draft.nickname,
+      ...(draft.genderSet ? { genderSet: true as const } : {}),
     };
     setSavedFlag(false);
     setLocalDraft(nextDraft);

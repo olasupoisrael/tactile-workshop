@@ -11,6 +11,7 @@ import {
   sanitizeNickname,
   sanitizePupilDraft,
   savePupilDraft,
+  withChosenGender,
 } from "./pupil-storage";
 
 describe("pupil-storage sanitization and persistence", () => {
@@ -170,5 +171,29 @@ describe("pupil-storage localStorage roundtrip", () => {
     clearPupilDraft();
     expect(window.localStorage.getItem(PUPIL_STORAGE_KEY)).toBeNull();
     expect(loadPupilDraft()).toEqual(DEFAULT_PUPIL_DRAFT);
+  });
+});
+
+describe("boy or girl picked by the learner", () => {
+  it("old saved learners have no pick yet, so the app knows to ask", () => {
+    expect(sanitizePupilDraft({ gender: "boy", nickname: "Ada" }).genderSet).toBeUndefined();
+    expect(sanitizePupilDraft({ gender: "boy", genderSet: "yes" }).genderSet).toBeUndefined();
+    expect(sanitizePupilDraft({ gender: "girl", genderSet: true }).genderSet).toBe(true);
+  });
+
+  it("picking girl swaps boys' hair and remembers the pick", () => {
+    const girl = withChosenGender({ ...DEFAULT_PUPIL_DRAFT, hair: "low-cut" }, "girl");
+    expect(girl.gender).toBe("girl");
+    expect(girl.hair).toBe("braids");
+    expect(sanitizePupilDraft(girl).genderSet).toBe(true);
+  });
+
+  it("picking boy drops braids and the hijab", () => {
+    const boy = withChosenGender(
+      { ...DEFAULT_PUPIL_DRAFT, gender: "girl", hair: "braids", headwear: "hijab", headwearColor: "adire" },
+      "boy",
+    );
+    expect(boy).toMatchObject({ gender: "boy", hair: "short-natural", genderSet: true });
+    expect(boy.headwear).toBeUndefined();
   });
 });

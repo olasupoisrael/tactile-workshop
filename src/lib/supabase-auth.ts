@@ -27,7 +27,7 @@ import {
   type ProgressState,
   type TopicMastery,
 } from "@/lib/progress-storage";
-import { savePupilDraft } from "@/lib/pupil-storage";
+import { savePupilDraft, withChosenGender } from "@/lib/pupil-storage";
 import {
   loadRolePrefs,
   sanitizeRolePrefs,
@@ -328,6 +328,11 @@ export function mergeProfilesStores(
         : rem.pupil.nickname.trim()
           ? rem.pupil
           : loc.pupil;
+      // A boy/girl the learner picked on either side wins over the old default.
+      if (!pupil.genderSet) {
+        const picked = [loc.pupil, rem.pupil].find((p) => p.genderSet);
+        if (picked) pupil = withChosenGender(pupil, picked.gender);
+      }
       // A rename on either side wins over the old name, whoever has more progress.
       if (locName && remName && locName !== remName) {
         if ((rem.formerNames ?? []).includes(locName)) {
