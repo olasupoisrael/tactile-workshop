@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  checkAccountStillExists,
   consumeAuthRedirectHash,
   takeReturnPath,
   type AuthRedirectResult,
@@ -16,7 +17,8 @@ import {
 /**
  * Mounted once in RootLayout:
  * 0. Picks up a Google sign-in redirect and shows a short notice.
- * 1. Pulls & merges cloud progress on app boot when signed in.
+ * 1. Checks the account still exists (signs out a deleted one), then pulls &
+ *    merges cloud progress on app boot when signed in.
  * 2. Silently auto-syncs local progress, avatar, and family profiles 2.4s after any change.
  */
 export function AccountSyncBootstrap() {
@@ -40,8 +42,21 @@ export function AccountSyncBootstrap() {
       if (back && redirect.kind === "signed-in") router.replace(back);
     }
     if (redirect?.kind !== "signed-in" && readAuthSession()) {
-      void pullAndMergeCloudAccount();
+      void checkAccountStillExists().then((result) => {
+        if (result !== "signed-out" && readAuthSession()) void pullAndMergeCloudAccount();
+      });
     }
+
+    // The installed app is often reopened rather than reloaded: check again when
+    // it comes back to the front, at most every 10 minutes.
+    let lastCheck = Date.now();
+    const onVisible = () => {
+      if (document.visibilityState !== "visible" || !readAuthSession()) return;
+      if (Date.now() - lastCheck < 10 * 60_000) return;
+      lastCheck = Date.now();
+      void checkAccountStillExists();
+    };
+    document.addEventListener("visibilitychange", onVisible);
 
     let debounceTimer: ReturnType<typeof setTimeout> | null = null;
     const schedulePush = () => {
@@ -78,6 +93,7 @@ export function AccountSyncBootstrap() {
         window.removeEventListener(ev, schedulePush);
       }
       window.removeEventListener("online", onOnline);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [router]);
 
