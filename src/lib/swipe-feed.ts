@@ -8,7 +8,7 @@
 
 import { SYLLABUS_CHAPTER_INDEX, SYLLABUS_CHAPTER_TERMS } from "@/lib/class-practice/chapter-index";
 import { buildClassTopicId, parseClassTopicId } from "@/lib/class-practice/resolve-topic";
-import { CLASS_LEVEL_META, type ClassLevel, type ClassTrack, type Term } from "@/lib/class-practice/types";
+import { CLASS_LEVELS, CLASS_LEVEL_META, type ClassLevel, type ClassTrack, type Term } from "@/lib/class-practice/types";
 import { getMasteryBadge, isTopicReviewDue, masteryKey, type ProgressState } from "@/lib/progress-storage";
 
 export const ROUND_SIZE = 10;
@@ -179,4 +179,52 @@ export function shortWhy(steps: readonly string[]): string[] {
   const last = steps.slice(-2);
   const rule = steps.find((s) => /\b(rule|formula)\b/i.test(s) && /[:=]/.test(s));
   return rule && !last.includes(rule) ? [rule, ...last] : last;
+}
+
+// ---- Challenge a friend ----
+// A challenge link carries the class, the sender's score and the exact
+// questions (each as the number seed that made it plus its id), so the
+// friend gets the very same questions. No names or personal data.
+
+export const CHALLENGE_SIZE = 5;
+const CHALLENGE_ID_RE = /^[a-z0-9-]{1,48}$/;
+
+export type Challenge = {
+  level: ClassLevel;
+  track: ClassTrack;
+  /** The sender's score on these questions. */
+  score: number;
+  items: { seed: number; id: string }[];
+};
+
+export function encodeChallenge(c: Challenge): string {
+  const items = c.items.map((it) => `${it.seed}~${it.id}`).join(",");
+  return `${c.level}.${c.track === "further" ? "fm" : "core"}.${c.score}.${items}`;
+}
+
+export function decodeChallenge(raw: string | null | undefined): Challenge | null {
+  if (!raw || raw.length > 600) return null;
+  const parts = raw.split(".");
+  if (parts.length !== 4) return null;
+  const [level, tk, scoreRaw, itemsRaw] = parts as [string, string, string, string];
+  if (!(CLASS_LEVELS as readonly string[]).includes(level)) return null;
+  if (tk !== "core" && tk !== "fm") return null;
+  const items = itemsRaw.split(",").map((s) => {
+    const [seedRaw, id] = s.split("~");
+    const seed = Number(seedRaw);
+    return Number.isInteger(seed) && seed >= 0 && seed < 1e9 && id && CHALLENGE_ID_RE.test(id) ? { seed, id } : null;
+  });
+  if (items.length === 0 || items.length > 10 || items.some((x) => x === null)) return null;
+  const score = Number(scoreRaw);
+  if (!Number.isInteger(score) || score < 0 || score > items.length) return null;
+  return { level: level as ClassLevel, track: tk === "fm" ? "further" : "core", score, items: items as { seed: number; id: string }[] };
+}
+
+/** The questions to send: the first 5 of the round, in order. */
+export function pickChallengeItems<T>(answered: readonly T[], size = CHALLENGE_SIZE): T[] {
+  return answered.slice(0, size);
+}
+
+export function challengeResult(mine: number, theirs: number): "win" | "draw" | "lose" {
+  return mine > theirs ? "win" : mine === theirs ? "draw" : "lose";
 }

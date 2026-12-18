@@ -13,3 +13,7 @@ verify_jwt = false
 [functions.snap-solve]
 # Snap and solve: checks the caller's own token inside the function.
 verify_jwt = false
+
+[functions.send-reminders]
+# Called by pg_cron with the CRON_SECRET header, not a user token.
+verify_jwt = false

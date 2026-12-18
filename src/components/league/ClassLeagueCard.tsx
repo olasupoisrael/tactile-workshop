@@ -1,12 +1,15 @@
 // src/components/league/ClassLeagueCard.tsx
-// Weekly class league: top pupils this week by homework points, shown by the
-// alias they typed. Loads once on open; nothing is fetched in Data Saver until
+// Weekly class league: the top 5 pupils this week by homework points (best try
+// per homework + questions fixed + 5 per homework, see the league SQL), shown by
+// the alias they typed, plus your own place if you're further down (nobody
+// sees who is last). Loads once on open; nothing is fetched in Data Saver until
 // the pupil taps "Show league".
 "use client";
 
 import { useEffect, useState } from "react";
 import { useDataSaverActive } from "@/lib/data-saver";
 import { fetchClassLeague, forgetPupilClassCode, type ClassLeagueRow } from "@/lib/supabase-cloud";
+import { leagueRowsToShow } from "@/lib/league-rows";
 
 type LeagueState =
   | { status: "idle" }
@@ -73,18 +76,19 @@ export function ClassLeagueCard({
       )}
       {state.status === "ready" && state.rows.length > 0 && (
         <ol className="flex flex-col gap-1" data-testid="class-league-rows">
-          {state.rows.slice(0, 10).map((row, i) => {
+          {leagueRowsToShow(state.rows, highlightAlias).map(({ row, rank, gap }) => {
             const me = highlightAlias && row.alias === highlightAlias;
             return (
               <li
-                key={`${row.alias}-${i}`}
+                key={`${row.alias}-${rank}`}
+                data-testid={me ? "class-league-me" : undefined}
                 className={`flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-sm ${
-                  me ? "bg-danfo/40 font-extrabold" : i % 2 === 0 ? "bg-surface-soft" : ""
-                }`}
+                  me ? "bg-danfo/40 font-extrabold" : rank % 2 === 1 ? "bg-surface-soft" : ""
+                } ${gap ? "mt-2" : ""}`}
               >
                 <span className="flex items-center gap-2 min-w-0">
-                  <span className="w-5 text-right font-mono text-xs text-ink/60">{i + 1}</span>
-                  <span className="truncate">{row.alias}</span>
+                  <span className="w-5 text-right font-mono text-xs text-ink/60">{rank}</span>
+                  <span className="truncate">{me ? `${row.alias} (you)` : row.alias}</span>
                 </span>
                 <span className="font-mono text-xs font-bold">{row.points} pts</span>
               </li>
@@ -93,7 +97,7 @@ export function ClassLeagueCard({
         </ol>
       )}
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[11px] text-ink/60">Points: 1 per right answer + 5 per homework finished. Resets Monday.</p>
+        <p className="text-[11px] text-ink/60">Your best try on each homework counts. Resets Monday.</p>
         {onForget && (
           <button
             type="button"

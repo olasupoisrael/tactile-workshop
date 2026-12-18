@@ -40,6 +40,7 @@ import { buildWhatsAppUrl } from "@/lib/progress-share";
 import {
   formatSecondaryFocusLabel,
   getLiveStreakDays,
+  getStreakDisplay,
   getTodayIsoDate,
   recordAttemptOutcome,
   setSecondaryFocus,
@@ -117,6 +118,7 @@ export function DailyChallengeView() {
   const dailyState = useDailyStorage();
   const todayIso = useTodayIsoDate();
   const streakDays = getLiveStreakDays(progress, todayIso);
+  const streakShown = getStreakDisplay(progress, todayIso);
   const { role } = useRolePrefs();
   const scope = useStageScope();
   // Learners always get their own stage's set. Adults can look at the other stages in scope.
@@ -288,7 +290,7 @@ export function DailyChallengeView() {
               data-testid="daily-streak-pill"
               className="rounded-full bg-danfo text-ink px-3 py-1"
             >
-              {streakDays > 0 ? `${streakDays}-day streak` : "Streak starts today"}
+              {streakShown.count > 0 ? streakShown.label : "Streak starts today"}
             </span>
             <span className="rounded-full border border-chalk/30 bg-ink/30 text-chalk px-3 py-1 font-mono tabular-nums">
               Next in {secondsLeft === null ? "--:--:--" : formatCountdownClock(secondsLeft)}
@@ -378,7 +380,7 @@ export function DailyChallengeView() {
                       ? `${DAILY_TRACK_LABELS[track].long} · ${formatSecondaryFocusLabel(savedRecord.secondaryFocus ?? secondaryFocus)}`
                       : DAILY_TRACK_LABELS[track].long}{" "}
                     · {pupilPerson.name}
-                    {streakDays > 0 ? ` · ${streakDays}-day streak` : ""}
+                    {streakShown.count > 0 ? ` · ${streakShown.label}` : ""}
                   </p>
                 </div>
               </div>

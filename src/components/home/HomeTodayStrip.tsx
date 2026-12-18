@@ -3,6 +3,7 @@
 // today (Leitner queue) and today's Daily Sabi Challenge status.
 "use client";
 
+import { usePupilPerson } from "@/lib/pupil-storage";
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -18,7 +19,7 @@ import type { Language } from "@/lib/language-prefs";
 import {
   EXACT_CLASS_LABELS,
   getDueReviewTopics,
-  getLiveStreakDays,
+  getStreakDisplay,
   useTodayIsoDate,
   type ClassBand,
   type ExactClassLevel,
@@ -153,12 +154,13 @@ export function HomeTodayStrip({
   );
   const latestPod = savedPods[0];
   const todayIso = useTodayIsoDate();
-  const streak = getLiveStreakDays(progress, todayIso);
+  const pupilName = usePupilPerson().name;
+  const streak = getStreakDisplay(progress, todayIso);
 
   const dailySubtitle = dailyDone
     ? "New questions tomorrow."
-    : streak > 0
-      ? `3 questions · counts for your ${streak}-day streak`
+    : streak.count > 0
+      ? `3 questions · counts for your ${streak.label}`
       : "3 fresh questions · share on WhatsApp";
   const moreCount = total - links.length;
 
@@ -264,7 +266,7 @@ export function HomeTodayStrip({
       </div>
 
       {classCode && (
-        <ClassLeagueCard classCode={classCode} onForget={() => setLeagueHidden(true)} />
+        <ClassLeagueCard classCode={classCode} highlightAlias={pupilName} onForget={() => setLeagueHidden(true)} />
       )}
     </section>
   );
