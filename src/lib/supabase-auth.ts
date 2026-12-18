@@ -531,6 +531,44 @@ async function refreshStoredSession(): Promise<AuthSession | null> {
   }
 }
 
+/** Answers from /auth/v1/user that mean this sign-in is gone for good. */
+const GONE_ACCOUNT_CODES = new Set(["user_not_found", "session_not_found", "user_banned"]);
+
+/**
+ * Asks Supabase whether the signed-in account still exists, and signs this
+ * phone out if Supabase clearly says it does not (deleted in the dashboard,
+ * removed by the 30-day delete job, or signed out everywhere). Without this, a
+ * deleted account kept working until its sign-in expired, up to an hour later.
+ *
+ * Never signs out on anything else: offline, network errors, a busy server or
+ * an unclear answer all leave the phone signed in, because the app works offline.
+ * Returns "signed-out" only when it signed the phone out.
+ */
+export async function checkAccountStillExists(): Promise<"ok" | "signed-out" | "unknown"> {
+  const cfg = getSupabaseConfig();
+  if (!cfg) return "unknown";
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return "unknown";
+  const session = await ensureFreshSession();
+  if (!session) return readAuthSession() ? "unknown" : "signed-out";
+  try {
+    const res = await fetch(`${cfg.url}/auth/v1/user`, {
+      method: "GET",
+      headers: { apikey: cfg.key, Authorization: `Bearer ${session.accessToken}` },
+    });
+    if (res.ok) return "ok";
+    if (res.status !== 401 && res.status !== 403 && res.status !== 404) return "unknown";
+    const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!GONE_ACCOUNT_CODES.has(readErrorCode(json))) return "unknown";
+    // Only sign out the sign-in that was checked, not one made meanwhile.
+    if (readAuthSession()?.accessToken !== session.accessToken) return "unknown";
+    writeAuthSession(null);
+    setSyncState({ status: "idle", lastSyncedAt: null, error: null });
+    return "signed-out";
+  } catch {
+    return "unknown";
+  }
+}
+
 function readLocalSettingsPayload(): AccountSettingsPayload {
   if (typeof window === "undefined") return {};
   try {
